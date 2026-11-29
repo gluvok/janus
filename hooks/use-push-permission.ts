@@ -20,9 +20,11 @@ export function usePushPermission() {
     sync(); // also re-binds an already-allowed device to whoever just logged in
 
     let status: PermissionStatus | undefined;
+    let unmounted = false;
     navigator.permissions
       ?.query({ name: "notifications" })
       .then((s) => {
+        if (unmounted) return; // StrictMode's first mount: cleanup already ran, don't leak a listener
         status = s;
         s.onchange = sync;
       })
@@ -30,6 +32,7 @@ export function usePushPermission() {
     const onVisible = () => document.visibilityState === "visible" && sync();
     document.addEventListener("visibilitychange", onVisible);
     return () => {
+      unmounted = true;
       if (status) status.onchange = null;
       document.removeEventListener("visibilitychange", onVisible);
     };

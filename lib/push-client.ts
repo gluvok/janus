@@ -21,8 +21,19 @@ export function readPushState(): PushState {
   return Notification.permission;
 }
 
+// One subscribe at a time: the Allow click, the permission listener and the mount sync can fire
+// together, and parallel subscribe() calls can mint two endpoints (one left orphaned in the DB).
+let pending: Promise<void> | null = null;
+
 /** Registers the SW and (re)sends this browser's subscription for the logged-in user. Needs "granted". */
-export async function subscribePush(): Promise<void> {
+export function subscribePush(): Promise<void> {
+  pending ??= subscribeOnce().finally(() => {
+    pending = null;
+  });
+  return pending;
+}
+
+async function subscribeOnce(): Promise<void> {
   const key = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   if (!key) throw new Error("NEXT_PUBLIC_VAPID_PUBLIC_KEY is not set");
   const reg = await navigator.serviceWorker.register("/sw.js");
@@ -38,6 +49,7 @@ export async function subscribePush(): Promise<void> {
 export async function unsubscribePush(): Promise<void> {
   try {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    await pending?.catch(() => {}); // a subscribe finishing after this would re-add the row
     const reg = await navigator.serviceWorker.getRegistration();
     const sub = await reg?.pushManager.getSubscription();
     if (!sub) return;

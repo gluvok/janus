@@ -104,6 +104,15 @@ describe("usePushPermission", () => {
     expect(result.current.state).toBe("denied");
   });
 
+  it("does not attach the permission listener if unmounted before the query resolves", async () => {
+    // React StrictMode mounts twice; the first mount's listener used to leak and double every sync.
+    const { unmount } = renderHook(() => usePushPermission());
+    unmount();
+    await act(async () => {});
+
+    expect(permissionStatus.onchange).toBeNull();
+  });
+
   it("follows the browser's site settings when the tab becomes visible again", async () => {
     notification.permission = "granted";
     const { result } = await mount();
