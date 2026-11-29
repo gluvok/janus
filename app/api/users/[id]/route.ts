@@ -12,6 +12,7 @@ import { editUserSchema } from "@/lib/validation";
 import { hashPassword } from "@/lib/auth/password";
 import { clearAuthCookies } from "@/lib/auth/cookies";
 import { deleteAllUserSessions, invalidateUserSessionsInCache } from "@/lib/auth/session";
+import { SIGNED_OUT_PUSH } from "@/lib/push-server";
 import { canDeleteUserRole } from "@/lib/store";
 import { PermissionKey, ProjectSlug, Role } from "@/lib/constants/enums";
 import { ApiErrorMessage } from "@/lib/constants/messages";
@@ -111,12 +112,6 @@ export const PATCH = withAuth(
       name && typeof name === "string" && name.trim() !== existing.name,
     );
 
-    if (isPasswordUpdated || isUsernameUpdated) {
-      await deleteAllUserSessions(entityId, client);
-    } else if (isRoleUpdated || isNameUpdated) {
-      invalidateUserSessionsInCache(entityId);
-    }
-
     const { data: updated, error: updateErr } = await client
       .from("users")
       .update(updates)
@@ -130,6 +125,13 @@ export const PATCH = withAuth(
         return apiError(ApiErrorMessage.USERNAME_TAKEN, StatusCodes.BAD_REQUEST);
       }
       return apiError(ApiErrorMessage.FAILED_TO_UPDATE_USER, StatusCodes.INTERNAL_SERVER_ERROR);
+    }
+
+    // Only after the update lands: a failed update must not sign devices out or tell them it changed.
+    if (isPasswordUpdated || isUsernameUpdated) {
+      await deleteAllUserSessions(entityId, client, SIGNED_OUT_PUSH);
+    } else if (isRoleUpdated || isNameUpdated) {
+      invalidateUserSessionsInCache(entityId);
     }
 
     if (isOwn && isPasswordUpdated) {

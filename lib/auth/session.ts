@@ -7,6 +7,7 @@ import crypto from "crypto";
 import { db } from "@/db";
 import { AuthUserPayload } from "@/types";
 import { Role } from "@/lib/constants/enums";
+import type { PushPayload } from "@/lib/push-server";
 
 import { SESSION_MAX_AGE_SECONDS } from "./cookies";
 import { LRUCache } from "lru-cache";
@@ -244,11 +245,19 @@ export async function deleteSession(token: string, client = db): Promise<void> {
 
 /**
  * Soft-deletes all active sessions for a user (used on password change, user deactivation, or security reset).
- * Immediately purges all tokens for the user from the in-memory cache.
+ * Immediately purges all tokens for the user from the in-memory cache, and stops their device alerts,
+ * pushing `notice` to those devices first when given.
  */
-export async function deleteAllUserSessions(userId: number, client = db): Promise<void> {
+export async function deleteAllUserSessions(
+  userId: number,
+  client = db,
+  notice?: PushPayload,
+): Promise<void> {
   if (!userId) return;
   invalidateUserSessionsInCache(userId);
   const now = new Date().toISOString();
   await client.from("sessions").update({ deleted_at: now, updated_at: now }).eq("user_id", userId);
+  // Dynamic import keeps web-push out of proxy.ts, which imports this module on every request.
+  const { revokeUserPush } = await import("@/lib/push-server");
+  await revokeUserPush(userId, client, notice);
 }

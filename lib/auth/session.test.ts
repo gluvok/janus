@@ -11,11 +11,18 @@ import {
 } from "./session";
 import { SESSION_MAX_AGE_SECONDS } from "./cookies";
 import { Role } from "@/lib/constants/enums";
+import { revokeUserPush, SIGNED_OUT_PUSH } from "@/lib/push-server";
+
+vi.mock("@/lib/push-server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/push-server")>()),
+  revokeUserPush: vi.fn(),
+}));
 
 describe("lib/auth/session", () => {
   let mockClient: any;
 
   beforeEach(() => {
+    vi.clearAllMocks();
     clearSessionCache();
     mockClient = {
       from: vi.fn(),
@@ -321,6 +328,27 @@ describe("lib/auth/session", () => {
     it("ignores falsy or zero user_id", async () => {
       await deleteAllUserSessions(0, mockClient);
       expect(mockClient.from).not.toHaveBeenCalled();
+      expect(revokeUserPush).not.toHaveBeenCalled();
+    });
+
+    it("stops the user's device alerts, silently by default", async () => {
+      mockClient.from.mockReturnValue({
+        update: vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) }),
+      });
+
+      await deleteAllUserSessions(42, mockClient);
+
+      expect(revokeUserPush).toHaveBeenCalledWith(42, mockClient, undefined);
+    });
+
+    it("passes a signed-out notice through to the user's devices", async () => {
+      mockClient.from.mockReturnValue({
+        update: vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) }),
+      });
+
+      await deleteAllUserSessions(42, mockClient, SIGNED_OUT_PUSH);
+
+      expect(revokeUserPush).toHaveBeenCalledWith(42, mockClient, SIGNED_OUT_PUSH);
     });
   });
 

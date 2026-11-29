@@ -13,6 +13,7 @@ import { ApiErrorMessage } from "@/lib/constants/messages";
 import { editCustomerSchema } from "@/lib/validation";
 import { hashPassword } from "@/lib/auth/password";
 import { deleteAllUserSessions } from "@/lib/auth/session";
+import { SIGNED_OUT_PUSH } from "@/lib/push-server";
 
 export const PATCH = withAuth(
   withEntityScope(async (req, user, client, _ctx, { entityId, factoryId }) => {
@@ -78,7 +79,7 @@ export const PATCH = withAuth(
     if (passwordHash) {
       const targetUserId = (updated as { user_id?: number })?.user_id ?? existing?.user_id;
       if (targetUserId) {
-        await deleteAllUserSessions(targetUserId, client);
+        await deleteAllUserSessions(targetUserId, client, SIGNED_OUT_PUSH);
       }
     }
 

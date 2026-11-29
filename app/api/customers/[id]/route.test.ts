@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { PermissionKey, ProjectSlug, Role } from "@/lib/constants/enums";
+import { revokeUserPush, SIGNED_OUT_PUSH } from "@/lib/push-server";
 
 const { mockHasPermission } = vi.hoisted(() => ({ mockHasPermission: vi.fn() }));
 
@@ -12,6 +13,11 @@ vi.mock("@/db/helpers", async (importOriginal) => {
     hasPermission: mockHasPermission,
   };
 });
+
+vi.mock("@/lib/push-server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/push-server")>()),
+  revokeUserPush: vi.fn(),
+}));
 
 import { PATCH, DELETE } from "./route";
 
@@ -110,6 +116,41 @@ describe("Customers [id] route handlers", () => {
       expect(response.status).toBe(200);
       const json = await response.json();
       expect(json.data.name).toBe("Renamed Customer");
+    });
+    it("signs the customer out everywhere and tells their devices when the password changes", async () => {
+      const existing = { id: 10, user_id: 7, name: "Existing" };
+      const updated = { id: 10, name: "Existing", user_id: 7, factory_id: 1 };
+
+      const mockQuery: Record<string, unknown> = {};
+      mockQuery.select = vi.fn(() => mockQuery);
+      mockQuery.eq = vi.fn(() => mockQuery);
+      mockQuery.is = vi.fn(() => mockQuery);
+      mockQuery.neq = vi.fn(() => mockQuery);
+      mockQuery.update = vi.fn(() => mockQuery);
+      mockQuery.maybeSingle = vi.fn().mockResolvedValue({ data: existing });
+
+      const mockDb = {
+        from: vi.fn(() => mockQuery),
+        rpc: vi.fn().mockResolvedValue({ data: updated, error: null }),
+      };
+
+      const patchReq = new Request("http://localhost/api/customers/10", {
+        method: "PATCH",
+        body: JSON.stringify({
+          password: "new_secure_password_123",
+          confirmPassword: "new_secure_password_123",
+        }),
+      });
+      const response = await (PATCH as unknown as RawHandler)(
+        patchReq,
+        sampleUser,
+        mockDb,
+        context,
+        scope,
+      );
+      expect(response.status).toBe(200);
+      expect(mockQuery.eq).toHaveBeenCalledWith("user_id", 7);
+      expect(revokeUserPush).toHaveBeenCalledWith(7, mockDb, SIGNED_OUT_PUSH);
     });
   });
 

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { PermissionKey, ProjectSlug, Role } from "@/lib/constants/enums";
 import { ApiErrorMessage } from "@/lib/constants/messages";
+import { revokeUserPush, SIGNED_OUT_PUSH } from "@/lib/push-server";
 
 const { mockHasPermission } = vi.hoisted(() => ({
   mockHasPermission: vi.fn(),
@@ -14,6 +15,11 @@ vi.mock("@/db/helpers", async (importOriginal) => {
     hasPermission: mockHasPermission,
   };
 });
+
+vi.mock("@/lib/push-server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/push-server")>()),
+  revokeUserPush: vi.fn(),
+}));
 
 import { DELETE, PATCH } from "./route";
 
@@ -228,6 +234,37 @@ describe("User mutation guards", () => {
 
     expect(response.status).toBe(200);
     expect(sessionDeleteSpy).toHaveBeenCalledWith("user_id", 1);
+    expect(revokeUserPush).toHaveBeenCalledWith(1, mockDbWithSessions, SIGNED_OUT_PUSH);
+  });
+
+  it("keeps sessions and sends no signed-out alert when the password update fails", async () => {
+    mockHasPermission.mockReturnValue(true);
+    const updateRequest = new Request("http://localhost/api/users/1", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        password: "new_secure_password_123",
+        confirmPassword: "new_secure_password_123",
+      }),
+    });
+    const chain: Record<string, unknown> = {};
+    chain.select = vi.fn(() => chain);
+    chain.eq = vi.fn(() => chain);
+    chain.neq = vi.fn(() => chain);
+    chain.is = vi.fn(() => chain);
+    chain.update = vi.fn(() => chain);
+    chain.maybeSingle = vi.fn().mockResolvedValue({
+      data: { id: 1, name: "User 1", role: Role.OPERATOR, factory_id: 1 },
+    });
+    chain.single = vi.fn().mockResolvedValue({ data: null, error: { code: "XX000" } });
+    const failingDb = { from: vi.fn(() => chain) };
+
+    const patchHandler = PATCH as unknown as RawUserHandler;
+    const response = await patchHandler(updateRequest, sampleUser, failingDb, context);
+
+    expect(response.status).toBe(500);
+    expect(failingDb.from).not.toHaveBeenCalledWith("sessions");
+    expect(revokeUserPush).not.toHaveBeenCalled();
   });
 
   it("marks is_self_password_changed and clears auth cookies when own password is changed", async () => {
@@ -391,6 +428,7 @@ describe("User mutation guards", () => {
 
     expect(response.status).toBe(200);
     expect(sessionDeleteSpy).toHaveBeenCalledWith("user_id", 1);
+    expect(revokeUserPush).toHaveBeenCalledWith(1, selfMockDb, undefined);
   });
 
   it("rejects updating user role to invalid role", async () => {
