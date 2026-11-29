@@ -32,6 +32,8 @@ export const ApiRoutes = {
   NOTIFICATIONS: "/api/notifications",
   NOTIFICATIONS_SEEN: "/api/notifications/seen",
   REALTIME_TOKEN: "/api/realtime/token",
+  PUSH_SUBSCRIPTIONS: "/api/push/subscriptions",
+  PUSH_DISPATCH: "/api/push/dispatch",
   HEALTH: "/api/health",
   DATA_WEIGHMENTS: "/api/data/weighments",
   DATA_ENTRIES: "/api/data/entries",
@@ -45,6 +47,7 @@ export const PUBLIC_ROUTES: readonly string[] = [AppRoutes.SERVICES];
 export const PUBLIC_API_ROUTES: readonly string[] = [
   ApiRoutes.AUTH_LOGIN,
   ApiRoutes.HEALTH,
+  ApiRoutes.PUSH_DISPATCH,
   ApiRoutes.DATA_WEIGHMENTS,
   ApiRoutes.DATA_ENTRIES,
 ];

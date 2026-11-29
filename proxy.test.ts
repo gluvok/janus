@@ -125,4 +125,17 @@ describe("Next.js Middleware Proxy", () => {
     expect(resEntries.status).toBe(200);
     expect(resEntries.headers.get("location")).toBeNull();
   });
+
+  it("lets the web app manifest through without a session (browsers fetch it without cookies)", async () => {
+    const res = await proxy(new NextRequest("http://localhost/manifest.webmanifest"));
+    expect(res.headers.get("location")).toBeNull();
+    expect(res.status).toBe(200);
+  });
+
+  it("lets the push dispatch webhook through without a session", async () => {
+    const res = await proxy(
+      new NextRequest("http://localhost/api/push/dispatch", { method: "POST" }),
+    );
+    expect(res.status).toBe(200);
+  });
 });

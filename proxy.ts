@@ -12,7 +12,7 @@ import {
 
 const PUBLIC_PATHNAMES = new Set<string>([...AUTH_ROUTES, ...PUBLIC_ROUTES, ...PUBLIC_API_ROUTES]);
 
-const STATIC_EXTENSIONS = /\.(png|jpg|jpeg|svg|css|js)$/;
+const STATIC_EXTENSIONS = /\.(png|jpg|jpeg|svg|css|js|webmanifest)$/;
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
