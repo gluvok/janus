@@ -70,11 +70,14 @@ Search matches these columns:
 | `POST`   | `/api/users`                     | Create staff user accounts linked to current factory.                                                                            |
 | `PATCH`  | `/api/users`                     | Update staff user accounts.                                                                                                      |
 | `DELETE` | `/api/users`                     | Hard-delete users. Blocked with 409 while `manual_entries.creator_id` rows still reference them (`ON DELETE RESTRICT`).          |
-| `GET`    | `/api/notifications`             | Latest 20 notifications for the factory, plus the user's `seenAt`.                                                               |
+| `GET`    | `/api/notifications`             | Newest 50 notifications from the last 7 days for the factory, plus the user's `seenAt`.                                          |
 | `POST`   | `/api/notifications/seen`        | Mark notifications as seen now.                                                                                                  |
 | `GET`    | `/api/realtime/token`            | Issue a 10-minute Realtime JWT for the `factory:<id>` topic.                                                                     |
+| `POST`   | `/api/push/subscriptions`        | Save this browser's Web Push subscription for the caller.                                                                        |
+| `DELETE` | `/api/push/subscriptions`        | Remove this browser's subscription (the caller's own rows only).                                                                 |
+| `POST`   | `/api/push/dispatch`             | Called by the database with `x-push-secret`: push one notification to the factory's subscribed devices. No session.              |
 
-`PATCH /api/centers` needs `admin` or `manager`. `PATCH /api/factories`, `POST`/`PATCH`/`DELETE /api/users` and the weighment `PATCH`/`DELETE` need `admin`. Notifications and `/api/realtime/token` allow `admin`, `manager` and `operator`. Every other session route accepts any role.
+`PATCH /api/centers` needs `admin` or `manager`. `PATCH /api/factories`, `POST`/`PATCH`/`DELETE /api/users` and the weighment `PATCH`/`DELETE` need `admin`. Notifications, `/api/realtime/token` and `POST /api/push/subscriptions` allow `admin`, `manager` and `operator`; `DELETE /api/push/subscriptions` accepts any role. `POST /api/push/dispatch` needs no session and checks the `x-push-secret` header instead. Every other session route accepts any role.
 
 ### Device ingest (Hermes)
 
@@ -98,7 +101,7 @@ Responses: `201` created, `200` replay of an existing `Idempotency-Key` (same bo
 
 ## Database setup
 
-Run `schema.sql`, then `realtime.sql` (non-destructive and safe to re-run against both fresh databases and existing legacy schemas).
+Run `schema.sql`, then `realtime.sql` (non-destructive and safe to re-run against both fresh databases and existing legacy schemas). Run `realtime.sql` after `schema.sql`, and again after any re-run of `schema.sql`. It also creates the `push_subscriptions` table, enables the `pg_net` extension, and backfills the last 7 days of notifications so the bell isn't empty after a deploy (no push is sent for those). Push setup continues under [Device notifications](#device-notifications).
 
 ---
 
@@ -106,12 +109,45 @@ Run `schema.sql`, then `realtime.sql` (non-destructive and safe to re-run agains
 
 Set these in `.env.local` (dev) and in Vercel (prod). There's deliberately no `.env.example`.
 
-| Name                       | Used by                         | Notes                                                          |
-| -------------------------- | ------------------------------- | -------------------------------------------------------------- |
-| `SUPABASE_URL`             | server, realtime token          | Project URL                                                    |
-| `SUPABASE_SECRET_KEY`      | server only (`lib/supabase.ts`) | Secret / service-role key. Never sent to the browser           |
-| `SUPABASE_PUBLISHABLE_KEY` | `/api/realtime/token` → browser | Anon key; safe to expose, gets no grants after `schema.sql` §8 |
-| `SUPABASE_JWT_SECRET`      | `/api/realtime/token`           | Signs 10-minute Realtime JWTs                                  |
+| Name                           | Used by                         | Notes                                                              |
+| ------------------------------ | ------------------------------- | ------------------------------------------------------------------ |
+| `SUPABASE_URL`                 | server, realtime token          | Project URL                                                        |
+| `SUPABASE_SECRET_KEY`          | server only (`lib/supabase.ts`) | Secret / service-role key. Never sent to the browser               |
+| `SUPABASE_PUBLISHABLE_KEY`     | `/api/realtime/token` → browser | Anon key; safe to expose, gets no grants after `schema.sql` §8     |
+| `SUPABASE_JWT_SECRET`          | `/api/realtime/token`           | Signs 10-minute Realtime JWTs                                      |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | browser, push server            | VAPID public key. Read at build time, so rebuild after changing it |
+| `VAPID_PRIVATE_KEY`            | push server only                | VAPID private key. Never sent to the browser                       |
+| `VAPID_SUBJECT`                | push server                     | `mailto:` or `https:` contact that push services can reach         |
+| `PUSH_DISPATCH_SECRET`         | `/api/push/dispatch`            | Shared secret the database sends as `x-push-secret`                |
+
+Generate the VAPID pair with `pnpm exec web-push generate-vapid-keys` and the secret with `openssl rand -hex 32`. Changing the VAPID pair silently cuts off every existing subscriber.
+
+---
+
+## Device notifications
+
+New entries and weighments are also pushed to every device that allowed notifications (phones and PCs), even with the tab closed. Recipients are the factory's `admin`, `manager` and `operator` users. This needs HTTPS, the four environment variables above, the `pg_net` extension and two Vault secrets.
+
+`realtime.sql` (run it after `schema.sql`) makes `jm_push_notification` call `POST /api/push/dispatch` through `pg_net` after each commit. Store the dispatcher URL and the secret in Supabase Vault (SQL Editor). Use the same secret as `PUSH_DISPATCH_SECRET`:
+
+```sql
+select vault.create_secret('https://your-domain.com/api/push/dispatch', 'push_dispatch_url');
+select vault.create_secret('your-long-random-string', 'push_dispatch_secret');
+```
+
+Until both secrets exist, push is skipped and the in-app bell still works. A Vault or `pg_net` failure never fails the entry or weighment insert. The dispatcher accepts rows from the migration triggers (with `source`) and from the legacy trigger that still runs on the same database (with `customer_user_id` and `unit`); legacy rows open the list page and `customer_user_id` is ignored.
+
+- The dashboard asks to allow notifications on open, and the bell shows the site's current permission.
+- **PC (Chrome, Edge, Firefox, Safari on macOS)** and **Android Chrome**: click or tap Allow when asked. A PC only shows alerts while the browser is running; ones sent while it was closed arrive when it next starts.
+- **iPhone (iOS 16.4+)**: Share → Add to Home Screen, open the app from its icon, then allow. iPhone users who open the site in Safari are shown these steps once per visit.
+- **Installing**: Android Chrome shows its own install banner, and the bell has "Install app on this device" wherever the browser offers it. Installed, the app opens from its own icon without the address bar. Long-press the icon for Entries and Weighments shortcuts; without a session they land on the login page.
+- Alerts of one kind stack into one notification per device ("3 new entries"). Tapping a stack opens the list; tapping a single alert opens that row. Pushes are sent as high urgency so an idle Android phone shows them straight away.
+- **Icon badge**: the app icon shows the number of alerts waiting (the stacked counts added up). Opening the bell or tapping an alert clears it. Android Chrome (installed app) and desktop Chrome and Edge show it; other browsers don't.
+- **No signal**: opening a page with no connection shows a plain "No internet connection" page that reloads by itself when the connection is back. Only that page and the app icon are stored on the device; entries, weighments and every other page always come from the server, so nobody sees old weights.
+- **Budget Android phones (Xiaomi, Redmi, Oppo, Vivo, Realme, OnePlus)** can block alerts while Chrome is closed. Set Chrome's battery use to Unrestricted and allow it to auto-start.
+- Offline devices get their alerts for up to 7 days (`NOTIFICATION_WINDOW_DAYS` in `lib/notifications.ts`, shared with the bell). Push services can still drop or merge alerts on any device, so the bell lists the last 7 days (newest 50) as the full record.
+- If someone picked Block, they re-enable it in the browser's site settings; the bell updates by itself.
+- Logging out removes that device's subscription. When a user's password or username is changed, every device on that account gets a "Signed out of Mesto" alert and stops getting alerts until it signs in again.
 
 ---
 
