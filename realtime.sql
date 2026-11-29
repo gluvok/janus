@@ -36,14 +36,44 @@ ALTER TABLE notifications ENABLE ROW LEVEL SECURITY; -- no policies: server only
 
 ALTER TABLE users ADD COLUMN IF NOT EXISTS notifications_seen_at TIMESTAMPTZ;
 
--- 3. PUSH: broadcast a notification row to its private topics.
+-- One row per browser that allowed notifications. Endpoint is unique per browser+site,
+-- so a different user logging in on the same phone takes the row over (upsert on endpoint).
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  endpoint TEXT PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user ON push_subscriptions (user_id);
+ALTER TABLE push_subscriptions ENABLE ROW LEVEL SECURITY; -- no policies: server only
+
+CREATE EXTENSION IF NOT EXISTS pg_net WITH SCHEMA extensions;
+
+-- 3. PUSH: broadcast a notification row to its private topics, and hand it to the
+--    web-push dispatcher (phones, closed tabs). pg_net queues the request inside this
+--    transaction and sends it after commit, so a rolled-back insert pushes nothing.
+--    Dispatch is skipped until both Vault secrets exist (see README).
 CREATE OR REPLACE FUNCTION push_notification(n notifications) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
-DECLARE payload jsonb := to_jsonb(n) - 'id' - 'factory_id' - 'customer_user_id';
+DECLARE
+  payload jsonb := to_jsonb(n) - 'id' - 'factory_id' - 'customer_user_id';
+  dispatch_url text;
+  dispatch_secret text;
 BEGIN
   PERFORM realtime.send(payload, 'notification', 'factory:' || n.factory_id, true);
   IF n.customer_user_id IS NOT NULL THEN
     PERFORM realtime.send(payload, 'notification', 'user:' || n.customer_user_id, true);
+  END IF;
+
+  SELECT decrypted_secret INTO dispatch_url FROM vault.decrypted_secrets WHERE name = 'push_dispatch_url';
+  SELECT decrypted_secret INTO dispatch_secret FROM vault.decrypted_secrets WHERE name = 'push_dispatch_secret';
+  IF dispatch_url IS NOT NULL AND dispatch_secret IS NOT NULL THEN
+    PERFORM net.http_post(
+      url := dispatch_url,
+      body := to_jsonb(n) - 'id',
+      headers := jsonb_build_object('Content-Type', 'application/json', 'x-push-secret', dispatch_secret)
+    );
   END IF;
 END $$;
 
