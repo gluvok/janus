@@ -40,6 +40,11 @@ const pushMock = vi.hoisted(() => ({
 vi.mock("@supabase/supabase-js", () => ({ createClient: vi.fn(() => fakeClient) }));
 vi.mock("axios");
 vi.mock("@/hooks/use-push-permission", () => ({ usePushPermission: () => pushMock }));
+const installMock = vi.hoisted(() => ({ canInstall: false, install: vi.fn() }));
+vi.mock("@/hooks/use-install-prompt", () => ({
+  useInstallPrompt: () => installMock,
+  isIosBrowser: () => false,
+}));
 
 const DISMISSED_KEY = "janus:push-prompt-dismissed";
 
@@ -78,6 +83,7 @@ describe("NotificationBell", () => {
     delete handlers.onStatus;
     list = [entry];
     pushMock.state = "unsupported";
+    installMock.canInstall = false;
     sessionStorage.clear();
     vi.mocked(axios.get).mockImplementation(async (url: string) =>
       url === ApiRoutes.REALTIME_TOKEN
@@ -312,6 +318,22 @@ describe("NotificationBell", () => {
       await openBell();
 
       expect(await screen.findByText(text)).toBeInTheDocument();
+    });
+
+    it("offers to install the app when the browser allows it", async () => {
+      installMock.canInstall = true;
+      await openBell();
+
+      fireEvent.click(await screen.findByRole("button", { name: "Install app on this device" }));
+
+      expect(installMock.install).toHaveBeenCalledTimes(1);
+    });
+
+    it("hides the install button when the browser can't install", async () => {
+      await openBell();
+
+      await screen.findByText(/Add to Home Screen/);
+      expect(screen.queryByRole("button", { name: /install app/i })).not.toBeInTheDocument();
     });
   });
 

@@ -13,6 +13,7 @@ import { Bell } from "lucide-react";
 import { createClient, type RealtimeChannel, type SupabaseClient } from "@supabase/supabase-js";
 import { NotificationPrompt } from "@/components/notification-prompt";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useInstallPrompt } from "@/hooks/use-install-prompt";
 import { usePushPermission } from "@/hooks/use-push-permission";
 import { ApiRoutes } from "@/lib/constants/routes";
 import { ProjectSlug } from "@/lib/constants/enums";
@@ -153,6 +154,7 @@ function BellPopover() {
   const [open, setOpen] = React.useState(false);
   const { items, seenAt, error, loadList, markSeen } = useNotifications();
   const push = usePushPermission();
+  const { canInstall, install } = useInstallPrompt();
 
   const seenMs = toMs(seenAt ?? "");
   const unread = items.filter((n) => toMs(n.created_at) > seenMs).length;
@@ -204,21 +206,24 @@ function BellPopover() {
             </ul>
           )}
           <PushStatus state={push.state} enable={push.enable} />
+          {canInstall && (
+            <button type="button" onClick={() => void install()} className={ACTION_ROW}>
+              Install app on this device
+            </button>
+          )}
         </PopoverContent>
       </Popover>
     </>
   );
 }
 
+const ROW = "border-t border-foreground/5 px-4 py-2.5 text-xs text-muted-foreground";
+const ACTION_ROW = cn(ROW, "w-full text-left font-medium text-foreground hover:bg-foreground/5");
+
 function PushStatus({ state, enable }: { state: PushState; enable: () => Promise<void> }) {
-  const cls = "border-t border-foreground/5 px-4 py-2.5 text-xs text-muted-foreground";
   if (state === "default") {
     return (
-      <button
-        type="button"
-        onClick={() => void enable()}
-        className={cn(cls, "w-full text-left font-medium text-foreground hover:bg-foreground/5")}
-      >
+      <button type="button" onClick={() => void enable()} className={ACTION_ROW}>
         Turn on alerts for this device
       </button>
     );
@@ -230,7 +235,7 @@ function PushStatus({ state, enable }: { state: PushState; enable: () => Promise
     unsupported:
       "This browser can't show alerts. On iPhone, tap Share → Add to Home Screen, then open it from there.",
   }[state];
-  return <p className={cls}>{text}</p>;
+  return <p className={ROW}>{text}</p>;
 }
 
 const projectBySlug = new Map(PROJECTS.map((p) => [p.slug, p]));

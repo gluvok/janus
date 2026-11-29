@@ -3,7 +3,8 @@
 /**
  * @file components/notification-prompt.tsx
  * @description Asks once per visit to turn on device alerts. "Allow" opens the browser's own
- * permission prompt, so the choice lands in the site settings.
+ * permission prompt, so the choice lands in the site settings. On iPhone Safari, where alerts
+ * need the site on the Home Screen first, it shows how to add it instead.
  */
 
 import * as React from "react";
@@ -17,6 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { isIosBrowser } from "@/hooks/use-install-prompt";
 import type { PushState } from "@/lib/push-client";
 
 const DISMISSED_KEY = "janus:push-prompt-dismissed"; // sessionStorage: asks again on the next visit
@@ -45,8 +47,10 @@ export function NotificationPrompt({
   state: PushState;
   enable: () => Promise<void>;
 }) {
-  const [open, setOpen] = React.useState(() => state === "default" && !wasDismissed());
-  if (state !== "default") return null;
+  const ios = state === "unsupported" && isIosBrowser();
+  const asks = state === "default" || ios;
+  const [open, setOpen] = React.useState(() => asks && !wasDismissed());
+  if (!asks) return null;
 
   const dismiss = () => {
     rememberDismissed();
@@ -58,25 +62,33 @@ export function NotificationPrompt({
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <BellRing className="size-4" /> Allow notifications?
+            <BellRing className="size-4" />{" "}
+            {ios ? "Add gluvok to your Home Screen" : "Allow notifications?"}
           </DialogTitle>
           <DialogDescription>
-            Get an alert on this device for every new entry and weighment, even when this tab is
-            closed.
+            {ios
+              ? "To get alerts on this device, tap Share, then Add to Home Screen. Open gluvok from the new icon and allow alerts."
+              : "Get an alert on this device for every new entry and weighment, even when this tab is closed."}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button variant="ghost" onClick={dismiss}>
-            Not now
-          </Button>
-          <Button
-            onClick={() => {
-              setOpen(false);
-              void enable(); // straight from the click: browsers need a user gesture to prompt
-            }}
-          >
-            Allow
-          </Button>
+          {ios ? (
+            <Button onClick={dismiss}>OK</Button>
+          ) : (
+            <>
+              <Button variant="ghost" onClick={dismiss}>
+                Not now
+              </Button>
+              <Button
+                onClick={() => {
+                  setOpen(false);
+                  void enable(); // straight from the click: browsers need a user gesture to prompt
+                }}
+              >
+                Allow
+              </Button>
+            </>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
