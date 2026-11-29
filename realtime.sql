@@ -66,15 +66,20 @@ BEGIN
     PERFORM realtime.send(payload, 'notification', 'user:' || n.customer_user_id, true);
   END IF;
 
-  SELECT decrypted_secret INTO dispatch_url FROM vault.decrypted_secrets WHERE name = 'push_dispatch_url';
-  SELECT decrypted_secret INTO dispatch_secret FROM vault.decrypted_secrets WHERE name = 'push_dispatch_secret';
-  IF dispatch_url IS NOT NULL AND dispatch_secret IS NOT NULL THEN
-    PERFORM net.http_post(
-      url := dispatch_url,
-      body := to_jsonb(n) - 'id',
-      headers := jsonb_build_object('Content-Type', 'application/json', 'x-push-secret', dispatch_secret)
-    );
-  END IF;
+  -- Phone push is best-effort: a Vault/pg_net problem must never fail the entry or weighment insert.
+  BEGIN
+    SELECT decrypted_secret INTO dispatch_url FROM vault.decrypted_secrets WHERE name = 'push_dispatch_url';
+    SELECT decrypted_secret INTO dispatch_secret FROM vault.decrypted_secrets WHERE name = 'push_dispatch_secret';
+    IF dispatch_url IS NOT NULL AND dispatch_secret IS NOT NULL THEN
+      PERFORM net.http_post(
+        url := dispatch_url,
+        body := to_jsonb(n) - 'id',
+        headers := jsonb_build_object('Content-Type', 'application/json', 'x-push-secret', dispatch_secret)
+      );
+    END IF;
+  EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'push dispatch skipped: %', SQLERRM;
+  END;
 END $$;
 
 -- 4. CAPTURE: new entry → notification + push.
