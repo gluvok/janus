@@ -25,6 +25,13 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
   const isAuthPage = AUTH_ROUTES.includes(pathname);
   const user = useAuthStore((state) => state.user);
 
+  // Registered for everyone, not just users who allowed alerts, so dropped signal shows the offline page.
+  React.useEffect(() => {
+    navigator.serviceWorker
+      ?.register("/sw.js")
+      .catch((e) => console.error("Service worker registration failed:", e));
+  }, []);
+
   if (isAuthPage) {
     return <AuthGuard>{children}</AuthGuard>;
   }

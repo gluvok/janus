@@ -1,4 +1,36 @@
-// Push-only service worker: shows the OS notification and opens the linked page on tap.
+// Shows the OS notification and opens the linked page on tap, plus an offline page for dropped signal.
+
+// Bump to replace the cached offline page; activate deletes every other cache.
+const CACHE = "offline-v1";
+const OFFLINE_URL = "/offline.html";
+const ICON_URL = "/icon-192.png";
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((c) => c.addAll([OFFLINE_URL, ICON_URL]))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+// Page loads, plus the icon the offline page shows. API calls and data never touch the cache:
+// stale weights are worse than no page.
+self.addEventListener("fetch", (event) => {
+  const icon = new URL(event.request.url).pathname === ICON_URL;
+  if (event.request.mode !== "navigate" && !icon) return;
+  event.respondWith(fetch(event.request).catch(() => caches.match(icon ? ICON_URL : OFFLINE_URL)));
+});
+
 // Alerts of one kind share a tag, so a second entry replaces the first as "2 new entries".
 self.addEventListener("push", (event) => {
   const data = event.data ? event.data.json() : {};

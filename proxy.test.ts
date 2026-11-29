@@ -132,6 +132,13 @@ describe("Next.js Middleware Proxy", () => {
     expect(res.status).toBe(200);
   });
 
+  it("lets the offline page through without a session, so it isn't stored as the login page", async () => {
+    const res = await proxy(new NextRequest("http://localhost/offline.html"));
+    expect(res.headers.get("location")).toBeNull();
+    expect(res.status).toBe(200);
+    expect(validateSession).not.toHaveBeenCalled();
+  });
+
   it("lets the push dispatch webhook through without a session", async () => {
     const res = await proxy(
       new NextRequest("http://localhost/api/push/dispatch", { method: "POST" }),
