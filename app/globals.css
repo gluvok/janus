@@ -191,11 +191,3 @@
     inset 2px 2px 5px var(--neu-shade),
     inset -2px -2px 5px var(--neu-light);
 }
-
-/* Claymorphism: puffy primary actions and badges (outer drop + inner highlight/shade). */
-@utility clay {
-  box-shadow:
-    5px 7px 14px var(--neu-shade),
-    inset -3px -4px 6px oklch(0 0 0 / 0.16),
-    inset 3px 4px 6px oklch(1 0 0 / 0.45);
-}
