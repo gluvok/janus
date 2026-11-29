@@ -13,7 +13,11 @@ const nextConfig: NextConfig = {
   // Don't let `next dev` write its Next.js agent block into AGENTS.md; the guidelines there are ours.
   agentRules: false,
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      // Browsers check sw.js for a new version themselves; never let a cache sit in front of that.
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
+    ];
   },
 };
 

@@ -44,6 +44,13 @@ export function BootingScreen({
     useFactoryStore.setState({ factory: initialFactory });
   }, [initialUser, initialFactory]);
 
+  // Registered for everyone, not just users who allowed alerts, so dropped signal shows the offline page.
+  useEffect(() => {
+    navigator.serviceWorker
+      ?.register("/sw.js")
+      .catch((e) => console.error("Service worker registration failed:", e));
+  }, []);
+
   const currentPathRef = useRef(pathname);
   const currentSearchRef = useRef(searchParams);
 
