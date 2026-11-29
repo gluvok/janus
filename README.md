@@ -101,7 +101,7 @@ Responses: `201` created, `200` replay of an existing `Idempotency-Key` (same bo
 
 ## Database setup
 
-Run `schema.sql`, then `realtime.sql` (non-destructive and safe to re-run against both fresh databases and existing legacy schemas). Run `realtime.sql` after `schema.sql`, and again after any re-run of `schema.sql`. It also creates the `push_subscriptions` table, enables the `pg_net` extension, and backfills the last 7 days of notifications so the bell isn't empty after a deploy (no push is sent for those). Push setup continues under [Device notifications](#device-notifications).
+Run `schema.sql`, then `realtime.sql` (non-destructive and safe to re-run against both fresh databases and existing legacy schemas), and again after any re-run of `schema.sql`. `realtime.sql` also creates the `push_subscriptions` table, enables the `pg_net` extension, and backfills the last 7 days of notifications so the bell isn't empty after a deploy (no push is sent for those). Push setup continues under [Device notifications](#device-notifications).
 
 ---
 

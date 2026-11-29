@@ -57,7 +57,7 @@ export async function sendPush(
   return { sent, removed: gone.length };
 }
 
-/** Pushed to every device of a user whose sessions an admin revoked over a credential change. */
+/** Pushed to a user's devices after a password or username change signs them out everywhere. */
 export const SIGNED_OUT_PUSH: PushPayload = {
   title: "Signed out of Mesto",
   body: "Your password or username was changed, so this device was signed out. Sign in again to keep getting alerts.",
