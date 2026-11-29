@@ -77,10 +77,13 @@ New entries and weighments are also pushed to every device that allowed notifica
 
 - The dashboard asks to allow notifications on open, and the bell shows the site's current permission.
 - **PC (Chrome, Edge, Firefox, Safari on macOS)** and **Android Chrome**: click or tap Allow when asked. A PC only shows alerts while the browser is running; ones sent while it was closed arrive when it next starts.
-- **iPhone (iOS 16.4+)**: Share → Add to Home Screen, open the app from its icon, then allow.
+- **iPhone (iOS 16.4+)**: Share → Add to Home Screen, open the app from its icon, then allow. iPhone users who open the site in Safari are shown these steps once per visit.
+- **Installing**: Android Chrome shows its own install banner, and the bell has "Install app on this device" wherever the browser offers it. Installed, the dashboard opens from its own icon without the address bar.
+- Alerts of one kind stack into one notification per device ("3 new entries"). Tapping a stack opens the list; tapping a single alert opens that vehicle. Pushes are sent as high urgency so an idle Android phone shows them straight away.
+- **Budget Android phones (Xiaomi, Redmi, Oppo, Vivo, Realme, OnePlus)** can block alerts while Chrome is closed. Set Chrome's battery use to Unrestricted and allow it to auto-start.
 - Offline devices (holiday, PC off) get their alerts for up to 7 days. Push services can still drop or merge alerts on any device (a big backlog, Apple showing only the latest, Edge on Windows), so the bell lists the last 7 days (newest 50) as the full record.
 - If someone picked Block, they re-enable it in the browser's site settings; the bell updates by itself.
-- Logging out removes that device's subscription.
+- Logging out removes that device's subscription. When an admin changes someone's password or username, every device on that account gets a "Signed out of gluvok" alert and stops getting alerts until it signs in again. Deleting a user or customer stops their alerts without a notice.
 - Browsers register through `POST/DELETE /api/push/subscriptions`. The database calls `POST /api/push/dispatch` (header `x-push-secret`) to fan each notification out to subscribed devices.
 
 ---
