@@ -166,7 +166,12 @@ function BellPopover() {
         open={open}
         onOpenChange={(o) => {
           setOpen(o);
-          if (o && unread > 0) void markSeen();
+          if (o && unread > 0) {
+            void markSeen();
+            // lib.dom types it as always there, but Firefox and older Safari lack it. A refusal
+            // only means the icon keeps its count, so it shouldn't break opening the bell.
+            (navigator as Partial<NavigatorBadge>).clearAppBadge?.().catch(() => {});
+          }
           if (o && error) void loadList(); // keeps the "Retrying…" copy honest without polling
         }}
       >

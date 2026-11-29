@@ -337,6 +337,50 @@ describe("NotificationBell", () => {
     });
   });
 
+  describe("app icon badge", () => {
+    const setClearAppBadge = (value: (() => Promise<void>) | undefined) =>
+      Object.defineProperty(navigator, "clearAppBadge", { value, configurable: true });
+
+    async function openBell() {
+      sessionStorage.setItem(DISMISSED_KEY, "1");
+      await renderSubscribed();
+      fireEvent.click(await screen.findByRole("button", { name: /notifications/i }));
+    }
+
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, "clearAppBadge");
+    });
+
+    it("clears the icon count once when opened with unread items", async () => {
+      // Rejects to prove a refused badge call is swallowed (vitest fails on unhandled rejections).
+      const clear = vi.fn().mockRejectedValue(new DOMException("denied", "NotAllowedError"));
+      setClearAppBadge(clear);
+      await renderSubscribed();
+      fireEvent.click(await screen.findByRole("button", { name: /1 unread/i }));
+
+      await screen.findByText("UP32AB1234");
+      expect(clear).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves the icon alone when there is nothing unread", async () => {
+      const clear = vi.fn().mockResolvedValue(undefined);
+      setClearAppBadge(clear);
+      list = [];
+      await openBell();
+
+      await screen.findByText("Nothing new.");
+      expect(clear).not.toHaveBeenCalled();
+    });
+
+    it("still opens and marks seen when the browser has no icon count", async () => {
+      setClearAppBadge(undefined);
+      await openBell();
+
+      expect(await screen.findByText("UP32AB1234")).toBeInTheDocument();
+      expect(axios.post).toHaveBeenCalledWith(ApiRoutes.NOTIFICATIONS_SEEN);
+    });
+  });
+
   it("renders nothing and fetches nothing for roles without entries or weighments access", () => {
     loginAs(Role.HARDWARE);
     const { container } = render(<NotificationBell />);
