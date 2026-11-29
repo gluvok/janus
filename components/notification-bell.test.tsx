@@ -5,6 +5,7 @@ import axios from "axios";
 import { createClient } from "@supabase/supabase-js";
 import { useUserStore } from "@/stores/use-user-store";
 import type { UserRole } from "@/app/users/types";
+import type { PushState } from "@/lib/push-client";
 import { NotificationBell } from "./notification-bell";
 
 const LIST = "/api/notifications";
@@ -34,8 +35,21 @@ const { handlers, channel, fakeClient } = vi.hoisted(() => {
   return { handlers, channel, fakeClient };
 });
 
+const pushMock = vi.hoisted(() => ({
+  state: "unsupported" as PushState,
+  enable: vi.fn(),
+}));
+const installMock = vi.hoisted(() => ({ canInstall: false, install: vi.fn() }));
+
 vi.mock("@supabase/supabase-js", () => ({ createClient: vi.fn(() => fakeClient) }));
 vi.mock("axios");
+vi.mock("@/hooks/use-push-permission", () => ({ usePushPermission: () => pushMock }));
+vi.mock("@/hooks/use-install-prompt", () => ({
+  useInstallPrompt: () => installMock,
+  isIosBrowser: () => false,
+}));
+
+const DISMISSED_KEY = "mesto_push_prompt_dismissed";
 
 const entry = {
   kind: "entry",
@@ -79,6 +93,9 @@ describe("NotificationBell", () => {
     delete handlers.onBroadcast;
     delete handlers.onStatus;
     list = [entry];
+    pushMock.state = "unsupported";
+    installMock.canInstall = false;
+    sessionStorage.clear();
     vi.mocked(axios.get).mockImplementation(async (url: string) =>
       url === TOKEN
         ? {
@@ -100,6 +117,7 @@ describe("NotificationBell", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it("subscribes to the private topic from the token, authorising before subscribe", async () => {
@@ -225,6 +243,186 @@ describe("NotificationBell", () => {
     fireEvent.click(await screen.findByRole("button", { name: /notifications/i }));
     const link = await screen.findByRole("link", { name: /UP32AB1234/ });
     expect(link).toHaveAttribute("href", "/entries/automatic?id=1");
+  });
+
+  it("labels the list with the 7-day window", async () => {
+    await renderSubscribed();
+    fireEvent.click(await screen.findByRole("button", { name: /notifications/i }));
+
+    expect(await screen.findByText("Last 7 days")).toBeInTheDocument();
+  });
+
+  it("keeps the newest 50 when more arrive", async () => {
+    list = Array.from({ length: 50 }, (_, i) => ({ ...entry, ref_id: 100 + i }));
+    await renderSubscribed();
+    fireEvent.click(await screen.findByRole("button", { name: /notifications/i }));
+    expect(await screen.findAllByRole("link")).toHaveLength(50);
+
+    act(() => handlers.onBroadcast?.({ payload: { ...entry, ref_id: 999 } }));
+
+    expect(screen.getAllByRole("link")).toHaveLength(50);
+    expect(screen.getAllByRole("link")[0]).toHaveAttribute("href", "/entries/automatic?id=999");
+  });
+
+  it("sends a row with no migration source to its list page", async () => {
+    list = [{ ...entry, source: "legacy" }];
+    await renderSubscribed();
+    fireEvent.click(await screen.findByRole("button", { name: /notifications/i }));
+
+    expect(await screen.findByRole("link", { name: /UP32AB1234/ })).toHaveAttribute(
+      "href",
+      "/entries",
+    );
+  });
+
+  describe("allow-notifications prompt", () => {
+    const dialog = () => screen.queryByRole("dialog", { name: /allow notifications/i });
+
+    it("asks on open while permission is undecided; Allow calls enable and closes", async () => {
+      pushMock.state = "default";
+      await renderSubscribed();
+      expect(dialog()).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Allow" }));
+
+      expect(pushMock.enable).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(dialog()).not.toBeInTheDocument());
+    });
+
+    it("Not now closes it, remembers for this visit, and stays quiet on re-render", async () => {
+      pushMock.state = "default";
+      const { unmount } = await renderSubscribed();
+
+      fireEvent.click(screen.getByRole("button", { name: "Not now" }));
+
+      await waitFor(() => expect(dialog()).not.toBeInTheDocument());
+      expect(sessionStorage.getItem(DISMISSED_KEY)).toBe("1");
+      expect(pushMock.enable).not.toHaveBeenCalled();
+      unmount();
+      await renderSubscribed();
+      expect(dialog()).not.toBeInTheDocument();
+    });
+
+    it("records dismissal when closed with Escape", async () => {
+      pushMock.state = "default";
+      await renderSubscribed();
+
+      fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+
+      await waitFor(() => expect(dialog()).not.toBeInTheDocument());
+      expect(sessionStorage.getItem(DISMISSED_KEY)).toBe("1");
+    });
+
+    it("still closes when sessionStorage throws (Safari private mode)", async () => {
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new DOMException("quota", "QuotaExceededError");
+      });
+      pushMock.state = "default";
+      await renderSubscribed();
+
+      fireEvent.click(screen.getByRole("button", { name: "Not now" }));
+
+      await waitFor(() => expect(dialog()).not.toBeInTheDocument());
+    });
+
+    it.each(["granted", "denied", "unsupported"] as const)(
+      "does not ask when %s",
+      async (state) => {
+        pushMock.state = state;
+        await renderSubscribed();
+        expect(dialog()).not.toBeInTheDocument();
+      },
+    );
+  });
+
+  describe("bell push status", () => {
+    async function openBell() {
+      sessionStorage.setItem(DISMISSED_KEY, "1"); // keep the modal prompt out of the way
+      await renderSubscribed();
+      fireEvent.click(await screen.findByRole("button", { name: /notifications/i }));
+    }
+
+    it("offers a button to turn alerts on while undecided", async () => {
+      pushMock.state = "default";
+      await openBell();
+
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Turn on alerts for this device" }),
+      );
+
+      expect(pushMock.enable).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["granted", /Alerts are on for this device/],
+      ["denied", /site settings/],
+      ["unsupported", /Add to Home Screen/],
+    ] as const)("shows the %s guidance", async (state, text) => {
+      pushMock.state = state;
+      await openBell();
+
+      expect(await screen.findByText(text)).toBeInTheDocument();
+    });
+
+    it("offers to install the app when the browser allows it", async () => {
+      installMock.canInstall = true;
+      await openBell();
+
+      fireEvent.click(await screen.findByRole("button", { name: "Install app on this device" }));
+
+      expect(installMock.install).toHaveBeenCalledTimes(1);
+    });
+
+    it("hides the install button when the browser can't install", async () => {
+      await openBell();
+
+      await screen.findByText(/Add to Home Screen/);
+      expect(screen.queryByRole("button", { name: /install app/i })).not.toBeInTheDocument();
+    });
+  });
+
+  describe("app icon badge", () => {
+    const setClearAppBadge = (value: (() => Promise<void>) | undefined) =>
+      Object.defineProperty(navigator, "clearAppBadge", { value, configurable: true });
+
+    async function openBell() {
+      sessionStorage.setItem(DISMISSED_KEY, "1");
+      await renderSubscribed();
+      fireEvent.click(await screen.findByRole("button", { name: /notifications/i }));
+    }
+
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, "clearAppBadge");
+    });
+
+    it("clears the icon count once when opened with unread items", async () => {
+      // Rejects to prove a refused badge call is swallowed (vitest fails on unhandled rejections).
+      const clear = vi.fn().mockRejectedValue(new DOMException("denied", "NotAllowedError"));
+      setClearAppBadge(clear);
+      await renderSubscribed();
+      fireEvent.click(await screen.findByRole("button", { name: /1 unread/i }));
+
+      await screen.findByText("UP32AB1234");
+      expect(clear).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves the icon alone when there is nothing unread", async () => {
+      const clear = vi.fn().mockResolvedValue(undefined);
+      setClearAppBadge(clear);
+      list = [];
+      await openBell();
+
+      await screen.findByText("Nothing new.");
+      expect(clear).not.toHaveBeenCalled();
+    });
+
+    it("still opens and marks seen when the browser has no icon count", async () => {
+      setClearAppBadge(undefined);
+      await openBell();
+
+      expect(await screen.findByText("UP32AB1234")).toBeInTheDocument();
+      expect(axios.post).toHaveBeenCalledWith(SEEN);
+    });
   });
 
   it.each(["admin", "manager"] as const)("renders for %s (NOTIFY_ROLES)", async (role) => {
