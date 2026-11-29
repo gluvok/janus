@@ -14,11 +14,18 @@ SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_SECRET_KEY=your-secret-key
 SUPABASE_PUBLISHABLE_KEY=your-publishable-key
 SUPABASE_JWT_SECRET=your-jwt-secret
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=your-vapid-public-key
+VAPID_PRIVATE_KEY=your-vapid-private-key
+VAPID_SUBJECT=mailto:you@example.com
+PUSH_DISPATCH_SECRET=your-long-random-string
 ```
 
 - `SUPABASE_SECRET_KEY` is the secret key (`sb_secret_…`, or the legacy service-role key). It bypasses all access policies, so keep it server-only.
 - `SUPABASE_PUBLISHABLE_KEY` is the publishable key (`sb_publishable_…`, or the legacy anon key). It is safe to send to the browser, which uses it for Realtime.
 - `SUPABASE_JWT_SECRET` signs short-lived Realtime tokens. Keep it server-only.
+- `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` are the VAPID key pair for phone notifications. Generate it with `pnpm exec web-push generate-vapid-keys`. The public key is sent to browsers; keep the private key server-only. Changing the pair silently cuts off existing subscribers.
+- `VAPID_SUBJECT` is a `mailto:` contact (or `https:` URL) that push services can reach you on.
+- `PUSH_DISPATCH_SECRET` is the shared secret the database sends in the `x-push-secret` header when it calls `/api/push/dispatch`. Generate it with `openssl rand -hex 32`. Keep it server-only.
 
 ---
 
@@ -38,7 +45,16 @@ For a new database instance, run the following SQL scripts in your Supabase SQL 
 2. `storage.sql` — provisions the `gluvok` storage bucket and file access policies.
 3. `data_api.sql` — provisions `api_key` on `factories`, the `factory_processed_weighments` table, and the `get_factory_weighment_data` / `acknowledge_factory_weighment` stored procedures for the Factory Data API.
 4. `entries_data_api.sql` — provisions the `factory_processed_entries` table and the `get_factory_entry_data` / `acknowledge_factory_entry` stored procedures.
-5. `realtime.sql` — locks down open access, revokes RPC access from `anon`/`authenticated`, and provisions the `notifications` table, its triggers, and the Realtime listen policy. Run it last, and re-run it whenever you re-run any file above. Safe to re-run.
+5. `realtime.sql` — locks down open access, revokes RPC access from `anon`/`authenticated`, and provisions the `notifications` and `push_subscriptions` tables, enables `pg_net`, and sets up the notification triggers and the Realtime listen policy. Run it last, and re-run it whenever you re-run any file above. Safe to re-run.
+
+After running `realtime.sql`, store the dispatcher URL and secret in Supabase Vault (SQL Editor). Use the same secret as `PUSH_DISPATCH_SECRET`:
+
+```sql
+select vault.create_secret('https://your-domain.com/api/push/dispatch', 'push_dispatch_url');
+select vault.create_secret('your-long-random-string', 'push_dispatch_secret');
+```
+
+Until both secrets exist, phone push is skipped; the in-app bell still works.
 
 ### Start Development Server
 
@@ -54,6 +70,17 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 pnpm build
 pnpm start
 ```
+
+### Phone Notifications
+
+New entries and weighments are also pushed to phones, even with the tab closed. This needs HTTPS, the VAPID and dispatch env vars, and the Vault secrets above.
+
+- The dashboard asks to allow notifications on open, and the bell shows the site's current permission.
+- **Android Chrome**: tap Allow when asked.
+- **iPhone (iOS 16.4+)**: Share → Add to Home Screen, open the app from its icon, then allow.
+- If someone picked Block, they re-enable it in the browser's site settings; the bell updates by itself.
+- Logging out removes that device's subscription.
+- Browsers register through `POST/DELETE /api/push/subscriptions`. The database calls `POST /api/push/dispatch` (header `x-push-secret`) to fan each notification out to subscribed devices.
 
 ---
 
