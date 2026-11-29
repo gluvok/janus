@@ -17,7 +17,7 @@ import { usePushPermission } from "@/hooks/use-push-permission";
 import { ApiRoutes } from "@/lib/constants/routes";
 import { ProjectSlug } from "@/lib/constants/enums";
 import {
-  NOTIFICATION_LIMIT as LIMIT,
+  NOTIFICATION_LIMIT,
   NOTIFICATION_WINDOW_DAYS,
   notificationHref,
   notificationSlug,
@@ -89,7 +89,7 @@ function useNotifications() {
             setItems((prev) =>
               [n, ...prev.filter((p) => !(p.kind === n.kind && p.ref_id === n.ref_id))].slice(
                 0,
-                LIMIT,
+                NOTIFICATION_LIMIT,
               ),
             );
           })

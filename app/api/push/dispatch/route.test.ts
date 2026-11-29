@@ -164,7 +164,7 @@ describe("POST /api/push/dispatch", () => {
     const res = await send(wire);
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ sent: 1, removed: 0 });
+    expect(await res.json()).toEqual({ sent: 0, removed: 0 });
     expect(subs.delete).not.toHaveBeenCalled();
     expect(console.error).toHaveBeenCalled();
   });

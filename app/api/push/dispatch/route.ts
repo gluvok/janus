@@ -113,5 +113,6 @@ export async function POST(req: NextRequest) {
     if (delError) console.error("Removing dead push subscriptions failed:", delError);
   }
 
-  return NextResponse.json({ sent: results.length - gone.length, removed: gone.length });
+  const sent = results.filter((r) => r.status === "fulfilled").length;
+  return NextResponse.json({ sent, removed: gone.length });
 }

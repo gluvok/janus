@@ -54,7 +54,7 @@ select vault.create_secret('https://your-domain.com/api/push/dispatch', 'push_di
 select vault.create_secret('your-long-random-string', 'push_dispatch_secret');
 ```
 
-Until both secrets exist, phone push is skipped; the in-app bell still works.
+Until both secrets exist, push is skipped; the in-app bell still works.
 
 ### Start Development Server
 

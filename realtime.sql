@@ -51,7 +51,7 @@ ALTER TABLE push_subscriptions ENABLE ROW LEVEL SECURITY; -- no policies: server
 CREATE EXTENSION IF NOT EXISTS pg_net WITH SCHEMA extensions;
 
 -- 3. PUSH: broadcast a notification row to its private topics, and hand it to the
---    web-push dispatcher (phones, closed tabs). pg_net queues the request inside this
+--    web-push dispatcher (devices, closed tabs). pg_net queues the request inside this
 --    transaction and sends it after commit, so a rolled-back insert pushes nothing.
 --    Dispatch is skipped until both Vault secrets exist (see README).
 CREATE OR REPLACE FUNCTION push_notification(n notifications) RETURNS void
@@ -66,7 +66,7 @@ BEGIN
     PERFORM realtime.send(payload, 'notification', 'user:' || n.customer_user_id, true);
   END IF;
 
-  -- Phone push is best-effort: a Vault/pg_net problem must never fail the entry or weighment insert.
+  -- Push is best-effort: a Vault/pg_net problem must never fail the entry or weighment insert.
   BEGIN
     SELECT decrypted_secret INTO dispatch_url FROM vault.decrypted_secrets WHERE name = 'push_dispatch_url';
     SELECT decrypted_secret INTO dispatch_secret FROM vault.decrypted_secrets WHERE name = 'push_dispatch_secret';
