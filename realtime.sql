@@ -74,7 +74,10 @@ BEGIN
       PERFORM net.http_post(
         url := dispatch_url,
         body := to_jsonb(n) - 'id',
-        headers := jsonb_build_object('Content-Type', 'application/json', 'x-push-secret', dispatch_secret)
+        headers := jsonb_build_object('Content-Type', 'application/json', 'x-push-secret', dispatch_secret),
+        -- ponytail: dispatch sends every push before replying, so a big factory can outlast pg_net's
+        --   default 2s. 10s covers hundreds of phones; past that, reply early (Next `after()`) or queue sends.
+        timeout_milliseconds := 10000
       );
     END IF;
   EXCEPTION WHEN OTHERS THEN
