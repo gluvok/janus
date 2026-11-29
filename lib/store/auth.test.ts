@@ -261,6 +261,7 @@ describe("Auth Store (Zustand with session API via Axios)", () => {
 
         expect(axios.delete).toHaveBeenCalledWith(ApiRoutes.PUSH_SUBSCRIPTIONS, {
           data: { endpoint: "https://push/abc" },
+          timeout: 5000,
         });
         expect(unsubscribe).toHaveBeenCalledOnce();
         expect(vi.mocked(axios.delete).mock.invocationCallOrder[0]).toBeLessThan(

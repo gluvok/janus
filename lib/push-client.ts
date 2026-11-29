@@ -41,7 +41,11 @@ export async function unsubscribePush(): Promise<void> {
     const reg = await navigator.serviceWorker.getRegistration();
     const sub = await reg?.pushManager.getSubscription();
     if (!sub) return;
-    await axios.delete(ApiRoutes.PUSH_SUBSCRIPTIONS, { data: { endpoint: sub.endpoint } });
+    // Bounded so a hung request can never block logout.
+    await axios.delete(ApiRoutes.PUSH_SUBSCRIPTIONS, {
+      data: { endpoint: sub.endpoint },
+      timeout: 5000,
+    });
     await sub.unsubscribe();
   } catch (err) {
     console.error("Push unsubscribe failed:", err);
