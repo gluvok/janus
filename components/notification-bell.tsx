@@ -11,11 +11,14 @@ import axios from "axios";
 import { formatDistanceToNowStrict } from "date-fns";
 import { Bell } from "lucide-react";
 import { createClient, type RealtimeChannel, type SupabaseClient } from "@supabase/supabase-js";
+import { NotificationPrompt } from "@/components/notification-prompt";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { usePushPermission } from "@/hooks/use-push-permission";
 import { ApiRoutes } from "@/lib/constants/routes";
 import { ProjectSlug } from "@/lib/constants/enums";
 import { notificationHref, notificationSlug, notificationSummary } from "@/lib/notifications";
 import { PROJECTS } from "@/lib/projects";
+import type { PushState } from "@/lib/push-client";
 import { useAuthStore, hasPageAccess } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import type { DashboardNotification } from "@/types";
@@ -144,55 +147,83 @@ export function NotificationBell() {
 function BellPopover() {
   const [open, setOpen] = React.useState(false);
   const { items, seenAt, error, loadList, markSeen } = useNotifications();
+  const push = usePushPermission();
 
   const seenMs = toMs(seenAt ?? "");
   const unread = items.filter((n) => toMs(n.created_at) > seenMs).length;
 
   return (
-    <Popover
-      open={open}
-      onOpenChange={(o) => {
-        setOpen(o);
-        if (o && unread > 0) void markSeen();
-        if (o && error) void loadList(); // keeps the "Retrying…" copy honest without polling
-      }}
-    >
-      <PopoverTrigger
-        aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
-        className={cn(
-          "relative grid size-10 place-items-center rounded-full bg-background text-muted-foreground neu transition-all duration-200",
-          "hover:text-foreground active:scale-95 data-[state=open]:text-foreground data-[state=open]:neu-inset",
-          "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-        )}
+    <>
+      <NotificationPrompt state={push.state} enable={push.enable} />
+      <Popover
+        open={open}
+        onOpenChange={(o) => {
+          setOpen(o);
+          if (o && unread > 0) void markSeen();
+          if (o && error) void loadList(); // keeps the "Retrying…" copy honest without polling
+        }}
       >
-        <Bell className="size-[18px]" />
-        {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary clay px-1 text-[10px] leading-none font-semibold text-primary-foreground tabular-nums">
-            {unread > 9 ? "9+" : unread}
-          </span>
-        )}
-      </PopoverTrigger>
+        <PopoverTrigger
+          aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
+          className={cn(
+            "relative grid size-10 place-items-center rounded-full bg-background text-muted-foreground neu transition-all duration-200",
+            "hover:text-foreground active:scale-95 data-[state=open]:text-foreground data-[state=open]:neu-inset",
+            "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+          )}
+        >
+          <Bell className="size-[18px]" />
+          {unread > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary clay px-1 text-[10px] leading-none font-semibold text-primary-foreground tabular-nums">
+              {unread > 9 ? "9+" : unread}
+            </span>
+          )}
+        </PopoverTrigger>
 
-      <PopoverContent
-        align="end"
-        sideOffset={10}
-        className="w-80 gap-0 overflow-hidden rounded-2xl border border-white/30 p-0 shadow-2xl dark:border-white/10"
-      >
-        <p className="px-4 pt-3 pb-2 text-xs font-medium text-muted-foreground">Last 24 hours</p>
-        {error && items.length === 0 ? (
-          <p className="px-4 pb-4 text-sm text-muted-foreground">Couldn&apos;t load. Retrying…</p>
-        ) : items.length === 0 ? (
-          <p className="px-4 pb-4 text-sm text-muted-foreground">Nothing new.</p>
-        ) : (
-          <ul className="max-h-80 overflow-y-auto pb-1.5">
-            {items.map((n) => (
-              <Row key={`${n.kind}-${n.ref_id}`} n={n} onPick={() => setOpen(false)} />
-            ))}
-          </ul>
-        )}
-      </PopoverContent>
-    </Popover>
+        <PopoverContent
+          align="end"
+          sideOffset={10}
+          className="w-80 gap-0 overflow-hidden rounded-2xl border border-white/30 p-0 shadow-2xl dark:border-white/10"
+        >
+          <p className="px-4 pt-3 pb-2 text-xs font-medium text-muted-foreground">Last 24 hours</p>
+          {error && items.length === 0 ? (
+            <p className="px-4 pb-4 text-sm text-muted-foreground">Couldn&apos;t load. Retrying…</p>
+          ) : items.length === 0 ? (
+            <p className="px-4 pb-4 text-sm text-muted-foreground">Nothing new.</p>
+          ) : (
+            <ul className="max-h-80 overflow-y-auto pb-1.5">
+              {items.map((n) => (
+                <Row key={`${n.kind}-${n.ref_id}`} n={n} onPick={() => setOpen(false)} />
+              ))}
+            </ul>
+          )}
+          <PushStatus state={push.state} enable={push.enable} />
+        </PopoverContent>
+      </Popover>
+    </>
   );
+}
+
+function PushStatus({ state, enable }: { state: PushState; enable: () => Promise<void> }) {
+  const cls = "border-t border-foreground/5 px-4 py-2.5 text-xs text-muted-foreground";
+  if (state === "default") {
+    return (
+      <button
+        type="button"
+        onClick={() => void enable()}
+        className={cn(cls, "w-full text-left font-medium text-foreground hover:bg-foreground/5")}
+      >
+        Turn on alerts for this device
+      </button>
+    );
+  }
+  const text = {
+    granted: "Alerts are on for this device.",
+    denied:
+      "Alerts are blocked. Allow notifications for this site in your browser's site settings.",
+    unsupported:
+      "This browser can't show alerts. On iPhone, tap Share → Add to Home Screen, then open it from there.",
+  }[state];
+  return <p className={cls}>{text}</p>;
 }
 
 const projectBySlug = new Map(PROJECTS.map((p) => [p.slug, p]));

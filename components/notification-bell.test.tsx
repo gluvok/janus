@@ -6,6 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 import { Role, Unit } from "@/lib/constants/enums";
 import { ApiRoutes } from "@/lib/constants/routes";
 import { useAuthStore } from "@/lib/store";
+import type { PushState } from "@/lib/push-client";
 import { NotificationBell } from "./notification-bell";
 
 const { handlers, channel, fakeClient } = vi.hoisted(() => {
@@ -31,8 +32,16 @@ const { handlers, channel, fakeClient } = vi.hoisted(() => {
   return { handlers, channel, fakeClient };
 });
 
+const pushMock = vi.hoisted(() => ({
+  state: "unsupported" as PushState,
+  enable: vi.fn(),
+}));
+
 vi.mock("@supabase/supabase-js", () => ({ createClient: vi.fn(() => fakeClient) }));
 vi.mock("axios");
+vi.mock("@/hooks/use-push-permission", () => ({ usePushPermission: () => pushMock }));
+
+const DISMISSED_KEY = "janus:push-prompt-dismissed";
 
 const entry = {
   kind: "entry",
@@ -68,6 +77,8 @@ describe("NotificationBell", () => {
     delete handlers.onBroadcast;
     delete handlers.onStatus;
     list = [entry];
+    pushMock.state = "unsupported";
+    sessionStorage.clear();
     vi.mocked(axios.get).mockImplementation(async (url: string) =>
       url === ApiRoutes.REALTIME_TOKEN
         ? {
@@ -89,6 +100,7 @@ describe("NotificationBell", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it("subscribes to the private topic from the token, authorising before subscribe", async () => {
@@ -211,6 +223,96 @@ describe("NotificationBell", () => {
     fireEvent.click(await screen.findByRole("button", { name: /notifications/i }));
     const link = await screen.findByRole("link", { name: /UP32AB1234/ });
     expect(link).toHaveAttribute("href", "/projects/entries?search=UP32AB1234");
+  });
+
+  describe("allow-notifications prompt", () => {
+    const dialog = () => screen.queryByRole("dialog", { name: /allow notifications/i });
+
+    it("asks on open while permission is undecided; Allow calls enable and closes", async () => {
+      pushMock.state = "default";
+      await renderSubscribed();
+      expect(dialog()).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Allow" }));
+
+      expect(pushMock.enable).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(dialog()).not.toBeInTheDocument());
+    });
+
+    it("Not now closes it, remembers for this visit, and stays quiet on re-render", async () => {
+      pushMock.state = "default";
+      const { unmount } = await renderSubscribed();
+
+      fireEvent.click(screen.getByRole("button", { name: "Not now" }));
+
+      await waitFor(() => expect(dialog()).not.toBeInTheDocument());
+      expect(sessionStorage.getItem(DISMISSED_KEY)).toBe("1");
+      expect(pushMock.enable).not.toHaveBeenCalled();
+      unmount();
+      await renderSubscribed();
+      expect(dialog()).not.toBeInTheDocument();
+    });
+
+    it("records dismissal when closed with Escape", async () => {
+      pushMock.state = "default";
+      await renderSubscribed();
+
+      fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+
+      await waitFor(() => expect(dialog()).not.toBeInTheDocument());
+      expect(sessionStorage.getItem(DISMISSED_KEY)).toBe("1");
+    });
+
+    it("still closes when sessionStorage throws (Safari private mode)", async () => {
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new DOMException("quota", "QuotaExceededError");
+      });
+      pushMock.state = "default";
+      await renderSubscribed();
+
+      fireEvent.click(screen.getByRole("button", { name: "Not now" }));
+
+      await waitFor(() => expect(dialog()).not.toBeInTheDocument());
+    });
+
+    it.each(["granted", "denied", "unsupported"] as const)(
+      "does not ask when %s",
+      async (state) => {
+        pushMock.state = state;
+        await renderSubscribed();
+        expect(dialog()).not.toBeInTheDocument();
+      },
+    );
+  });
+
+  describe("bell push status", () => {
+    async function openBell() {
+      sessionStorage.setItem(DISMISSED_KEY, "1"); // keep the modal prompt out of the way
+      await renderSubscribed();
+      fireEvent.click(await screen.findByRole("button", { name: /notifications/i }));
+    }
+
+    it("offers a button to turn alerts on while undecided", async () => {
+      pushMock.state = "default";
+      await openBell();
+
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Turn on alerts for this device" }),
+      );
+
+      expect(pushMock.enable).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["granted", /Alerts are on for this device/],
+      ["denied", /site settings/],
+      ["unsupported", /Add to Home Screen/],
+    ] as const)("shows the %s guidance", async (state, text) => {
+      pushMock.state = state;
+      await openBell();
+
+      expect(await screen.findByText(text)).toBeInTheDocument();
+    });
   });
 
   it("renders nothing and fetches nothing for roles without entries or weighments access", () => {
