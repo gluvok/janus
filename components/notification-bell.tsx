@@ -16,14 +16,19 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { usePushPermission } from "@/hooks/use-push-permission";
 import { ApiRoutes } from "@/lib/constants/routes";
 import { ProjectSlug } from "@/lib/constants/enums";
-import { notificationHref, notificationSlug, notificationSummary } from "@/lib/notifications";
+import {
+  NOTIFICATION_LIMIT as LIMIT,
+  NOTIFICATION_WINDOW_DAYS,
+  notificationHref,
+  notificationSlug,
+  notificationSummary,
+} from "@/lib/notifications";
 import { PROJECTS } from "@/lib/projects";
 import type { PushState } from "@/lib/push-client";
 import { useAuthStore, hasPageAccess } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import type { DashboardNotification } from "@/types";
 
-const LIMIT = 20; // matches GET /api/notifications
 const RETRY_MS = 30_000;
 const REFRESH_LEAD_MS = 60_000;
 /** Invalid or empty ISO (e.g. no seenAt yet) is 0, so everything counts as newer. */
@@ -184,7 +189,9 @@ function BellPopover() {
           sideOffset={10}
           className="w-80 gap-0 overflow-hidden rounded-2xl border border-white/30 p-0 shadow-2xl dark:border-white/10"
         >
-          <p className="px-4 pt-3 pb-2 text-xs font-medium text-muted-foreground">Last 24 hours</p>
+          <p className="px-4 pt-3 pb-2 text-xs font-medium text-muted-foreground">
+            Last {NOTIFICATION_WINDOW_DAYS} days
+          </p>
           {error && items.length === 0 ? (
             <p className="px-4 pb-4 text-sm text-muted-foreground">Couldn&apos;t load. Retrying…</p>
           ) : items.length === 0 ? (

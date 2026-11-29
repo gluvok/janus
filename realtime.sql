@@ -221,11 +221,11 @@ BEGIN
   END LOOP;
 END $$;
 
--- 9. BACKFILL: last 24h, so the bell isn't empty after deploy (no push).
+-- 9. BACKFILL: last 7 days (the bell's window), so the bell isn't empty after deploy (no push).
 INSERT INTO notifications (kind, ref_id, factory_id, customer_user_id, vehicle_number, weight, created_at)
 SELECT 'entry', e.id, c.factory_id, cu.user_id, e.vehicle_number, e.weight, e.created_at
 FROM entries e JOIN centers c ON c.id = e.center_id LEFT JOIN customers cu ON cu.id = e.customer_id
-WHERE e.deleted_at IS NULL AND e.created_at >= NOW() - INTERVAL '24 hours'
+WHERE e.deleted_at IS NULL AND e.created_at >= NOW() - INTERVAL '7 days'
 ON CONFLICT (kind, ref_id) DO NOTHING;
 
 INSERT INTO notifications (kind, ref_id, factory_id, customer_user_id, vehicle_number, weight, unit, created_at)
@@ -235,7 +235,7 @@ JOIN entries i ON i.id = w.in_entry_id AND i.deleted_at IS NULL
 JOIN entries o ON o.id = w.out_entry_id AND o.deleted_at IS NULL
 JOIN centers c ON c.id = i.center_id
 LEFT JOIN customers cu ON cu.id = i.customer_id
-WHERE w.deleted_at IS NULL AND w.created_at >= NOW() - INTERVAL '24 hours'
+WHERE w.deleted_at IS NULL AND w.created_at >= NOW() - INTERVAL '7 days'
 ON CONFLICT (kind, ref_id) DO NOTHING;
 
 -- ponytail: no retention job. One row per entry or weighment; add a pg_cron prune of rows

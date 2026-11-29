@@ -1,16 +1,14 @@
 /**
  * @file app/api/notifications/route.ts
- * @description Recent rows of the `notifications` table for the dashboard bell (last 24h, newest 20).
+ * @description Recent rows of the `notifications` table for the dashboard bell (last 7 days, newest 50).
  */
 
 import { NextResponse } from "next/server";
-import { subHours } from "date-fns";
+import { subDays } from "date-fns";
 import { withAuth, apiError, StatusCodes, forbiddenError, hasPermission } from "@/db/helpers";
 import { PermissionKey, ProjectSlug, Role } from "@/lib/constants/enums";
 import { ApiErrorMessage } from "@/lib/constants/messages";
-
-const WINDOW_HOURS = 24;
-const LIMIT = 20;
+import { NOTIFICATION_LIMIT, NOTIFICATION_WINDOW_DAYS } from "@/lib/notifications";
 
 export const GET = withAuth(async (_req, user, client) => {
   const canEntries = hasPermission(user, ProjectSlug.ENTRIES, PermissionKey.READ);
@@ -21,9 +19,9 @@ export const GET = withAuth(async (_req, user, client) => {
   let query = client
     .from("notifications")
     .select("kind, ref_id, vehicle_number, weight, unit, created_at")
-    .gte("created_at", subHours(new Date(), WINDOW_HOURS).toISOString())
+    .gte("created_at", subDays(new Date(), NOTIFICATION_WINDOW_DAYS).toISOString())
     .order("created_at", { ascending: false })
-    .limit(LIMIT);
+    .limit(NOTIFICATION_LIMIT);
   query =
     user.role === Role.BASE
       ? query.eq("customer_user_id", userId)

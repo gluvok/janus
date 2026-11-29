@@ -58,16 +58,17 @@ describe("GET /api/notifications", () => {
     );
   });
 
-  it("reads the last 24h of notifications, newest 20, with numeric weight and seenAt", async () => {
+  it("reads the last 7 days of notifications, newest 50, with numeric weight and seenAt", async () => {
     const { notifications, users, db } = setup([row()]);
     const res = await handler(req(), createMockUser({ sub: "5" }), db);
     const body = await res.json();
 
     expect(res.status).toBe(200);
     expect(db.from).toHaveBeenCalledWith("notifications");
-    expect(notifications.gte).toHaveBeenCalledWith("created_at", "2026-11-23T12:00:00.000Z");
+    // Same window push services hold alerts for, so anything a device missed is still listed.
+    expect(notifications.gte).toHaveBeenCalledWith("created_at", "2026-11-17T12:00:00.000Z");
     expect(notifications.order).toHaveBeenCalledWith("created_at", { ascending: false });
-    expect(notifications.limit).toHaveBeenCalledWith(20);
+    expect(notifications.limit).toHaveBeenCalledWith(50);
     expect(users.eq).toHaveBeenCalledWith("id", 5);
     expect(body).toEqual({
       data: [

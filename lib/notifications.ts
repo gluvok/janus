@@ -7,6 +7,15 @@ import { PermissionKey, ProjectSlug, Role } from "@/lib/constants/enums";
 import { hasPermission } from "@/lib/store/access";
 import type { DashboardNotification } from "@/types";
 
+/**
+ * How far back the bell lists, and how long push services hold an alert for an offline device.
+ * Kept equal on purpose: push can drop or merge alerts on any device (phone or PC, browser closed,
+ * long absence), so the bell is the full record for the same 7 days. Under every push service's TTL cap.
+ */
+export const NOTIFICATION_WINDOW_DAYS = 7;
+/** Rows the bell lists; the entries/weighments pages hold anything older. */
+export const NOTIFICATION_LIMIT = 50;
+
 /** A full `notifications` row, as pg_net posts it to /api/push/dispatch. */
 export type NotificationRow = DashboardNotification & {
   factory_id: number;

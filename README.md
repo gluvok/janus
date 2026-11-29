@@ -71,13 +71,14 @@ pnpm build
 pnpm start
 ```
 
-### Phone Notifications
+### Device Notifications
 
-New entries and weighments are also pushed to phones, even with the tab closed. This needs HTTPS, the VAPID and dispatch env vars, and the Vault secrets above.
+New entries and weighments are also pushed to every device that allowed notifications (phones and PCs), even with the tab closed. This needs HTTPS, the VAPID and dispatch env vars, and the Vault secrets above.
 
 - The dashboard asks to allow notifications on open, and the bell shows the site's current permission.
-- **Android Chrome**: tap Allow when asked.
+- **PC (Chrome, Edge, Firefox, Safari on macOS)** and **Android Chrome**: click or tap Allow when asked. A PC only shows alerts while the browser is running; ones sent while it was closed arrive when it next starts.
 - **iPhone (iOS 16.4+)**: Share → Add to Home Screen, open the app from its icon, then allow.
+- Offline devices (holiday, PC off) get their alerts for up to 7 days. Push services can still drop or merge alerts on any device (a big backlog, Apple showing only the latest, Edge on Windows), so the bell lists the last 7 days (newest 50) as the full record.
 - If someone picked Block, they re-enable it in the browser's site settings; the bell updates by itself.
 - Logging out removes that device's subscription.
 - Browsers register through `POST/DELETE /api/push/subscriptions`. The database calls `POST /api/push/dispatch` (header `x-push-secret`) to fan each notification out to subscribed devices.
