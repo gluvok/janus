@@ -14,6 +14,7 @@ import { createClient, type RealtimeChannel, type SupabaseClient } from "@supaba
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ApiRoutes } from "@/lib/constants/routes";
 import { ProjectSlug } from "@/lib/constants/enums";
+import { notificationHref, notificationSlug, notificationSummary } from "@/lib/notifications";
 import { PROJECTS } from "@/lib/projects";
 import { useAuthStore, hasPageAccess } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -197,13 +198,12 @@ function BellPopover() {
 const projectBySlug = new Map(PROJECTS.map((p) => [p.slug, p]));
 
 function Row({ n, onPick }: { n: DashboardNotification; onPick: () => void }) {
-  const slug = n.kind === "entry" ? ProjectSlug.ENTRIES : ProjectSlug.WEIGHMENTS;
-  const project = projectBySlug.get(slug);
+  const project = projectBySlug.get(notificationSlug(n.kind));
 
   return (
     <li>
       <Link
-        href={`/projects/${slug}?search=${encodeURIComponent(n.vehicle_number)}`}
+        href={notificationHref(n)}
         onClick={onPick}
         className="mx-1.5 flex items-center gap-3 rounded-xl px-2.5 py-2 transition-colors hover:bg-foreground/5 focus-visible:bg-foreground/5 focus-visible:outline-none"
       >
@@ -224,7 +224,7 @@ function Row({ n, onPick }: { n: DashboardNotification; onPick: () => void }) {
             {n.vehicle_number}
           </span>
           <span className="block truncate text-xs text-muted-foreground">
-            {`${n.kind === "entry" ? "Entry" : "Weighment · net"} · ${n.weight.toLocaleString()} ${n.unit}`}
+            {notificationSummary(n)}
           </span>
         </span>
         <time
