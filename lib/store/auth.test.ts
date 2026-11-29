@@ -1,7 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { useAuthStore } from "./auth";
 import { Role } from "@/lib/constants/enums";
 import { AuthErrorMessage } from "@/lib/constants";
+import { ApiRoutes } from "@/lib/constants/routes";
 import { toast } from "sonner";
 import axios from "axios";
 
@@ -228,6 +229,54 @@ describe("Auth Store (Zustand with session API via Axios)", () => {
       expect(toast.success).toHaveBeenCalledWith(
         "See you soon, John Doe! Logged out successfully 👋",
       );
+    });
+
+    describe("push subscription", () => {
+      const getRegistration = vi.fn();
+
+      beforeEach(() => {
+        Object.defineProperty(navigator, "serviceWorker", {
+          value: { getRegistration },
+          configurable: true,
+        });
+        vi.mocked(axios.post).mockResolvedValue({ data: { success: true } });
+      });
+
+      afterEach(() => {
+        Reflect.deleteProperty(navigator, "serviceWorker");
+        getRegistration.mockReset();
+      });
+
+      it("should drop this device's push subscription before ending the session", async () => {
+        const unsubscribe = vi.fn().mockResolvedValue(true);
+        getRegistration.mockResolvedValue({
+          pushManager: {
+            getSubscription: vi
+              .fn()
+              .mockResolvedValue({ endpoint: "https://push/abc", unsubscribe }),
+          },
+        });
+
+        await useAuthStore.getState().logout();
+
+        expect(axios.delete).toHaveBeenCalledWith(ApiRoutes.PUSH_SUBSCRIPTIONS, {
+          data: { endpoint: "https://push/abc" },
+        });
+        expect(unsubscribe).toHaveBeenCalledOnce();
+        expect(vi.mocked(axios.delete).mock.invocationCallOrder[0]).toBeLessThan(
+          vi.mocked(axios.post).mock.invocationCallOrder[0],
+        );
+      });
+
+      it("should still log out when unsubscribing fails", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        getRegistration.mockRejectedValue(new Error("sw gone"));
+
+        await useAuthStore.getState().logout();
+
+        expect(axios.post).toHaveBeenCalledWith("/api/auth/logout");
+        expect(useAuthStore.getState().user).toBeNull();
+      });
     });
 
     it("should fallback to 'there' on logout if user is null", async () => {

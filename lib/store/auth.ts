@@ -8,6 +8,7 @@ import axios from "axios";
 import { toast } from "sonner";
 import { Role } from "@/lib/constants/enums";
 import { DEFAULT_AVATAR, AuthErrorMessage } from "@/lib/constants";
+import { unsubscribePush } from "@/lib/push-client";
 
 export interface AuthUser {
   id: string;
@@ -130,6 +131,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     const currentUser = get().user;
     const displayName = currentUser?.name || "there";
     try {
+      await unsubscribePush(); // before the POST: the DELETE needs the session it kills
       await axios.post("/api/auth/logout");
     } catch (err) {
       console.error("Logout request error:", err);
