@@ -18,7 +18,10 @@ import {
   type NotificationRow,
 } from "@/lib/notifications";
 
-const TTL_SECONDS = 3600; // a weighbridge alert older than an hour isn't worth waking a phone for
+// How long the push service holds an alert for an offline phone: 7 days covers a long weekend
+// or holiday. Under every service's cap (FCM 28d, Apple/Mozilla 30d). No Topic header, so alerts
+// don't replace each other; Apple may still deliver only the latest after a long absence.
+const TTL_SECONDS = 7 * 24 * 60 * 60;
 const GONE = new Set([404, 410]); // the browser dropped the subscription
 
 const body = z.object({

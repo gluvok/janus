@@ -108,7 +108,9 @@ describe("POST /api/push/dispatch", () => {
       referencedTable: "users",
     });
     expect(sendNotification).toHaveBeenCalledTimes(1);
-    const [subscription, payload] = sendNotification.mock.calls[0];
+    const [subscription, payload, options] = sendNotification.mock.calls[0];
+    // A phone offline over a 2-day holiday must still get its alerts.
+    expect(options).toEqual({ TTL: 7 * 24 * 60 * 60 });
     expect(subscription).toEqual({
       endpoint: "https://fcm.googleapis.com/a",
       keys: { p256dh: "p", auth: "a" },
