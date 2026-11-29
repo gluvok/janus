@@ -2,7 +2,8 @@
 
 /**
  * @file components/notification-bell.tsx
- * @description Header bell with a popover of recent entries and weighments, pushed over Supabase Realtime.
+ * @description Header bell with a popover of the last 7 days of entries and weighments, pushed over
+ * Supabase Realtime, plus this device's alert permission and install offer.
  */
 
 import * as React from "react";
@@ -11,27 +12,28 @@ import axios from "axios";
 import { formatDistanceToNowStrict } from "date-fns";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { createClient, type RealtimeChannel, type SupabaseClient } from "@supabase/supabase-js";
+import { NotificationPrompt } from "@/components/notification-prompt";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useInstallPrompt } from "@/hooks/use-install-prompt";
+import { usePushPermission } from "@/hooks/use-push-permission";
 import { appIcons } from "@/lib/icons";
+import {
+  NOTIFICATION_LIMIT,
+  NOTIFICATION_WINDOW_DAYS,
+  notificationHref,
+  notificationSummary,
+  type DashboardNotification,
+} from "@/lib/notifications";
+import type { PushState } from "@/lib/push-client";
 import { NOTIFY_ROLES } from "@/lib/security";
 import { cn } from "@/lib/utils";
 import { useUserStore } from "@/stores/use-user-store";
 
-const LIMIT = 20; // matches GET /api/notifications
 const RETRY_MS = 30_000;
 const REFRESH_LEAD_MS = 60_000;
 const NOTIFICATIONS_URL = "/api/notifications";
 const SEEN_URL = "/api/notifications/seen";
 const TOKEN_URL = "/api/realtime/token";
-
-type DashboardNotification = {
-  kind: "entry" | "weighment";
-  source: "automatic" | "manual";
-  ref_id: number;
-  vehicle_number: string;
-  weight: number; // kg
-  created_at: string;
-};
 
 /** Invalid or empty ISO (e.g. no seenAt yet) is 0, so everything counts as newer. */
 const toMs = (iso: string) => new Date(iso).getTime() || 0;
@@ -94,7 +96,7 @@ function useNotifications() {
                 ...prev.filter(
                   (p) => !(p.kind === n.kind && p.source === n.source && p.ref_id === n.ref_id),
                 ),
-              ].slice(0, LIMIT),
+              ].slice(0, NOTIFICATION_LIMIT),
             );
           })
           .subscribe((status) => {
@@ -150,62 +152,105 @@ export function NotificationBell() {
 function BellPopover() {
   const [open, setOpen] = React.useState(false);
   const { items, seenAt, error, loadList, markSeen } = useNotifications();
+  const push = usePushPermission();
+  const { canInstall, install } = useInstallPrompt();
 
   const seenMs = toMs(seenAt ?? "");
   const unread = items.filter((n) => toMs(n.created_at) > seenMs).length;
 
   return (
-    <Popover
-      open={open}
-      onOpenChange={(o) => {
-        setOpen(o);
-        if (o && unread > 0) void markSeen();
-        if (o && error) void loadList(); // keeps the "Retrying…" copy honest without polling
-      }}
-    >
-      <PopoverTrigger
-        aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
-        className={cn(
-          "relative grid size-10 place-items-center rounded-full bg-background text-muted-foreground neu transition-all duration-200",
-          "hover:text-foreground active:scale-95 data-[state=open]:text-foreground data-[state=open]:neu-inset",
-          "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-        )}
+    <>
+      <NotificationPrompt state={push.state} enable={push.enable} />
+      <Popover
+        open={open}
+        onOpenChange={(o) => {
+          setOpen(o);
+          if (o && unread > 0) {
+            void markSeen();
+            // lib.dom types it as always there, but Firefox and older Safari lack it. A refusal
+            // only means the icon keeps its count, so it shouldn't break opening the bell.
+            (navigator as Partial<NavigatorBadge>).clearAppBadge?.().catch(() => {});
+          }
+          if (o && error) void loadList(); // keeps the "Retrying…" copy honest without polling
+        }}
       >
-        <HugeiconsIcon icon={appIcons.notifications} className="size-[18px]" />
-        {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] leading-none font-semibold text-primary-foreground tabular-nums">
-            {unread > 9 ? "9+" : unread}
-          </span>
-        )}
-      </PopoverTrigger>
+        <PopoverTrigger
+          aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
+          className={cn(
+            "relative grid size-10 place-items-center rounded-full bg-background text-muted-foreground neu transition-all duration-200",
+            "hover:text-foreground active:scale-95 data-[state=open]:text-foreground data-[state=open]:neu-inset",
+            "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+          )}
+        >
+          <HugeiconsIcon icon={appIcons.notifications} className="size-[18px]" />
+          {unread > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] leading-none font-semibold text-primary-foreground tabular-nums">
+              {unread > 9 ? "9+" : unread}
+            </span>
+          )}
+        </PopoverTrigger>
 
-      <PopoverContent
-        align="end"
-        sideOffset={10}
-        className="w-80 gap-0 overflow-hidden rounded-2xl border border-white/30 p-0 shadow-2xl dark:border-white/10"
-      >
-        <p className="px-4 pt-3 pb-2 text-xs font-medium text-muted-foreground">Last 24 hours</p>
-        {error && items.length === 0 ? (
-          <p className="px-4 pb-4 text-sm text-muted-foreground">Couldn&apos;t load. Retrying…</p>
-        ) : items.length === 0 ? (
-          <p className="px-4 pb-4 text-sm text-muted-foreground">Nothing new.</p>
-        ) : (
-          <ul className="max-h-80 overflow-y-auto pb-1.5">
-            {items.map((n) => (
-              <Row key={`${n.kind}-${n.source}-${n.ref_id}`} n={n} onPick={() => setOpen(false)} />
-            ))}
-          </ul>
-        )}
-      </PopoverContent>
-    </Popover>
+        <PopoverContent
+          align="end"
+          sideOffset={10}
+          className="w-80 gap-0 overflow-hidden rounded-2xl border border-white/30 p-0 shadow-2xl dark:border-white/10"
+        >
+          <p className="px-4 pt-3 pb-2 text-xs font-medium text-muted-foreground">
+            Last {NOTIFICATION_WINDOW_DAYS} days
+          </p>
+          {error && items.length === 0 ? (
+            <p className="px-4 pb-4 text-sm text-muted-foreground">Couldn&apos;t load. Retrying…</p>
+          ) : items.length === 0 ? (
+            <p className="px-4 pb-4 text-sm text-muted-foreground">Nothing new.</p>
+          ) : (
+            <ul className="max-h-80 overflow-y-auto pb-1.5">
+              {items.map((n) => (
+                <Row
+                  key={`${n.kind}-${n.source}-${n.ref_id}`}
+                  n={n}
+                  onPick={() => setOpen(false)}
+                />
+              ))}
+            </ul>
+          )}
+          <PushStatus state={push.state} enable={push.enable} />
+          {canInstall && (
+            <button type="button" onClick={() => void install()} className={ACTION_ROW}>
+              Install app on this device
+            </button>
+          )}
+        </PopoverContent>
+      </Popover>
+    </>
   );
+}
+
+const ROW = "border-t border-foreground/5 px-4 py-2.5 text-xs text-muted-foreground";
+const ACTION_ROW = cn(ROW, "w-full text-left font-medium text-foreground hover:bg-foreground/5");
+
+function PushStatus({ state, enable }: { state: PushState; enable: () => Promise<void> }) {
+  if (state === "default") {
+    return (
+      <button type="button" onClick={() => void enable()} className={ACTION_ROW}>
+        Turn on alerts for this device
+      </button>
+    );
+  }
+  const text = {
+    granted: "Alerts are on for this device.",
+    denied:
+      "Alerts are blocked. Allow notifications for this site in your browser's site settings.",
+    unsupported:
+      "This browser can't show alerts. On iPhone, tap Share → Add to Home Screen, then open it from there.",
+  }[state];
+  return <p className={ROW}>{text}</p>;
 }
 
 function Row({ n, onPick }: { n: DashboardNotification; onPick: () => void }) {
   return (
     <li>
       <Link
-        href={`/${n.kind === "entry" ? "entries" : "weighments"}/${n.source}?id=${n.ref_id}`}
+        href={notificationHref(n)}
         onClick={onPick}
         className="mx-1.5 flex items-center gap-3 rounded-xl px-2.5 py-2 transition-colors hover:bg-foreground/5 focus-visible:bg-foreground/5 focus-visible:outline-none"
       >
@@ -214,7 +259,7 @@ function Row({ n, onPick }: { n: DashboardNotification; onPick: () => void }) {
             {n.vehicle_number}
           </span>
           <span className="block truncate text-xs text-muted-foreground">
-            {`${n.kind === "entry" ? "Entry" : "Weighment · net"} · ${n.weight.toLocaleString()} kg`}
+            {notificationSummary(n)}
           </span>
         </span>
         <time

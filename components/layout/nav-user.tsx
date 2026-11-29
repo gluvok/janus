@@ -22,6 +22,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "@/components/ui/toast";
 import { Spinner } from "@/components/ui/spinner";
+import { unsubscribePush } from "@/lib/push-client";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Logout01Icon,
@@ -74,6 +75,7 @@ export function NavUser({ user, onOpenAccount }: NavUserProps) {
     });
 
     try {
+      await unsubscribePush(); // before the POST: its DELETE needs the session the POST ends
       await axios.post("/api/auth/logout");
       useUserStore.getState().setUser(null);
       useFactoryStore.getState().setFactory(null);

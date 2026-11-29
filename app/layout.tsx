@@ -28,12 +28,13 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Mesto",
   description: "Mesto Automations Platform",
+  appleWebApp: { capable: true, title: "Mesto" },
   icons: {
     icon: [
       { url: "/icon.png", type: "image/png" },
       { url: "/favicon.ico", sizes: "32x32" },
     ],
-    apple: "/logo.png",
+    apple: "/apple-touch-icon.png",
   },
 };
 

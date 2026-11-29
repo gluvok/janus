@@ -3,6 +3,7 @@ import { hashPassword } from "@/lib/password";
 import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
 import { invalidateAllUserSessionCache } from "@/lib/auth";
+import { revokeUserPush, SIGNED_OUT_PUSH } from "@/lib/push-server";
 import { ServiceError } from "@/lib/api-handler";
 import {
   userRoleEnum,
@@ -64,9 +65,25 @@ export async function createUserAccount(data: CreateUserInput, factoryId: number
   return created;
 }
 
-/** Relies on the PostgreSQL UNIQUE constraint on username to reject concurrent duplicates. */
+/**
+ * Relies on the PostgreSQL UNIQUE constraint on username to reject concurrent duplicates.
+ * A password or username change signs the user out everywhere, so their devices get a "signed out" alert.
+ */
 export async function updateUserAccount(data: UpdateUserInput, factoryId: number) {
   const { id, username, name, role, password } = data;
+
+  // The form always sends the username, so only a difference from the stored one is a change.
+  const { data: current, error: readError } = await supabase
+    .from("users")
+    .select("username")
+    .eq("id", id)
+    .eq("factory_id", factoryId)
+    .maybeSingle();
+  if (readError) {
+    console.error("User lookup failed:", readError);
+    throw new ServiceError("Failed to update user.", StatusCodes.INTERNAL_SERVER_ERROR);
+  }
+  const signsOut = Boolean(password) || (current !== null && current.username !== username);
 
   const updates: Record<string, unknown> = { username, name, role };
 
@@ -97,6 +114,14 @@ export async function updateUserAccount(data: UpdateUserInput, factoryId: number
 
   // DB trigger trg_invalidate_sessions deletes rows on role/username/password change; drop cached copies too.
   invalidateAllUserSessionCache(updated.id);
+
+  if (signsOut) {
+    try {
+      await revokeUserPush(updated.id, supabase, SIGNED_OUT_PUSH);
+    } catch (e) {
+      console.error("Signed-out alert failed:", e); // the update already landed; don't fail the request
+    }
+  }
 
   return updated;
 }

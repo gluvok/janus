@@ -4,21 +4,32 @@ import { StatusCodes } from "http-status-codes";
 import { SESSION_COOKIE_NAME, getSessionUser } from "@/lib/auth";
 import { safeNextPath, stripSessionHeaders } from "@/lib/security";
 
+// Fetched before login: the install manifest, the service worker, its offline page and the icons.
+const PUBLIC_ASSETS = new Set([
+  "/favicon.ico",
+  "/logo.png",
+  "/icon.png",
+  "/manifest.webmanifest",
+  "/sw.js",
+  "/offline.html",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/apple-touch-icon.png",
+]);
+
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   // Never trust identity headers from the client; only the session below may set them.
   const requestHeaders = stripSessionHeaders(request.headers);
 
-  const isPublicAsset =
-    pathname.startsWith("/_next") ||
-    pathname === "/favicon.ico" ||
-    pathname === "/logo.png" ||
-    pathname === "/icon.png";
+  const isPublicAsset = pathname.startsWith("/_next") || PUBLIC_ASSETS.has(pathname);
 
   // Device ingest (POST only; GET stays session-protected) authenticates itself via x-api-key inside the route.
+  // The push dispatcher (called by the database) authenticates itself via x-push-secret.
   const isPublicAuthApi =
     pathname === "/api/auth/login" ||
-    (pathname === "/api/entries/automatic" && request.method === "POST");
+    (pathname === "/api/entries/automatic" && request.method === "POST") ||
+    (pathname === "/api/push/dispatch" && request.method === "POST");
 
   if (isPublicAsset || isPublicAuthApi) {
     return NextResponse.next({ request: { headers: requestHeaders } });

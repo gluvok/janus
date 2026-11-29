@@ -49,6 +49,21 @@ ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY; -- no policies: serv
 REVOKE ALL ON public.notifications FROM anon, authenticated;
 ALTER TABLE public.users ADD COLUMN IF NOT EXISTS notifications_seen_at TIMESTAMPTZ;
 
+-- One row per browser that allowed notifications. Endpoint is unique per browser+site,
+-- so a different user logging in on the same phone takes the row over (upsert on endpoint).
+CREATE TABLE IF NOT EXISTS public.push_subscriptions (
+  endpoint TEXT PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user ON public.push_subscriptions (user_id);
+ALTER TABLE public.push_subscriptions ENABLE ROW LEVEL SECURITY; -- no policies: server only
+REVOKE ALL ON public.push_subscriptions FROM anon, authenticated;
+
+CREATE EXTENSION IF NOT EXISTS pg_net WITH SCHEMA extensions;
+
 -- Keep legacy entries/weighments notification functions compatible with (kind, source, ref_id) if present.
 DO $$
 BEGIN
@@ -125,10 +140,34 @@ BEGIN
 END $$;
 
 -- Separate jm_* functions so automatic/manual triggers never collide with legacy notification triggers.
+-- Broadcasts to the factory topic and hands the row to the web-push dispatcher (devices, closed tabs).
+-- pg_net queues the request inside this transaction and sends it after commit, so a rolled-back
+-- insert pushes nothing. Dispatch is skipped until both Vault secrets exist (see README).
 CREATE OR REPLACE FUNCTION public.jm_push_notification(n public.notifications) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+  dispatch_url text;
+  dispatch_secret text;
 BEGIN
   PERFORM realtime.send(to_jsonb(n) - 'id' - 'factory_id' - 'customer_user_id' - 'unit', 'notification', 'factory:' || n.factory_id, true);
+
+  -- Push is best-effort: a Vault/pg_net problem must never fail the entry or weighment insert.
+  BEGIN
+    SELECT decrypted_secret INTO dispatch_url FROM vault.decrypted_secrets WHERE name = 'push_dispatch_url';
+    SELECT decrypted_secret INTO dispatch_secret FROM vault.decrypted_secrets WHERE name = 'push_dispatch_secret';
+    IF dispatch_url IS NOT NULL AND dispatch_secret IS NOT NULL THEN
+      PERFORM net.http_post(
+        url := dispatch_url,
+        body := to_jsonb(n) - 'id',
+        headers := jsonb_build_object('Content-Type', 'application/json', 'x-push-secret', dispatch_secret),
+        -- ponytail: dispatch sends every push before replying, so a big factory can outlast pg_net's
+        --   default 2s. 10s covers hundreds of phones; past that, reply early (Next `after()`) or queue sends.
+        timeout_milliseconds := 10000
+      );
+    END IF;
+  EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'push dispatch skipped: %', SQLERRM;
+  END;
 END $$;
 
 -- TG_ARGV[0] = 'automatic' | 'manual'
@@ -240,23 +279,23 @@ BEGIN
   END LOOP;
 END $$;
 
--- Backfill the last 24h so the bell isn't empty after deploy (no push).
+-- Backfill the last 7 days (the bell's window) so the bell isn't empty after deploy (no push).
 INSERT INTO public.notifications (kind, source, ref_id, factory_id, vehicle_number, weight, created_at)
 SELECT 'entry', 'automatic', e.id, c.factory_id, e.vehicle_number, e.weight, e.created_at
 FROM public.automatic_entries e JOIN public.centers c ON c.id = e.center_id
-WHERE e.deleted_at IS NULL AND e.created_at >= now() - interval '24 hours'
+WHERE e.deleted_at IS NULL AND e.created_at >= now() - interval '7 days'
 UNION ALL
 SELECT 'entry', 'manual', e.id, c.factory_id, e.vehicle_number, e.weight, e.created_at
 FROM public.manual_entries e JOIN public.centers c ON c.id = e.center_id
-WHERE e.deleted_at IS NULL AND e.created_at >= now() - interval '24 hours'
+WHERE e.deleted_at IS NULL AND e.created_at >= now() - interval '7 days'
 ON CONFLICT (kind, source, ref_id) DO NOTHING;
 
 INSERT INTO public.notifications (kind, source, ref_id, factory_id, vehicle_number, weight, created_at)
 SELECT 'weighment', 'automatic', w.id, w.factory_id, w.vehicle_number, w.net, w.created_at
-FROM public.automatic_weighments_view w WHERE w.created_at >= now() - interval '24 hours'
+FROM public.automatic_weighments_view w WHERE w.created_at >= now() - interval '7 days'
 UNION ALL
 SELECT 'weighment', 'manual', w.id, w.factory_id, w.vehicle_number, w.net, w.created_at
-FROM public.manual_weighments_view w WHERE w.created_at >= now() - interval '24 hours'
+FROM public.manual_weighments_view w WHERE w.created_at >= now() - interval '7 days'
 ON CONFLICT (kind, source, ref_id) DO NOTHING;
 
 -- ponytail: no retention job; add a pg_cron prune (>30 days) when the table grows.
