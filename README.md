@@ -45,16 +45,7 @@ For a new database instance, run the following SQL scripts in your Supabase SQL 
 2. `storage.sql` — provisions the `gluvok` storage bucket and file access policies.
 3. `data_api.sql` — provisions `api_key` on `factories`, the `factory_processed_weighments` table, and the `get_factory_weighment_data` / `acknowledge_factory_weighment` stored procedures for the Factory Data API.
 4. `entries_data_api.sql` — provisions the `factory_processed_entries` table and the `get_factory_entry_data` / `acknowledge_factory_entry` stored procedures.
-5. `realtime.sql` — locks down open access, revokes RPC access from `anon`/`authenticated`, and provisions the `notifications` and `push_subscriptions` tables, enables `pg_net`, and sets up the notification triggers and the Realtime listen policy. Run it last, and re-run it whenever you re-run any file above. Safe to re-run.
-
-After running `realtime.sql`, store the dispatcher URL and secret in Supabase Vault (SQL Editor). Use the same secret as `PUSH_DISPATCH_SECRET`:
-
-```sql
-select vault.create_secret('https://your-domain.com/api/push/dispatch', 'push_dispatch_url');
-select vault.create_secret('your-long-random-string', 'push_dispatch_secret');
-```
-
-Until both secrets exist, push is skipped; the in-app bell still works.
+5. `realtime.sql` — locks down open access, revokes RPC access from `anon`/`authenticated`, and provisions the `notifications` table, its triggers, and the Realtime listen policy. Run it last, and re-run it whenever you re-run any file above. Safe to re-run.
 
 ### Start Development Server
 
@@ -73,7 +64,16 @@ pnpm start
 
 ### Device Notifications
 
-New entries and weighments are also pushed to every device that allowed notifications (phones and PCs), even with the tab closed. This needs HTTPS, the VAPID and dispatch env vars, and the Vault secrets above.
+New entries and weighments are also pushed to every device that allowed notifications (phones and PCs), even with the tab closed. This needs HTTPS, the VAPID and dispatch env vars, and the Vault secrets below.
+
+`realtime.sql` also provisions the `push_subscriptions` table and enables `pg_net`. After running it, store the dispatcher URL and secret in Supabase Vault (SQL Editor). Use the same secret as `PUSH_DISPATCH_SECRET`:
+
+```sql
+select vault.create_secret('https://your-domain.com/api/push/dispatch', 'push_dispatch_url');
+select vault.create_secret('your-long-random-string', 'push_dispatch_secret');
+```
+
+Until both secrets exist, push is skipped; the in-app bell still works.
 
 - The dashboard asks to allow notifications on open, and the bell shows the site's current permission.
 - **PC (Chrome, Edge, Firefox, Safari on macOS)** and **Android Chrome**: click or tap Allow when asked. A PC only shows alerts while the browser is running; ones sent while it was closed arrive when it next starts.
