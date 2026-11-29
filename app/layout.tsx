@@ -19,8 +19,10 @@ export const metadata: Metadata = {
   title: "gluvok Dashboard | Platform Operations",
   description:
     "Access the gluvok platform tools, manage entities, configure visibility settings, and track operations.",
+  appleWebApp: { capable: true, title: "gluvok" },
   icons: {
     icon: "/logo.png",
+    apple: "/apple-touch-icon.png",
   },
 };
 
