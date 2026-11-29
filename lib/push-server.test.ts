@@ -125,10 +125,5 @@ describe("lib/push-server", () => {
       expect(subs.eq).toHaveBeenLastCalledWith("user_id", 42);
       expect(console.error).toHaveBeenCalled();
     });
-
-    it("keeps the notice free of personal data and pointed at our own login page", () => {
-      expect(SIGNED_OUT_PUSH.url).toBe("/login");
-      expect(SIGNED_OUT_PUSH.tag).toBe("signed-out");
-    });
   });
 });

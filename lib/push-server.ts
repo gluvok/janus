@@ -8,7 +8,8 @@ import { supabase } from "@/db";
 import { NOTIFICATION_WINDOW_DAYS } from "@/lib/notifications";
 
 // How long the push service holds an alert for an offline device (phone or PC with the browser
-// closed). Same window as the bell. No Topic header, so alerts don't replace each other.
+// closed). Same window as the bell. No Topic header, so the push service delivers every queued
+// alert and the service worker does the stacking ("3 new entries") on the device.
 const TTL_SECONDS = NOTIFICATION_WINDOW_DAYS * 24 * 60 * 60;
 const GONE = new Set([404, 410]); // the browser dropped the subscription
 
