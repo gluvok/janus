@@ -119,7 +119,8 @@ describe("POST /api/push/dispatch", () => {
       title: "New entry",
       body: `UP32 AB1234 · ${notificationSummary(n)}`,
       url: notificationHref(n),
-      tag: "entry-7",
+      tag: "entry",
+      group: "entries",
     });
   });
 

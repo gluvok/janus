@@ -1,13 +1,23 @@
 // Push-only service worker: shows the OS notification and opens the linked page on tap.
+// Alerts of one kind share a tag, so a second entry replaces the first as "2 new entries".
 self.addEventListener("push", (event) => {
   const data = event.data ? event.data.json() : {};
   event.waitUntil(
-    self.registration.showNotification(data.title || "gluvok", {
-      body: data.body,
-      tag: data.tag,
-      icon: "/icon-192.png",
-      badge: "/icon-192.png",
-      data: { url: data.url || "/" },
+    self.registration.getNotifications({ tag: data.tag }).then((open) => {
+      const count = (open[0]?.data?.count || 0) + 1;
+      const many = count > 1 && data.group;
+      return self.registration.showNotification(
+        many ? `${count} new ${data.group}` : data.title || "gluvok",
+        {
+          body: data.body,
+          tag: data.tag,
+          renotify: Boolean(data.tag), // still buzz when replacing the clubbed one
+          icon: "/icon-192.png",
+          badge: "/icon-192.png",
+          // Several alerts → open the list, not just the latest vehicle.
+          data: { url: many ? `/projects/${data.group}` : data.url || "/", count },
+        },
+      );
     }),
   );
 });

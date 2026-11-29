@@ -15,6 +15,7 @@ import {
   isPushRecipient,
   NOTIFICATION_WINDOW_DAYS,
   notificationHref,
+  notificationSlug,
   notificationSummary,
   type NotificationRow,
 } from "@/lib/notifications";
@@ -86,7 +87,9 @@ export async function POST(req: NextRequest) {
     title: n.kind === "entry" ? "New entry" : "New weighment",
     body: `${n.vehicle_number} · ${notificationSummary(n)}`,
     url: notificationHref(n),
-    tag: `${n.kind}-${n.ref_id}`,
+    // One tag per kind: the service worker clubs same-kind alerts into one counted notification.
+    tag: n.kind,
+    group: notificationSlug(n.kind),
   });
 
   const results = await Promise.allSettled(
