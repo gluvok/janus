@@ -5,7 +5,6 @@
 
 import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import webpush from "web-push";
 import { z } from "zod";
 import { supabase } from "@/db";
 import { apiError, StatusCodes } from "@/db/helpers";
@@ -13,17 +12,12 @@ import { Role, Unit } from "@/lib/constants/enums";
 import { ApiErrorMessage, AuthErrorMessage } from "@/lib/constants/messages";
 import {
   isPushRecipient,
-  NOTIFICATION_WINDOW_DAYS,
   notificationHref,
   notificationSlug,
   notificationSummary,
   type NotificationRow,
 } from "@/lib/notifications";
-
-// How long the push service holds an alert for an offline device (phone or PC with the browser
-// closed). Same window as the bell. No Topic header, so alerts don't replace each other.
-const TTL_SECONDS = NOTIFICATION_WINDOW_DAYS * 24 * 60 * 60;
-const GONE = new Set([404, 410]); // the browser dropped the subscription
+import { sendPush } from "@/lib/push-server";
 
 const body = z.object({
   kind: z.enum(["entry", "weighment"]),
@@ -82,40 +76,14 @@ export async function POST(req: NextRequest) {
   const targets = ((data ?? []) as unknown as SubRow[]).filter(
     (s) => s.users && !s.users.deleted_at && isPushRecipient(s.users, n),
   );
-  webpush.setVapidDetails(subject, publicKey, privateKey);
-  const payload = JSON.stringify({
-    title: n.kind === "entry" ? "New entry" : "New weighment",
-    body: `${n.vehicle_number} · ${notificationSummary(n)}`,
-    url: notificationHref(n),
-    // One tag per kind: the service worker clubs same-kind alerts into one counted notification.
-    tag: n.kind,
-    group: notificationSlug(n.kind),
-  });
-
-  const results = await Promise.allSettled(
-    targets.map((s) =>
-      webpush.sendNotification(
-        { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-        payload,
-        { TTL: TTL_SECONDS },
-      ),
-    ),
+  return NextResponse.json(
+    await sendPush(targets, {
+      title: n.kind === "entry" ? "New entry" : "New weighment",
+      body: `${n.vehicle_number} · ${notificationSummary(n)}`,
+      url: notificationHref(n),
+      // One tag per kind: the service worker clubs same-kind alerts into one counted notification.
+      tag: n.kind,
+      group: notificationSlug(n.kind),
+    }),
   );
-  const gone: string[] = [];
-  results.forEach((r, i) => {
-    if (r.status === "fulfilled") return;
-    const code = (r.reason as { statusCode?: number })?.statusCode;
-    if (code && GONE.has(code)) gone.push(targets[i].endpoint);
-    else console.error("Web push failed:", code ?? r.reason);
-  });
-  if (gone.length) {
-    const { error: delError } = await supabase
-      .from("push_subscriptions")
-      .delete()
-      .in("endpoint", gone);
-    if (delError) console.error("Removing dead push subscriptions failed:", delError);
-  }
-
-  const sent = results.filter((r) => r.status === "fulfilled").length;
-  return NextResponse.json({ sent, removed: gone.length });
 }
