@@ -4,13 +4,7 @@ import * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon, ImageAdd01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from "@/components/ui/carousel";
+import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { compressImage } from "@/lib/compress-image";
@@ -93,43 +87,35 @@ export function ImageUploadField({
       </div>
 
       {previews.length > 0 && (
-        <div className="relative px-8">
-          <Carousel className="w-full" opts={{ align: "start" }}>
-            <CarouselContent>
-              {previews.map((preview, idx) => (
-                <CarouselItem key={preview.url} className="basis-1/3">
-                  <div className="group relative aspect-square overflow-hidden rounded-md border border-border/75 bg-muted/30">
-                    <img
-                      src={preview.url}
-                      alt={`${label} ${idx + 1}`}
-                      className="h-full w-full object-cover"
-                    />
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="icon-xs"
-                      disabled={disabled}
-                      onClick={() => onChange(value.filter((f) => f !== preview.file))}
-                      className="absolute top-1 right-1 size-5 rounded-full"
-                      aria-label={`Remove photo ${idx + 1}`}
-                    >
-                      <HugeiconsIcon icon={Cancel01Icon} className="size-3" />
-                    </Button>
-                    <span className="absolute bottom-1 left-1 rounded bg-background/80 px-1 font-mono text-[10px] text-muted-foreground">
-                      {Math.round(preview.file.size / 1024)} KB
-                    </span>
-                  </div>
-                </CarouselItem>
-              ))}
-            </CarouselContent>
-            {previews.length > 3 && (
-              <>
-                <CarouselPrevious type="button" className="size-6 -left-7" />
-                <CarouselNext type="button" className="size-6 -right-7" />
-              </>
-            )}
-          </Carousel>
-        </div>
+        <Carousel className="w-full" opts={{ align: "start" }}>
+          <CarouselContent>
+            {previews.map((preview, idx) => (
+              <CarouselItem key={preview.url} className="basis-1/3">
+                <div className="group relative aspect-square overflow-hidden rounded-md border border-border/75 bg-muted/30">
+                  <img
+                    src={preview.url}
+                    alt={`${label} ${idx + 1}`}
+                    className="h-full w-full object-cover"
+                  />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="icon-xs"
+                    disabled={disabled}
+                    onClick={() => onChange(value.filter((f) => f !== preview.file))}
+                    className="absolute top-1 right-1 size-5 rounded-full"
+                    aria-label={`Remove photo ${idx + 1}`}
+                  >
+                    <HugeiconsIcon icon={Cancel01Icon} className="size-3" />
+                  </Button>
+                  <span className="absolute bottom-1 left-1 rounded bg-background/80 px-1 font-mono text-[10px] text-muted-foreground">
+                    {Math.round(preview.file.size / 1024)} KB
+                  </span>
+                </div>
+              </CarouselItem>
+            ))}
+          </CarouselContent>
+        </Carousel>
       )}
 
       <input

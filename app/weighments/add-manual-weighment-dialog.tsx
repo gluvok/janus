@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { FacetedFilterOption } from "@/components/data-table";
 import { CenterCombobox } from "@/components/center-combobox";
@@ -23,6 +23,8 @@ import {
   FormRequiredNotice,
 } from "@/components/form-primitives";
 import { ImageUploadField } from "@/components/image-upload-field";
+import { RequiredFieldLabel } from "@/components/required-field-label";
+import { toFormData } from "@/lib/form-data";
 import { appIcons } from "@/lib/icons";
 import { cn, getErrorMessage } from "@/lib/utils";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -45,29 +47,6 @@ const INITIAL_VALUES: CreateManualWeighmentInput = {
   in_images: [],
   out_images: [],
 };
-
-function toFormData(values: CreateManualWeighmentInput): FormData {
-  const formData = new FormData();
-  formData.set("vehicle_number", values.vehicle_number);
-  formData.set("in_center_id", String(values.in_center_id));
-  formData.set("out_center_id", String(values.out_center_id));
-  formData.set("in_weight", String(values.in_weight));
-  formData.set("out_weight", String(values.out_weight));
-  values.in_images.forEach((file) => formData.append("in_images", file));
-  values.out_images.forEach((file) => formData.append("out_images", file));
-  return formData;
-}
-
-function RequiredLabel({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
-  return (
-    <FieldLabel htmlFor={htmlFor}>
-      <span>{children}</span>
-      <span className="text-destructive font-semibold" aria-hidden="true">
-        *
-      </span>
-    </FieldLabel>
-  );
-}
 
 function FieldErrorMessage({ error }: { error?: FormFieldError }) {
   return error?.message ? <FieldError errors={[{ message: error.message }]} /> : null;
@@ -124,7 +103,7 @@ export function AddManualWeighmentDialog({
 
   const renderCenterSelect = (name: "in_center_id" | "out_center_id", label: string) => (
     <Field data-invalid={Boolean(errors[name])}>
-      <RequiredLabel htmlFor={`manual-${name}`}>{label}</RequiredLabel>
+      <RequiredFieldLabel htmlFor={`manual-${name}`}>{label}</RequiredFieldLabel>
       <Controller
         control={control}
         name={name}
@@ -145,7 +124,7 @@ export function AddManualWeighmentDialog({
 
   const renderWeightInput = (name: "in_weight" | "out_weight", label: string) => (
     <Field data-invalid={Boolean(errors[name])}>
-      <RequiredLabel htmlFor={`manual-${name}`}>{label}</RequiredLabel>
+      <RequiredFieldLabel htmlFor={`manual-${name}`}>{label}</RequiredFieldLabel>
       <Input
         id={`manual-${name}`}
         type="number"
@@ -222,7 +201,7 @@ export function AddManualWeighmentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto pb-3 sm:max-w-lg md:max-w-3xl">
+      <DialogContent className="pb-3 sm:max-w-lg md:max-w-3xl">
         <DialogHeader>
           <div className="flex items-center gap-2.5">
             <DialogIconBadge icon={appIcons.weighments} />
@@ -239,7 +218,9 @@ export function AddManualWeighmentDialog({
 
           <div className="flex flex-col gap-2 rounded-lg border border-border/75 bg-muted/30 p-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
             <Field data-invalid={Boolean(errors.vehicle_number)} className="sm:max-w-xs">
-              <RequiredLabel htmlFor="manual-vehicle-number">Vehicle Number</RequiredLabel>
+              <RequiredFieldLabel htmlFor="manual-vehicle-number">
+                Vehicle Number
+              </RequiredFieldLabel>
               <Input
                 id="manual-vehicle-number"
                 placeholder="e.g. MH12AB1234"

@@ -23,12 +23,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "@/components/ui/toast";
 import { Spinner } from "@/components/ui/spinner";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  Logout01Icon,
-  Notification01Icon,
-  Sorting05Icon,
-  UserCircleIcon,
-} from "@hugeicons/core-free-icons";
+import { Logout01Icon, Sorting05Icon, UserCircleIcon } from "@hugeicons/core-free-icons";
 
 export type UserProps = {
   name: string;
@@ -120,10 +115,6 @@ export function NavUser({ user, onOpenAccount }: NavUserProps) {
                 >
                   <HugeiconsIcon icon={UserCircleIcon} />
                   <span>Account</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem>
-                  <HugeiconsIcon icon={Notification01Icon} />
-                  <span>Notifications</span>
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />

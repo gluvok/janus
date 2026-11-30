@@ -20,7 +20,7 @@ import {
   FormErrorBanner,
   FormRequiredNotice,
 } from "@/components/form-primitives";
-import { FullNameField, UsernameField, PasswordField } from "@/app/users/dialog-primitives";
+import { FullNameField, UsernameField, PasswordField } from "@/components/user-fields";
 import { RoleBadge } from "@/components/role-badge";
 import { toast } from "@/components/ui/toast";
 import { cn, formatDateTime, getErrorMessage } from "@/lib/utils";
@@ -82,7 +82,6 @@ export function AccountDialog({ open, onOpenChange, user, onUserUpdated }: Accou
           const freshFactory = res.data.data.factory;
           setCurrentUser(freshUser);
           reset(getInitialAccountValues(freshUser));
-          onUserUpdated(freshUser);
           useUserStore.getState().setUser(freshUser);
           useFactoryStore.getState().setFactory(freshFactory);
         })
@@ -93,7 +92,7 @@ export function AccountDialog({ open, onOpenChange, user, onUserUpdated }: Accou
           setIsFetchingProfile(false);
         });
     }
-  }, [open, onUserUpdated, reset]);
+  }, [open, reset]);
 
   const onSubmit = async (values: UpdateMeInput) => {
     setFormError(null);

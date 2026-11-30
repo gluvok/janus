@@ -2,7 +2,7 @@ import type * as React from "react";
 import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowLeft01Icon, ConstructionIcon } from "@hugeicons/core-free-icons";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
 export interface UnderConstructionProps {
@@ -30,10 +30,10 @@ export function UnderConstruction({ title, description, icon }: UnderConstructio
       <p className="mt-2 max-w-md text-sm text-muted-foreground">{description}</p>
 
       <div className="mt-6">
-        <Button render={<Link href="/weighments" />} variant="outline" size="sm">
-          <HugeiconsIcon icon={ArrowLeft01Icon} className="size-4 mr-2" />
+        <Link href="/weighments" className={buttonVariants({ variant: "outline", size: "sm" })}>
+          <HugeiconsIcon icon={ArrowLeft01Icon} data-icon="inline-start" />
           Back to Weighments
-        </Button>
+        </Link>
       </div>
     </div>
   );

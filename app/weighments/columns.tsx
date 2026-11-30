@@ -7,13 +7,13 @@ import { Button } from "@/components/ui/button";
 import {
   DEFAULT_COLUMN_METADATA,
   DataTableColumnHeader,
+  createCopyActionsColumn,
   createCreatedAtColumn,
   createUpdatedAtColumn,
   createIdColumn,
   createSelectColumn,
   type DataTableFeatures,
 } from "@/components/data-table";
-import { CopyRowAction, RowDetailsButton } from "@/components/data-table/row-actions";
 import { appIcons } from "@/lib/icons";
 import { formatDateTime, cn } from "@/lib/utils";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -330,56 +330,34 @@ const BASE_POST_COLUMNS: ColumnDef<DataTableFeatures, Weighment, any>[] = [
   createUpdatedAtColumn(helper),
 ];
 
-function createWeighmentsActionsColumn(): ColumnDef<DataTableFeatures, Weighment, any> {
-  return helper.display({
-    id: "actions",
-    header: () => <span className="sr-only">Actions</span>,
-    cell: ({ row, table }) => {
-      const meta = table.options.meta as WeighmentsTableMeta | undefined;
-      const isVoided = row.original.type === "void";
-      const voidDisabled = !meta?.canVoid || isVoided;
-      const editDisabled = meta?.canCorrectPlate ? !meta.canCorrectPlate(row.original) : isVoided;
-      const renderDetails = (printAction?: ReactNode) => (
-        <WeighmentDetails
-          printAction={printAction}
-          weighment={row.original}
-          mode={isManualWeighment(row.original) ? "manual" : "automatic"}
-        />
-      );
+const weighmentsActionsColumn = createCopyActionsColumn<Weighment>(helper, ({ row, table }) => {
+  const meta = table.options.meta as WeighmentsTableMeta | undefined;
+  const isVoided = row.original.type === "void";
+  const voidDisabled = !meta?.canVoid || isVoided;
+  const editDisabled = meta?.canCorrectPlate ? !meta.canCorrectPlate(row.original) : isVoided;
 
-      return (
-        <div className="flex items-center justify-end gap-0.5">
-          <RowDetailsButton
-            title={`Weighment #${row.original.id}`}
-            renderDetails={renderDetails}
-            onPrint={meta?.onDownloadPdf ? () => meta.onDownloadPdf!(row.original) : undefined}
-            isPrinting={meta?.downloadingId === row.original.id}
-            printUnavailable={isVoided}
-          />
-          <CopyRowAction
-            detailsTitle={`Weighment #${row.original.id}`}
-            renderDetails={renderDetails}
-            copyText={row.original.vehicle_number}
-            copyLabel="Copy Vehicle No."
-            onDownloadPdf={
-              meta?.onDownloadPdf ? () => meta.onDownloadPdf!(row.original) : undefined
-            }
-            isDownloadingPdf={meta?.downloadingId === row.original.id}
-            disableDownloadPdf={isVoided}
-            onEdit={meta?.onCorrectPlate ? () => meta.onCorrectPlate!(row.original) : undefined}
-            editLabel="Correct Plate"
-            disableEdit={editDisabled}
-            onVoid={meta?.onVoid ? () => meta.onVoid!(row.original) : undefined}
-            voidLabel="Mark as Void"
-            voidDisabled={voidDisabled}
-          />
-        </div>
-      );
-    },
-    enableSorting: false,
-    enableHiding: false,
-  });
-}
+  return {
+    detailsTitle: `Weighment #${row.original.id}`,
+    renderDetails: (printAction?: ReactNode) => (
+      <WeighmentDetails
+        printAction={printAction}
+        weighment={row.original}
+        mode={isManualWeighment(row.original) ? "manual" : "automatic"}
+      />
+    ),
+    copyText: row.original.vehicle_number,
+    copyLabel: "Copy Vehicle No.",
+    onDownloadPdf: meta?.onDownloadPdf ? () => meta.onDownloadPdf!(row.original) : undefined,
+    isDownloadingPdf: meta?.downloadingId === row.original.id,
+    disableDownloadPdf: isVoided,
+    onEdit: meta?.onCorrectPlate ? () => meta.onCorrectPlate!(row.original) : undefined,
+    editLabel: "Correct Plate",
+    disableEdit: editDisabled,
+    onVoid: meta?.onVoid ? () => meta.onVoid!(row.original) : undefined,
+    voidLabel: "Mark as Void",
+    voidDisabled,
+  };
+});
 
 export function getWeighmentColumns(
   mode: EntityMode,
@@ -391,6 +369,6 @@ export function getWeighmentColumns(
     ...BASE_HIDDEN_COLUMNS,
     ...(mode === "manual" ? MANUAL_HIDDEN_COLUMNS : []),
     ...BASE_POST_COLUMNS,
-    createWeighmentsActionsColumn(),
+    weighmentsActionsColumn,
   ];
 }

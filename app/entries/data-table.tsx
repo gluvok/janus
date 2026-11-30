@@ -25,8 +25,8 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
 import { appIcons } from "@/lib/icons";
 import { PhotosDialog, type PhotoItem } from "@/components/photos-dialog";
+import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
 import {
-  ConfirmVoidDialog,
   VoidUnavailableDialog,
   type VoidUnavailableReason,
 } from "@/components/void-record-dialogs";
@@ -261,14 +261,12 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
         title: "Type",
         options: ENTRY_TYPE_OPTIONS,
         categoryIcon: Layers01Icon,
-        variant: "orange",
       },
       {
         key: "center_id",
         title: "Center",
         options: centerOptions,
         categoryIcon: Building02Icon,
-        variant: "stone",
       },
     ];
     if (mode === "manual") {
@@ -277,7 +275,6 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
         title: "Creator",
         options: creatorOptions,
         categoryIcon: UserIcon,
-        variant: "stone",
       });
     }
     return configs;
@@ -345,13 +342,19 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
         entityLabel="Entry"
       />
 
-      <ConfirmVoidDialog
+      <ConfirmActionDialog
         open={!!voidEntry}
         onOpenChange={(open) => {
           if (!open) setVoidEntry(null);
         }}
         title={`Mark Entry #${voidEntry?.id ?? ""} as Void`}
         description={`This will mark entry #${voidEntry?.id ?? ""} (${voidEntry?.vehicle_number ?? ""}) as void so it cannot be paired into a weighment.`}
+        icon={CircleMinusIcon}
+        confirmLabel="Mark as Void"
+        warningNotice="Voiding is permanent and cannot be undone."
+        errorTitle="Unable to Mark as Void"
+        errorToastTitle="Void action failed"
+        errorFallback="Failed to mark record as void."
         onConfirm={async () => {
           if (!voidEntry) return;
           await axios.post(`/api/entries/${mode}/void`, { id: voidEntry.id });

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Combobox as ComboboxPrimitive } from "@base-ui/react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -12,12 +12,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  ArrowDown01Icon,
-  Cancel01Icon,
-  Search01Icon,
-  Tick02Icon,
-} from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon, Cancel01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 
 const Combobox = ComboboxPrimitive.Root;
 
@@ -84,31 +79,6 @@ function ComboboxInput({
       </InputGroupAddon>
       {children}
     </InputGroup>
-  );
-}
-
-function ComboboxSearchInput({
-  className,
-  disabled = false,
-  placeholder = "Search...",
-  ...props
-}: ComboboxPrimitive.Input.Props) {
-  return (
-    <div
-      data-slot="combobox-search-wrapper"
-      className="flex items-center gap-2 border-b border-border px-3 py-2 w-full"
-    >
-      <HugeiconsIcon icon={Search01Icon} className="size-3.5 shrink-0 text-muted-foreground" />
-      <ComboboxPrimitive.Input
-        disabled={disabled}
-        placeholder={placeholder}
-        className={cn(
-          "w-full bg-transparent text-xs outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
-          className,
-        )}
-        {...props}
-      />
-    </div>
   );
 }
 
@@ -291,7 +261,6 @@ function useComboboxAnchor() {
 export {
   Combobox,
   ComboboxInput,
-  ComboboxSearchInput,
   ComboboxContent,
   ComboboxList,
   ComboboxItem,

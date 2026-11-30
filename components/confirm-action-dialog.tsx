@@ -1,5 +1,6 @@
 "use client";
 
+import type * as React from "react";
 import { useEffect, useState } from "react";
 import {
   Dialog,
@@ -15,53 +16,70 @@ import { toast } from "@/components/ui/toast";
 import { DialogIconBadge } from "@/components/form-primitives";
 import { getErrorMessage } from "@/lib/utils";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { AlertCircleIcon, Cancel01Icon, Delete02Icon } from "@hugeicons/core-free-icons";
+import { AlertCircleIcon, Cancel01Icon } from "@hugeicons/core-free-icons";
 
-export interface ConfirmDeleteDialogProps {
+type IconProp = Parameters<typeof HugeiconsIcon>[0]["icon"];
+
+export interface ConfirmActionDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   description: string;
-  deleteLabel: string;
+  icon: IconProp;
+  confirmLabel: string;
+  confirmIcon?: IconProp;
+  warningNotice?: string;
+  errorTitle?: string;
+  errorToastTitle?: string;
+  errorFallback?: string;
   onConfirm: () => Promise<void>;
   children?: React.ReactNode;
 }
 
-export function ConfirmDeleteDialog({
+/**
+ * Shared destructive confirmation dialog for delete and void operations.
+ */
+export function ConfirmActionDialog({
   open,
   onOpenChange,
   title,
   description,
-  deleteLabel,
+  icon,
+  confirmLabel,
+  confirmIcon,
+  warningNotice,
+  errorTitle = "Action Failed",
+  errorToastTitle = "Action failed",
+  errorFallback = "Failed to complete action.",
   onConfirm,
   children,
-}: ConfirmDeleteDialogProps) {
-  const [isDeleting, setIsDeleting] = useState<boolean>(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
+}: ConfirmActionDialogProps) {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     if (open) {
-      setDeleteError(null);
+      setActionError(null);
     }
   }, [open]);
 
-  const handleDelete = async () => {
-    setDeleteError(null);
-    setIsDeleting(true);
+  const handleConfirm = async () => {
+    setActionError(null);
+    setIsSubmitting(true);
 
     try {
       await onConfirm();
       onOpenChange(false);
     } catch (err: unknown) {
-      const msg = getErrorMessage(err, "Failed to delete record.");
-      setDeleteError(msg);
+      const msg = getErrorMessage(err, errorFallback);
+      setActionError(msg);
       toast.add({
         type: "error",
-        title: "Deletion blocked",
+        title: errorToastTitle,
         description: msg,
       });
     } finally {
-      setIsDeleting(false);
+      setIsSubmitting(false);
     }
   };
 
@@ -70,18 +88,28 @@ export function ConfirmDeleteDialog({
       <DialogContent className="sm:max-w-md pb-3">
         <DialogHeader>
           <div className="flex items-center gap-2.5">
-            <DialogIconBadge icon={Delete02Icon} variant="destructive" />
+            <DialogIconBadge icon={icon} variant="destructive" />
             <DialogTitle>{title}</DialogTitle>
           </div>
           <DialogDescription className="text-xs">{description}</DialogDescription>
         </DialogHeader>
 
-        {deleteError && (
+        {warningNotice && (
+          <div className="flex items-start gap-2.5 rounded-md border border-border bg-muted/40 p-2.5 text-xs text-muted-foreground">
+            <HugeiconsIcon
+              icon={AlertCircleIcon}
+              className="mt-0.5 size-3.5 shrink-0 text-warning"
+            />
+            <span>{warningNotice}</span>
+          </div>
+        )}
+
+        {actionError && (
           <div className="flex items-start gap-2.5 rounded-md border border-destructive/20 bg-destructive/10 p-2.5 text-xs text-destructive">
             <HugeiconsIcon icon={AlertCircleIcon} className="mt-0.5 size-3.5 shrink-0" />
             <div className="flex flex-col gap-0.5">
-              <span className="font-medium">Deletion Safeguard Active</span>
-              <span className="text-2xs/relaxed">{deleteError}</span>
+              <span className="font-medium">{errorTitle}</span>
+              <span className="text-2xs/relaxed">{actionError}</span>
             </div>
           </div>
         )}
@@ -94,7 +122,7 @@ export function ConfirmDeleteDialog({
             variant="outline"
             size="sm"
             onClick={() => onOpenChange(false)}
-            disabled={isDeleting}
+            disabled={isSubmitting}
             className="h-8 text-xs"
           >
             <HugeiconsIcon
@@ -108,16 +136,20 @@ export function ConfirmDeleteDialog({
             type="button"
             variant="destructive"
             size="sm"
-            onClick={handleDelete}
-            disabled={isDeleting}
+            onClick={handleConfirm}
+            disabled={isSubmitting}
             className="h-8 gap-1.5 text-xs"
           >
-            {isDeleting ? (
+            {isSubmitting ? (
               <Spinner className="size-3.5" data-icon="inline-start" />
             ) : (
-              <HugeiconsIcon icon={Delete02Icon} className="size-3.5" data-icon="inline-start" />
+              <HugeiconsIcon
+                icon={confirmIcon ?? icon}
+                className="size-3.5"
+                data-icon="inline-start"
+              />
             )}
-            <span>{deleteLabel}</span>
+            <span>{confirmLabel}</span>
           </Button>
         </DialogFooter>
       </DialogContent>

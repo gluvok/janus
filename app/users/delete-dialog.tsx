@@ -1,8 +1,9 @@
 "use client";
 
 import axios from "axios";
+import { Delete02Icon } from "@hugeicons/core-free-icons";
 import { toast } from "@/components/ui/toast";
-import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
+import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
 import { type User } from "./types";
 
 /* -------------------------------------------------------------------------- */
@@ -37,18 +38,22 @@ export function SingleUserDeleteDialog({
   };
 
   return (
-    <ConfirmDeleteDialog
+    <ConfirmActionDialog
       open={open}
       onOpenChange={onOpenChange}
       title="Delete User"
       description={`Are you sure you want to delete "${user.name}" (@${user.username})? Accounts with linked operational history cannot be deleted.`}
-      deleteLabel="Delete User"
+      icon={Delete02Icon}
+      confirmLabel="Delete User"
+      errorTitle="Deletion Safeguard Active"
+      errorToastTitle="Deletion blocked"
+      errorFallback="Failed to delete record."
       onConfirm={handleConfirm}
     >
       <div className="rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
         Accounts cannot be deleted if referenced by existing scale entries.
       </div>
-    </ConfirmDeleteDialog>
+    </ConfirmActionDialog>
   );
 }
 
@@ -87,12 +92,16 @@ export function BatchUsersDeleteDialog({
   };
 
   return (
-    <ConfirmDeleteDialog
+    <ConfirmActionDialog
       open={open}
       onOpenChange={onOpenChange}
       title={`Delete ${count} Users`}
       description={`Are you sure you want to delete these ${count} users? Accounts with linked operational history cannot be deleted.`}
-      deleteLabel={`Delete ${count} Users`}
+      icon={Delete02Icon}
+      confirmLabel={`Delete ${count} Users`}
+      errorTitle="Deletion Safeguard Active"
+      errorToastTitle="Deletion blocked"
+      errorFallback="Failed to delete record."
       onConfirm={handleConfirm}
     >
       <div className="rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground flex flex-col gap-1.5">
@@ -108,6 +117,6 @@ export function BatchUsersDeleteDialog({
           ))}
         </div>
       </div>
-    </ConfirmDeleteDialog>
+    </ConfirmActionDialog>
   );
 }

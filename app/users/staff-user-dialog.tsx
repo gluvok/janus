@@ -190,7 +190,10 @@ export function EditUserDialog({ open, onOpenChange, user, onSuccess }: EditUser
     };
 
     try {
-      await axios.patch("/api/users", payload);
+      const res = await axios.patch<{ data?: User }>("/api/users", payload);
+      if (isEditingSelf && res.data?.data) {
+        useUserStore.getState().setUser(res.data.data);
+      }
 
       toast.add({
         type: "success",

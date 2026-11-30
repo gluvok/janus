@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { WeighmentsTableContainer } from "../data-table";
+import { WeighmentsDataTable } from "../data-table";
 
 export const metadata: Metadata = {
   title: "Automatic Weighments | Mesto",
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function AutomaticWeighmentsPage() {
-  return <WeighmentsTableContainer mode="automatic" />;
+  return <WeighmentsDataTable mode="automatic" />;
 }

@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import {
   DataTableContent,
   EDITED_ROW_CLASS,
   DataTablePagination,
   DataTableToolbar,
-  DataTableErrorState,
+  endpointFetcher,
   useDataTable,
   type FacetedFilterOption,
   type DataTableFilterConfig,
@@ -28,14 +28,17 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
-import { getErrorMessage } from "@/lib/utils";
 import { appIcons } from "@/lib/icons";
-import { useDataTableStore } from "@/stores/use-data-table-store";
+import {
+  fetchFilterOptions,
+  formatCenterOptions,
+  formatUserOptions,
+} from "@/lib/table-filter-helpers";
 import type { EntityMode } from "@/stores/use-mode-store";
 import { useUserStore } from "@/stores/use-user-store";
 import { PhotosDialog, type PhotoItem } from "@/components/photos-dialog";
+import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
 import {
-  ConfirmVoidDialog,
   VoidUnavailableDialog,
   type VoidUnavailableReason,
 } from "@/components/void-record-dialogs";
@@ -54,13 +57,6 @@ import { getWeighmentColumns, type WeighmentsTableMeta } from "./columns";
 import { AddManualWeighmentDialog } from "./add-manual-weighment-dialog";
 import type { Weighment } from "./types";
 import { CorrectPlateDialog } from "./weighment-action-dialogs";
-import {
-  fetchFilterOptions,
-  formatCenterOptions,
-  formatUserOptions,
-  validateAndSanitizeFilters,
-  buildWeighmentsQueryParams,
-} from "./table-helpers";
 
 const WEIGHMENT_TYPE_OPTIONS: FacetedFilterOption[] = [
   { label: "All types", value: "all", icon: Layers01Icon },
@@ -110,13 +106,7 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
   const [outCreatorOptions, setOutCreatorOptions] = useState<FacetedFilterOption[]>([
     { label: "All Out Creators", value: "all", icon: appIcons.users },
   ]);
-  const [isInitialLoading, setIsInitialLoading] = useState<boolean>(true);
-  const [initialError, setInitialError] = useState<string | null>(null);
-  const [initialData, setInitialData] = useState<
-    { data: Weighment[]; totalCount: number } | undefined
-  >();
 
-  const activeLoadIdRef = useRef<number>(0);
   const [photosDialogState, setPhotosDialogState] = useState<PhotosDialogState>({
     open: false,
     weighmentId: 0,
@@ -148,75 +138,25 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
     recordLabel: "",
   });
 
-  const fetchWeighments = useCallback(
-    async (queryParams: Record<string, unknown>) => {
-      const res = await axios.get<{ data: Weighment[]; totalCount: number }>(endpoint, {
-        params: queryParams,
-      });
-      return res.data;
-    },
-    [endpoint],
-  );
-
-  const loadInitialData = useCallback(async () => {
-    const currentLoadId = ++activeLoadIdRef.current;
-    setIsInitialLoading(true);
-    setInitialError(null);
-    try {
-      const tableState = useDataTableStore.getState().getTableState(tableId);
-      const initialQueryParams = buildWeighmentsQueryParams(
-        tableState,
-        tableState.pagination.pageIndex + 1,
-        tableState.filters,
-      );
-
-      const [optionsResult, weighmentsResult] = await Promise.all([
-        fetchFilterOptions(mode),
-        axios.get<{ data: Weighment[]; totalCount: number }>(endpoint, {
-          params: initialQueryParams,
-        }),
-      ]);
-
-      if (currentLoadId !== activeLoadIdRef.current) return;
-
-      const { centers, users } = optionsResult;
-      const { sanitizedFilters, needsFallback } = validateAndSanitizeFilters(
-        tableState.filters,
-        centers,
-        users,
-        mode,
-        (key, value) => useDataTableStore.getState().setTableFilter(tableId, key, value),
-      );
-
-      let finalWeighments = weighmentsResult.data;
-      if (needsFallback) {
-        const sanitizedQueryParams = buildWeighmentsQueryParams(tableState, 1, sanitizedFilters);
-        const refetchRes = await axios.get<{ data: Weighment[]; totalCount: number }>(endpoint, {
-          params: sanitizedQueryParams,
-        });
-        if (currentLoadId !== activeLoadIdRef.current) return;
-        finalWeighments = refetchRes.data;
-      }
-
-      setInCenterOptions(formatCenterOptions(centers, "In Centers"));
-      setOutCenterOptions(formatCenterOptions(centers, "Out Centers"));
-      if (mode === "manual") {
-        setInCreatorOptions(formatUserOptions(users, "In Creators"));
-        setOutCreatorOptions(formatUserOptions(users, "Out Creators"));
-      }
-      setInitialData(finalWeighments);
-      setIsInitialLoading(false);
-    } catch (err) {
-      if (currentLoadId === activeLoadIdRef.current) {
-        setInitialError(getErrorMessage(err, `Failed to load ${mode} weighments.`));
-        setIsInitialLoading(false);
-      }
-    }
-  }, [endpoint, mode, tableId]);
-
   useEffect(() => {
-    loadInitialData();
-  }, [loadInitialData]);
+    let active = true;
+    fetchFilterOptions(mode)
+      .then(({ centers, users }) => {
+        if (!active) return;
+        setInCenterOptions(formatCenterOptions(centers, "In Centers"));
+        setOutCenterOptions(formatCenterOptions(centers, "Out Centers"));
+        if (mode === "manual") {
+          setInCreatorOptions(formatUserOptions(users, "In Creators"));
+          setOutCreatorOptions(formatUserOptions(users, "Out Creators"));
+        }
+      })
+      .catch(() => {
+        // Non-fatal if filter options fail to load
+      });
+    return () => {
+      active = false;
+    };
+  }, [mode]);
 
   const handleVoidAction = useCallback(
     (weighment: Weighment) => {
@@ -303,14 +243,13 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
   );
 
   const columns = useMemo(() => getWeighmentColumns(mode), [mode]);
+  const fetchWeighments = useMemo(() => endpointFetcher<Weighment>(endpoint), [endpoint]);
 
   const dataTable = useDataTable<Weighment>({
     tableId,
     columns,
     fetchData: fetchWeighments,
     meta: tableMeta,
-    enabled: !isInitialLoading && !!initialData,
-    initialData,
   });
 
   const filterConfigs = useMemo<DataTableFilterConfig[]>(() => {
@@ -319,21 +258,18 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
         key: "type",
         title: "Type",
         options: WEIGHMENT_TYPE_OPTIONS,
-        variant: "orange",
         categoryIcon: Layers01Icon,
       },
       {
         key: "in_center_id",
         title: "In Center",
         options: inCenterOptions,
-        variant: "stone",
         categoryIcon: Building02Icon,
       },
       {
         key: "out_center_id",
         title: "Out Center",
         options: outCenterOptions,
-        variant: "stone",
         categoryIcon: Building03Icon,
       },
     ];
@@ -344,14 +280,12 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
           key: "in_creator_id",
           title: "In Creator",
           options: inCreatorOptions,
-          variant: "stone",
           categoryIcon: UserCheck01Icon,
         },
         {
           key: "out_creator_id",
           title: "Out Creator",
           options: outCreatorOptions,
-          variant: "stone",
           categoryIcon: UserArrowLeftRightIcon,
         },
       );
@@ -360,17 +294,11 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
     return configs;
   }, [inCenterOptions, outCenterOptions, inCreatorOptions, outCreatorOptions, mode]);
 
-  if (initialError) {
-    return (
-      <DataTableErrorState
-        title={`Failed to load ${mode} weighments`}
-        error={initialError}
-        onRetry={loadInitialData}
-      />
-    );
-  }
+  const selectableCenterOptions = useMemo(
+    () => inCenterOptions.filter((option) => option.value !== "all"),
+    [inCenterOptions],
+  );
 
-  const effectiveLoading = dataTable.loading || isInitialLoading;
   const searchPlaceholder =
     mode === "automatic" ? "Search automatic weighments..." : "Search manual weighments...";
   const printableSelectedRows = dataTable.selectedRows.filter((w) => w.type !== "void");
@@ -380,7 +308,7 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
       <DataTableToolbar
         instance={dataTable}
         searchPlaceholder={searchPlaceholder}
-        loading={effectiveLoading}
+        loading={dataTable.loading}
         filterConfigs={filterConfigs}
         actions={
           canAddManual ? (
@@ -435,10 +363,9 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
 
       <DataTableContent
         table={dataTable.table}
-        loading={effectiveLoading}
+        loading={dataTable.loading}
         error={dataTable.error}
         onRetry={dataTable.refresh}
-
         getRowClassName={
           mode === "automatic"
             ? (weighment) => (isAutomaticWeighmentEdited(weighment) ? EDITED_ROW_CLASS : undefined)
@@ -446,7 +373,7 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
         }
       />
 
-      <DataTablePagination table={dataTable.table} loading={effectiveLoading} />
+      <DataTablePagination table={dataTable.table} loading={dataTable.loading} />
 
       <PhotosDialog
         open={photosDialogState.open}
@@ -474,7 +401,7 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
         <AddManualWeighmentDialog
           open={addManualOpen}
           onOpenChange={setAddManualOpen}
-          centerOptions={inCenterOptions}
+          centerOptions={selectableCenterOptions}
           onSuccess={dataTable.refresh}
         />
       )}
@@ -486,13 +413,19 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
         recordLabel={plateEditUnavailable.recordLabel}
       />
 
-      <ConfirmVoidDialog
+      <ConfirmActionDialog
         open={!!voidWeighment}
         onOpenChange={(open) => {
           if (!open) setVoidWeighment(null);
         }}
         title={`Mark Weighment #${voidWeighment?.id ?? ""} as Void`}
         description={`This will mark weighment #${voidWeighment?.id ?? ""} (${voidWeighment?.vehicle_number ?? ""}) and both linked entries (#${voidWeighment?.in_entry_id ?? ""} and #${voidWeighment?.out_entry_id ?? ""}) as void.`}
+        icon={CircleMinusIcon}
+        confirmLabel="Mark as Void"
+        warningNotice="Voiding is permanent and cannot be undone."
+        errorTitle="Unable to Mark as Void"
+        errorToastTitle="Void action failed"
+        errorFallback="Failed to mark record as void."
         onConfirm={async () => {
           if (!voidWeighment) return;
           await axios.post(`/api/weighments/${mode}/void`, { id: voidWeighment.id });
@@ -513,8 +446,4 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
       />
     </div>
   );
-}
-
-export function WeighmentsTableContainer({ mode }: WeighmentsDataTableProps) {
-  return <WeighmentsDataTable key={mode} mode={mode} />;
 }

@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { FacetedFilterOption } from "@/components/data-table";
 import { CenterCombobox } from "@/components/center-combobox";
@@ -23,6 +23,8 @@ import {
   FormRequiredNotice,
 } from "@/components/form-primitives";
 import { ImageUploadField } from "@/components/image-upload-field";
+import { RequiredFieldLabel } from "@/components/required-field-label";
+import { toFormData } from "@/lib/form-data";
 import { appIcons } from "@/lib/icons";
 import { getErrorMessage } from "@/lib/utils";
 import { createManualEntrySchema, type CreateManualEntryInput, type EntryType } from "./types";
@@ -40,26 +42,6 @@ const INITIAL_VALUES: CreateManualEntryInput = {
   weight: Number.NaN,
   images: [],
 };
-
-function toFormData(values: CreateManualEntryInput): FormData {
-  const formData = new FormData();
-  formData.set("vehicle_number", values.vehicle_number);
-  formData.set("center_id", String(values.center_id));
-  formData.set("weight", String(values.weight));
-  values.images.forEach((file) => formData.append("images", file));
-  return formData;
-}
-
-function RequiredLabel({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
-  return (
-    <FieldLabel htmlFor={htmlFor}>
-      <span>{children}</span>
-      <span className="text-destructive font-semibold" aria-hidden="true">
-        *
-      </span>
-    </FieldLabel>
-  );
-}
 
 export function AddManualEntryDialog({
   open,
@@ -114,7 +96,7 @@ export function AddManualEntryDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md pb-3 max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-md pb-3">
         <DialogHeader>
           <div className="flex items-center gap-2.5">
             <DialogIconBadge icon={appIcons.entries} />
@@ -126,13 +108,15 @@ export function AddManualEntryDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
           <FormErrorBanner error={serverError} />
           <FormRequiredNotice />
 
           <FieldGroup className="gap-3">
             <Field data-invalid={Boolean(errors.vehicle_number)}>
-              <RequiredLabel htmlFor="manual-entry-vehicle-number">Vehicle Number</RequiredLabel>
+              <RequiredFieldLabel htmlFor="manual-entry-vehicle-number">
+                Vehicle Number
+              </RequiredFieldLabel>
               <Input
                 id="manual-entry-vehicle-number"
                 placeholder="e.g. MH12AB1234"
@@ -148,7 +132,7 @@ export function AddManualEntryDialog({
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field data-invalid={Boolean(errors.center_id)}>
-                <RequiredLabel htmlFor="manual-entry-center">Center</RequiredLabel>
+                <RequiredFieldLabel htmlFor="manual-entry-center">Center</RequiredFieldLabel>
                 <Controller
                   control={control}
                   name="center_id"
@@ -169,7 +153,7 @@ export function AddManualEntryDialog({
               </Field>
 
               <Field data-invalid={Boolean(errors.weight)}>
-                <RequiredLabel htmlFor="manual-entry-weight">Weight (kg)</RequiredLabel>
+                <RequiredFieldLabel htmlFor="manual-entry-weight">Weight (kg)</RequiredFieldLabel>
                 <Input
                   id="manual-entry-weight"
                   type="number"

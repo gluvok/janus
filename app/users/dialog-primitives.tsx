@@ -8,27 +8,22 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { PasswordInput } from "@/components/ui/password-input";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError } from "@/components/ui/field";
 import {
-  Combobox,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxSearchInput,
-  ComboboxItem,
-  ComboboxList,
-  ComboboxTrigger,
-} from "@/components/ui/combobox";
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Briefcase01Icon,
   CrownIcon,
   HeadsetIcon,
-  Key01Icon,
   SecurityCheckIcon,
-  TextFontIcon,
-  UserIcon,
+  type UserIcon,
 } from "@hugeicons/core-free-icons";
 import {
   DialogActionFooter,
@@ -36,9 +31,9 @@ import {
   FormErrorBanner,
   FormRequiredNotice,
 } from "@/components/form-primitives";
+import { RequiredFieldLabel } from "@/components/required-field-label";
+import { FullNameField, PasswordField, UsernameField } from "@/components/user-fields";
 import { type UserRole } from "./types";
-
-export { DialogActionFooter, DialogIconBadge, FormErrorBanner, FormRequiredNotice };
 
 export const ROLE_OPTIONS = [
   { value: "admin", label: "Admin", icon: CrownIcon },
@@ -115,145 +110,6 @@ export function UserDialogShell({
 }
 
 /* -------------------------------------------------------------------------- */
-/* Full Name Field                                                            */
-/* -------------------------------------------------------------------------- */
-
-interface FullNameFieldProps {
-  value: string;
-  onChange: (val: string) => void;
-  placeholder: string;
-  description: string;
-  error?: string;
-}
-
-export function FullNameField({
-  value,
-  onChange,
-  placeholder,
-  description,
-  error,
-}: FullNameFieldProps) {
-  return (
-    <Field data-invalid={Boolean(error)}>
-      <FieldLabel htmlFor="user-name">
-        <HugeiconsIcon icon={UserIcon} className="size-3.5 text-muted-foreground" />
-        <span>Full Name</span>
-        <span className="text-destructive font-semibold" aria-hidden="true">
-          *
-        </span>
-      </FieldLabel>
-      <Input
-        id="user-name"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        aria-invalid={Boolean(error)}
-        className="h-8 text-xs"
-      />
-      {error && <FieldError errors={[{ message: error }]} />}
-      <FieldDescription>{description}</FieldDescription>
-    </Field>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/* Standalone Username and Password Fields                                    */
-/* -------------------------------------------------------------------------- */
-
-export interface UsernameFieldProps {
-  value: string;
-  onChange: (val: string) => void;
-  error?: string;
-  placeholder?: string;
-  description?: string;
-  isRequired?: boolean;
-}
-
-export function UsernameField({
-  value,
-  onChange,
-  error,
-  placeholder = "e.g. jdoe",
-  description = "Unique user identifier.",
-  isRequired = true,
-}: UsernameFieldProps) {
-  return (
-    <Field data-invalid={Boolean(error)}>
-      <FieldLabel htmlFor="user-username">
-        <HugeiconsIcon icon={TextFontIcon} className="size-3.5 text-muted-foreground" />
-        <span>Username</span>
-        {isRequired && (
-          <span className="text-destructive font-semibold" aria-hidden="true">
-            *
-          </span>
-        )}
-      </FieldLabel>
-      <Input
-        id="user-username"
-        value={value}
-        onChange={(e) => onChange(e.target.value.toLowerCase())}
-        placeholder={placeholder}
-        aria-invalid={Boolean(error)}
-        className="h-8 text-xs font-mono"
-        autoComplete="off"
-      />
-      {error && <FieldError errors={[{ message: error }]} />}
-      <FieldDescription>{description}</FieldDescription>
-    </Field>
-  );
-}
-
-export interface PasswordFieldProps {
-  value: string;
-  onChange: (val: string) => void;
-  error?: string;
-  isRequired?: boolean;
-  placeholder?: string;
-  description?: string;
-}
-
-export function PasswordField({
-  value,
-  onChange,
-  error,
-  isRequired = true,
-  placeholder,
-  description,
-}: PasswordFieldProps) {
-  const defaultPlaceholder = isRequired ? "At least 6 characters" : "Leave blank to keep current";
-  const defaultDescription = isRequired ? "Minimum 6 characters." : "Account password.";
-
-  return (
-    <Field data-invalid={Boolean(error)}>
-      <FieldLabel htmlFor="user-password">
-        <HugeiconsIcon icon={Key01Icon} className="size-3.5 text-muted-foreground" />
-        {isRequired ? (
-          <>
-            <span>Password</span>
-            <span className="text-destructive font-semibold" aria-hidden="true">
-              *
-            </span>
-          </>
-        ) : (
-          <span>New Password (Optional)</span>
-        )}
-      </FieldLabel>
-      <PasswordInput
-        id="user-password"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder ?? defaultPlaceholder}
-        aria-invalid={Boolean(error)}
-        className="h-8 text-xs"
-        autoComplete="new-password"
-      />
-      {error && <FieldError errors={[{ message: error }]} />}
-      <FieldDescription>{description ?? defaultDescription}</FieldDescription>
-    </Field>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
 /* Credentials 2-Column Grid (Username & Password)                            */
 /* -------------------------------------------------------------------------- */
 
@@ -318,62 +174,47 @@ export function SystemRoleSelect({
   disabled = false,
 }: SystemRoleSelectProps) {
   const selectedOpt = ROLE_OPTIONS.find((o) => o.value === value) ?? ROLE_OPTIONS[0];
-  const IconComponent = selectedOpt.icon;
 
   return (
     <Field data-invalid={Boolean(error)}>
-      <FieldLabel htmlFor="user-role">
-        <HugeiconsIcon icon={SecurityCheckIcon} className="size-3.5 text-muted-foreground" />
-        <span>System Role</span>
-        <span className="text-destructive font-semibold" aria-hidden="true">
-          *
-        </span>
-      </FieldLabel>
-      <Combobox
+      <RequiredFieldLabel htmlFor="user-role" icon={SecurityCheckIcon}>
+        System Role
+      </RequiredFieldLabel>
+      <Select
         items={ROLE_OPTIONS}
-        value={selectedOpt}
+        value={value}
         disabled={disabled}
         onValueChange={(val) => {
-          if (!disabled && val) onChange(val.value as UserRole);
+          if (!disabled && val) onChange(val as UserRole);
         }}
-        itemToStringLabel={(opt) => (opt ? opt.label : "")}
-        itemToStringValue={(opt) => (opt ? opt.value : "")}
-        isItemEqualToValue={(a, b) => a?.value === b?.value}
       >
-        <ComboboxTrigger
-          id="user-role"
-          className="flex h-8 w-full items-center justify-between rounded-md border border-input bg-input/20 px-2.5 text-xs font-normal hover:bg-accent/50 dark:bg-input/30 cursor-pointer"
-        >
-          <span className="flex items-center gap-1.5 truncate">
-            <HugeiconsIcon
-              icon={IconComponent}
-              className="size-3.5 shrink-0 text-muted-foreground"
-            />
-            <span className="truncate">{selectedOpt.label}</span>
-          </span>
-        </ComboboxTrigger>
-        <ComboboxContent className="w-max min-w-(--anchor-width) max-w-xs sm:max-w-sm">
-          <ComboboxSearchInput placeholder="Search role..." />
-          <ComboboxEmpty className="py-2 text-center text-xs text-muted-foreground">
-            No role found.
-          </ComboboxEmpty>
-          <ComboboxList>
-            {(opt) => (
-              <ComboboxItem
-                key={opt.value}
-                value={opt}
-                className="text-xs whitespace-nowrap cursor-pointer pr-6"
-              >
+        <SelectTrigger id="user-role" className="h-8 w-full text-xs">
+          <SelectValue>
+            {() => (
+              <span className="flex items-center gap-1.5 truncate">
+                <HugeiconsIcon
+                  icon={selectedOpt.icon}
+                  className="size-3.5 shrink-0 text-muted-foreground"
+                />
+                <span className="truncate">{selectedOpt.label}</span>
+              </span>
+            )}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            {ROLE_OPTIONS.map((opt) => (
+              <SelectItem key={opt.value} value={opt.value} className="text-xs">
                 <HugeiconsIcon
                   icon={opt.icon}
-                  className="mr-1.5 size-3.5 shrink-0 text-muted-foreground"
+                  className="size-3.5 shrink-0 text-muted-foreground"
                 />
                 <span>{opt.label}</span>
-              </ComboboxItem>
-            )}
-          </ComboboxList>
-        </ComboboxContent>
-      </Combobox>
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
       {error && <FieldError errors={[{ message: error }]} />}
       <FieldDescription>Permission tier for system access.</FieldDescription>
     </Field>

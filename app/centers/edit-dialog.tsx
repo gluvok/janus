@@ -13,13 +13,14 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError } from "@/components/ui/field";
 import {
   FormRequiredNotice,
   FormErrorBanner,
   DialogIconBadge,
   DialogActionFooter,
 } from "@/components/form-primitives";
+import { RequiredFieldLabel } from "@/components/required-field-label";
 import { Building01Icon } from "@hugeicons/core-free-icons";
 import { updateCenterSchema, type UpdateCenterInput, type Center } from "@/app/centers/types";
 import { getErrorMessage } from "@/lib/utils";
@@ -93,17 +94,12 @@ export function CenterEditDialog({ open, onOpenChange, center, onSuccess }: Cent
           <DialogDescription>Update the name of this weighment center.</DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
           <FormErrorBanner error={serverError} />
           <FormRequiredNotice />
 
           <Field data-invalid={Boolean(errors.name)}>
-            <FieldLabel htmlFor="center-name">
-              <span>Center Name</span>
-              <span className="text-destructive font-semibold" aria-hidden="true">
-                *
-              </span>
-            </FieldLabel>
+            <RequiredFieldLabel htmlFor="center-name">Center Name</RequiredFieldLabel>
             <Input
               id="center-name"
               placeholder="e.g. North Gate Scale"

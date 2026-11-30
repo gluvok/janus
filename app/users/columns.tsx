@@ -25,13 +25,7 @@ export interface UsersTableMeta {
 
 const columnHelper = createColumnHelper<DataTableFeatures, User>();
 
-export function getColumns(options: {
-  showRole: boolean;
-  entityLabel: string;
-  canManage: boolean;
-}) {
-  const { showRole, entityLabel, canManage } = options;
-
+export function getColumns({ canManage }: { canManage: boolean }) {
   const allColumns = [
     ...(canManage ? [createSelectColumn(columnHelper)] : []),
     createIdColumn(columnHelper),
@@ -50,20 +44,16 @@ export function getColumns(options: {
       },
     }),
     createNameColumn(columnHelper),
-    ...(showRole
-      ? [
-          columnHelper.accessor("role", {
-            header: ({ column }) => (
-              <DataTableColumnHeader column={column} title="Role" icon={SecurityCheckIcon} />
-            ),
-            cell: ({ row }) => <RoleBadge role={row.getValue("role")} />,
-            meta: {
-              title: "Role",
-              icon: SecurityCheckIcon,
-            },
-          }),
-        ]
-      : []),
+    columnHelper.accessor("role", {
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Role" icon={SecurityCheckIcon} />
+      ),
+      cell: ({ row }) => <RoleBadge role={row.getValue("role")} />,
+      meta: {
+        title: "Role",
+        icon: SecurityCheckIcon,
+      },
+    }),
     createCreatedAtColumn(columnHelper),
     createUpdatedAtColumn(columnHelper),
     createFullActionsColumn(columnHelper, ({ row, table }) => {
@@ -72,14 +62,14 @@ export function getColumns(options: {
       const { canEdit, canDelete } = getUserRowPermissions(meta.currentUser, user);
 
       return {
-        detailsTitle: `${entityLabel} #${user.id}`,
+        detailsTitle: `User #${user.id}`,
         renderDetails: () => <UserDetails user={user} />,
         copyText: user.username,
         copyLabel: "Copy Username",
         onEdit: canEdit ? () => meta.onEditUser(user) : undefined,
-        editLabel: `Edit ${entityLabel}`,
+        editLabel: "Edit User",
         onDelete: canDelete ? () => meta.onDeleteUser(user) : undefined,
-        deleteLabel: `Delete ${entityLabel}`,
+        deleteLabel: "Delete User",
       };
     }),
   ];

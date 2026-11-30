@@ -39,16 +39,16 @@ export function UsersDataTable() {
   const [accountOpen, setAccountOpen] = useState<boolean>(false);
   const canManage = hasRoleAccess(currentUser?.role, RBAC_MATRIX.users.manage);
 
-  // Managers and operators edit only themselves, through the My Account dialog.
+  // Any user (including admins) edits their own account via AccountDialog.
   const handleEditUser = useCallback(
     (user: User) => {
-      if (!canManage && user.id === currentUser?.id) {
+      if (user.id === currentUser?.id) {
         setAccountOpen(true);
         return;
       }
       setUserToEdit(user);
     },
-    [canManage, currentUser?.id],
+    [currentUser?.id],
   );
 
   const handleDeleteUser = useCallback((user: User) => {
@@ -69,11 +69,7 @@ export function UsersDataTable() {
   );
 
   const columns = useMemo(() => {
-    return getColumns({
-      showRole: true,
-      entityLabel: "User",
-      canManage,
-    });
+    return getColumns({ canManage });
   }, [canManage]);
 
   const dataTable = useDataTable<User>({
@@ -90,7 +86,6 @@ export function UsersDataTable() {
         title: "Role",
         options: ROLE_FILTER_OPTIONS,
         categoryIcon: SecurityCheckIcon,
-        variant: "stone",
       },
     ],
     [],
@@ -194,16 +189,16 @@ export function UsersDataTable() {
         />
       )}
 
-      {/* Own Account Dialog (managers and operators editing themselves) */}
+      {/* Own Account Dialog */}
       {currentUser && (
         <AccountDialog
           open={accountOpen}
-          onOpenChange={(open) => {
-            setAccountOpen(open);
-            if (!open) dataTable.refresh();
-          }}
+          onOpenChange={setAccountOpen}
           user={currentUser}
-          onUserUpdated={setCurrentUser}
+          onUserUpdated={(updatedUser) => {
+            setCurrentUser(updatedUser);
+            dataTable.refresh();
+          }}
         />
       )}
 
