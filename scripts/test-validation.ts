@@ -13,6 +13,7 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { z } from "zod";
 import {
+  apiKeySchema,
   correctPlateSchema,
   isValidIndianPlate,
   normalizeVehicleNumber,
@@ -172,7 +173,26 @@ assert.ok(validateApiKey("a".repeat(16)));
 assert.ok(validateApiKey("0123456789abcdef0123456789abcdef")); // 32 hex chars
 assert.ok(!validateApiKey("short_key"));
 assert.ok(!validateApiKey("   " + "a".repeat(10) + "   "));
-console.log("  ✓ chk_factories_api_key & chk_centers_api_key (>= 16 chars) verified.");
+console.log("  ✓ chk_factories_api_key (>= 16 chars) verified.");
+
+function validateCenterApiKeyHash(hash: string): boolean {
+  return /^[a-f0-9]{64}$/.test(hash);
+}
+
+const sampleDeviceKey = crypto.randomBytes(32).toString("hex");
+assert.ok(
+  validateCenterApiKeyHash(crypto.createHash("sha256").update(sampleDeviceKey).digest("hex")),
+);
+assert.ok(!validateCenterApiKeyHash("0123456789abcdef0123456789abcdef"));
+console.log("  ✓ chk_centers_api_key (SHA-256 hex digest) verified.");
+
+assert.ok(apiKeySchema.safeParse(sampleDeviceKey).success);
+assert.equal(apiKeySchema.parse(`  ${sampleDeviceKey}  `), sampleDeviceKey);
+assert.ok(!apiKeySchema.safeParse(sampleDeviceKey.toUpperCase().replace(/^./, "A")).success);
+assert.ok(!apiKeySchema.safeParse(sampleDeviceKey.slice(0, 63)).success);
+assert.ok(!apiKeySchema.safeParse(`${sampleDeviceKey}a`).success);
+assert.ok(!apiKeySchema.safeParse(null).success);
+console.log("  ✓ apiKeySchema (trimmed 64-char lowercase hex) verified.");
 
 function validateName(name: string): boolean {
   return typeof name === "string" && name.trim().length >= 3 && name.trim().length <= 50;

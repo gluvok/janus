@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { StatusCodes } from "http-status-codes";
 import { LRUCache } from "lru-cache";
 import { supabase } from "@/lib/supabase";
+import { apiKeySchema } from "@/lib/validation/helpers";
 import { type User } from "@/app/users/types";
 import { type Factory } from "@/app/settings/types";
 
@@ -234,6 +235,38 @@ export async function getAuthSession(req: Request): Promise<SessionData> {
     throw new AuthError("Unauthorized", StatusCodes.UNAUTHORIZED);
   }
   return session;
+}
+
+export interface AuthenticatedCenter {
+  id: number;
+  factory_id: number;
+}
+
+/**
+ * Authenticates hardware requests by the center's `x-api-key` header (no cookies).
+ * Centers store only the SHA-256 hex digest of their key.
+ */
+export async function authenticateCenter(req: Request): Promise<AuthenticatedCenter> {
+  const parsed = apiKeySchema.safeParse(req.headers.get("x-api-key"));
+  if (!parsed.success) {
+    throw new AuthError("Unauthorized", StatusCodes.UNAUTHORIZED);
+  }
+
+  const keyHash = crypto.createHash("sha256").update(parsed.data).digest("hex");
+  const { data, error } = await supabase
+    .from("centers")
+    .select("id, factory_id")
+    .eq("api_key", keyHash)
+    .maybeSingle();
+
+  if (error) {
+    console.error("[authenticateCenter] Lookup failed:", error);
+    throw new AuthError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
+  }
+  if (!data) {
+    throw new AuthError("Unauthorized", StatusCodes.UNAUTHORIZED);
+  }
+  return data;
 }
 
 export async function getAuthUser(req: Request): Promise<User> {

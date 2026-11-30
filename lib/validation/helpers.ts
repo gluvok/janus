@@ -45,6 +45,12 @@ export const STATE_CODES = [
 
 export type StateCode = (typeof STATE_CODES)[number];
 
+export const apiKeySchema = z
+  .string()
+  .trim()
+  .length(64)
+  .regex(/^[a-f0-9]{64}$/);
+
 export const INDIAN_PLATE_REGEX = /^([A-Z]{2})(\d{1,2})([A-Z]{0,3})(\d{1,4})$/i;
 
 export function normalizeVehicleNumber(val: string): string {

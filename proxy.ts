@@ -23,6 +23,11 @@ function isPublicAuthApi(pathname: string): boolean {
   return PUBLIC_AUTH_API_PATHS.has(pathname);
 }
 
+// Hardware endpoints authenticate via x-api-key inside the route handler, not a session cookie.
+function isDeviceApi(request: NextRequest): boolean {
+  return request.method === "POST" && request.nextUrl.pathname === "/api/entries/automatic";
+}
+
 function stripUntrustedIdentityHeaders(headers: Headers): Headers {
   const sanitized = new Headers(headers);
   for (const key of Array.from(sanitized.keys())) {
@@ -88,7 +93,7 @@ export async function proxy(request: NextRequest) {
 
   const cleanHeaders = stripUntrustedIdentityHeaders(request.headers);
 
-  if (isPublicAuthApi(pathname)) {
+  if (isPublicAuthApi(pathname) || isDeviceApi(request)) {
     return applySecurityHeaders(NextResponse.next({ request: { headers: cleanHeaders } }));
   }
 

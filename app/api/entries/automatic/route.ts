@@ -8,6 +8,7 @@ import {
 } from "@/lib/api-query";
 import {
   handleApiRoute,
+  handleDeviceApiRoute,
   parseJsonBody,
   ServiceError,
   validationErrorResponse,
@@ -21,6 +22,7 @@ import {
   ENTRY_TYPES,
   entryTypeSchema,
   type AutomaticEntry,
+  type EntryType,
 } from "@/app/entries/types";
 
 const patchAutomaticEntrySchema = z
@@ -29,6 +31,16 @@ const patchAutomaticEntrySchema = z
     vehicle_number: correctPlateSchema,
   })
   .strict();
+
+const postAutomaticEntrySchema = z
+  .object({
+    vehicle_number: correctPlateSchema,
+    weight: z.number().positive(),
+    images: z.array(z.string()).default([]),
+  })
+  .strict();
+
+const idempotencyKeySchema = z.uuidv7({ error: "Idempotency-Key header must be a UUIDv7." });
 
 const ALLOWED_SORT_COLUMNS = [
   "id",
@@ -70,6 +82,51 @@ export const GET = handleApiRoute(async (request: Request, context: ApiContext) 
       return filtered;
     },
   });
+});
+
+export const POST = handleDeviceApiRoute(async (request: Request, center) => {
+  const idempotencyKey = idempotencyKeySchema.safeParse(request.headers.get("idempotency-key"));
+  if (!idempotencyKey.success) {
+    return validationErrorResponse(idempotencyKey.error);
+  }
+
+  const body = await parseJsonBody(request);
+  const validation = postAutomaticEntrySchema.safeParse(body);
+  if (!validation.success) {
+    return validationErrorResponse(validation.error);
+  }
+
+  const { vehicle_number, weight, images } = validation.data;
+  const { data, error } = await supabase.rpc("create_automatic_entry", {
+    p_center_id: center.id,
+    p_vehicle_number: vehicle_number,
+    p_weight: weight,
+    p_images: images,
+    p_idempotency_key: idempotencyKey.data,
+  });
+
+  if (error) {
+    if (error.message.includes("Idempotency key conflict")) {
+      throw new ServiceError("Idempotency key conflict.", StatusCodes.CONFLICT);
+    }
+    console.error("[POST /api/entries/automatic] RPC failed:", error);
+    throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
+  }
+
+  const { created, ...entry } = data as {
+    entry_id: number;
+    type: EntryType;
+    weighment_id: number | null;
+    created: boolean;
+  };
+
+  return NextResponse.json(
+    {
+      data: entry,
+      message: created ? "Entry recorded successfully." : "Entry already recorded.",
+    },
+    { status: created ? StatusCodes.CREATED : StatusCodes.OK },
+  );
 });
 
 export const PATCH = handleApiRoute(async (request: Request, context: ApiContext) => {

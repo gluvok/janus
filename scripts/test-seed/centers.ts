@@ -47,13 +47,18 @@ export async function seedCenters({
     centerNameMap.set(c.id, c.name);
   }
 
+  const rawApiKeys = new Map<string, string>();
   const missingCenters = centerConfigs
     .filter((c) => !centerMap.has(`${c.factory_id}:${c.name}`))
-    .map((c) => ({
-      name: c.name,
-      factory_id: c.factory_id,
-      api_key: crypto.randomBytes(16).toString("hex"),
-    }));
+    .map((c) => {
+      const rawKey = crypto.randomBytes(32).toString("hex");
+      rawApiKeys.set(`${c.factory_id}:${c.name}`, rawKey);
+      return {
+        name: c.name,
+        factory_id: c.factory_id,
+        api_key: crypto.createHash("sha256").update(rawKey).digest("hex"),
+      };
+    });
 
   if (missingCenters.length > 0) {
     const { data: createdCenters, error: insertCentersErr } = await supabase
@@ -65,6 +70,9 @@ export async function seedCenters({
     for (const c of createdCenters) {
       centerMap.set(`${c.factory_id}:${c.name}`, c.id);
       centerNameMap.set(c.id, c.name);
+      console.log(
+        `  ✓ Center '${c.name}' (ID: ${c.id}) API Key: ${rawApiKeys.get(`${c.factory_id}:${c.name}`)}`,
+      );
     }
   }
 

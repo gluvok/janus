@@ -24,6 +24,7 @@ DROP TABLE IF EXISTS public.centers CASCADE;
 DROP TABLE IF EXISTS public.factories CASCADE;
 
 DROP FUNCTION IF EXISTS public.correct_automatic_weighment_plate(int, int, text) CASCADE;
+DROP FUNCTION IF EXISTS public.create_automatic_entry(int, text, numeric, text[], uuid) CASCADE;
 DROP FUNCTION IF EXISTS public.void_manual_weighment(int, int) CASCADE;
 DROP FUNCTION IF EXISTS public.void_automatic_weighment(int, int) CASCADE;
 DROP FUNCTION IF EXISTS public.void_manual_entry(int, int) CASCADE;
@@ -80,7 +81,7 @@ CREATE TABLE centers (
   CONSTRAINT uq_centers_factory_name UNIQUE (factory_id, name),
   CONSTRAINT uq_centers_id_factory UNIQUE (id, factory_id),
   CONSTRAINT chk_centers_name CHECK (length(trim(name)) BETWEEN 3 AND 50),
-  CONSTRAINT chk_centers_api_key CHECK (length(trim(api_key)) >= 16)
+  CONSTRAINT chk_centers_api_key CHECK (api_key ~ '^[a-f0-9]{64}$')
 );
 CREATE INDEX idx_centers_factory_id ON centers (factory_id);
 CREATE INDEX idx_centers_name ON centers (name);
@@ -144,8 +145,20 @@ CREATE OR REPLACE FUNCTION set_created_at_from_uuidv7()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
+DECLARE
+  raw bytea;
+  ms_epoch bigint;
 BEGIN
-  NEW.created_at := uuid_extract_timestamp(NEW.idempotency_key);
+  -- First 48 bits of a UUIDv7 = Unix epoch milliseconds. Works on PG < 18,
+  -- where uuid_extract_timestamp() returns NULL for v7.
+  raw := uuid_send(NEW.idempotency_key);
+  ms_epoch := (get_byte(raw, 0)::bigint << 40)
+            | (get_byte(raw, 1)::bigint << 32)
+            | (get_byte(raw, 2)::bigint << 24)
+            | (get_byte(raw, 3)::bigint << 16)
+            | (get_byte(raw, 4)::bigint << 8)
+            |  get_byte(raw, 5)::bigint;
+  NEW.created_at := to_timestamp(ms_epoch / 1000.0);
   IF TG_OP = 'INSERT' THEN
     NEW.updated_at := NEW.created_at;
   END IF;
@@ -894,6 +907,123 @@ BEGIN
   WHERE id IN (v_weighment.in_entry_id, v_weighment.out_entry_id);
 END;
 $$;
+
+-- Atomically ingest a hardware reading: idempotent on idempotency_key; pairs it as an
+-- out entry (creating the weighment) when the vehicle's latest non-void entry in the
+-- factory is unlinked, otherwise records it as an in entry
+CREATE OR REPLACE FUNCTION create_automatic_entry(
+  p_center_id int,
+  p_vehicle_number text,
+  p_weight numeric,
+  p_images text[],
+  p_idempotency_key uuid
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_existing RECORD;
+  v_factory_id int;
+  v_candidate_id int;
+  v_is_out boolean;
+  v_entry_id int;
+  v_weighment_id int;
+BEGIN
+  SELECT e.id, e.center_id, e.type, w.id AS weighment_id
+  INTO v_existing
+  FROM public.automatic_entries e
+  LEFT JOIN public.automatic_weighments w
+    ON w.in_entry_id = e.id OR w.out_entry_id = e.id
+  WHERE e.idempotency_key = p_idempotency_key;
+
+  IF FOUND THEN
+    IF v_existing.center_id <> p_center_id THEN
+      RAISE EXCEPTION 'Idempotency key conflict';
+    END IF;
+    RETURN jsonb_build_object(
+      'entry_id', v_existing.id,
+      'type', v_existing.type,
+      'weighment_id', v_existing.weighment_id,
+      'created', false
+    );
+  END IF;
+
+  SELECT c.factory_id INTO v_factory_id FROM public.centers c WHERE c.id = p_center_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Center not found';
+  END IF;
+
+  -- Serialize concurrent readings for the same vehicle within a factory
+  PERFORM pg_advisory_xact_lock(hashtextextended(v_factory_id || ':' || p_vehicle_number, 0));
+
+  SELECT e.id
+  INTO v_candidate_id
+  FROM public.automatic_entries e
+  JOIN public.centers c ON c.id = e.center_id
+  WHERE c.factory_id = v_factory_id
+    AND e.vehicle_number = p_vehicle_number
+    AND e.type <> 'void'::entry_type
+  ORDER BY e.id DESC
+  LIMIT 1;
+
+  v_is_out := v_candidate_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1
+    FROM public.automatic_weighments w
+    WHERE w.in_entry_id = v_candidate_id OR w.out_entry_id = v_candidate_id
+  );
+
+  INSERT INTO public.automatic_entries (center_id, vehicle_number, weight, images, idempotency_key, type)
+  VALUES (
+    p_center_id,
+    p_vehicle_number,
+    p_weight,
+    p_images,
+    p_idempotency_key,
+    CASE WHEN v_is_out THEN 'out'::entry_type ELSE 'in'::entry_type END
+  )
+  ON CONFLICT (idempotency_key) DO NOTHING
+  RETURNING id INTO v_entry_id;
+
+  -- A concurrent request with the same key won the insert
+  IF v_entry_id IS NULL THEN
+    SELECT e.id, e.center_id, e.type, w.id AS weighment_id
+    INTO v_existing
+    FROM public.automatic_entries e
+    LEFT JOIN public.automatic_weighments w
+      ON w.in_entry_id = e.id OR w.out_entry_id = e.id
+    WHERE e.idempotency_key = p_idempotency_key;
+
+    IF v_existing.center_id <> p_center_id THEN
+      RAISE EXCEPTION 'Idempotency key conflict';
+    END IF;
+    RETURN jsonb_build_object(
+      'entry_id', v_existing.id,
+      'type', v_existing.type,
+      'weighment_id', v_existing.weighment_id,
+      'created', false
+    );
+  END IF;
+
+  IF v_is_out THEN
+    -- trg_automatic_weighments_auto_populate computes gross/tare/type and syncs entry types
+    INSERT INTO public.automatic_weighments (in_entry_id, out_entry_id)
+    VALUES (v_candidate_id, v_entry_id)
+    RETURNING id INTO v_weighment_id;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'entry_id', v_entry_id,
+    'type', (SELECT e.type FROM public.automatic_entries e WHERE e.id = v_entry_id),
+    'weighment_id', v_weighment_id,
+    'created', true
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_automatic_entry(int, text, numeric, text[], uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.create_automatic_entry(int, text, numeric, text[], uuid) TO service_role;
 
 REVOKE ALL ON FUNCTION public.correct_automatic_weighment_plate(int, int, text, role_enum) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.correct_automatic_weighment_plate(int, int, text, role_enum) TO service_role;

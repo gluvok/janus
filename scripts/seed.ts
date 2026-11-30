@@ -214,22 +214,27 @@ async function main() {
     const centerIndex = i + 1;
     const centerName =
       args.center_names && args.center_names[i] ? args.center_names[i] : `Center ${centerIndex}`;
-    const apiKey = crypto.randomBytes(16).toString("hex");
+    const rawApiKey = crypto.randomBytes(32).toString("hex");
     return {
       name: centerName,
       factory_id: createdFactory.id,
-      api_key: apiKey,
+      rawApiKey,
+      api_key: crypto.createHash("sha256").update(rawApiKey).digest("hex"),
     };
   });
 
-  const { data: createdCenters, error: centersError } = await supabase
+  const { data: insertedCenters, error: centersError } = await supabase
     .from("centers")
-    .insert(centersToInsert)
-    .select("id, name, api_key");
+    .insert(centersToInsert.map(({ rawApiKey: _rawApiKey, ...center }) => center))
+    .select("id, name");
 
-  if (centersError || !createdCenters) {
+  if (centersError || !insertedCenters) {
     throw centersError || new Error("Failed to bulk create centers");
   }
+
+  // Only the SHA-256 hash is stored; the raw key is shown once here for device provisioning.
+  const rawKeyByName = new Map(centersToInsert.map((c) => [c.name, c.rawApiKey]));
+  const createdCenters = insertedCenters.map((c) => ({ ...c, api_key: rawKeyByName.get(c.name) }));
 
   for (const center of createdCenters) {
     console.log(`  ✓ Center '${center.name}' (ID: ${center.id}, API Key: ${center.api_key})`);

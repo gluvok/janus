@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import { type z } from "zod";
-import { AuthError, getAuthSession } from "@/lib/auth";
+import {
+  AuthError,
+  authenticateCenter,
+  getAuthSession,
+  type AuthenticatedCenter,
+} from "@/lib/auth";
 import { hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
 import type { User, UserRole } from "@/app/users/types";
 import type { Factory } from "@/app/settings/types";
@@ -46,6 +51,24 @@ export function validationErrorResponse(error: z.ZodError): NextResponse {
   );
 }
 
+function toErrorResponse(err: unknown): NextResponse {
+  if (err instanceof AuthError || err instanceof ServiceError) {
+    if (err.statusCode >= StatusCodes.INTERNAL_SERVER_ERROR) {
+      console.error("[API Error]", err);
+      return NextResponse.json(
+        { error: "Internal Server Error" },
+        { status: StatusCodes.INTERNAL_SERVER_ERROR },
+      );
+    }
+    return NextResponse.json({ error: err.message }, { status: err.statusCode });
+  }
+  console.error("[API Error]", err);
+  return NextResponse.json(
+    { error: "Internal Server Error" },
+    { status: StatusCodes.INTERNAL_SERVER_ERROR },
+  );
+}
+
 /**
  * Standardized higher-order wrapper for API route handlers.
  * Verifies the caller's session cookie server-side, injects verified ApiContext,
@@ -59,21 +82,24 @@ export function handleApiRoute(
       const session = await getAuthSession(request);
       return await handler(request, { user: session.user, factory: session.factory });
     } catch (err: unknown) {
-      if (err instanceof AuthError || err instanceof ServiceError) {
-        if (err.statusCode >= StatusCodes.INTERNAL_SERVER_ERROR) {
-          console.error("[API Error]", err);
-          return NextResponse.json(
-            { error: "Internal Server Error" },
-            { status: StatusCodes.INTERNAL_SERVER_ERROR },
-          );
-        }
-        return NextResponse.json({ error: err.message }, { status: err.statusCode });
-      }
-      console.error("[API Error]", err);
-      return NextResponse.json(
-        { error: "Internal Server Error" },
-        { status: StatusCodes.INTERNAL_SERVER_ERROR },
-      );
+      return toErrorResponse(err);
+    }
+  };
+}
+
+/**
+ * Wrapper for hardware (device) routes: authenticates the center via its `x-api-key`
+ * header instead of a session cookie, with the same error envelope as handleApiRoute.
+ */
+export function handleDeviceApiRoute(
+  handler: (request: Request, center: AuthenticatedCenter) => Promise<NextResponse>,
+): (request: Request) => Promise<NextResponse> {
+  return async (request: Request) => {
+    try {
+      const center = await authenticateCenter(request);
+      return await handler(request, center);
+    } catch (err: unknown) {
+      return toErrorResponse(err);
     }
   };
 }
