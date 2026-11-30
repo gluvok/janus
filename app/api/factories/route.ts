@@ -6,6 +6,7 @@ import {
   handleApiRoute,
   parseJsonBody,
   requireRoles,
+  ServiceError,
   validationErrorResponse,
   type ApiContext,
 } from "@/lib/api-handler";
@@ -33,14 +34,11 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
 
   if (error) {
     console.error("[PATCH /api/factories] Update failed:", error);
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: StatusCodes.INTERNAL_SERVER_ERROR },
-    );
+    throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
   }
 
   if (!data) {
-    return NextResponse.json({ error: "Factory not found" }, { status: StatusCodes.NOT_FOUND });
+    throw new ServiceError("Factory not found", StatusCodes.NOT_FOUND);
   }
 
   updateFactorySessionCache(context.factory.id, data);

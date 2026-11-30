@@ -7,6 +7,7 @@ import {
   handleApiRoute,
   parseJsonBody,
   requireRoles,
+  ServiceError,
   validationErrorResponse,
   type ApiContext,
 } from "@/lib/api-handler";
@@ -57,23 +58,17 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
 
   if (error) {
     if (error.code === "23505") {
-      return NextResponse.json(
-        { error: `Center with name "${name}" already exists in this factory.` },
-        { status: StatusCodes.CONFLICT },
+      throw new ServiceError(
+        `Center with name "${name}" already exists in this factory.`,
+        StatusCodes.CONFLICT,
       );
     }
     console.error("[PATCH /api/centers] Update failed:", error);
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: StatusCodes.INTERNAL_SERVER_ERROR },
-    );
+    throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
   }
 
   if (!data) {
-    return NextResponse.json(
-      { error: "Center not found or has been deleted." },
-      { status: StatusCodes.NOT_FOUND },
-    );
+    throw new ServiceError("Center not found or has been deleted.", StatusCodes.NOT_FOUND);
   }
 
   return NextResponse.json({

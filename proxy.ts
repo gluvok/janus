@@ -28,17 +28,6 @@ function isDeviceApi(request: NextRequest): boolean {
   return request.method === "POST" && request.nextUrl.pathname === "/api/entries/automatic";
 }
 
-function stripUntrustedIdentityHeaders(headers: Headers): Headers {
-  const sanitized = new Headers(headers);
-  for (const key of Array.from(sanitized.keys())) {
-    const lower = key.toLowerCase();
-    if (lower.startsWith("x-user-") || lower.startsWith("x-factory-") || lower === "x-pathname") {
-      sanitized.delete(key);
-    }
-  }
-  return sanitized;
-}
-
 function applySecurityHeaders(response: NextResponse): NextResponse {
   for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
     response.headers.set(key, value);
@@ -57,13 +46,12 @@ function clearStaleSessionCookie(response: NextResponse, sessionToken: string | 
 
 function handleUnauthenticatedRequest(
   request: NextRequest,
-  cleanHeaders: Headers,
   sessionToken: string | undefined,
 ): NextResponse {
   const { pathname, search } = request.nextUrl;
 
   if (pathname === "/login") {
-    const res = NextResponse.next({ request: { headers: cleanHeaders } });
+    const res = NextResponse.next();
     clearStaleSessionCookie(res, sessionToken);
     return applySecurityHeaders(res);
   }
@@ -91,17 +79,15 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const cleanHeaders = stripUntrustedIdentityHeaders(request.headers);
-
   if (isPublicAuthApi(pathname) || isDeviceApi(request)) {
-    return applySecurityHeaders(NextResponse.next({ request: { headers: cleanHeaders } }));
+    return applySecurityHeaders(NextResponse.next());
   }
 
   const sessionToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   const session = sessionToken ? await getSessionUser(sessionToken) : null;
 
   if (!session) {
-    return handleUnauthenticatedRequest(request, cleanHeaders, sessionToken);
+    return handleUnauthenticatedRequest(request, sessionToken);
   }
 
   if (pathname === "/login") {
@@ -109,7 +95,7 @@ export async function proxy(request: NextRequest) {
     return applySecurityHeaders(NextResponse.redirect(new URL(safeNext, request.url)));
   }
 
-  return applySecurityHeaders(NextResponse.next({ request: { headers: cleanHeaders } }));
+  return applySecurityHeaders(NextResponse.next());
 }
 
 export const config = {

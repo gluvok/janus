@@ -62,6 +62,8 @@ const TABLE_FACTORY_COLUMNS: Record<string, string> = {
   manual_weighments_view: "factory_id",
 };
 
+const MAX_INT4 = 2_147_483_647;
+
 export const commaSeparatedIdsSchema = z
   .string()
   .transform((val) =>
@@ -70,7 +72,7 @@ export const commaSeparatedIdsSchema = z
       .map((s) => Number(s.trim()))
       .filter((n) => !Number.isNaN(n) && n > 0),
   )
-  .pipe(z.array(z.int().positive()));
+  .pipe(z.array(z.int32().positive()));
 
 export function applyCommaSeparatedIdFilter(
   query: any,
@@ -185,10 +187,12 @@ export function buildBaseEntityQuery({
       conditions.push(`${col}.ilike.%${search}%`);
     }
 
-    // Integer columns with EQ (raw digits only)
-    if (integerColumns.length > 0 && /^\d+$/.test(rawSearch!)) {
+    // Integer columns with EQ (raw digits bounded to PostgreSQL int4)
+    const parsedInt = /^\d+$/.test(rawSearch!) ? Number(rawSearch) : NaN;
+    const isValidInt4 = Number.isInteger(parsedInt) && parsedInt >= 0 && parsedInt <= MAX_INT4;
+    if (integerColumns.length > 0 && isValidInt4) {
       for (const col of integerColumns) {
-        conditions.push(`${col}.eq.${rawSearch}`);
+        conditions.push(`${col}.eq.${parsedInt}`);
       }
     }
 
@@ -223,10 +227,10 @@ export function buildBaseEntityQuery({
     } else if (
       conditions.length === 1 &&
       integerColumns.length === 1 &&
-      conditions[0].includes(".eq.") &&
-      /^\d+$/.test(rawSearch!)
+      isValidInt4 &&
+      conditions[0] === `${integerColumns[0]}.eq.${parsedInt}`
     ) {
-      query = query.eq(integerColumns[0], rawSearch);
+      query = query.eq(integerColumns[0], parsedInt);
     } else if (conditions.length >= 1) {
       query = query.or(conditions.join(","));
     }

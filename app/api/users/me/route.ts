@@ -71,7 +71,7 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
     }
   }
 
-  const updated = await updateUserAccount(
+  const { user: updated } = await updateUserAccount(
     {
       id: context.user.id,
       name,

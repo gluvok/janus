@@ -14,9 +14,10 @@ import {
   validationErrorResponse,
   type ApiContext,
 } from "@/lib/api-handler";
-import { getPlateEditPolicy } from "@/lib/rbac";
+import { handleAutomaticPlateCorrection } from "@/lib/api-plate-correction";
 import { supabase } from "@/lib/supabase";
 import { correctPlateSchema } from "@/lib/validation/helpers";
+import { MAX_IMAGES_PER_READING } from "@/lib/validation/images";
 import {
   AUTOMATIC_ENTRY_SELECT_PROJECTION,
   ENTRY_TYPES,
@@ -25,18 +26,16 @@ import {
   type EntryType,
 } from "@/app/entries/types";
 
-const patchAutomaticEntrySchema = z
-  .object({
-    id: z.coerce.number().int().positive(),
-    vehicle_number: correctPlateSchema,
-  })
-  .strict();
-
 const postAutomaticEntrySchema = z
   .object({
     vehicle_number: correctPlateSchema,
-    weight: z.number().positive(),
-    images: z.array(z.string()).default([]),
+    weight: z.number().positive().max(99_999_999.99),
+    images: z
+      .array(z.string().trim().min(1, { error: "Image URL or path must not be empty." }))
+      .max(MAX_IMAGES_PER_READING, {
+        error: `Up to ${MAX_IMAGES_PER_READING} photos per reading.`,
+      })
+      .default([]),
   })
   .strict();
 
@@ -129,48 +128,6 @@ export const POST = handleDeviceApiRoute(async (request: Request, center) => {
   );
 });
 
-export const PATCH = handleApiRoute(async (request: Request, context: ApiContext) => {
-  if (getPlateEditPolicy(context.user.role, "entries", "automatic") === "none") {
-    throw new ServiceError("Forbidden", StatusCodes.FORBIDDEN);
-  }
-
-  const body = await parseJsonBody(request);
-  const validation = patchAutomaticEntrySchema.safeParse(body);
-
-  if (!validation.success) {
-    return validationErrorResponse(validation.error);
-  }
-
-  const { id, vehicle_number } = validation.data;
-  const { data, error } = await supabase.rpc("correct_automatic_entry_plate", {
-    p_entry_id: id,
-    p_factory_id: context.factory.id,
-    p_vehicle_number: vehicle_number,
-    p_role: context.user.role,
-  });
-
-  if (error) {
-    if (error.message.includes("Forbidden")) {
-      throw new ServiceError("Forbidden", StatusCodes.FORBIDDEN);
-    }
-    if (error.message.includes("Entry not found")) {
-      throw new ServiceError("Entry not found.", StatusCodes.NOT_FOUND);
-    }
-    if (error.message.includes("Cannot correct plate on a voided")) {
-      throw new ServiceError("Cannot correct plate on a voided record.", StatusCodes.CONFLICT);
-    }
-    if (error.message.includes("Plate has already been edited once")) {
-      throw new ServiceError(
-        "Plate has already been edited once. Only an administrator can update it again.",
-        StatusCodes.CONFLICT,
-      );
-    }
-    console.error("[PATCH /api/entries/automatic] RPC failed:", error);
-    throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
-  }
-
-  return NextResponse.json({
-    data,
-    message: "Vehicle number updated successfully.",
-  });
-});
+export const PATCH = handleApiRoute((request: Request, context: ApiContext) =>
+  handleAutomaticPlateCorrection(request, context, "entries"),
+);

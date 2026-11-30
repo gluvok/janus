@@ -269,14 +269,6 @@ export async function authenticateCenter(req: Request): Promise<AuthenticatedCen
   return data;
 }
 
-export async function getAuthUser(req: Request): Promise<User> {
-  return (await getAuthSession(req)).user;
-}
-
-export async function getAuthFactory(req: Request): Promise<Factory> {
-  return (await getAuthSession(req)).factory;
-}
-
 /**
  * Extracts and verifies the current session in Next.js Server Components from the session cookie.
  */
@@ -291,15 +283,4 @@ export async function getServerSession(): Promise<SessionData | null> {
 
   if (!token) return null;
   return getSessionUser(token);
-}
-
-/**
- * Asserts an authenticated user session in Server Components, throwing AuthError (401) if invalid or expired.
- */
-export async function requireServerSession(): Promise<SessionData> {
-  const session = await getServerSession();
-  if (!session) {
-    throw new AuthError("Unauthorized. Please log in again.", StatusCodes.UNAUTHORIZED);
-  }
-  return session;
 }

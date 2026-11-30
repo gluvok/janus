@@ -145,7 +145,7 @@ export async function updateUserAccount(data: UpdateUserInput, factoryId: number
     updateUserSessionCache(updated.id, updated);
   }
 
-  return updated;
+  return { user: updated, sessionsInvalidated: sessionsInvalidatedByTrigger };
 }
 
 /**

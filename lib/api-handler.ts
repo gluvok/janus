@@ -7,7 +7,7 @@ import {
   getAuthSession,
   type AuthenticatedCenter,
 } from "@/lib/auth";
-import { hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
+import { hasRoleAccess } from "@/lib/rbac";
 import type { User, UserRole } from "@/app/users/types";
 import type { Factory } from "@/app/settings/types";
 
@@ -34,10 +34,6 @@ export function requireRoles(context: ApiContext, allowedRoles: readonly UserRol
   if (!hasRoleAccess(context.user.role, allowedRoles)) {
     throw new ServiceError("Forbidden", StatusCodes.FORBIDDEN);
   }
-}
-
-export function requireAdmin(context: ApiContext): void {
-  requireRoles(context, RBAC_MATRIX.users.manage);
 }
 
 export function validationErrorResponse(error: z.ZodError): NextResponse {

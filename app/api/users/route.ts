@@ -14,6 +14,7 @@ import {
   type ApiContext,
 } from "@/lib/api-handler";
 import { RBAC_MATRIX } from "@/lib/rbac";
+import { createSession, getSessionCookieOptions } from "@/lib/auth";
 import {
   USER_ROLES,
   createUserSchema,
@@ -96,12 +97,29 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
     throw new ServiceError("You cannot demote your own admin role.", StatusCodes.BAD_REQUEST);
   }
 
-  const updated = await updateUserAccount(validation.data, context.factory.id, context.user.id);
+  const { user: updated, sessionsInvalidated } = await updateUserAccount(
+    validation.data,
+    context.factory.id,
+    context.user.id,
+  );
 
-  return NextResponse.json({
+  const isSelfSessionInvalidated = updated.id === context.user.id && sessionsInvalidated;
+  const freshSession = isSelfSessionInvalidated ? await createSession(updated.id) : null;
+
+  const response = NextResponse.json({
     data: updated,
+    ...(freshSession ? { session: { rotated: true, expiresAt: freshSession.expiresAt } } : {}),
     message: "Account updated successfully.",
   });
+
+  if (freshSession) {
+    response.cookies.set({
+      value: freshSession.token,
+      ...getSessionCookieOptions(freshSession.expiresAt),
+    });
+  }
+
+  return response;
 });
 
 export const DELETE = handleApiRoute(async (request: Request, context: ApiContext) => {

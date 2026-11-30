@@ -24,7 +24,7 @@ DROP TABLE IF EXISTS public.users CASCADE;
 DROP TABLE IF EXISTS public.centers CASCADE;
 DROP TABLE IF EXISTS public.factories CASCADE;
 
-DROP FUNCTION IF EXISTS public.correct_automatic_weighment_plate(int, int, text) CASCADE;
+DROP FUNCTION IF EXISTS public.correct_automatic_weighment_plate(int, int, text, role_enum) CASCADE;
 DROP FUNCTION IF EXISTS public.create_automatic_entry(int, text, numeric, text[], uuid) CASCADE;
 DROP FUNCTION IF EXISTS public.correct_automatic_entry_plate(int, int, text, role_enum) CASCADE;
 DROP FUNCTION IF EXISTS public.create_manual_weighment(int, int, text, int, int, numeric, numeric) CASCADE;
@@ -34,6 +34,7 @@ DROP FUNCTION IF EXISTS public.void_manual_weighment(int, int) CASCADE;
 DROP FUNCTION IF EXISTS public.void_automatic_weighment(int, int) CASCADE;
 DROP FUNCTION IF EXISTS public.void_manual_entry(int, int) CASCADE;
 DROP FUNCTION IF EXISTS public.void_automatic_entry(int, int) CASCADE;
+DROP FUNCTION IF EXISTS public.get_dashboard_stats(int, timestamptz, timestamptz) CASCADE;
 DROP FUNCTION IF EXISTS public.set_created_at_from_uuidv7() CASCADE;
 DROP FUNCTION IF EXISTS public.trigger_set_timestamp() CASCADE;
 DROP FUNCTION IF EXISTS public.trigger_invalidate_sessions() CASCADE;
@@ -147,7 +148,7 @@ CREATE TABLE automatic_entries (
   weight DECIMAL(10, 2) NOT NULL CHECK (weight > 0),
   type entry_type NOT NULL DEFAULT 'in',
   images TEXT[] NOT NULL DEFAULT '{}',
-idempotency_key UUID UNIQUE NOT NULL,
+  idempotency_key UUID UNIQUE NOT NULL,
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT chk_automatic_entries_vehicle CHECK (length(trim(vehicle_number)) BETWEEN 8 AND 11)
@@ -160,6 +161,7 @@ CREATE INDEX idx_automatic_entries_vehicle_trgm ON automatic_entries USING gin (
 CREATE OR REPLACE FUNCTION set_created_at_from_uuidv7()
 RETURNS TRIGGER
 LANGUAGE plpgsql
+SET search_path = public
 AS $$
 DECLARE
   raw bytea;
@@ -419,12 +421,15 @@ JOIN public.users ou ON ou.id = oe.creator_id;
 
 -- Automatically update updated_at timestamp
 CREATE OR REPLACE FUNCTION trigger_set_timestamp()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
 BEGIN
   NEW.updated_at = now();
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 CREATE TRIGGER trg_factories_timestamp
   BEFORE UPDATE ON factories FOR EACH ROW EXECUTE FUNCTION trigger_set_timestamp();
@@ -453,7 +458,10 @@ CREATE TRIGGER trg_manual_weighments_timestamp
 
 -- Invalidate user sessions when password, username, role, or deletion status changes
 CREATE OR REPLACE FUNCTION trigger_invalidate_sessions()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
 BEGIN
   IF NEW.password_hash <> OLD.password_hash 
      OR NEW.username <> OLD.username 
@@ -463,7 +471,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 CREATE TRIGGER trg_invalidate_sessions
   AFTER UPDATE OF password_hash, username, role, deleted_at ON users
@@ -471,7 +479,10 @@ CREATE TRIGGER trg_invalidate_sessions
 
 -- Enforce cross-tenant isolation, reject voided entries, compute weighment metrics, and update entry types
 CREATE OR REPLACE FUNCTION trigger_weighments_auto_populate()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
 DECLARE
   entry_table text := TG_ARGV[0];
   in_rec RECORD;
@@ -539,7 +550,7 @@ BEGIN
 
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 CREATE TRIGGER trg_automatic_weighments_auto_populate
   BEFORE INSERT OR UPDATE OF in_entry_id, out_entry_id ON automatic_weighments
@@ -551,7 +562,10 @@ CREATE TRIGGER trg_manual_weighments_auto_populate
 
 -- Sequence reset procedures for database testing and seed isolation
 CREATE OR REPLACE FUNCTION reset_table_sequence(p_table text)
-RETURNS void AS $$
+RETURNS void
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
 DECLARE
   seq_name text;
   max_id bigint;
@@ -566,10 +580,13 @@ BEGIN
     END IF;
   END IF;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 CREATE OR REPLACE FUNCTION reset_all_sequences()
-RETURNS void AS $$
+RETURNS void
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
 BEGIN
   PERFORM reset_table_sequence('factories');
   PERFORM reset_table_sequence('centers');
@@ -580,7 +597,7 @@ BEGIN
   PERFORM reset_table_sequence('automatic_weighments');
   PERFORM reset_table_sequence('manual_weighments');
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 -- Correct vehicle plate on an automatic weighment and its paired entries (role & edit-once aware)
 CREATE OR REPLACE FUNCTION correct_automatic_weighment_plate(
@@ -591,7 +608,7 @@ CREATE OR REPLACE FUNCTION correct_automatic_weighment_plate(
 )
 RETURNS void
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = public
 AS $$
 DECLARE
@@ -661,7 +678,7 @@ CREATE OR REPLACE FUNCTION correct_automatic_entry_plate(
 )
 RETURNS jsonb
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = public
 AS $$
 DECLARE
@@ -781,7 +798,7 @@ CREATE OR REPLACE FUNCTION void_automatic_entry(
 )
 RETURNS void
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = public
 AS $$
 DECLARE
@@ -823,7 +840,7 @@ CREATE OR REPLACE FUNCTION void_manual_entry(
 )
 RETURNS void
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = public
 AS $$
 DECLARE
@@ -865,7 +882,7 @@ CREATE OR REPLACE FUNCTION void_automatic_weighment(
 )
 RETURNS void
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = public
 AS $$
 DECLARE
@@ -904,7 +921,7 @@ CREATE OR REPLACE FUNCTION void_manual_weighment(
 )
 RETURNS void
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = public
 AS $$
 DECLARE
@@ -948,7 +965,7 @@ CREATE OR REPLACE FUNCTION create_automatic_entry(
 )
 RETURNS jsonb
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = public
 AS $$
 DECLARE
@@ -981,6 +998,29 @@ BEGIN
   SELECT c.factory_id INTO v_factory_id FROM public.centers c WHERE c.id = p_center_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Center not found';
+  END IF;
+
+  -- Serialize pairing per (factory_id, vehicle_number) across concurrent transactions
+  PERFORM pg_advisory_xact_lock(v_factory_id, hashtext('automatic:' || p_vehicle_number));
+
+  -- Re-check idempotency key after acquiring lock in case a concurrent duplicate committed
+  SELECT e.id, e.center_id, e.type, w.id AS weighment_id
+  INTO v_existing
+  FROM public.automatic_entries e
+  LEFT JOIN public.automatic_weighments w
+    ON w.in_entry_id = e.id OR w.out_entry_id = e.id
+  WHERE e.idempotency_key = p_idempotency_key;
+
+  IF FOUND THEN
+    IF v_existing.center_id <> p_center_id THEN
+      RAISE EXCEPTION 'Idempotency key conflict';
+    END IF;
+    RETURN jsonb_build_object(
+      'entry_id', v_existing.id,
+      'type', v_existing.type,
+      'weighment_id', v_existing.weighment_id,
+      'created', false
+    );
   END IF;
 
   SELECT e.id
@@ -1041,7 +1081,7 @@ CREATE OR REPLACE FUNCTION create_manual_weighment(
 )
 RETURNS jsonb
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = public
 AS $$
 DECLARE
@@ -1078,7 +1118,7 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[]) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[]) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[]) TO service_role;
 
 -- Record one manual reading. Pairs it as an out entry (creating the manual weighment) when the
@@ -1093,7 +1133,7 @@ CREATE OR REPLACE FUNCTION create_manual_entry(
 )
 RETURNS jsonb
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = public
 AS $$
 DECLARE
@@ -1107,6 +1147,9 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Center not found';
   END IF;
+
+  -- Serialize pairing per (factory_id, vehicle_number) across concurrent transactions
+  PERFORM pg_advisory_xact_lock(p_factory_id, hashtext('manual:' || p_vehicle_number));
 
   SELECT e.id
   INTO v_candidate_id
@@ -1150,32 +1193,138 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.create_manual_entry(int, int, int, text, numeric, text[]) FROM PUBLIC;
+-- Compute dashboard entry counts and weighment totals for a factory and time range in one query
+CREATE OR REPLACE FUNCTION get_dashboard_stats(
+  p_factory_id int,
+  p_from timestamptz,
+  p_to timestamptz
+)
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = public
+AS $$
+  SELECT jsonb_build_object(
+    'automatic', jsonb_build_object(
+      'inEntries', ae.in_entries,
+      'outEntries', ae.out_entries,
+      'inbound', aw.inbound,
+      'outbound', aw.outbound,
+      'net', aw.net
+    ),
+    'manual', jsonb_build_object(
+      'inEntries', me.in_entries,
+      'outEntries', me.out_entries,
+      'inbound', mw.inbound,
+      'outbound', mw.outbound,
+      'net', mw.net
+    )
+  )
+  FROM (
+    SELECT
+      COUNT(*) FILTER (WHERE e.type = 'in'::entry_type) AS in_entries,
+      COUNT(*) FILTER (WHERE e.type = 'out'::entry_type) AS out_entries
+    FROM public.automatic_entries e
+    JOIN public.centers c ON c.id = e.center_id
+    WHERE c.factory_id = p_factory_id
+      AND e.created_at >= p_from
+      AND e.created_at <= p_to
+      AND e.type IN ('in'::entry_type, 'out'::entry_type)
+  ) ae,
+  (
+    SELECT
+      COUNT(*) FILTER (WHERE w.type = 'inbound'::weighment_type) AS inbound,
+      COUNT(*) FILTER (WHERE w.type = 'outbound'::weighment_type) AS outbound,
+      COALESCE(SUM(w.net) FILTER (WHERE w.type <> 'void'::weighment_type), 0) AS net
+    FROM public.automatic_weighments w
+    JOIN public.automatic_entries ie ON ie.id = w.in_entry_id
+    JOIN public.centers ic ON ic.id = ie.center_id
+    WHERE ic.factory_id = p_factory_id
+      AND w.created_at >= p_from
+      AND w.created_at <= p_to
+  ) aw,
+  (
+    SELECT
+      COUNT(*) FILTER (WHERE e.type = 'in'::entry_type) AS in_entries,
+      COUNT(*) FILTER (WHERE e.type = 'out'::entry_type) AS out_entries
+    FROM public.manual_entries e
+    JOIN public.centers c ON c.id = e.center_id
+    WHERE c.factory_id = p_factory_id
+      AND e.created_at >= p_from
+      AND e.created_at <= p_to
+      AND e.type IN ('in'::entry_type, 'out'::entry_type)
+  ) me,
+  (
+    SELECT
+      COUNT(*) FILTER (WHERE w.type = 'inbound'::weighment_type) AS inbound,
+      COUNT(*) FILTER (WHERE w.type = 'outbound'::weighment_type) AS outbound,
+      COALESCE(SUM(w.net) FILTER (WHERE w.type <> 'void'::weighment_type), 0) AS net
+    FROM public.manual_weighments w
+    JOIN public.manual_entries ie ON ie.id = w.in_entry_id
+    JOIN public.centers ic ON ic.id = ie.center_id
+    WHERE ic.factory_id = p_factory_id
+      AND w.created_at >= p_from
+      AND w.created_at <= p_to
+  ) mw;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_dashboard_stats(int, timestamptz, timestamptz) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_dashboard_stats(int, timestamptz, timestamptz) TO service_role;
+
+REVOKE ALL ON FUNCTION public.reset_table_sequence(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.reset_table_sequence(text) TO service_role;
+
+REVOKE ALL ON FUNCTION public.reset_all_sequences() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.reset_all_sequences() TO service_role;
+
+REVOKE ALL ON FUNCTION public.set_created_at_from_uuidv7() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.trigger_set_timestamp() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.trigger_invalidate_sessions() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.trigger_weighments_auto_populate() FROM PUBLIC, anon, authenticated;
+
+REVOKE ALL ON FUNCTION public.create_manual_entry(int, int, int, text, numeric, text[]) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.create_manual_entry(int, int, int, text, numeric, text[]) TO service_role;
 
-REVOKE ALL ON FUNCTION public.create_automatic_entry(int, text, numeric, text[], uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.create_automatic_entry(int, text, numeric, text[], uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.create_automatic_entry(int, text, numeric, text[], uuid) TO service_role;
 
-REVOKE ALL ON FUNCTION public.correct_automatic_weighment_plate(int, int, text, role_enum) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.correct_automatic_weighment_plate(int, int, text, role_enum) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.correct_automatic_weighment_plate(int, int, text, role_enum) TO service_role;
 
-REVOKE ALL ON FUNCTION public.correct_automatic_entry_plate(int, int, text, role_enum) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.correct_automatic_entry_plate(int, int, text, role_enum) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.correct_automatic_entry_plate(int, int, text, role_enum) TO service_role;
 
-REVOKE ALL ON FUNCTION public.void_automatic_entry(int, int) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.void_automatic_entry(int, int) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.void_automatic_entry(int, int) TO service_role;
 
-REVOKE ALL ON FUNCTION public.void_manual_entry(int, int) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.void_manual_entry(int, int) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.void_manual_entry(int, int) TO service_role;
 
-REVOKE ALL ON FUNCTION public.void_automatic_weighment(int, int) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.void_automatic_weighment(int, int) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.void_automatic_weighment(int, int) TO service_role;
 
-REVOKE ALL ON FUNCTION public.void_manual_weighment(int, int) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.void_manual_weighment(int, int) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.void_manual_weighment(int, int) TO service_role;
 
 -- ----------------------------------------------------------------------------
--- 7. Storage Bucket & Policies Setup
+-- 7. Row Level Security (Deny-All for anon/authenticated; server uses service_role)
+-- ----------------------------------------------------------------------------
+ALTER TABLE public.factories ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.centers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.sessions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.support_requests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.automatic_entries ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.manual_entries ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.automatic_weighments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.manual_weighments ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 8. Storage Bucket & Policies Setup
 -- Target Bucket: 'mesto'
 -- ----------------------------------------------------------------------------
 INSERT INTO storage.buckets (id, name, public)

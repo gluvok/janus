@@ -92,9 +92,12 @@ export function parseSorting<T extends string>(
   return [defaultSort];
 }
 
+const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
 /**
  * Applies optional 'from' and 'to' date range filters to a Supabase query with Zod validation.
- * 'to' date is normalized to end-of-day (23:59:59.999) for inclusive date matching.
+ * Preserves explicit ISO timestamps sent by the browser; expands date-only YYYY-MM-DD 'to' values
+ * to end-of-day UTC (23:59:59.999Z) for inclusive matching.
  */
 export function applyDateRange<
   TQuery extends {
@@ -103,7 +106,7 @@ export function applyDateRange<
   },
 >(query: TQuery, searchParams: URLSearchParams): TQuery {
   let updated = query;
-  const fromParam = searchParams.get("from");
+  const fromParam = searchParams.get("from")?.trim();
   if (fromParam) {
     const parsed = dateQuerySchema.safeParse(fromParam);
     if (parsed.success) {
@@ -111,12 +114,14 @@ export function applyDateRange<
     }
   }
 
-  const toParam = searchParams.get("to");
+  const toParam = searchParams.get("to")?.trim();
   if (toParam) {
     const parsed = dateQuerySchema.safeParse(toParam);
     if (parsed.success) {
       const toDate = new Date(parsed.data);
-      toDate.setHours(23, 59, 59, 999);
+      if (DATE_ONLY_REGEX.test(toParam)) {
+        toDate.setUTCHours(23, 59, 59, 999);
+      }
       updated = updated.lte("created_at", toDate.toISOString());
     }
   }
