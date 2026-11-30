@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getServerSession } from "@/lib/auth";
 import { CentersDataTable } from "./data-table";
 
 export const metadata: Metadata = {
@@ -6,6 +8,11 @@ export const metadata: Metadata = {
   description: "Manage processing facilities and operational locations.",
 };
 
-export default function CentersPage() {
+export default async function CentersPage() {
+  const session = await getServerSession();
+  if (!session || (session.user.role !== "admin" && session.user.role !== "manager")) {
+    redirect("/");
+  }
+
   return <CentersDataTable />;
 }

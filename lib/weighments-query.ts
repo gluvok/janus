@@ -59,14 +59,8 @@ export type ManualWeighmentSortColumn = (typeof ALLOWED_MANUAL_WEIGHMENT_SORT_CO
 export function applyCommonWeighmentFilters(query: any, searchParams: URLSearchParams): any {
   let filteredQuery = query;
 
-  // Filter by single weighment id if explicitly provided
-  const idParam = searchParams.get("id")?.trim();
-  if (idParam) {
-    const parsedId = Number(idParam);
-    if (!Number.isNaN(parsedId) && parsedId > 0) {
-      filteredQuery = filteredQuery.eq("id", parsedId);
-    }
-  }
+  // Filter by single or comma-separated weighment ids if explicitly provided
+  filteredQuery = applyCommaSeparatedIdFilter(filteredQuery, searchParams.get("id"), "id");
 
   // Filter by in_center_id and out_center_id
   filteredQuery = applyCommaSeparatedIdFilter(
@@ -95,7 +89,7 @@ export function applyCommonWeighmentFilters(query: any, searchParams: URLSearchP
     }
   }
 
-  // Filter by type ('in' | 'out' | 'void')
+  // Filter by type ('inbound' | 'outbound' | 'void')
   filteredQuery = applyCommaSeparatedEnumFilter(
     filteredQuery,
     searchParams.get("type"),
@@ -121,9 +115,13 @@ export function applyManualWeighmentFilters(query: any, searchParams: URLSearchP
   return filteredQuery;
 }
 
-export async function executeAutomaticWeighmentsQuery(request: Request): Promise<NextResponse> {
+export async function executeAutomaticWeighmentsQuery(
+  request: Request,
+  factoryId: number,
+): Promise<NextResponse> {
   return executePaginatedEntityQuery<AutomaticWeighmentSortColumn, AutomaticWeighment>({
     request,
+    factoryId,
     table: "automatic_weighments_view",
     select: AUTOMATIC_WEIGHMENT_SELECT_PROJECTION,
     allowedSortColumns: ALLOWED_AUTOMATIC_WEIGHMENT_SORT_COLUMNS,
@@ -136,9 +134,13 @@ export async function executeAutomaticWeighmentsQuery(request: Request): Promise
   });
 }
 
-export async function executeManualWeighmentsQuery(request: Request): Promise<NextResponse> {
+export async function executeManualWeighmentsQuery(
+  request: Request,
+  factoryId: number,
+): Promise<NextResponse> {
   return executePaginatedEntityQuery<ManualWeighmentSortColumn, ManualWeighment>({
     request,
+    factoryId,
     table: "manual_weighments_view",
     select: MANUAL_WEIGHMENT_SELECT_PROJECTION,
     allowedSortColumns: ALLOWED_MANUAL_WEIGHMENT_SORT_COLUMNS,

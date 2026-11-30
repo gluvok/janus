@@ -3,7 +3,7 @@ import { StatusCodes } from "http-status-codes";
 import argon2 from "argon2";
 import { supabase } from "@/lib/supabase";
 import { loginSchema } from "@/app/users/types";
-import { createSession, SESSION_COOKIE_NAME } from "@/lib/auth";
+import { createSession, getSessionCookieOptions } from "@/lib/auth";
 import { parseJsonBody, validationErrorResponse } from "@/lib/api-handler";
 
 export async function POST(request: Request) {
@@ -20,43 +20,44 @@ export async function POST(request: Request) {
       .from("users")
       .select("id, username, password_hash, name, role, factory_id, created_at, updated_at")
       .eq("username", username)
+      .is("deleted_at", null)
       .maybeSingle();
 
     if (userError) {
+      console.error("[POST /api/auth/login] User query failed:", userError);
       return NextResponse.json(
-        { error: userError.message },
+        { error: "Internal Server Error" },
         { status: StatusCodes.INTERNAL_SERVER_ERROR },
       );
     }
 
     if (!user) {
-      return NextResponse.json({ error: "User not found." }, { status: StatusCodes.UNAUTHORIZED });
+      return NextResponse.json(
+        { error: "Invalid username or password." },
+        { status: StatusCodes.UNAUTHORIZED },
+      );
     }
 
     const isValidPassword = await argon2.verify(user.password_hash, password);
     if (!isValidPassword) {
       return NextResponse.json(
-        { error: "Incorrect password." },
+        { error: "Invalid username or password." },
         { status: StatusCodes.UNAUTHORIZED },
       );
     }
 
-    const { token } = await createSession(user.id);
+    const { token, expiresAt } = await createSession(user.id);
 
     const { data: factory, error: factoryError } = await supabase
       .from("factories")
-      .select("*")
+      .select("id, name, receipt_images_per_row, created_at, updated_at")
       .eq("id", user.factory_id)
-      .single();
-    if (factoryError) {
+      .maybeSingle();
+
+    if (factoryError || !factory) {
+      console.error("[POST /api/auth/login] Factory lookup failed:", factoryError);
       return NextResponse.json(
-        { error: factoryError.message },
-        { status: StatusCodes.INTERNAL_SERVER_ERROR },
-      );
-    }
-    if (!factory) {
-      return NextResponse.json(
-        { error: "Factory not found for user." },
+        { error: "Internal Server Error" },
         { status: StatusCodes.INTERNAL_SERVER_ERROR },
       );
     }
@@ -81,17 +82,16 @@ export async function POST(request: Request) {
     );
 
     response.cookies.set({
-      name: SESSION_COOKIE_NAME,
       value: token,
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
+      ...getSessionCookieOptions(expiresAt),
     });
 
     return response;
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Internal Server Error";
-    return NextResponse.json({ error: message }, { status: StatusCodes.INTERNAL_SERVER_ERROR });
+    console.error("[POST /api/auth/login] Unexpected error:", err);
+    return NextResponse.json(
+      { error: "Internal Server Error" },
+      { status: StatusCodes.INTERNAL_SERVER_ERROR },
+    );
   }
 }

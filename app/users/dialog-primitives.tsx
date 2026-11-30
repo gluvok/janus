@@ -309,9 +309,15 @@ interface SystemRoleSelectProps {
   value: UserRole;
   onChange: (role: UserRole) => void;
   error?: string;
+  disabled?: boolean;
 }
 
-export function SystemRoleSelect({ value, onChange, error }: SystemRoleSelectProps) {
+export function SystemRoleSelect({
+  value,
+  onChange,
+  error,
+  disabled = false,
+}: SystemRoleSelectProps) {
   const selectedOpt = ROLE_OPTIONS.find((o) => o.value === value) ?? ROLE_OPTIONS[0];
   const IconComponent = selectedOpt.icon;
 
@@ -327,8 +333,9 @@ export function SystemRoleSelect({ value, onChange, error }: SystemRoleSelectPro
       <Combobox
         items={ROLE_OPTIONS}
         value={selectedOpt}
+        disabled={disabled}
         onValueChange={(val) => {
-          if (val) onChange(val.value as UserRole);
+          if (!disabled && val) onChange(val.value as UserRole);
         }}
         itemToStringLabel={(opt) => (opt ? opt.label : "")}
         itemToStringValue={(opt) => (opt ? opt.value : "")}
@@ -385,6 +392,7 @@ export interface UserFormFieldsProps {
   role: UserRole;
   setRole: (val: UserRole) => void;
   roleError?: string;
+  roleDisabled?: boolean;
   username: string;
   setUsername: (val: string) => void;
   usernameError?: string;
@@ -401,6 +409,7 @@ export function UserFormFields({
   role,
   setRole,
   roleError,
+  roleDisabled = false,
   username,
   setUsername,
   usernameError,
@@ -419,7 +428,12 @@ export function UserFormFields({
           description="Operator name displayed in audit trails."
           error={nameError}
         />
-        <SystemRoleSelect value={role} onChange={setRole} error={roleError} />
+        <SystemRoleSelect
+          value={role}
+          onChange={setRole}
+          error={roleError}
+          disabled={roleDisabled}
+        />
       </div>
 
       <CredentialsFields

@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "@/components/ui/toast";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
+  CircleMinusIcon,
   Copy01Icon,
   Delete02Icon,
   Edit01Icon,
@@ -51,7 +52,7 @@ function ActionsTrigger() {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Copy Only Row Action (Weighments)                                          */
+/* Operations Row Action (Entries & Weighments)                               */
 /* -------------------------------------------------------------------------- */
 
 export interface CopyRowActionProps {
@@ -59,10 +60,13 @@ export interface CopyRowActionProps {
   copyLabel: string;
   onDownloadPdf?: () => void;
   isDownloadingPdf?: boolean;
+  disableDownloadPdf?: boolean;
   onEdit?: () => void;
   editLabel?: string;
-  onDelete?: () => void;
-  deleteLabel?: string;
+  disableEdit?: boolean;
+  onVoid?: () => void;
+  voidLabel?: string;
+  voidDisabled?: boolean;
 }
 
 export function CopyRowAction({
@@ -70,10 +74,13 @@ export function CopyRowAction({
   copyLabel,
   onDownloadPdf,
   isDownloadingPdf = false,
+  disableDownloadPdf = false,
   onEdit,
   editLabel,
-  onDelete,
-  deleteLabel,
+  disableEdit = false,
+  onVoid,
+  voidLabel = "Mark as Void",
+  voidDisabled = false,
 }: CopyRowActionProps) {
   const handleCopy = useCopyAction(copyText, copyLabel);
 
@@ -91,7 +98,7 @@ export function CopyRowAction({
             {onDownloadPdf && (
               <DropdownMenuItem
                 onClick={onDownloadPdf}
-                disabled={isDownloadingPdf}
+                disabled={isDownloadingPdf || disableDownloadPdf}
                 className="gap-2 text-xs cursor-pointer focus:bg-accent focus:text-accent-foreground"
               >
                 <HugeiconsIcon
@@ -105,18 +112,28 @@ export function CopyRowAction({
               </DropdownMenuItem>
             )}
             {onEdit && (
-              <DropdownMenuItem onClick={onEdit} className="gap-2 text-xs cursor-pointer">
+              <DropdownMenuItem
+                onClick={onEdit}
+                disabled={disableEdit}
+                className="gap-2 text-xs cursor-pointer"
+              >
                 <HugeiconsIcon icon={Edit01Icon} className="size-3.5 text-muted-foreground" />
                 <span>{editLabel ?? "Edit"}</span>
               </DropdownMenuItem>
             )}
-            {onDelete && (
+            {onVoid && (
               <DropdownMenuItem
-                onClick={onDelete}
-                className="gap-2 text-xs text-destructive focus:text-destructive cursor-pointer"
+                onClick={onVoid}
+                aria-disabled={voidDisabled || undefined}
+                className={cn(
+                  "gap-2 text-xs cursor-pointer",
+                  voidDisabled
+                    ? "text-muted-foreground opacity-50 hover:bg-muted/40 focus:bg-muted/40 focus:text-muted-foreground focus:**:text-muted-foreground"
+                    : "text-destructive focus:bg-destructive/10 focus:text-destructive",
+                )}
               >
-                <HugeiconsIcon icon={Delete02Icon} className="size-3.5" />
-                <span>{deleteLabel ?? "Delete"}</span>
+                <HugeiconsIcon icon={CircleMinusIcon} className="size-3.5" />
+                <span>{voidLabel}</span>
               </DropdownMenuItem>
             )}
           </DropdownMenuGroup>
@@ -133,8 +150,8 @@ export function CopyRowAction({
 export interface EditableRowActionsProps {
   copyText: string;
   copyLabel: string;
-  onEdit: () => void;
-  editLabel: string;
+  onEdit?: () => void;
+  editLabel?: string;
 }
 
 export function EditableRowActions({
@@ -156,10 +173,12 @@ export function EditableRowActions({
               <HugeiconsIcon icon={Copy01Icon} className="size-3.5 text-muted-foreground" />
               <span>{copyLabel}</span>
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={onEdit} className="gap-2 text-xs cursor-pointer">
-              <HugeiconsIcon icon={Edit01Icon} className="size-3.5 text-muted-foreground" />
-              <span>{editLabel}</span>
-            </DropdownMenuItem>
+            {onEdit && (
+              <DropdownMenuItem onClick={onEdit} className="gap-2 text-xs cursor-pointer">
+                <HugeiconsIcon icon={Edit01Icon} className="size-3.5 text-muted-foreground" />
+                <span>{editLabel ?? "Edit"}</span>
+              </DropdownMenuItem>
+            )}
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -178,6 +197,7 @@ export interface FullRowActionsProps {
   editLabel: string;
   onDelete: () => void;
   deleteLabel: string;
+  disableDelete?: boolean;
 }
 
 export function FullRowActions({
@@ -187,6 +207,7 @@ export function FullRowActions({
   editLabel,
   onDelete,
   deleteLabel,
+  disableDelete = false,
 }: FullRowActionsProps) {
   const handleCopy = useCopyAction(copyText, copyLabel);
 
@@ -207,6 +228,7 @@ export function FullRowActions({
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={onDelete}
+              disabled={disableDelete}
               className="gap-2 text-xs text-destructive focus:text-destructive cursor-pointer"
             >
               <HugeiconsIcon icon={Delete02Icon} className="size-3.5" />

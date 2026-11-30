@@ -143,3 +143,16 @@ export function formatPaginatedResponse<T>(
     totalPages,
   };
 }
+
+/**
+ * Sanitizes raw search text before interpolating into PostgREST `.or()` filter strings.
+ * Strips PostgREST filter delimiters and escapes SQL LIKE wildcards.
+ */
+export function sanitizePostgrestSearch(rawSearch: string): string {
+  return rawSearch
+    .replace(/[,()\\"*]/g, "")
+    .replace(/[\r\n\t\0]/g, " ")
+    .replace(/%/g, "\\%")
+    .replace(/_/g, "\\_")
+    .trim();
+}

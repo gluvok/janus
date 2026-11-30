@@ -108,12 +108,12 @@ export function CorrectPlateDialog({
                   {
                     label: "In Entry",
                     id: weighment.in_entry_id,
-                    weight: weighment.type === "out" ? weighment.tare : weighment.gross,
+                    weight: weighment.type === "outbound" ? weighment.tare : weighment.gross,
                   },
                   {
                     label: "Out Entry",
                     id: weighment.out_entry_id,
-                    weight: weighment.type === "out" ? weighment.gross : weighment.tare,
+                    weight: weighment.type === "outbound" ? weighment.gross : weighment.tare,
                   },
                 ].map((entry) => (
                   <div

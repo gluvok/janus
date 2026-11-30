@@ -17,10 +17,12 @@ import { CreateUserDialog, EditUserDialog } from "./staff-user-dialog";
 import { SingleUserDeleteDialog, BatchUsersDeleteDialog } from "./delete-dialog";
 import { ROLE_OPTIONS } from "./dialog-primitives";
 import { type User } from "./types";
+import { useUserStore } from "@/stores/use-user-store";
 
 const ROLE_FILTER_OPTIONS = [{ value: "all", label: "All Roles" }, ...ROLE_OPTIONS];
 
 export function UsersDataTable() {
+  const currentUser = useUserStore((s) => s.user);
   const [createUserOpen, setCreateUserOpen] = useState<boolean>(false);
   const [userToEdit, setUserToEdit] = useState<User | null>(null);
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
@@ -40,10 +42,11 @@ export function UsersDataTable() {
 
   const tableMeta = useMemo<UsersTableMeta>(
     () => ({
+      currentUserId: currentUser?.id,
       onEditUser: handleEditUser,
       onDeleteUser: handleDeleteUser,
     }),
-    [handleEditUser, handleDeleteUser],
+    [currentUser?.id, handleEditUser, handleDeleteUser],
   );
 
   const columns = useMemo(() => {
@@ -73,11 +76,16 @@ export function UsersDataTable() {
     [],
   );
 
+  const deletableSelectedUsers = useMemo(
+    () => dataTable.selectedRows.filter((u) => u.id !== currentUser?.id),
+    [dataTable.selectedRows, currentUser?.id],
+  );
+
   const handleBatchDelete = useCallback(() => {
-    if (dataTable.selectedRows.length > 0) {
-      setBatchUsersToDelete(dataTable.selectedRows);
+    if (deletableSelectedUsers.length > 0) {
+      setBatchUsersToDelete(deletableSelectedUsers);
     }
-  }, [dataTable.selectedRows]);
+  }, [deletableSelectedUsers]);
 
   const handleMutationSuccess = () => {
     dataTable.setRowSelection({});
@@ -117,7 +125,13 @@ export function UsersDataTable() {
             <Button
               variant="destructive"
               size="xs"
+              disabled={deletableSelectedUsers.length === 0}
               onClick={handleBatchDelete}
+              title={
+                deletableSelectedUsers.length === 0
+                  ? "You cannot delete your own account"
+                  : undefined
+              }
               className="h-6 gap-1.5 text-2xs"
             >
               <HugeiconsIcon icon={Delete02Icon} className="size-3.5" />

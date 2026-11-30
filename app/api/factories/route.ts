@@ -31,8 +31,9 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
     .maybeSingle();
 
   if (error) {
+    console.error("[PATCH /api/factories] Update failed:", error);
     return NextResponse.json(
-      { error: error.message },
+      { error: "Internal Server Error" },
       { status: StatusCodes.INTERNAL_SERVER_ERROR },
     );
   }

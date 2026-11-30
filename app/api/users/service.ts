@@ -67,27 +67,45 @@ export async function createUserAccount(data: CreateUserInput, factoryId: number
     if (insertError.code === "23505") {
       throw new ServiceError(`Username "${username}" is already taken.`, StatusCodes.CONFLICT);
     }
-    throw new ServiceError(insertError.message, StatusCodes.INTERNAL_SERVER_ERROR);
+    console.error("[createUserAccount] Insert failed:", insertError);
+    throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
   }
 
   return created;
 }
 
 /**
- * Updates an existing user account.
- * Atomically enforces uniqueness via PostgreSQL unique constraints.
+ * Updates an existing user account and mirrors DB session invalidation in LRU cache.
  */
 export async function updateUserAccount(data: UpdateUserInput, factoryId: number) {
   const { id, username, name, role, password } = data;
 
+  const { data: existing, error: fetchError } = await supabase
+    .from("users")
+    .select("id, username, role")
+    .eq("id", id)
+    .eq("factory_id", factoryId)
+    .is("deleted_at", null)
+    .maybeSingle();
+
+  if (fetchError) {
+    console.error("[updateUserAccount] Lookup failed:", fetchError);
+    throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
+  }
+
+  if (!existing) {
+    throw new ServiceError("User not found or has been deleted.", StatusCodes.NOT_FOUND);
+  }
+
+  const trimmedPassword = password?.trim();
   const updates: Record<string, unknown> = {
     username,
     name,
     role,
   };
 
-  if (password && password.trim()) {
-    updates.password_hash = await argon2.hash(password.trim());
+  if (trimmedPassword) {
+    updates.password_hash = await argon2.hash(trimmedPassword);
   }
 
   const { data: updated, error: updateError } = await supabase
@@ -95,6 +113,7 @@ export async function updateUserAccount(data: UpdateUserInput, factoryId: number
     .update(updates)
     .eq("id", id)
     .eq("factory_id", factoryId)
+    .is("deleted_at", null)
     .select(USER_SELECT_PROJECTION)
     .maybeSingle();
 
@@ -102,14 +121,18 @@ export async function updateUserAccount(data: UpdateUserInput, factoryId: number
     if (updateError.code === "23505") {
       throw new ServiceError(`Username "${username}" is already taken.`, StatusCodes.CONFLICT);
     }
-    throw new ServiceError(updateError.message, StatusCodes.INTERNAL_SERVER_ERROR);
+    console.error("[updateUserAccount] Update failed:", updateError);
+    throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
   }
 
   if (!updated) {
     throw new ServiceError("User not found or has been deleted.", StatusCodes.NOT_FOUND);
   }
 
-  if (password && password.trim()) {
+  const sessionsInvalidatedByTrigger =
+    Boolean(trimmedPassword) || existing.username !== username || existing.role !== role;
+
+  if (sessionsInvalidatedByTrigger) {
     invalidateAllUserSessionCache(updated.id);
   } else {
     updateUserSessionCache(updated.id, updated);
@@ -127,6 +150,7 @@ export async function deleteUserAccounts(targetIds: number[], factoryId: number)
     .delete()
     .in("id", targetIds)
     .eq("factory_id", factoryId)
+    .is("deleted_at", null)
     .select("id");
 
   if (deleteErr) {
@@ -136,7 +160,8 @@ export async function deleteUserAccounts(targetIds: number[], factoryId: number)
         StatusCodes.CONFLICT,
       );
     }
-    throw new ServiceError(deleteErr.message, StatusCodes.INTERNAL_SERVER_ERROR);
+    console.error("[deleteUserAccounts] Delete failed:", deleteErr);
+    throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
   }
 
   if (!data || data.length === 0) {

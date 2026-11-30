@@ -1,0 +1,11 @@
+import { handleApiRoute, type ApiContext } from "@/lib/api-handler";
+import { handleVoidRecord } from "@/lib/void-service";
+
+export const POST = handleApiRoute(async (request: Request, context: ApiContext) => {
+  return handleVoidRecord(request, context, {
+    rpcName: "void_manual_entry",
+    idParamName: "p_entry_id",
+    entityLabel: "Entry",
+    successMessage: "Entry marked as void.",
+  });
+});

@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { StatusCodes } from "http-status-codes";
 import { LRUCache } from "lru-cache";
 import { supabase } from "@/lib/supabase";
@@ -7,6 +7,9 @@ import { type User } from "@/app/users/types";
 import { type Factory } from "@/app/settings/types";
 
 export const SESSION_COOKIE_NAME = "mesto_session";
+export const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
+export const SESSION_TTL_MS = SESSION_TTL_SECONDS * 1000;
+const SESSION_CACHE_TTL_MS = 60 * 1000;
 
 export function hashSessionToken(token: string): string {
   return crypto.createHash("sha256").update(token).digest("hex");
@@ -17,8 +20,14 @@ export interface SessionData {
   factory: Factory;
 }
 
-const sessionCache = new LRUCache<string, SessionData>({
+interface CachedSessionEntry {
+  data: SessionData;
+  expiresAtMs: number;
+}
+
+const sessionCache = new LRUCache<string, CachedSessionEntry>({
   max: 5000,
+  ttl: SESSION_CACHE_TTL_MS,
 });
 
 export function invalidateSessionCache(token: string): void {
@@ -26,27 +35,39 @@ export function invalidateSessionCache(token: string): void {
 }
 
 export function invalidateAllUserSessionCache(userId: number): void {
-  for (const [token, session] of sessionCache.entries()) {
-    if (session.user.id === userId) {
+  for (const [token, entry] of sessionCache.entries()) {
+    if (entry.data.user.id === userId) {
       sessionCache.delete(token);
     }
   }
 }
 
 export function updateUserSessionCache(userId: number, updatedUser: User): void {
-  for (const [_token, session] of sessionCache.entries()) {
-    if (session.user.id === userId) {
-      session.user = updatedUser;
+  for (const [, entry] of sessionCache.entries()) {
+    if (entry.data.user.id === userId) {
+      entry.data.user = updatedUser;
     }
   }
 }
 
 export function updateFactorySessionCache(factoryId: number, updatedFactory: Factory): void {
-  for (const [_token, session] of sessionCache.entries()) {
-    if (session.factory.id === factoryId) {
-      session.factory = updatedFactory;
+  for (const [, entry] of sessionCache.entries()) {
+    if (entry.data.factory.id === factoryId) {
+      entry.data.factory = updatedFactory;
     }
   }
+}
+
+export function getSessionCookieOptions(expiresAt: string) {
+  return {
+    name: SESSION_COOKIE_NAME,
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    path: "/",
+    maxAge: SESSION_TTL_SECONDS,
+    expires: new Date(expiresAt),
+  };
 }
 
 export class AuthError extends Error {
@@ -60,37 +81,40 @@ export class AuthError extends Error {
 }
 
 /**
- * Creates a persistent database session for the given user ID.
+ * Creates a persistent database session for the given user ID with a 7-day expiration.
  */
-export async function createSession(userId: number): Promise<{ token: string }> {
+export async function createSession(userId: number): Promise<{ token: string; expiresAt: string }> {
   const token = crypto.randomUUID();
   const tokenHash = hashSessionToken(token);
+  const expiresAt = new Date(Date.now() + SESSION_TTL_MS).toISOString();
 
   const { error } = await supabase.from("sessions").insert({
     token_hash: tokenHash,
     user_id: userId,
+    expires_at: expiresAt,
   });
 
   if (error) {
-    throw new AuthError(
-      `Failed to create session: ${error.message}`,
-      StatusCodes.INTERNAL_SERVER_ERROR,
-    );
+    console.error("[createSession] Failed to create session:", error);
+    throw new AuthError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
   }
 
-  return { token };
+  return { token, expiresAt };
 }
 
 /**
- * Validates a session token using in-memory LRU cache and read-only database query.
- * Returns both the current authenticated user and their factory configuration.
+ * Validates a session token using short-TTL in-memory LRU cache and database verification.
+ * Enforces 7-day session expiration and filters out soft-deleted users.
  */
 export async function getSessionUser(token: string): Promise<SessionData | null> {
   if (!token) return null;
 
   const cached = sessionCache.get(token);
   if (cached) {
-    return cached;
+    if (Date.now() < cached.expiresAtMs) {
+      return cached.data;
+    }
+    sessionCache.delete(token);
   }
 
   const tokenHash = hashSessionToken(token);
@@ -100,6 +124,7 @@ export async function getSessionUser(token: string): Promise<SessionData | null>
     .select(`
       id,
       token_hash,
+      expires_at,
       created_at,
       user:users!user_id(
         id,
@@ -107,6 +132,7 @@ export async function getSessionUser(token: string): Promise<SessionData | null>
         name,
         role,
         factory_id,
+        deleted_at,
         created_at,
         updated_at,
         factory:factories!factory_id(
@@ -125,16 +151,27 @@ export async function getSessionUser(token: string): Promise<SessionData | null>
     return null;
   }
 
+  const expiresAtMs = new Date(data.expires_at).getTime();
+  if (!Number.isFinite(expiresAtMs) || expiresAtMs <= Date.now()) {
+    await supabase.from("sessions").delete().eq("token_hash", tokenHash);
+    return null;
+  }
+
   const rawUser = data.user as unknown as {
     id: number;
     username: string;
     name: string;
     role: User["role"];
     factory_id: number;
+    deleted_at: string | null;
     created_at: string;
     updated_at: string;
-    factory: Factory;
+    factory: Factory | null;
   };
+
+  if (rawUser.deleted_at !== null || !rawUser.factory) {
+    return null;
+  }
 
   const user: User = {
     id: rawUser.id,
@@ -147,108 +184,76 @@ export async function getSessionUser(token: string): Promise<SessionData | null>
   };
 
   const sessionData: SessionData = { user, factory: rawUser.factory };
-  sessionCache.set(token, sessionData);
+  const remainingMs = Math.min(SESSION_CACHE_TTL_MS, expiresAtMs - Date.now());
+  if (remainingMs > 0) {
+    sessionCache.set(token, { data: sessionData, expiresAtMs }, { ttl: remainingMs });
+  }
 
   return sessionData;
 }
 
-export const SESSION_HEADER_KEYS = [
-  "x-user-id",
-  "x-factory-id",
-  "x-user-role",
-  "x-user-name",
-  "x-user-username",
-  "x-user-created-at",
-  "x-user-updated-at",
-  "x-factory-name",
-  "x-factory-receipt-images",
-  "x-factory-created-at",
-  "x-factory-updated-at",
-] as const;
-
-export type SessionHeaderKey = (typeof SESSION_HEADER_KEYS)[number];
-
-/**
- * Extracts and validates session headers using a loop over SESSION_HEADER_KEYS.
- * Returns SessionData if all 11 headers exist, or null if any header is missing.
- */
-export function parseSessionHeaders(headerSource: {
-  get(name: string): string | null;
-}): SessionData | null {
-  const values = {} as Record<SessionHeaderKey, string>;
-  for (const key of SESSION_HEADER_KEYS) {
-    const val = headerSource.get(key);
-    if (!val) return null;
-    values[key] = val;
+function parseCookieFromHeader(cookieHeader: string | null, name: string): string | undefined {
+  if (!cookieHeader) return undefined;
+  const parts = cookieHeader.split(";");
+  for (const part of parts) {
+    const eqIdx = part.indexOf("=");
+    if (eqIdx === -1) continue;
+    const key = part.slice(0, eqIdx).trim();
+    if (key === name) {
+      const val = part.slice(eqIdx + 1).trim();
+      try {
+        return decodeURIComponent(val);
+      } catch {
+        return val;
+      }
+    }
   }
+  return undefined;
+}
 
-  return {
-    user: {
-      id: parseInt(values["x-user-id"], 10),
-      factory_id: parseInt(values["x-factory-id"], 10),
-      role: values["x-user-role"] as User["role"],
-      name: decodeURIComponent(values["x-user-name"]),
-      username: values["x-user-username"],
-      created_at: values["x-user-created-at"],
-      updated_at: values["x-user-updated-at"],
-    },
-    factory: {
-      id: parseInt(values["x-factory-id"], 10),
-      name: decodeURIComponent(values["x-factory-name"]),
-      receipt_images_per_row: parseInt(values["x-factory-receipt-images"], 10),
-      created_at: values["x-factory-created-at"],
-      updated_at: values["x-factory-updated-at"],
-    },
-  };
+async function extractSessionToken(req: Request): Promise<string | undefined> {
+  const fromHeader = parseCookieFromHeader(req.headers.get("cookie"), SESSION_COOKIE_NAME);
+  if (fromHeader) return fromHeader;
+
+  try {
+    const cookieStore = await cookies();
+    return cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
- * Reads user identity and factory configuration injected into request headers by proxy.ts with zero database queries.
- * Throws AuthError (401) if headers are missing.
+ * Verifies the caller's session cookie directly against the server-side session store.
+ * Never trusts client-provided identity headers.
  */
-export function getAuthSession(req: Request): SessionData {
-  const session = parseSessionHeaders(req.headers);
+export async function getAuthSession(req: Request): Promise<SessionData> {
+  const token = await extractSessionToken(req);
+  const session = token ? await getSessionUser(token) : null;
   if (!session) {
     throw new AuthError("Unauthorized", StatusCodes.UNAUTHORIZED);
   }
   return session;
 }
 
-/**
- * Reads user identity injected into request headers by proxy.ts with zero database queries.
- * Throws AuthError (401) if headers are missing.
- */
-export function getAuthUser(req: Request): User {
-  return getAuthSession(req).user;
+export async function getAuthUser(req: Request): Promise<User> {
+  return (await getAuthSession(req)).user;
+}
+
+export async function getAuthFactory(req: Request): Promise<Factory> {
+  return (await getAuthSession(req)).factory;
 }
 
 /**
- * Reads factory configuration injected into request headers by proxy.ts with zero database queries.
- * Throws AuthError (401) if headers are missing.
- */
-export function getAuthFactory(req: Request): Factory {
-  return getAuthSession(req).factory;
-}
-
-/**
- * Extracts and verifies the current session in Next.js Server Components.
- * Reads request headers set by proxy.ts; falls back to session lookup only if headers are not set.
+ * Extracts and verifies the current session in Next.js Server Components from the session cookie.
  */
 export async function getServerSession(): Promise<SessionData | null> {
-  try {
-    const headerList = await headers();
-    const session = parseSessionHeaders(headerList);
-    if (session) return session;
-  } catch {
-    // headers() might not be available
-  }
-
   let token: string | undefined;
   try {
     const cookieStore = await cookies();
     token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   } catch {
-    // Cookie store unavailable
+    return null;
   }
 
   if (!token) return null;

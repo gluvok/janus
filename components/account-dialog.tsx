@@ -11,6 +11,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { PasswordInput } from "@/components/ui/password-input";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import {
   DialogActionFooter,
@@ -23,7 +25,7 @@ import { RoleBadge } from "@/components/role-badge";
 import { toast } from "@/components/ui/toast";
 import { cn, formatDateTime, getErrorMessage } from "@/lib/utils";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Calendar01Icon, Clock01Icon, UserCircleIcon } from "@hugeicons/core-free-icons";
+import { Calendar01Icon, Clock01Icon, Key01Icon, UserCircleIcon } from "@hugeicons/core-free-icons";
 import { updateMeSchema, type UpdateMeInput, type User } from "@/app/users/types";
 import { type Factory } from "@/app/settings/types";
 import { useUserStore } from "@/stores/use-user-store";
@@ -40,6 +42,7 @@ function getInitialAccountValues(user: User): UpdateMeInput {
   return {
     name: user.name,
     username: user.username,
+    currentPassword: "",
     password: "",
   };
 }
@@ -52,6 +55,8 @@ export function AccountDialog({ open, onOpenChange, user, onUserUpdated }: Accou
   const {
     handleSubmit,
     setValue,
+    setError,
+    clearErrors,
     watch,
     reset,
     formState: { isDirty, isSubmitting, errors },
@@ -64,7 +69,11 @@ export function AccountDialog({ open, onOpenChange, user, onUserUpdated }: Accou
 
   const name = watch("name");
   const username = watch("username");
+  const currentPassword = watch("currentPassword");
   const password = watch("password");
+
+  const needsCurrentPassword =
+    username.trim().toLowerCase() !== currentUser.username || Boolean(password?.trim());
 
   useEffect(() => {
     if (open) {
@@ -94,9 +103,22 @@ export function AccountDialog({ open, onOpenChange, user, onUserUpdated }: Accou
     setFormError(null);
 
     const trimmedPassword = values.password?.trim();
+    const trimmedCurrentPassword = values.currentPassword?.trim();
+    const isCredentialChange = values.username !== currentUser.username || Boolean(trimmedPassword);
+
+    if (isCredentialChange && !trimmedCurrentPassword) {
+      setError("currentPassword", {
+        message: "Current password is required to change your username or password.",
+      });
+      return;
+    }
+
     const payload: UpdateMeInput = {
       name: values.name,
       username: values.username,
+      ...(isCredentialChange && trimmedCurrentPassword
+        ? { currentPassword: trimmedCurrentPassword }
+        : {}),
       ...(trimmedPassword ? { password: trimmedPassword } : {}),
     };
 
@@ -208,6 +230,41 @@ export function AccountDialog({ open, onOpenChange, user, onUserUpdated }: Accou
                 placeholder="Leave blank to keep current"
                 description="Account password."
               />
+
+              {needsCurrentPassword && (
+                <Field data-invalid={Boolean(errors.currentPassword)}>
+                  <FieldLabel htmlFor="account-current-password">
+                    <HugeiconsIcon icon={Key01Icon} className="size-3.5 text-muted-foreground" />
+                    <span>Current Password</span>
+                    <span className="text-destructive font-semibold" aria-hidden="true">
+                      *
+                    </span>
+                  </FieldLabel>
+                  <PasswordInput
+                    id="account-current-password"
+                    value={currentPassword || ""}
+                    onChange={(e) => {
+                      setValue("currentPassword", e.target.value, {
+                        shouldValidate: true,
+                        shouldDirty: true,
+                      });
+                      if (errors.currentPassword) {
+                        clearErrors("currentPassword");
+                      }
+                    }}
+                    placeholder="Enter current password to confirm"
+                    aria-invalid={Boolean(errors.currentPassword)}
+                    className="h-8 text-xs"
+                    autoComplete="current-password"
+                  />
+                  {errors.currentPassword?.message && (
+                    <FieldError errors={[{ message: errors.currentPassword.message }]} />
+                  )}
+                  <FieldDescription>
+                    Required when changing your username or password.
+                  </FieldDescription>
+                </Field>
+              )}
 
               <DialogActionFooter
                 isDirty={isDirty}

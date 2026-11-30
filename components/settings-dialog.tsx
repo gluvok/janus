@@ -28,6 +28,7 @@ import {
 } from "@/app/settings/types";
 import { FactoryForm } from "@/app/settings/factory-form";
 import { useFactoryStore } from "@/stores/use-factory-store";
+import { useUserStore } from "@/stores/use-user-store";
 
 interface SettingsDialogProps {
   open: boolean;
@@ -43,6 +44,8 @@ function getFactoryFormValues(f: Factory): FactoryFormInput {
 
 export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
   const storeFactory = useFactoryStore((state) => state.factory);
+  const currentUser = useUserStore((state) => state.user);
+  const isAdmin = currentUser?.role === "admin";
   const [factory, setFactory] = useState<Factory | null>(storeFactory);
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -93,6 +96,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
   }, [open, reset]);
 
   const onSubmit = async (values: FactoryFormInput) => {
+    if (!isAdmin) return;
     setServerError(null);
     try {
       const response = await axios.patch<FactoryApiResponse>("/api/factories", values);
@@ -134,7 +138,13 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
 
         <div className="relative">
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 pt-1 pb-0">
-            <FormRequiredNotice />
+            {isAdmin ? (
+              <FormRequiredNotice />
+            ) : (
+              <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                View-only mode. Only administrators can modify factory settings.
+              </div>
+            )}
 
             {factory ? (
               <FactoryForm
@@ -152,15 +162,18 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
                   })
                 }
                 receiptImagesError={errors.receipt_images_per_row?.message}
+                readOnly={!isAdmin}
               />
             ) : null}
 
-            <DialogActionFooter
-              isDirty={isDirty}
-              isSubmitting={isSubmitting}
-              onCancel={() => onOpenChange(false)}
-              submitLabel="Save Changes"
-            />
+            {isAdmin && (
+              <DialogActionFooter
+                isDirty={isDirty}
+                isSubmitting={isSubmitting}
+                onCancel={() => onOpenChange(false)}
+                submitLabel="Save Changes"
+              />
+            )}
           </form>
         </div>
       </DialogContent>

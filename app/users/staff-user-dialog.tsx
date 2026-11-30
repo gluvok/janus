@@ -15,6 +15,7 @@ import {
   type UpdateUserInput,
   type User,
 } from "./types";
+import { useUserStore } from "@/stores/use-user-store";
 
 /* -------------------------------------------------------------------------- */
 /* Create User Dialog                                                         */
@@ -148,6 +149,8 @@ function getEditInitialValues(user: User): UpdateUserInput {
 }
 
 export function EditUserDialog({ open, onOpenChange, user, onSuccess }: EditUserDialogProps) {
+  const currentUser = useUserStore((s) => s.user);
+  const isEditingSelf = currentUser?.id === user.id;
   const [formError, setFormError] = useState<string | null>(null);
 
   const {
@@ -228,6 +231,7 @@ export function EditUserDialog({ open, onOpenChange, user, onSuccess }: EditUser
         role={role}
         setRole={(val) => setValue("role", val, { shouldValidate: true, shouldDirty: true })}
         roleError={errors.role?.message}
+        roleDisabled={isEditingSelf}
         username={username}
         setUsername={(val) =>
           setValue("username", val, { shouldValidate: true, shouldDirty: true })

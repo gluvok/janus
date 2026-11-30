@@ -1,0 +1,64 @@
+import { NextResponse } from "next/server";
+import { StatusCodes } from "http-status-codes";
+import {
+  parseJsonBody,
+  requireManagerOrAdmin,
+  ServiceError,
+  validationErrorResponse,
+  type ApiContext,
+} from "@/lib/api-handler";
+import { supabase } from "@/lib/supabase";
+import { voidRecordSchema } from "@/app/entries/types";
+
+type VoidRpcName =
+  | "void_automatic_entry"
+  | "void_manual_entry"
+  | "void_automatic_weighment"
+  | "void_manual_weighment";
+
+export async function handleVoidRecord(
+  request: Request,
+  context: ApiContext,
+  options: {
+    rpcName: VoidRpcName;
+    idParamName: "p_entry_id" | "p_weighment_id";
+    entityLabel: "Entry" | "Weighment";
+    successMessage: string;
+  },
+): Promise<NextResponse> {
+  requireManagerOrAdmin(context);
+
+  const validation = voidRecordSchema.safeParse(await parseJsonBody(request));
+  if (!validation.success) {
+    return validationErrorResponse(validation.error);
+  }
+
+  const { id } = validation.data;
+  const { error } = await supabase.rpc(options.rpcName, {
+    [options.idParamName]: id,
+    p_factory_id: context.factory.id,
+  });
+
+  if (error) {
+    const msg = error.message ?? "";
+    if (msg.includes(`${options.entityLabel} not found`)) {
+      throw new ServiceError(`${options.entityLabel} not found.`, StatusCodes.NOT_FOUND);
+    }
+    if (msg.includes("already voided")) {
+      throw new ServiceError(`${options.entityLabel} is already voided.`, StatusCodes.CONFLICT);
+    }
+    if (msg.includes("linked to a weighment")) {
+      throw new ServiceError(
+        "Entry is linked to a weighment and cannot be voided directly.",
+        StatusCodes.CONFLICT,
+      );
+    }
+    console.error(`[${options.rpcName}] RPC failed:`, error);
+    throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
+  }
+
+  return NextResponse.json({
+    success: true,
+    message: options.successMessage,
+  });
+}

@@ -244,6 +244,7 @@ export async function seedEntries(ctx: SeedContext): Promise<SeededEntriesResult
     .insert(
       autoSpecs.map((spec) => ({
         center_id: spec.center_id,
+        detected_vehicle_number: spec.vehicle_number,
         vehicle_number: spec.vehicle_number,
         weight: spec.weight,
         images: spec.photoPaths.map((p) => resolvedPhotoUrls.get(p) ?? p),

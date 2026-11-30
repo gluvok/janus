@@ -3,6 +3,7 @@ import type { Center } from "@/app/centers/types";
 import type { User } from "@/app/users/types";
 import type { TableItemState } from "@/lib/table-strategy";
 import type { EntityMode } from "@/stores/use-mode-store";
+import { WEIGHMENT_TYPES } from "./types";
 
 export {
   fetchFilterOptions,
@@ -22,15 +23,33 @@ function createFilterSanitizerSchema(validIds: Set<string>) {
   });
 }
 
+const VALID_WEIGHMENT_TYPES = new Set<string>(WEIGHMENT_TYPES);
+
 export function validateAndSanitizeFilters(
   currentFilters: Record<string, string>,
-  centers: Center[],
-  users: User[],
+  centers: Array<Pick<Center, "id" | "name">>,
+  users: Array<Pick<User, "id" | "name">>,
   mode: EntityMode,
   onReset: (key: string, value: string) => void,
 ): { sanitizedFilters: Record<string, string>; needsFallback: boolean } {
   let needsFallback = false;
   const sanitizedFilters = { ...currentFilters };
+
+  // Migrate/sanitize weighment type filter values
+  const typeVal = sanitizedFilters.type;
+  if (typeVal && typeVal !== "all") {
+    const mapped = typeVal
+      .split(",")
+      .map((s) => s.trim())
+      .map((s) => (s === "in" ? "inbound" : s === "out" ? "outbound" : s))
+      .filter((s) => VALID_WEIGHMENT_TYPES.has(s));
+    const nextType = mapped.length === 0 ? "all" : Array.from(new Set(mapped)).join(",");
+    if (nextType !== typeVal) {
+      sanitizedFilters.type = nextType;
+      onReset("type", nextType);
+      needsFallback = true;
+    }
+  }
   const centerIds = new Set(centers.map((c) => String(c.id)));
   const dynamicEntityChecks: Array<{ key: string; validIds: Set<string> }> = [
     { key: "in_center_id", validIds: centerIds },

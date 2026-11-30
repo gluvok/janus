@@ -12,10 +12,13 @@ import {
   createCopyActionsColumn,
   type DataTableFeatures,
 } from "@/components/data-table";
+import { EntryTypeBadge } from "@/components/weighment-type-badge";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Building02Icon,
+  ContainerTruck01Icon,
   Image01Icon,
+  Layers01Icon,
   ScaleIcon,
   TruckIcon,
   UserEdit01Icon,
@@ -36,6 +39,8 @@ export interface EntriesTableMeta {
   }) => void;
   onDownloadPdf?: (entry: EntryRow) => void;
   isDownloadingPdf?: (id: number) => boolean;
+  canVoid?: boolean;
+  onVoid?: (entry: EntryRow) => void;
 }
 
 const helper = createColumnHelper<DataTableFeatures, EntryRow>();
@@ -55,6 +60,14 @@ const leadingSharedColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
     ),
     meta: { title: "Vehicle No.", icon: TruckIcon },
   }),
+  helper.accessor((row) => row.type, {
+    id: "type",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Type" icon={Layers01Icon} />
+    ),
+    cell: ({ row }) => <EntryTypeBadge type={row.original.type} />,
+    meta: { title: "Type", icon: Layers01Icon },
+  }),
   helper.accessor((row) => row.weight, {
     id: "weight",
     header: ({ column }) => (
@@ -69,6 +82,21 @@ const leadingSharedColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
       </div>
     ),
     meta: { title: "Weight", icon: ScaleIcon },
+  }),
+  helper.accessor((row) => row.weighment_id, {
+    id: "weighment_id",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Weighment" icon={ContainerTruck01Icon} />
+    ),
+    cell: ({ row }) =>
+      row.original.weighment_id !== null ? (
+        <Badge variant="outline" className="font-mono text-2xs font-normal">
+          #{row.original.weighment_id}
+        </Badge>
+      ) : (
+        <span className="text-2xs text-muted-foreground">Unlinked</span>
+      ),
+    meta: { title: "Weighment", icon: ContainerTruck01Icon },
   }),
   helper.accessor((row) => row.center_name, {
     id: "center_name",
@@ -174,11 +202,19 @@ const trailingSharedColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
   createUpdatedAtColumn(helper),
   createCopyActionsColumn<EntryRow>(helper, ({ row, table }) => {
     const meta = table.options.meta as EntriesTableMeta | undefined;
+    const isVoided = row.original.type === "void";
+    const isLinked = row.original.weighment_id !== null;
+    const voidDisabled = !meta?.canVoid || isLinked || isVoided;
+
     return {
       copyText: row.original.vehicle_number,
       copyLabel: "Copy Vehicle No.",
       onDownloadPdf: meta?.onDownloadPdf ? () => meta.onDownloadPdf?.(row.original) : undefined,
       isDownloadingPdf: meta?.isDownloadingPdf?.(row.original.id) ?? false,
+      disableDownloadPdf: isVoided,
+      onVoid: meta?.onVoid ? () => meta.onVoid?.(row.original) : undefined,
+      voidLabel: "Mark as Void",
+      voidDisabled,
     };
   }),
 ];

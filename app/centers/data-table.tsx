@@ -11,10 +11,13 @@ import {
 import { columns } from "./columns";
 import { CenterEditDialog } from "./edit-dialog";
 import { type Center } from "./types";
+import { useUserStore } from "@/stores/use-user-store";
 
 const TABLE_ID = "centers";
 
 export function CentersDataTable() {
+  const currentUser = useUserStore((s) => s.user);
+  const canEdit = currentUser?.role === "admin";
   const [editingCenter, setEditingCenter] = useState<Center | null>(null);
 
   const dataTable = useDataTable<Center>({
@@ -22,7 +25,7 @@ export function CentersDataTable() {
     columns,
     fetchData: endpointFetcher("/api/centers"),
     meta: {
-      onEditCenter: setEditingCenter,
+      onEditCenter: canEdit ? setEditingCenter : undefined,
     },
   });
 
@@ -46,7 +49,7 @@ export function CentersDataTable() {
       </div>
 
       {/* Center Edit Dialog */}
-      {editingCenter && (
+      {canEdit && editingCenter && (
         <CenterEditDialog
           open={true}
           onOpenChange={(open) => !open && setEditingCenter(null)}

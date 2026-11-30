@@ -13,6 +13,7 @@ import {
   parseSorting,
   applyDateRange,
   formatPaginatedResponse,
+  sanitizePostgrestSearch,
   type SortRule,
   type PaginationParams,
   type PaginatedResult,
@@ -129,6 +130,7 @@ export interface BaseEntityQueryConfig {
 
 export interface PaginatedEntityQueryOptions<TCol extends string> extends BaseEntityQueryConfig {
   request: Request;
+  factoryId: number;
   allowedSortColumns: readonly TCol[];
   defaultSort: SortRule<TCol>;
 }
@@ -155,6 +157,10 @@ export function buildBaseEntityQuery({
   searchParams: URLSearchParams;
   countExact: boolean;
 }) {
+  if (!Number.isInteger(factoryId) || factoryId <= 0) {
+    throw new Error("Invalid factory context");
+  }
+
   let query: any = countExact
     ? supabase.from(table).select(select, { count: "exact" })
     : supabase.from(table).select(select);
@@ -164,7 +170,12 @@ export function buildBaseEntityQuery({
     query = query.eq(factoryColumn, factoryId);
   }
 
-  const search = searchParams.get("search")?.trim();
+  if (table === "users") {
+    query = query.is("deleted_at", null);
+  }
+
+  const rawSearch = searchParams.get("search")?.trim();
+  const search = rawSearch ? sanitizePostgrestSearch(rawSearch) : "";
   if (search) {
     const conditions: string[] = [];
 
@@ -174,24 +185,26 @@ export function buildBaseEntityQuery({
       conditions.push(`${col}.ilike.%${search}%`);
     }
 
-    // Integer columns with EQ
-    if (integerColumns.length > 0 && /^\d+$/.test(search)) {
+    // Integer columns with EQ (raw digits only)
+    if (integerColumns.length > 0 && /^\d+$/.test(rawSearch!)) {
       for (const col of integerColumns) {
-        conditions.push(`${col}.eq.${search}`);
+        conditions.push(`${col}.eq.${rawSearch}`);
       }
     }
 
-    // Numeric columns with EQ
-    if (numericColumns.length > 0 && !Number.isNaN(Number(search))) {
-      const num = Number(search);
-      for (const col of numericColumns) {
-        conditions.push(`${col}.eq.${num}`);
+    // Numeric columns with EQ (strict decimal number only)
+    if (numericColumns.length > 0 && /^-?\d+(\.\d+)?$/.test(rawSearch!)) {
+      const num = Number(rawSearch);
+      if (Number.isFinite(num)) {
+        for (const col of numericColumns) {
+          conditions.push(`${col}.eq.${num}`);
+        }
       }
     }
 
     // Enum columns with IN (case-insensitive substring match against enum values)
     if (enumColumns.length > 0) {
-      const lowerSearch = search.toLowerCase();
+      const lowerSearch = rawSearch!.toLowerCase();
       for (const { column, values } of enumColumns) {
         const matches = values.filter((val) => val.toLowerCase().includes(lowerSearch));
         if (matches.length > 0) {
@@ -205,16 +218,16 @@ export function buildBaseEntityQuery({
       conditions.push(...extraOrConditions);
     }
 
-    if (conditions.length === 1) {
-      const parts = conditions[0].split(".");
-      if (parts.length === 3 && parts[1] === "ilike") {
-        query = query.ilike(parts[0], parts[2]);
-      } else if (parts.length === 3 && parts[1] === "eq") {
-        query = query.eq(parts[0], parts[2]);
-      } else {
-        query = query.or(conditions[0]);
-      }
-    } else if (conditions.length > 1) {
+    if (conditions.length === 1 && allTextCols.length === 1 && conditions[0].includes(".ilike.")) {
+      query = query.ilike(allTextCols[0], `%${search}%`);
+    } else if (
+      conditions.length === 1 &&
+      integerColumns.length === 1 &&
+      conditions[0].includes(".eq.") &&
+      /^\d+$/.test(rawSearch!)
+    ) {
+      query = query.eq(integerColumns[0], rawSearch);
+    } else if (conditions.length >= 1) {
       query = query.or(conditions.join(","));
     }
   }
@@ -252,7 +265,6 @@ export async function buildPaginatedEntityResult<TCol extends string, TData = un
   factoryId,
 }: Omit<PaginatedEntityQueryOptions<TCol>, "request"> & {
   searchParams: URLSearchParams;
-  factoryId: number;
 }): Promise<PaginatedResult<TData>> {
   const pagination = parsePagination(searchParams);
   const sortRules = parseSorting(searchParams, allowedSortColumns, defaultSort);
@@ -303,7 +315,6 @@ export async function buildAllEntityResult<TCol extends string, TData = unknown>
   factoryId,
 }: Omit<PaginatedEntityQueryOptions<TCol>, "request"> & {
   searchParams: URLSearchParams;
-  factoryId: number;
 }): Promise<{ data: TData[] }> {
   const sortRules = parseSorting(searchParams, allowedSortColumns, defaultSort);
 
@@ -336,46 +347,48 @@ export async function buildAllEntityResult<TCol extends string, TData = unknown>
 
 /**
  * Executes a standardized paginated entity query for Next.js route handlers, returning a NextResponse envelope.
- * Automatically injects factoryId from request headers for tenant isolation.
+ * Requires verified factoryId from ApiContext for strict tenant isolation.
  */
 export async function executePaginatedEntityQuery<TCol extends string, TData = unknown>(
   options: PaginatedEntityQueryOptions<TCol>,
 ): Promise<NextResponse> {
   try {
     const { searchParams } = new URL(options.request.url);
-    const factoryId = Number(options.request.headers.get("x-factory-id"));
 
     const result = await buildPaginatedEntityResult<TCol, TData>({
       ...options,
-      factoryId,
       searchParams,
     });
     return NextResponse.json(result);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Internal server error";
-    return NextResponse.json({ error: message }, { status: StatusCodes.INTERNAL_SERVER_ERROR });
+    console.error("[API Query Error]", err);
+    return NextResponse.json(
+      { error: "Internal Server Error" },
+      { status: StatusCodes.INTERNAL_SERVER_ERROR },
+    );
   }
 }
 
 /**
  * Executes an unpaginated entity query for Next.js route handlers, returning a { data: TData[] } envelope.
- * Automatically injects factoryId from request headers for tenant isolation.
+ * Requires verified factoryId from ApiContext for strict tenant isolation.
  */
 export async function executeAllEntityQuery<TCol extends string, TData = unknown>(
   options: PaginatedEntityQueryOptions<TCol>,
 ): Promise<NextResponse> {
   try {
     const { searchParams } = new URL(options.request.url);
-    const factoryId = Number(options.request.headers.get("x-factory-id"));
 
     const result = await buildAllEntityResult<TCol, TData>({
       ...options,
-      factoryId,
       searchParams,
     });
     return NextResponse.json(result);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Internal server error";
-    return NextResponse.json({ error: message }, { status: StatusCodes.INTERNAL_SERVER_ERROR });
+    console.error("[API Query Error]", err);
+    return NextResponse.json(
+      { error: "Internal Server Error" },
+      { status: StatusCodes.INTERNAL_SERVER_ERROR },
+    );
   }
 }

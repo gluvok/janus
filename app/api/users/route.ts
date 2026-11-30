@@ -9,6 +9,7 @@ import {
   handleApiRoute,
   parseJsonBody,
   requireAdmin,
+  ServiceError,
   validationErrorResponse,
   type ApiContext,
 } from "@/lib/api-handler";
@@ -28,18 +29,28 @@ import {
   deleteUserAccounts,
 } from "./service";
 
-export const GET = handleApiRoute(async (request: Request) => {
+export const GET = handleApiRoute(async (request: Request, context: ApiContext) => {
   const { searchParams } = new URL(request.url);
-  const options: PaginatedEntityQueryOptions<(typeof ALLOWED_SORT_COLUMNS)[number]> = {
+  const isAll = searchParams.get("all") === "true";
+
+  if (!isAll) {
+    requireAdmin(context);
+  }
+
+  const isAdmin = context.user.role === "admin";
+  const allowedSortColumns = isAdmin ? ALLOWED_SORT_COLUMNS : (["id", "name"] as const);
+  const options: PaginatedEntityQueryOptions<(typeof allowedSortColumns)[number]> = {
     request,
+    factoryId: context.factory.id,
     table: "users",
-    select: USER_SELECT_PROJECTION,
-    allowedSortColumns: ALLOWED_SORT_COLUMNS,
+    select: isAdmin ? USER_SELECT_PROJECTION : "id, name",
+    allowedSortColumns,
     defaultSort: { col: "id", ascending: false },
-    searchColumns: ["name", "username"],
+    searchColumns: isAdmin ? ["name", "username"] : ["name"],
     integerColumns: ["id"],
-    enumColumns: [{ column: "role", values: USER_ROLES }],
+    enumColumns: isAdmin ? [{ column: "role", values: USER_ROLES }] : [],
     applyCustomFilters: (query, params) => {
+      if (!isAdmin) return query;
       const roleParam = params.get("role")?.trim();
       if (roleParam && roleParam !== "all") {
         const parsed = rolesFilterSchema.safeParse(roleParam);
@@ -51,11 +62,11 @@ export const GET = handleApiRoute(async (request: Request) => {
     },
   };
 
-  if (searchParams.get("all") === "true") {
-    return executeAllEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], User>(options);
+  if (isAll) {
+    return executeAllEntityQuery<(typeof allowedSortColumns)[number], User>(options);
   }
 
-  return executePaginatedEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], User>(options);
+  return executePaginatedEntityQuery<(typeof allowedSortColumns)[number], User>(options);
 });
 
 export const POST = handleApiRoute(async (request: Request, context: ApiContext) => {
@@ -87,6 +98,10 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
     return validationErrorResponse(validation.error);
   }
 
+  if (validation.data.id === context.user.id && validation.data.role !== "admin") {
+    throw new ServiceError("You cannot demote your own admin role.", StatusCodes.BAD_REQUEST);
+  }
+
   const updated = await updateUserAccount(validation.data, context.factory.id);
 
   return NextResponse.json({
@@ -102,6 +117,10 @@ export const DELETE = handleApiRoute(async (request: Request, context: ApiContex
 
   if (!validation.success) {
     return validationErrorResponse(validation.error);
+  }
+
+  if (validation.data.ids.includes(context.user.id)) {
+    throw new ServiceError("You cannot delete your own account.", StatusCodes.BAD_REQUEST);
   }
 
   const { deletedCount } = await deleteUserAccounts(validation.data.ids, context.factory.id);

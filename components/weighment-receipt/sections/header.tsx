@@ -5,11 +5,11 @@ import type { WeighmentType } from "@/app/weighments/types";
 import type { EntityMode } from "@/stores/use-mode-store";
 
 const DIRECTION_CONFIG: Record<WeighmentType, { label: string; className: string }> = {
-  in: {
+  inbound: {
     label: "Material In",
     className: "bg-[#4a6741]/12 text-[#4a6741] border-[#4a6741]/25",
   },
-  out: {
+  outbound: {
     label: "Material Out",
     className: "bg-[#9c4a2d]/12 text-[#9c4a2d] border-[#9c4a2d]/25",
   },

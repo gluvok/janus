@@ -38,6 +38,7 @@ interface FactoryFormProps {
   receiptImagesPerRow: number;
   onReceiptImagesPerRowChange: (val: number) => void;
   receiptImagesError?: string;
+  readOnly?: boolean;
 }
 
 export function FactoryForm({
@@ -48,6 +49,7 @@ export function FactoryForm({
   receiptImagesPerRow,
   onReceiptImagesPerRowChange,
   receiptImagesError,
+  readOnly = false,
 }: FactoryFormProps) {
   return (
     <div className="flex flex-col gap-5">
@@ -67,6 +69,7 @@ export function FactoryForm({
           value={name}
           onChange={(e) => onNameChange(e.target.value)}
           placeholder="Enter factory name..."
+          disabled={readOnly}
           aria-invalid={Boolean(nameError)}
           className="h-8 w-full text-xs"
         />
@@ -88,8 +91,9 @@ export function FactoryForm({
         <RadioGroup
           value={String(receiptImagesPerRow)}
           onValueChange={(val) => {
-            if (val) onReceiptImagesPerRowChange(Number(val));
+            if (!readOnly && val) onReceiptImagesPerRowChange(Number(val));
           }}
+          disabled={readOnly}
           className="grid grid-cols-1 sm:grid-cols-2 gap-3"
         >
           {RECEIPT_IMAGE_OPTIONS.map((opt) => {
@@ -99,7 +103,8 @@ export function FactoryForm({
                 key={opt.value}
                 htmlFor={`receipt-img-${opt.value}`}
                 className={cn(
-                  "flex items-start gap-3 rounded-lg border p-3 cursor-pointer transition-all",
+                  "flex items-start gap-3 rounded-lg border p-3 transition-all",
+                  readOnly ? "cursor-not-allowed opacity-70" : "cursor-pointer",
                   isSelected
                     ? "border-primary bg-primary/5 shadow-2xs"
                     : "border-border/80 bg-background hover:bg-accent/30 hover:border-border text-muted-foreground",

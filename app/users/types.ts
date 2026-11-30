@@ -24,9 +24,18 @@ export const nameSchema = z
 
 export const passwordSchema = z
   .string()
-  .min(6, { error: "Password must be at least 6 characters" });
+  .trim()
+  .min(6, { error: "Password must be at least 6 characters" })
+  .max(128, { error: "Password must not exceed 128 characters" });
 
 export const optionalPasswordSchema = passwordSchema.optional().or(z.literal(""));
+
+export const currentPasswordSchema = z
+  .string()
+  .trim()
+  .max(128, { error: "Password must not exceed 128 characters" })
+  .optional()
+  .or(z.literal(""));
 
 export const loginSchema = z
   .object({
@@ -83,6 +92,7 @@ export const updateMeSchema = z
   .object({
     name: nameSchema,
     username: usernameSchema,
+    currentPassword: currentPasswordSchema,
     password: optionalPasswordSchema,
   })
   .strict();

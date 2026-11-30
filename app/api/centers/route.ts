@@ -7,29 +7,39 @@ import {
   handleApiRoute,
   parseJsonBody,
   requireAdmin,
+  requireManagerOrAdmin,
   validationErrorResponse,
   type ApiContext,
 } from "@/lib/api-handler";
 
 const ALLOWED_SORT_COLUMNS = ["id", "name", "created_at", "updated_at"] as const;
 
-export const GET = handleApiRoute(async (request: Request) => {
+export const GET = handleApiRoute(async (request: Request, context: ApiContext) => {
   const { searchParams } = new URL(request.url);
+  const isAll = searchParams.get("all") === "true";
+
+  if (!isAll) {
+    requireManagerOrAdmin(context);
+  }
+
+  const canReadFull = context.user.role === "admin" || context.user.role === "manager";
+  const allowedSortColumns = canReadFull ? ALLOWED_SORT_COLUMNS : (["id", "name"] as const);
   const options = {
     request,
+    factoryId: context.factory.id,
     table: "centers",
-    select: "id, name, created_at, updated_at",
-    allowedSortColumns: ALLOWED_SORT_COLUMNS,
+    select: canReadFull ? "id, name, created_at, updated_at" : "id, name",
+    allowedSortColumns,
     defaultSort: { col: "id" as const, ascending: false },
     searchColumns: ["name"],
     integerColumns: ["id"],
   };
 
-  if (searchParams.get("all") === "true") {
-    return executeAllEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], Center>(options);
+  if (isAll) {
+    return executeAllEntityQuery<(typeof allowedSortColumns)[number], Center>(options);
   }
 
-  return executePaginatedEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], Center>(options);
+  return executePaginatedEntityQuery<(typeof allowedSortColumns)[number], Center>(options);
 });
 
 export const PATCH = handleApiRoute(async (request: Request, context: ApiContext) => {
@@ -58,8 +68,9 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
         { status: StatusCodes.CONFLICT },
       );
     }
+    console.error("[PATCH /api/centers] Update failed:", error);
     return NextResponse.json(
-      { error: error.message },
+      { error: "Internal Server Error" },
       { status: StatusCodes.INTERNAL_SERVER_ERROR },
     );
   }

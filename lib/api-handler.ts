@@ -30,6 +30,12 @@ export function requireAdmin(context: ApiContext): void {
   }
 }
 
+export function requireManagerOrAdmin(context: ApiContext): void {
+  if (context.user.role !== "admin" && context.user.role !== "manager") {
+    throw new ServiceError("Forbidden", StatusCodes.FORBIDDEN);
+  }
+}
+
 export function validationErrorResponse(error: z.ZodError): NextResponse {
   return NextResponse.json(
     { error: error.issues[0]?.message ?? "Validation failed" },
@@ -39,26 +45,32 @@ export function validationErrorResponse(error: z.ZodError): NextResponse {
 
 /**
  * Standardized higher-order wrapper for API route handlers.
- * Catches AuthError, ServiceError, and generic exceptions,
- * automatically extracts authenticated ApiContext from proxy headers,
- * and returns clean, uniform NextResponse envelopes across all endpoints.
+ * Verifies the caller's session cookie server-side, injects verified ApiContext,
+ * and ensures 500 errors never leak internal stack or database details.
  */
 export function handleApiRoute(
   handler: (request: Request, context: ApiContext) => Promise<NextResponse>,
 ): (request: Request) => Promise<NextResponse> {
   return async (request: Request) => {
     try {
-      const session = getAuthSession(request);
+      const session = await getAuthSession(request);
       return await handler(request, { user: session.user, factory: session.factory });
     } catch (err: unknown) {
-      if (err instanceof AuthError) {
+      if (err instanceof AuthError || err instanceof ServiceError) {
+        if (err.statusCode >= StatusCodes.INTERNAL_SERVER_ERROR) {
+          console.error("[API Error]", err);
+          return NextResponse.json(
+            { error: "Internal Server Error" },
+            { status: StatusCodes.INTERNAL_SERVER_ERROR },
+          );
+        }
         return NextResponse.json({ error: err.message }, { status: err.statusCode });
       }
-      if (err instanceof ServiceError) {
-        return NextResponse.json({ error: err.message }, { status: err.statusCode });
-      }
-      const message = err instanceof Error ? err.message : "Internal Server Error";
-      return NextResponse.json({ error: message }, { status: StatusCodes.INTERNAL_SERVER_ERROR });
+      console.error("[API Error]", err);
+      return NextResponse.json(
+        { error: "Internal Server Error" },
+        { status: StatusCodes.INTERNAL_SERVER_ERROR },
+      );
     }
   };
 }

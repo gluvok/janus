@@ -10,7 +10,6 @@ import {
   createUpdatedAtColumn,
   createIdColumn,
   createSelectColumn,
-  createCopyActionsColumn,
   type DataTableFeatures,
 } from "@/components/data-table";
 import { CopyRowAction } from "@/components/data-table/row-actions";
@@ -55,7 +54,8 @@ export interface WeighmentsTableMeta {
   onDownloadPdf?: (weighment: Weighment) => void;
   downloadingId?: number | null;
   onCorrectPlate?: (weighment: Weighment) => void;
-  onDelete?: (weighment: Weighment) => void;
+  canVoid?: boolean;
+  onVoid?: (weighment: Weighment) => void;
 }
 
 type ColumnIcon = Parameters<typeof HugeiconsIcon>[0]["icon"];
@@ -327,23 +327,31 @@ const BASE_POST_COLUMNS: ColumnDef<DataTableFeatures, Weighment, any>[] = [
   createUpdatedAtColumn(helper),
 ];
 
-function createAutomaticActionsColumn(): ColumnDef<DataTableFeatures, Weighment, any> {
+function createWeighmentsActionsColumn(): ColumnDef<DataTableFeatures, Weighment, any> {
   return helper.display({
     id: "actions",
     header: () => <span className="sr-only">Actions</span>,
     cell: ({ row, table }) => {
       const meta = table.options.meta as WeighmentsTableMeta | undefined;
+      const isVoided = row.original.type === "void";
+      const voidDisabled = !meta?.canVoid || isVoided;
+
       return (
         <div className="flex items-center justify-end">
           <CopyRowAction
             copyText={row.original.vehicle_number}
             copyLabel="Copy Vehicle No."
-            onDownloadPdf={() => meta?.onDownloadPdf?.(row.original)}
+            onDownloadPdf={
+              meta?.onDownloadPdf ? () => meta.onDownloadPdf!(row.original) : undefined
+            }
             isDownloadingPdf={meta?.downloadingId === row.original.id}
+            disableDownloadPdf={isVoided}
             onEdit={meta?.onCorrectPlate ? () => meta.onCorrectPlate!(row.original) : undefined}
             editLabel="Correct Plate"
-            onDelete={meta?.onDelete ? () => meta.onDelete!(row.original) : undefined}
-            deleteLabel="Delete"
+            disableEdit={isVoided}
+            onVoid={meta?.onVoid ? () => meta.onVoid!(row.original) : undefined}
+            voidLabel="Mark as Void"
+            voidDisabled={voidDisabled}
           />
         </div>
       );
@@ -352,16 +360,6 @@ function createAutomaticActionsColumn(): ColumnDef<DataTableFeatures, Weighment,
     enableHiding: false,
   });
 }
-
-const MANUAL_ACTIONS_COLUMN = createCopyActionsColumn<Weighment>(helper, ({ row, table }) => {
-  const meta = table.options.meta as WeighmentsTableMeta | undefined;
-  return {
-    copyText: row.original.vehicle_number,
-    copyLabel: "Copy Vehicle No.",
-    onDownloadPdf: () => meta?.onDownloadPdf?.(row.original),
-    isDownloadingPdf: meta?.downloadingId === row.original.id,
-  };
-});
 
 export function getWeighmentColumns(
   mode: EntityMode,
@@ -373,6 +371,6 @@ export function getWeighmentColumns(
     ...BASE_HIDDEN_COLUMNS,
     ...(mode === "manual" ? MANUAL_HIDDEN_COLUMNS : []),
     ...BASE_POST_COLUMNS,
-    mode === "automatic" ? createAutomaticActionsColumn() : MANUAL_ACTIONS_COLUMN,
+    createWeighmentsActionsColumn(),
   ];
 }

@@ -16,6 +16,7 @@ import { AtIcon, SecurityCheckIcon } from "@hugeicons/core-free-icons";
 import { type User } from "./types";
 
 export interface UsersTableMeta {
+  currentUserId?: number;
   onEditUser: (user: User) => void;
   onDeleteUser: (user: User) => void;
 }
@@ -62,6 +63,7 @@ export function getColumns(options: { showRole: boolean; entityLabel: string }) 
     createFullActionsColumn(columnHelper, ({ row, table }) => {
       const user = row.original;
       const meta = table.options.meta as UsersTableMeta;
+      const isSelf = meta.currentUserId === user.id;
 
       return {
         copyText: user.username,
@@ -70,6 +72,7 @@ export function getColumns(options: { showRole: boolean; entityLabel: string }) 
         editLabel: `Edit ${entityLabel}`,
         onDelete: () => meta.onDeleteUser(user),
         deleteLabel: `Delete ${entityLabel}`,
+        disableDelete: isSelf,
       };
     }),
   ];

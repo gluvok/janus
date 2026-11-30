@@ -43,6 +43,15 @@ export function AppSidebar() {
     };
   }, [accountUser]);
 
+  const visibleManagementItems = React.useMemo(() => {
+    const role = accountUser?.role;
+    return managementNavItems.filter((item) => {
+      if (item.url === "/users") return role === "admin";
+      if (item.url === "/centers") return role === "admin" || role === "manager";
+      return true;
+    });
+  }, [accountUser?.role]);
+
   return (
     <>
       <Sidebar collapsible="icon">
@@ -73,7 +82,9 @@ export function AppSidebar() {
         </SidebarHeader>
         <SidebarContent>
           <NavGroup label="Operations" items={operationsNavItems} />
-          <NavGroup label="Management" items={managementNavItems} />
+          {visibleManagementItems.length > 0 && (
+            <NavGroup label="Management" items={visibleManagementItems} />
+          )}
           <NavGroup
             label="System"
             items={systemNavItems}

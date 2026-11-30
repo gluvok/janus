@@ -31,7 +31,11 @@ import { useDataTableStore } from "@/stores/use-data-table-store";
 import type { EntityMode } from "@/stores/use-mode-store";
 import { useUserStore } from "@/stores/use-user-store";
 import { PhotosDialog, type PhotoItem } from "@/components/photos-dialog";
-import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
+import {
+  ConfirmVoidDialog,
+  VoidUnavailableDialog,
+  type VoidUnavailableReason,
+} from "@/components/void-record-dialogs";
 import { toast } from "@/components/ui/toast";
 import { useWeighmentPdfDownload } from "@/hooks/use-weighment-pdf-download";
 import type { UserRole } from "@/app/users/types";
@@ -48,31 +52,31 @@ import {
 
 const WEIGHMENT_TYPE_OPTIONS: FacetedFilterOption[] = [
   { label: "All types", value: "all", icon: Layers01Icon },
-  { label: "In", value: "in", icon: ArrowDownRight01Icon },
-  { label: "Out", value: "out", icon: ArrowUpRight01Icon },
+  { label: "Inbound", value: "inbound", icon: ArrowDownRight01Icon },
+  { label: "Outbound", value: "outbound", icon: ArrowUpRight01Icon },
   { label: "Void", value: "void", icon: CircleMinusIcon },
 ];
 
 type WeighmentPermissions = {
   correctPlate: boolean;
-  deleteWeighment: boolean;
+  voidWeighment: boolean;
 };
 
 const NO_WEIGHMENT_PERMISSIONS: WeighmentPermissions = {
   correctPlate: false,
-  deleteWeighment: false,
+  voidWeighment: false,
 };
 
 const WEIGHMENT_ACTION_MATRIX: Record<EntityMode, Record<UserRole, WeighmentPermissions>> = {
   automatic: {
-    admin: { correctPlate: true, deleteWeighment: true },
-    manager: NO_WEIGHMENT_PERMISSIONS,
+    admin: { correctPlate: true, voidWeighment: true },
+    manager: { correctPlate: false, voidWeighment: true },
     operator: NO_WEIGHMENT_PERMISSIONS,
     base: NO_WEIGHMENT_PERMISSIONS,
   },
   manual: {
-    admin: NO_WEIGHMENT_PERMISSIONS,
-    manager: NO_WEIGHMENT_PERMISSIONS,
+    admin: { correctPlate: false, voidWeighment: true },
+    manager: { correctPlate: false, voidWeighment: true },
     operator: NO_WEIGHMENT_PERMISSIONS,
     base: NO_WEIGHMENT_PERMISSIONS,
   },
@@ -93,6 +97,12 @@ interface PhotosDialogState {
   inCenter: { id: number; name: string };
   outCenter: { id: number; name: string } | null;
   images: PhotoItem[];
+}
+
+interface VoidUnavailableState {
+  open: boolean;
+  reason: VoidUnavailableReason;
+  recordLabel: string;
 }
 
 export interface WeighmentsDataTableProps {
@@ -137,7 +147,12 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
   const permissions = getWeighmentPermissions(mode, currentUser?.role);
 
   const [correctPlateWeighment, setCorrectPlateWeighment] = useState<Weighment | null>(null);
-  const [deleteWeighment, setDeleteWeighment] = useState<Weighment | null>(null);
+  const [voidWeighment, setVoidWeighment] = useState<Weighment | null>(null);
+  const [voidUnavailable, setVoidUnavailable] = useState<VoidUnavailableState>({
+    open: false,
+    reason: "permission",
+    recordLabel: "",
+  });
 
   const fetchWeighments = useCallback(
     async (queryParams: Record<string, unknown>) => {
@@ -209,15 +224,46 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
     loadInitialData();
   }, [loadInitialData]);
 
+  const handleVoidAction = useCallback(
+    (weighment: Weighment) => {
+      if (weighment.type === "void") {
+        setVoidUnavailable({
+          open: true,
+          reason: "already-void",
+          recordLabel: `Weighment #${weighment.id}`,
+        });
+        return;
+      }
+      if (!permissions.voidWeighment) {
+        setVoidUnavailable({
+          open: true,
+          reason: "permission",
+          recordLabel: `Weighment #${weighment.id}`,
+        });
+        return;
+      }
+      setVoidWeighment(weighment);
+    },
+    [permissions.voidWeighment],
+  );
+
   const tableMeta: WeighmentsTableMeta = useMemo(
     () => ({
       onViewPhotos: (payload) => setPhotosDialogState({ open: true, ...payload }),
       onDownloadPdf: (w) => downloadReceipt(w, mode),
       downloadingId,
       onCorrectPlate: permissions.correctPlate ? setCorrectPlateWeighment : undefined,
-      onDelete: permissions.deleteWeighment ? setDeleteWeighment : undefined,
+      canVoid: permissions.voidWeighment,
+      onVoid: handleVoidAction,
     }),
-    [downloadReceipt, downloadingId, mode, permissions.correctPlate, permissions.deleteWeighment],
+    [
+      downloadReceipt,
+      downloadingId,
+      handleVoidAction,
+      mode,
+      permissions.correctPlate,
+      permissions.voidWeighment,
+    ],
   );
 
   const columns = useMemo(() => getWeighmentColumns(mode), [mode]);
@@ -291,6 +337,7 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
   const effectiveLoading = dataTable.loading || isInitialLoading;
   const searchPlaceholder =
     mode === "automatic" ? "Search automatic weighments..." : "Search manual weighments...";
+  const printableSelectedRows = dataTable.selectedRows.filter((w) => w.type !== "void");
 
   return (
     <div className="flex flex-1 flex-col gap-2 min-w-0 min-h-0 h-full overflow-hidden p-1">
@@ -318,8 +365,13 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
             <Button
               variant="outline"
               size="xs"
-              disabled={isBatchPrinting}
-              onClick={() => downloadBatchReceipts(dataTable.selectedRows, mode)}
+              disabled={isBatchPrinting || printableSelectedRows.length === 0}
+              onClick={() => downloadBatchReceipts(printableSelectedRows, mode)}
+              title={
+                printableSelectedRows.length === 0
+                  ? "Voided weighments cannot be printed"
+                  : undefined
+              }
               className="h-6 gap-1.5 text-2xs"
             >
               <HugeiconsIcon
@@ -362,29 +414,31 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
         />
       )}
 
-      {permissions.deleteWeighment && (
-        <ConfirmDeleteDialog
-          open={!!deleteWeighment}
-          onOpenChange={(open) => {
-            if (!open) setDeleteWeighment(null);
-          }}
-          title={`Delete Weighment #${deleteWeighment?.id ?? ""}`}
-          description={`This will delete weighment #${deleteWeighment?.id ?? ""} (${deleteWeighment?.vehicle_number ?? ""}) and both linked entries (#${deleteWeighment?.in_entry_id ?? ""} and #${deleteWeighment?.out_entry_id ?? ""}).`}
-          deleteLabel="Delete Weighment"
-          onConfirm={async () => {
-            if (!deleteWeighment) return;
-            await axios.delete("/api/weighments/automatic", {
-              params: { id: deleteWeighment.id },
-            });
-            toast.add({
-              type: "success",
-              title: "Weighment deleted",
-              description: `Weighment #${deleteWeighment.id} and its linked entries were deleted.`,
-            });
-            dataTable.refresh();
-          }}
-        />
-      )}
+      <ConfirmVoidDialog
+        open={!!voidWeighment}
+        onOpenChange={(open) => {
+          if (!open) setVoidWeighment(null);
+        }}
+        title={`Mark Weighment #${voidWeighment?.id ?? ""} as Void`}
+        description={`This will mark weighment #${voidWeighment?.id ?? ""} (${voidWeighment?.vehicle_number ?? ""}) and both linked entries (#${voidWeighment?.in_entry_id ?? ""} and #${voidWeighment?.out_entry_id ?? ""}) as void.`}
+        onConfirm={async () => {
+          if (!voidWeighment) return;
+          await axios.post(`/api/weighments/${mode}/void`, { id: voidWeighment.id });
+          toast.add({
+            type: "success",
+            title: "Weighment marked as void",
+            description: `Weighment #${voidWeighment.id} and its linked entries were marked as void.`,
+          });
+          dataTable.refresh();
+        }}
+      />
+
+      <VoidUnavailableDialog
+        open={voidUnavailable.open}
+        onOpenChange={(open) => setVoidUnavailable((prev) => ({ ...prev, open }))}
+        reason={voidUnavailable.reason}
+        recordLabel={voidUnavailable.recordLabel}
+      />
     </div>
   );
 }

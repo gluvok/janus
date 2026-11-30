@@ -13,17 +13,15 @@ import { supabase } from "@/lib/supabase";
 import { correctPlateSchema } from "@/lib/validation/helpers";
 import { executeAutomaticWeighmentsQuery } from "@/lib/weighments-query";
 
-const patchAutomaticWeighmentSchema = z.object({
-  id: z.coerce.number().int().positive(),
-  vehicle_number: correctPlateSchema,
-});
+const patchAutomaticWeighmentSchema = z
+  .object({
+    id: z.coerce.number().int().positive(),
+    vehicle_number: correctPlateSchema,
+  })
+  .strict();
 
-const deleteAutomaticWeighmentSchema = z.object({
-  id: z.coerce.number().int().positive(),
-});
-
-export const GET = handleApiRoute(async (request: Request) => {
-  return executeAutomaticWeighmentsQuery(request);
+export const GET = handleApiRoute(async (request: Request, context: ApiContext) => {
+  return executeAutomaticWeighmentsQuery(request, context.factory.id);
 });
 
 export const PATCH = handleApiRoute(async (request: Request, context: ApiContext) => {
@@ -45,45 +43,17 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
 
   if (error) {
     if (error.message.includes("Weighment not found")) {
-      throw new ServiceError(error.message, StatusCodes.NOT_FOUND);
+      throw new ServiceError("Weighment not found.", StatusCodes.NOT_FOUND);
     }
-    throw new ServiceError(error.message, StatusCodes.INTERNAL_SERVER_ERROR);
+    if (error.message.includes("Cannot correct plate on a voided weighment")) {
+      throw new ServiceError("Cannot correct plate on a voided weighment.", StatusCodes.CONFLICT);
+    }
+    console.error("[PATCH /api/weighments/automatic] RPC failed:", error);
+    throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
   }
 
   return NextResponse.json({
     data,
     message: "Vehicle number updated successfully.",
-  });
-});
-
-export const DELETE = handleApiRoute(async (request: Request, context: ApiContext) => {
-  requireAdmin(context);
-
-  const { searchParams } = new URL(request.url);
-  const queryId = searchParams.get("id");
-  const rawInput: unknown = queryId !== null ? { id: queryId } : await parseJsonBody(request);
-
-  const validation = deleteAutomaticWeighmentSchema.safeParse(rawInput);
-
-  if (!validation.success) {
-    return validationErrorResponse(validation.error);
-  }
-
-  const { id } = validation.data;
-  const { error } = await supabase.rpc("soft_delete_automatic_weighment", {
-    p_weighment_id: id,
-    p_factory_id: context.factory.id,
-  });
-
-  if (error) {
-    if (error.message.includes("Weighment not found")) {
-      throw new ServiceError(error.message, StatusCodes.NOT_FOUND);
-    }
-    throw new ServiceError(error.message, StatusCodes.INTERNAL_SERVER_ERROR);
-  }
-
-  return NextResponse.json({
-    success: true,
-    message: "Weighment deleted successfully.",
   });
 });

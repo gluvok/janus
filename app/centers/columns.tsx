@@ -13,7 +13,7 @@ import {
 import { type Center } from "./types";
 
 export interface CentersTableMeta {
-  onEditCenter: (center: Center) => void;
+  onEditCenter?: (center: Center) => void;
 }
 
 const columnHelper = createColumnHelper<DataTableFeatures, Center>();
@@ -31,7 +31,7 @@ export const columns = columnHelper.columns([
     return {
       copyText: center.name,
       copyLabel: "Copy Center Name",
-      onEdit: () => meta?.onEditCenter(center),
+      onEdit: meta?.onEditCenter ? () => meta.onEditCenter?.(center) : undefined,
       editLabel: "Edit Center",
     };
   }),

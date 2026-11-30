@@ -27,7 +27,10 @@ import {
 } from "../app/users/types.ts";
 import { updateCenterSchema } from "../app/centers/types.ts";
 import { updateFactorySchema } from "../app/settings/types.ts";
-import { paginationQuerySchema } from "../lib/api-query-params.ts";
+import { entryTypeSchema, voidRecordSchema } from "../app/entries/types.ts";
+import { weighmentTypeSchema } from "../app/weighments/types.ts";
+import { paginationQuerySchema, sanitizePostgrestSearch } from "../lib/api-query-params.ts";
+import { sanitizeRedirectPath } from "../lib/utils.ts";
 
 console.log("=================================================");
 console.log("🧪 Running GluVok Validation & Schema Invariants Suite");
@@ -87,7 +90,7 @@ console.log(`  ✓ ${invalidPlates.length} invalid plate formats rejected correc
 // ------------------------------------------------------------------------------
 console.log("\n⚖️ [2/5] Testing PostgreSQL Trigger Derivations & Generated Columns...");
 
-type WeighmentType = "in" | "out" | "void";
+type WeighmentType = "inbound" | "outbound" | "void";
 
 function deriveWeighment(
   inWeight: number,
@@ -101,28 +104,29 @@ function deriveWeighment(
   const gross = Math.max(inWeight, outWeight);
   const tare = Math.min(inWeight, outWeight);
   const net = gross - tare;
-  const type: WeighmentType = inWeight > outWeight ? "in" : inWeight < outWeight ? "out" : "void";
+  const type: WeighmentType =
+    inWeight > outWeight ? "inbound" : inWeight < outWeight ? "outbound" : "void";
   return { gross, tare, net, type };
 }
 
-// Case 1: Inbound Unloading Delivery (in_weight > out_weight -> type: 'in')
+// Case 1: Inbound Unloading Delivery (in_weight > out_weight -> type: 'inbound')
 {
   const result = deriveWeighment(38000, 14000);
   assert.equal(result.gross, 38000);
   assert.equal(result.tare, 14000);
   assert.equal(result.net, 24000);
-  assert.equal(result.type, "in");
-  console.log("  ✓ Inbound delivery (type: 'in') derivations verified.");
+  assert.equal(result.type, "inbound");
+  console.log("  ✓ Inbound delivery (type: 'inbound') derivations verified.");
 }
 
-// Case 2: Outbound Loading Dispatch (in_weight < out_weight -> type: 'out')
+// Case 2: Outbound Loading Dispatch (in_weight < out_weight -> type: 'outbound')
 {
   const result = deriveWeighment(12500, 36500);
   assert.equal(result.gross, 36500);
   assert.equal(result.tare, 12500);
   assert.equal(result.net, 24000);
-  assert.equal(result.type, "out");
-  console.log("  ✓ Outbound dispatch (type: 'out') derivations verified.");
+  assert.equal(result.type, "outbound");
+  console.log("  ✓ Outbound dispatch (type: 'outbound') derivations verified.");
 }
 
 // Case 3: Equal Weight Pass-Through (in_weight == out_weight -> type: 'void')
@@ -243,12 +247,20 @@ assert.ok(ROLE_ENUMS.has("operator"));
 assert.ok(ROLE_ENUMS.has("base"));
 assert.ok(!ROLE_ENUMS.has("customer"));
 
-const WEIGHMENT_TYPE_ENUMS = new Set(["in", "out", "void"]);
+const WEIGHMENT_TYPE_ENUMS = new Set(["inbound", "outbound", "void"]);
 assert.equal(WEIGHMENT_TYPE_ENUMS.size, 3);
-assert.ok(WEIGHMENT_TYPE_ENUMS.has("in"));
-assert.ok(WEIGHMENT_TYPE_ENUMS.has("out"));
+assert.ok(WEIGHMENT_TYPE_ENUMS.has("inbound"));
+assert.ok(WEIGHMENT_TYPE_ENUMS.has("outbound"));
 assert.ok(WEIGHMENT_TYPE_ENUMS.has("void"));
-assert.ok(!WEIGHMENT_TYPE_ENUMS.has("pending")); // entries are paired; individual entries hold pending states
+assert.ok(!WEIGHMENT_TYPE_ENUMS.has("in"));
+assert.ok(!WEIGHMENT_TYPE_ENUMS.has("out"));
+
+const ENTRY_TYPE_ENUMS = new Set(["in", "out", "void"]);
+assert.equal(ENTRY_TYPE_ENUMS.size, 3);
+assert.ok(ENTRY_TYPE_ENUMS.has("in"));
+assert.ok(ENTRY_TYPE_ENUMS.has("out"));
+assert.ok(ENTRY_TYPE_ENUMS.has("void"));
+assert.ok(!ENTRY_TYPE_ENUMS.has("pending"));
 
 console.log("  ✓ All database enum sets match schema.sql exactly.");
 
@@ -365,6 +377,63 @@ assert.deepEqual(paginationQuerySchema.parse({ page: "3", pageSize: "25" }), {
   page: 3,
   pageSize: 25,
 });
+
+// entryTypeSchema, weighmentTypeSchema, voidRecordSchema
+assert.equal(entryTypeSchema.parse("in"), "in");
+assert.equal(entryTypeSchema.parse("out"), "out");
+assert.equal(entryTypeSchema.parse("void"), "void");
+assert.ok(!entryTypeSchema.safeParse("inbound").success);
+
+assert.equal(weighmentTypeSchema.parse("inbound"), "inbound");
+assert.equal(weighmentTypeSchema.parse("outbound"), "outbound");
+assert.equal(weighmentTypeSchema.parse("void"), "void");
+assert.ok(!weighmentTypeSchema.safeParse("in").success);
+
+assert.deepEqual(voidRecordSchema.parse({ id: 42 }), { id: 42 });
+assert.ok(!voidRecordSchema.safeParse({ id: 0 }).success);
+assert.ok(!voidRecordSchema.safeParse({ id: -5 }).success);
+assert.ok(!voidRecordSchema.safeParse({ id: "42" }).success);
+assert.ok(!voidRecordSchema.safeParse({ id: 42, extra: true }).success);
+
+// Password trimming and max-length consistency
+assert.deepEqual(loginSchema.parse({ username: "admin1", password: "  secret123  " }), {
+  username: "admin1",
+  password: "secret123",
+});
+assert.ok(!loginSchema.safeParse({ username: "admin1", password: "   123   " }).success);
+assert.ok(!loginSchema.safeParse({ username: "admin1", password: "a".repeat(129) }).success);
+assert.ok(
+  !createUserSchema.safeParse({
+    name: "Jane",
+    role: "operator",
+    username: "jane_op",
+    password: "a".repeat(129),
+  }).success,
+);
+assert.ok(
+  updateMeSchema.safeParse({
+    name: "Alex",
+    username: "alex_new",
+    currentPassword: "secret123",
+    password: "newpassword123",
+  }).success,
+);
+
+// Redirect sanitization (open-redirect defense)
+assert.equal(sanitizeRedirectPath("/weighments/automatic?page=2"), "/weighments/automatic?page=2");
+assert.equal(sanitizeRedirectPath("//evil.com"), "/");
+assert.equal(sanitizeRedirectPath("/\\evil.com"), "/");
+assert.equal(sanitizeRedirectPath("https://evil.com/phish"), "/");
+assert.equal(sanitizeRedirectPath("/login?next=/"), "/");
+assert.equal(sanitizeRedirectPath("javascript:alert(1)"), "/");
+assert.equal(sanitizeRedirectPath(null), "/");
+
+// PostgREST search sanitization (filter injection defense)
+assert.equal(sanitizePostgrestSearch("MH12AB1028"), "MH12AB1028");
+assert.equal(sanitizePostgrestSearch("foo,id.gt.0"), "fooid.gt.0");
+assert.equal(sanitizePostgrestSearch("test)*(all)"), "testall");
+assert.equal(sanitizePostgrestSearch("100%_test"), "100\\%\\_test");
+assert.equal(sanitizePostgrestSearch(',()"*'), "");
 
 console.log("  ✓ Shared Zod v4 API & form schemas verified.");
 

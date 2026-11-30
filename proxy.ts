@@ -2,99 +2,111 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import { SESSION_COOKIE_NAME, getSessionUser } from "@/lib/auth";
+import { sanitizeRedirectPath } from "@/lib/utils";
 
-export async function proxy(request: NextRequest) {
+const PUBLIC_ASSET_PATHS = new Set(["/favicon.ico", "/logo.png", "/icon.png"]);
+const PUBLIC_AUTH_API_PATHS = new Set(["/api/auth/login", "/api/auth/logout"]);
+
+const SECURITY_HEADERS: Record<string, string> = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "SAMEORIGIN",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "X-DNS-Prefetch-Control": "off",
+};
+
+function isPublicAsset(pathname: string): boolean {
+  return pathname.startsWith("/_next") || PUBLIC_ASSET_PATHS.has(pathname);
+}
+
+function isPublicAuthApi(pathname: string): boolean {
+  return PUBLIC_AUTH_API_PATHS.has(pathname);
+}
+
+function stripUntrustedIdentityHeaders(headers: Headers): Headers {
+  const sanitized = new Headers(headers);
+  for (const key of Array.from(sanitized.keys())) {
+    const lower = key.toLowerCase();
+    if (lower.startsWith("x-user-") || lower.startsWith("x-factory-") || lower === "x-pathname") {
+      sanitized.delete(key);
+    }
+  }
+  return sanitized;
+}
+
+function applySecurityHeaders(response: NextResponse): NextResponse {
+  for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
+    response.headers.set(key, value);
+  }
+  if (process.env.NODE_ENV === "production") {
+    response.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  }
+  return response;
+}
+
+function clearStaleSessionCookie(response: NextResponse, sessionToken: string | undefined): void {
+  if (sessionToken) {
+    response.cookies.delete(SESSION_COOKIE_NAME);
+  }
+}
+
+function handleUnauthenticatedRequest(
+  request: NextRequest,
+  cleanHeaders: Headers,
+  sessionToken: string | undefined,
+): NextResponse {
   const { pathname, search } = request.nextUrl;
 
-  const isPublicAsset =
-    pathname.startsWith("/_next") ||
-    pathname === "/favicon.ico" ||
-    pathname === "/logo.png" ||
-    pathname === "/icon.png";
+  if (pathname === "/login") {
+    const res = NextResponse.next({ request: { headers: cleanHeaders } });
+    clearStaleSessionCookie(res, sessionToken);
+    return applySecurityHeaders(res);
+  }
 
-  const isPublicAuthApi = pathname === "/api/auth/login";
+  if (pathname.startsWith("/api")) {
+    const res = NextResponse.json({ error: "Unauthorized" }, { status: StatusCodes.UNAUTHORIZED });
+    clearStaleSessionCookie(res, sessionToken);
+    return applySecurityHeaders(res);
+  }
 
-  if (isPublicAsset || isPublicAuthApi) {
+  const loginUrl = new URL("/login", request.url);
+  const safeTarget = sanitizeRedirectPath(`${pathname}${search}`);
+  if (safeTarget !== "/") {
+    loginUrl.searchParams.set("next", safeTarget);
+  }
+  const res = NextResponse.redirect(loginUrl);
+  clearStaleSessionCookie(res, sessionToken);
+  return applySecurityHeaders(res);
+}
+
+export async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  if (isPublicAsset(pathname)) {
     return NextResponse.next();
   }
 
-  const isLoginPage = pathname === "/login";
-  const isApi = pathname.startsWith("/api");
-  const sessionToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const cleanHeaders = stripUntrustedIdentityHeaders(request.headers);
 
-  // Validate session against database
+  if (isPublicAuthApi(pathname)) {
+    return applySecurityHeaders(NextResponse.next({ request: { headers: cleanHeaders } }));
+  }
+
+  const sessionToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   const session = sessionToken ? await getSessionUser(sessionToken) : null;
 
-  // Unauthenticated or invalid/expired session
   if (!session) {
-    if (isLoginPage) {
-      const requestHeaders = new Headers(request.headers);
-      requestHeaders.set("x-pathname", pathname);
-      const res = NextResponse.next({
-        request: {
-          headers: requestHeaders,
-        },
-      });
-      if (sessionToken) {
-        res.cookies.delete(SESSION_COOKIE_NAME);
-      }
-      return res;
-    }
-
-    if (isApi) {
-      const res = NextResponse.json(
-        { error: "Unauthorized" },
-        { status: StatusCodes.UNAUTHORIZED },
-      );
-      if (sessionToken) {
-        res.cookies.delete(SESSION_COOKIE_NAME);
-      }
-      return res;
-    }
-
-    const loginUrl = new URL("/login", request.url);
-    const target = `${pathname}${search}`;
-    if (target !== "/") {
-      loginUrl.searchParams.set("next", target);
-    }
-    const res = NextResponse.redirect(loginUrl);
-    if (sessionToken) {
-      res.cookies.delete(SESSION_COOKIE_NAME);
-    }
-    return res;
+    return handleUnauthenticatedRequest(request, cleanHeaders, sessionToken);
   }
 
-  // Authenticated user attempting to visit login page
-  if (isLoginPage) {
-    const nextParam = request.nextUrl.searchParams.get("next");
-    const nextUrl = nextParam?.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/";
-    return NextResponse.redirect(new URL(nextUrl, request.url));
+  if (pathname === "/login") {
+    const safeNext = sanitizeRedirectPath(request.nextUrl.searchParams.get("next"));
+    return applySecurityHeaders(NextResponse.redirect(new URL(safeNext, request.url)));
   }
 
-  // Authenticated request: inject user and factory headers for downstream consumption
-  const sessionHeaders: Record<string, string> = {
-    "x-user-id": String(session.user.id),
-    "x-factory-id": String(session.user.factory_id),
-    "x-user-role": session.user.role,
-    "x-user-name": encodeURIComponent(session.user.name),
-    "x-user-username": session.user.username,
-    "x-user-created-at": session.user.created_at,
-    "x-user-updated-at": session.user.updated_at,
-    "x-factory-name": encodeURIComponent(session.factory.name),
-    "x-factory-receipt-images": String(session.factory.receipt_images_per_row),
-    "x-factory-created-at": session.factory.created_at,
-    "x-factory-updated-at": session.factory.updated_at,
-    "x-pathname": pathname,
-  };
-
-  const requestHeaders = new Headers(request.headers);
-  for (const [key, value] of Object.entries(sessionHeaders)) {
-    requestHeaders.set(key, value);
-  }
-
-  return NextResponse.next({
-    request: {
-      headers: requestHeaders,
-    },
-  });
+  return applySecurityHeaders(NextResponse.next({ request: { headers: cleanHeaders } }));
 }
+
+export const config = {
+  matcher: ["/((?!_next/static|_next/image|favicon\\.ico|logo\\.png|icon\\.png).*)"],
+};

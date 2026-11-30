@@ -4,7 +4,11 @@
  */
 
 import { z } from "zod";
-import { userRoleEnum } from "@/app/users/types";
+import { userRoleEnum } from "../users/types.ts";
+
+export const ENTRY_TYPES = ["in", "out", "void"] as const;
+export type EntryType = (typeof ENTRY_TYPES)[number];
+export const entryTypeSchema = z.enum(ENTRY_TYPES);
 
 const baseEntryFields = {
   id: z.int().positive(),
@@ -13,10 +17,11 @@ const baseEntryFields = {
   center_name: z.string().min(1),
   vehicle_number: z.string().min(1),
   weight: z.number().positive(),
+  type: entryTypeSchema,
+  weighment_id: z.int().positive().nullable(),
   images: z.array(z.string()),
   created_at: z.string(),
   updated_at: z.string(),
-  deleted_at: z.string().nullable().optional(),
 };
 
 export const automaticEntrySchema = z
@@ -34,10 +39,11 @@ export const AUTOMATIC_ENTRY_SELECT_PROJECTION = `
   center_name,
   vehicle_number,
   weight,
+  type,
+  weighment_id,
   images,
   created_at,
-  updated_at,
-  deleted_at
+  updated_at
 ` as const;
 
 export const manualEntrySchema = z
@@ -63,8 +69,16 @@ export const MANUAL_ENTRY_SELECT_PROJECTION = `
   creator_role,
   vehicle_number,
   weight,
+  type,
+  weighment_id,
   images,
   created_at,
-  updated_at,
-  deleted_at
+  updated_at
 ` as const;
+
+export const voidRecordSchema = z
+  .object({
+    id: z.int().positive({ error: "Record ID must be a positive integer" }),
+  })
+  .strict();
+export type VoidRecordInput = z.infer<typeof voidRecordSchema>;

@@ -13,6 +13,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { operationsNavItems, managementNavItems, type NavItem } from "@/lib/navigation";
 import { ArrowRight01Icon, Factory01Icon } from "@hugeicons/core-free-icons";
 import { useFactoryStore } from "@/stores/use-factory-store";
+import { useUserStore } from "@/stores/use-user-store";
 import { cn } from "@/lib/utils";
 
 interface ModuleConfig {
@@ -54,10 +55,17 @@ const dashboardNavItems: NavItem[] = [...operationsNavItems, ...managementNavIte
 
 export default function Home() {
   const factory = useFactoryStore((state) => state.factory);
+  const userRole = useUserStore((state) => state.user?.role);
 
   if (!factory) {
     return null;
   }
+
+  const visibleDashboardItems = dashboardNavItems.filter((item) => {
+    if (item.url === "/users") return userRole === "admin";
+    if (item.url === "/centers") return userRole === "admin" || userRole === "manager";
+    return true;
+  });
 
   return (
     <div className="flex flex-1 min-h-0 flex-col gap-6 overflow-y-auto p-1 sm:p-2">
@@ -80,7 +88,7 @@ export default function Home() {
 
       {/* Core Operational Module Cards (Responsive Grid Layout) */}
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {dashboardNavItems.map((section: NavItem) => {
+        {visibleDashboardItems.map((section: NavItem) => {
           const config = MODULE_CONFIGS[section.title] ?? DEFAULT_MODULE_CONFIG;
 
           return (

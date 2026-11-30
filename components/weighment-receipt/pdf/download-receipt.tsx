@@ -57,7 +57,7 @@ async function executeReceiptPdfDownload<T extends ReceiptRecordIdentity>({
       data: unknown[];
       totalCount: number;
     }>(endpoint, {
-      params: { id: record.id, limit: 1 },
+      params: { id: record.id, pageSize: 1 },
     });
 
     const items = response.data?.data;
@@ -73,6 +73,11 @@ async function executeReceiptPdfDownload<T extends ReceiptRecordIdentity>({
     }
 
     const verified = parseRecord(rawRecord);
+    if ("type" in verified && verified.type === "void") {
+      throw new Error(
+        `Cannot print receipt for voided ${entityLabel.toLowerCase()} #${record.id}.`,
+      );
+    }
 
     const factory = useFactoryStore.getState().factory;
     if (!factory) {
@@ -154,7 +159,7 @@ export async function downloadWeighmentsBatchReceipt({
       data: unknown[];
       totalCount: number;
     }>(`/api/weighments/${mode}`, {
-      params: { id: ids.join(","), limit: ids.length },
+      params: { id: ids.join(","), pageSize: ids.length },
     });
 
     const rawItems = Array.isArray(response.data?.data) ? response.data.data : [];
@@ -176,7 +181,11 @@ export async function downloadWeighmentsBatchReceipt({
       if (!rawRecord) {
         throw new Error(`Weighment #${w.id} could not be found.`);
       }
-      return schema.parse(rawRecord);
+      const parsed = schema.parse(rawRecord);
+      if (parsed.type === "void") {
+        throw new Error(`Cannot print receipt for voided weighment #${w.id}.`);
+      }
+      return parsed;
     });
 
     const factory = useFactoryStore.getState().factory;

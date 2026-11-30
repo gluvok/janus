@@ -24,13 +24,18 @@ DROP TABLE IF EXISTS public.centers CASCADE;
 DROP TABLE IF EXISTS public.factories CASCADE;
 
 DROP FUNCTION IF EXISTS public.correct_automatic_weighment_plate(int, int, text) CASCADE;
-DROP FUNCTION IF EXISTS public.soft_delete_automatic_weighment(int, int) CASCADE;
+DROP FUNCTION IF EXISTS public.void_manual_weighment(int, int) CASCADE;
+DROP FUNCTION IF EXISTS public.void_automatic_weighment(int, int) CASCADE;
+DROP FUNCTION IF EXISTS public.void_manual_entry(int, int) CASCADE;
+DROP FUNCTION IF EXISTS public.void_automatic_entry(int, int) CASCADE;
+DROP FUNCTION IF EXISTS public.set_created_at_from_uuidv7() CASCADE;
 DROP FUNCTION IF EXISTS public.trigger_set_timestamp() CASCADE;
 DROP FUNCTION IF EXISTS public.trigger_invalidate_sessions() CASCADE;
 DROP FUNCTION IF EXISTS public.trigger_weighments_auto_populate() CASCADE;
 DROP FUNCTION IF EXISTS public.reset_all_sequences() CASCADE;
 DROP FUNCTION IF EXISTS public.reset_table_sequence(text) CASCADE;
 
+DROP TYPE IF EXISTS public.entry_type CASCADE;
 DROP TYPE IF EXISTS public.weighment_type CASCADE;
 DROP TYPE IF EXISTS public.role_enum CASCADE;
 
@@ -107,10 +112,12 @@ CREATE TABLE sessions (
   id SERIAL PRIMARY KEY,
   token_hash TEXT NOT NULL UNIQUE,
   user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at TIMESTAMPTZ NOT NULL DEFAULT (now() + interval '7 days'),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_sessions_user_id ON sessions (user_id);
+CREATE INDEX idx_sessions_expires_at ON sessions (expires_at);
 
 -- ----------------------------------------------------------------------------
 -- 4. Weighment Tables: Automatic & Manual Entries, Weighments
@@ -123,15 +130,16 @@ CREATE TABLE automatic_entries (
   detected_vehicle_number TEXT NOT NULL,
   vehicle_number TEXT NOT NULL,
   weight DECIMAL(10, 2) NOT NULL CHECK (weight > 0),
+  type entry_type NOT NULL DEFAULT 'in',
   images TEXT[] NOT NULL DEFAULT '{}',
-idempotency_key UUID UNIQUE NOT NULL DEFAULT uuidv7(),
-created_at TIMESTAMPTZ NOT NULL,
+  idempotency_key UUID UNIQUE NOT NULL DEFAULT uuidv7(),
+  created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  deleted_at TIMESTAMPTZ,
   CONSTRAINT chk_automatic_entries_vehicle CHECK (length(trim(vehicle_number)) BETWEEN 8 AND 11)
 );
 CREATE INDEX idx_automatic_entries_center_id ON automatic_entries (center_id);
 CREATE INDEX idx_automatic_entries_vehicle_number ON automatic_entries (vehicle_number);
+CREATE INDEX idx_automatic_entries_type ON automatic_entries (type);
 CREATE INDEX idx_automatic_entries_created_at ON automatic_entries (created_at DESC);
 CREATE INDEX idx_automatic_entries_vehicle_trgm ON automatic_entries USING gin (vehicle_number gin_trgm_ops);
 CREATE OR REPLACE FUNCTION set_created_at_from_uuidv7()
@@ -155,15 +163,16 @@ CREATE TABLE manual_entries (
   creator_id INT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
   vehicle_number TEXT NOT NULL,
   weight DECIMAL(10, 2) NOT NULL CHECK (weight > 0),
+  type entry_type NOT NULL DEFAULT 'in',
   images TEXT[] NOT NULL DEFAULT '{}',
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  deleted_at TIMESTAMPTZ,
   CONSTRAINT chk_manual_entries_vehicle CHECK (length(trim(vehicle_number)) BETWEEN 8 AND 11)
 );
 CREATE INDEX idx_manual_entries_center_id ON manual_entries (center_id);
 CREATE INDEX idx_manual_entries_creator_id ON manual_entries (creator_id);
 CREATE INDEX idx_manual_entries_vehicle_number ON manual_entries (vehicle_number);
+CREATE INDEX idx_manual_entries_type ON manual_entries (type);
 CREATE INDEX idx_manual_entries_created_at ON manual_entries (created_at DESC);
 CREATE INDEX idx_manual_entries_vehicle_trgm ON manual_entries USING gin (vehicle_number gin_trgm_ops);
 
@@ -202,7 +211,6 @@ CREATE TABLE manual_weighments (
   type  weighment_type NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  deleted_at TIMESTAMPTZ,
   CONSTRAINT uq_manual_weighments_in_entry UNIQUE (in_entry_id),
   CONSTRAINT uq_manual_weighments_out_entry UNIQUE (out_entry_id),
   CONSTRAINT chk_manual_weighments_distinct_entries CHECK (out_entry_id <> in_entry_id),
@@ -229,13 +237,18 @@ SELECT
   c.name AS center_name,
   e.vehicle_number,
   e.weight,
+  e.type,
+  (
+    SELECT w.id
+    FROM public.automatic_weighments w
+    WHERE w.in_entry_id = e.id OR w.out_entry_id = e.id
+    LIMIT 1
+  ) AS weighment_id,
   e.images,
   e.created_at,
-  e.updated_at,
-  e.deleted_at
+  e.updated_at
 FROM public.automatic_entries e
-JOIN public.centers c ON c.id = e.center_id
-WHERE e.deleted_at IS NULL;
+JOIN public.centers c ON c.id = e.center_id;
 
 -- Security invoker view exposing manual entries with center and creator details
 CREATE OR REPLACE VIEW manual_entries_view WITH (security_invoker = true) AS
@@ -250,12 +263,19 @@ SELECT
   u.role AS creator_role,
   e.vehicle_number,
   e.weight,
+  e.type,
+  (
+    SELECT w.id
+    FROM public.manual_weighments w
+    WHERE w.in_entry_id = e.id OR w.out_entry_id = e.id
+    LIMIT 1
+  ) AS weighment_id,
   e.images,
   e.created_at,
   e.updated_at
 FROM public.manual_entries e
 JOIN public.centers c ON c.id = e.center_id
-JOIN public.users u ON u.id = e.creator_id
+JOIN public.users u ON u.id = e.creator_id;
 
 -- Security invoker view joining paired automatic weighments with in/out entries & centers
 CREATE OR REPLACE VIEW automatic_weighments_view WITH (security_invoker = true) AS
@@ -279,14 +299,12 @@ SELECT
   oe.images AS out_images,
   ie.images || oe.images AS images,
   w.created_at,
-  w.updated_at,
-  w.deleted_at
+  w.updated_at
 FROM public.automatic_weighments w
 JOIN public.automatic_entries ie ON ie.id = w.in_entry_id
 JOIN public.centers ic ON ic.id = ie.center_id
 JOIN public.automatic_entries oe ON oe.id = w.out_entry_id
-JOIN public.centers oc ON oc.id = oe.center_id
-WHERE w.deleted_at IS NULL AND ie.deleted_at IS NULL AND oe.deleted_at IS NULL;
+JOIN public.centers oc ON oc.id = oe.center_id;
 
 -- Security invoker view joining paired manual weighments with in/out entries, centers & creators
 CREATE OR REPLACE VIEW manual_weighments_view WITH (security_invoker = true) AS
@@ -318,16 +336,14 @@ SELECT
   ou.username AS out_creator_username,
   ou.role AS out_creator_role,
   w.created_at,
-  w.updated_at,
-  w.deleted_at
+  w.updated_at
 FROM public.manual_weighments w
 JOIN public.manual_entries ie ON ie.id = w.in_entry_id
 JOIN public.centers ic ON ic.id = ie.center_id
 JOIN public.users iu ON iu.id = ie.creator_id
 JOIN public.manual_entries oe ON oe.id = w.out_entry_id
 JOIN public.centers oc ON oc.id = oe.center_id
-JOIN public.users ou ON ou.id = oe.creator_id
-WHERE w.deleted_at IS NULL AND ie.deleted_at IS NULL AND oe.deleted_at IS NULL;
+JOIN public.users ou ON ou.id = oe.creator_id;
 
 -- ----------------------------------------------------------------------------
 -- 6. Triggers & Stored Procedures
@@ -384,7 +400,7 @@ CREATE TRIGGER trg_invalidate_sessions
   AFTER UPDATE OF password_hash, username, role, deleted_at ON users
   FOR EACH ROW EXECUTE FUNCTION trigger_invalidate_sessions();
 
--- Enforce cross-tenant isolation and compute/verify weighment metrics
+-- Enforce cross-tenant isolation, reject voided entries, compute weighment metrics, and update entry types
 CREATE OR REPLACE FUNCTION trigger_weighments_auto_populate()
 RETURNS TRIGGER AS $$
 DECLARE
@@ -396,27 +412,45 @@ BEGIN
     RAISE EXCEPTION 'Invalid entry table argument: %', entry_table;
   END IF;
 
-  EXECUTE format(
-    'SELECT e.weight, e.vehicle_number, c.factory_id
-       FROM public.%I e
-       JOIN public.centers c ON c.id = e.center_id
-      WHERE e.id = $1',
-    entry_table
-  ) INTO in_rec USING NEW.in_entry_id;
+  IF NEW.in_entry_id < NEW.out_entry_id THEN
+    EXECUTE format(
+      'SELECT e.weight, e.vehicle_number, e.type, c.factory_id
+         FROM public.%I e
+         JOIN public.centers c ON c.id = e.center_id
+        WHERE e.id = $1
+        FOR UPDATE OF e',
+      entry_table
+    ) INTO in_rec USING NEW.in_entry_id;
 
-  IF in_rec IS NULL THEN
-    RAISE EXCEPTION 'Referenced in_entry (%) or out_entry (%) not found', NEW.in_entry_id, NEW.out_entry_id;
+    EXECUTE format(
+      'SELECT e.weight, e.vehicle_number, e.type, c.factory_id
+         FROM public.%I e
+         JOIN public.centers c ON c.id = e.center_id
+        WHERE e.id = $1
+        FOR UPDATE OF e',
+      entry_table
+    ) INTO out_rec USING NEW.out_entry_id;
+  ELSE
+    EXECUTE format(
+      'SELECT e.weight, e.vehicle_number, e.type, c.factory_id
+         FROM public.%I e
+         JOIN public.centers c ON c.id = e.center_id
+        WHERE e.id = $1
+        FOR UPDATE OF e',
+      entry_table
+    ) INTO out_rec USING NEW.out_entry_id;
+
+    EXECUTE format(
+      'SELECT e.weight, e.vehicle_number, e.type, c.factory_id
+         FROM public.%I e
+         JOIN public.centers c ON c.id = e.center_id
+        WHERE e.id = $1
+        FOR UPDATE OF e',
+      entry_table
+    ) INTO in_rec USING NEW.in_entry_id;
   END IF;
 
-  EXECUTE format(
-    'SELECT e.weight, e.vehicle_number, c.factory_id
-       FROM public.%I e
-       JOIN public.centers c ON c.id = e.center_id
-      WHERE e.id = $1',
-    entry_table
-  ) INTO out_rec USING NEW.out_entry_id;
-
-  IF out_rec IS NULL THEN
+  IF in_rec IS NULL OR out_rec IS NULL THEN
     RAISE EXCEPTION 'Referenced in_entry (%) or out_entry (%) not found', NEW.in_entry_id, NEW.out_entry_id;
   END IF;
 
@@ -425,14 +459,37 @@ BEGIN
       in_rec.factory_id, out_rec.factory_id;
   END IF;
 
-  -- Auto-compute or validate gross, tare, type
+  IF in_rec.type = 'void'::entry_type OR out_rec.type = 'void'::entry_type THEN
+    RAISE EXCEPTION 'Cannot pair voided entries into a weighment';
+  END IF;
+
+  -- Auto-compute gross, tare, type
   NEW.gross := GREATEST(in_rec.weight, out_rec.weight);
   NEW.tare  := LEAST(in_rec.weight, out_rec.weight);
   NEW.type  := CASE
-                 WHEN in_rec.weight > out_rec.weight THEN 'in'::weighment_type
-                 WHEN in_rec.weight < out_rec.weight THEN 'out'::weighment_type
+                 WHEN in_rec.weight > out_rec.weight THEN 'inbound'::weighment_type
+                 WHEN in_rec.weight < out_rec.weight THEN 'outbound'::weighment_type
                  ELSE 'void'::weighment_type
                END;
+
+  -- Sync paired entry types
+  IF NEW.type = 'void'::weighment_type THEN
+    EXECUTE format(
+      'UPDATE public.%I SET type = ''void''::entry_type WHERE id IN ($1, $2)',
+      entry_table
+    ) USING NEW.in_entry_id, NEW.out_entry_id;
+  ELSE
+    EXECUTE format(
+      'UPDATE public.%I SET type = ''in''::entry_type WHERE id = $1',
+      entry_table
+    ) USING NEW.in_entry_id;
+
+    EXECUTE format(
+      'UPDATE public.%I SET type = ''out''::entry_type WHERE id = $1',
+      entry_table
+    ) USING NEW.out_entry_id;
+  END IF;
+
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
@@ -492,13 +549,12 @@ AS $$
 DECLARE
   v_weighment RECORD;
 BEGIN
-  SELECT w.id, w.in_entry_id, w.out_entry_id
+  SELECT w.id, w.in_entry_id, w.out_entry_id, w.type
   INTO v_weighment
   FROM public.automatic_weighments w
   JOIN public.automatic_entries ie ON ie.id = w.in_entry_id
   JOIN public.centers ic ON ic.id = ie.center_id
   WHERE w.id = p_weighment_id
-    AND w.deleted_at IS NULL
     AND ic.factory_id = p_factory_id
   FOR UPDATE OF w;
 
@@ -506,10 +562,13 @@ BEGIN
     RAISE EXCEPTION 'Weighment not found';
   END IF;
 
+  IF v_weighment.type = 'void'::weighment_type THEN
+    RAISE EXCEPTION 'Cannot correct plate on a voided weighment';
+  END IF;
+
   UPDATE public.automatic_entries
   SET vehicle_number = p_vehicle_number
-  WHERE id IN (v_weighment.in_entry_id, v_weighment.out_entry_id)
-    AND deleted_at IS NULL;
+  WHERE id IN (v_weighment.in_entry_id, v_weighment.out_entry_id);
 
   UPDATE public.automatic_weighments
   SET updated_at = now()
@@ -517,8 +576,94 @@ BEGIN
 END;
 $$;
 
--- Soft-delete an automatic weighment and its paired entries
-CREATE OR REPLACE FUNCTION soft_delete_automatic_weighment(
+-- Atomically mark an unlinked automatic entry as void
+CREATE OR REPLACE FUNCTION void_automatic_entry(
+  p_entry_id int,
+  p_factory_id int
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_entry RECORD;
+BEGIN
+  SELECT e.id, e.type
+  INTO v_entry
+  FROM public.automatic_entries e
+  JOIN public.centers c ON c.id = e.center_id
+  WHERE e.id = p_entry_id
+    AND c.factory_id = p_factory_id
+  FOR UPDATE OF e;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Entry not found';
+  END IF;
+
+  IF v_entry.type = 'void'::entry_type THEN
+    RAISE EXCEPTION 'Entry is already voided';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM public.automatic_weighments w
+    WHERE w.in_entry_id = p_entry_id OR w.out_entry_id = p_entry_id
+  ) THEN
+    RAISE EXCEPTION 'Entry is linked to a weighment and cannot be voided directly';
+  END IF;
+
+  UPDATE public.automatic_entries
+  SET type = 'void'::entry_type
+  WHERE id = p_entry_id;
+END;
+$$;
+
+-- Atomically mark an unlinked manual entry as void
+CREATE OR REPLACE FUNCTION void_manual_entry(
+  p_entry_id int,
+  p_factory_id int
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_entry RECORD;
+BEGIN
+  SELECT e.id, e.type
+  INTO v_entry
+  FROM public.manual_entries e
+  JOIN public.centers c ON c.id = e.center_id
+  WHERE e.id = p_entry_id
+    AND c.factory_id = p_factory_id
+  FOR UPDATE OF e;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Entry not found';
+  END IF;
+
+  IF v_entry.type = 'void'::entry_type THEN
+    RAISE EXCEPTION 'Entry is already voided';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM public.manual_weighments w
+    WHERE w.in_entry_id = p_entry_id OR w.out_entry_id = p_entry_id
+  ) THEN
+    RAISE EXCEPTION 'Entry is linked to a weighment and cannot be voided directly';
+  END IF;
+
+  UPDATE public.manual_entries
+  SET type = 'void'::entry_type
+  WHERE id = p_entry_id;
+END;
+$$;
+
+-- Atomically mark an automatic weighment and both paired entries as void
+CREATE OR REPLACE FUNCTION void_automatic_weighment(
   p_weighment_id int,
   p_factory_id int
 )
@@ -530,13 +675,12 @@ AS $$
 DECLARE
   v_weighment RECORD;
 BEGIN
-  SELECT w.id, w.in_entry_id, w.out_entry_id
+  SELECT w.id, w.in_entry_id, w.out_entry_id, w.type
   INTO v_weighment
   FROM public.automatic_weighments w
   JOIN public.automatic_entries ie ON ie.id = w.in_entry_id
   JOIN public.centers ic ON ic.id = ie.center_id
   WHERE w.id = p_weighment_id
-    AND w.deleted_at IS NULL
     AND ic.factory_id = p_factory_id
   FOR UPDATE OF w;
 
@@ -544,17 +688,74 @@ BEGIN
     RAISE EXCEPTION 'Weighment not found';
   END IF;
 
+  IF v_weighment.type = 'void'::weighment_type THEN
+    RAISE EXCEPTION 'Weighment is already voided';
+  END IF;
+
   UPDATE public.automatic_weighments
-  SET deleted_at = now()
-  WHERE id = p_weighment_id
-    AND deleted_at IS NULL;
+  SET type = 'void'::weighment_type
+  WHERE id = p_weighment_id;
 
   UPDATE public.automatic_entries
-  SET deleted_at = now()
-  WHERE id IN (v_weighment.in_entry_id, v_weighment.out_entry_id)
-    AND deleted_at IS NULL;
+  SET type = 'void'::entry_type
+  WHERE id IN (v_weighment.in_entry_id, v_weighment.out_entry_id);
 END;
 $$;
+
+-- Atomically mark a manual weighment and both paired entries as void
+CREATE OR REPLACE FUNCTION void_manual_weighment(
+  p_weighment_id int,
+  p_factory_id int
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_weighment RECORD;
+BEGIN
+  SELECT w.id, w.in_entry_id, w.out_entry_id, w.type
+  INTO v_weighment
+  FROM public.manual_weighments w
+  JOIN public.manual_entries ie ON ie.id = w.in_entry_id
+  JOIN public.centers ic ON ic.id = ie.center_id
+  WHERE w.id = p_weighment_id
+    AND ic.factory_id = p_factory_id
+  FOR UPDATE OF w;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Weighment not found';
+  END IF;
+
+  IF v_weighment.type = 'void'::weighment_type THEN
+    RAISE EXCEPTION 'Weighment is already voided';
+  END IF;
+
+  UPDATE public.manual_weighments
+  SET type = 'void'::weighment_type
+  WHERE id = p_weighment_id;
+
+  UPDATE public.manual_entries
+  SET type = 'void'::entry_type
+  WHERE id IN (v_weighment.in_entry_id, v_weighment.out_entry_id);
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.correct_automatic_weighment_plate(int, int, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.correct_automatic_weighment_plate(int, int, text) TO service_role;
+
+REVOKE ALL ON FUNCTION public.void_automatic_entry(int, int) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.void_automatic_entry(int, int) TO service_role;
+
+REVOKE ALL ON FUNCTION public.void_manual_entry(int, int) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.void_manual_entry(int, int) TO service_role;
+
+REVOKE ALL ON FUNCTION public.void_automatic_weighment(int, int) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.void_automatic_weighment(int, int) TO service_role;
+
+REVOKE ALL ON FUNCTION public.void_manual_weighment(int, int) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.void_manual_weighment(int, int) TO service_role;
 
 -- ----------------------------------------------------------------------------
 -- 7. Storage Bucket & Policies Setup
@@ -574,19 +775,19 @@ ON storage.objects FOR SELECT
 USING (bucket_id = 'mesto');
 
 CREATE POLICY "Allow insert access for mesto bucket"
-ON storage.objects FOR INSERT TO anon, authenticated, service_role
+ON storage.objects FOR INSERT TO service_role
 WITH CHECK (
   bucket_id = 'mesto' AND
   name ~ '^[0-9]+/[^/]+$'
 );
 
 CREATE POLICY "Allow update access for mesto bucket"
-ON storage.objects FOR UPDATE TO anon, authenticated, service_role
+ON storage.objects FOR UPDATE TO service_role
 USING (bucket_id = 'mesto')
 WITH CHECK (bucket_id = 'mesto');
 
 CREATE POLICY "Allow delete access for mesto bucket"
-ON storage.objects FOR DELETE TO anon, authenticated, service_role
+ON storage.objects FOR DELETE TO service_role
 USING (bucket_id = 'mesto');
 
 -- Notify PostgREST to reload schema

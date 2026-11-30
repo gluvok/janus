@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import axios from "axios";
-import { cn, getErrorMessage } from "@/lib/utils";
+import { cn, getErrorMessage, sanitizeRedirectPath } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -20,7 +20,7 @@ import { useFactoryStore } from "@/stores/use-factory-store";
 export function LoginForm({ className, ...props }: React.ComponentProps<"div">) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextUrl = searchParams.get("next") || "/";
+  const nextUrl = sanitizeRedirectPath(searchParams.get("next"));
   const [isRedirecting, setIsRedirecting] = useState(false);
 
   const {

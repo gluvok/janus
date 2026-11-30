@@ -4,9 +4,9 @@
  */
 
 import { z } from "zod";
-import { userRoleEnum } from "@/app/users/types";
+import { userRoleEnum } from "../users/types.ts";
 
-export const WEIGHMENT_TYPES = ["in", "out", "void"] as const;
+export const WEIGHMENT_TYPES = ["inbound", "outbound", "void"] as const;
 export type WeighmentType = (typeof WEIGHMENT_TYPES)[number];
 export const weighmentTypeSchema = z.enum(WEIGHMENT_TYPES);
 
@@ -32,7 +32,6 @@ export const automaticWeighmentSchema = z
     images: z.array(z.string()),
     created_at: z.string(),
     updated_at: z.string(),
-    deleted_at: z.string().nullable().optional(),
   })
   .strict();
 
@@ -58,8 +57,7 @@ export const AUTOMATIC_WEIGHMENT_SELECT_PROJECTION = `
   out_images,
   images,
   created_at,
-  updated_at,
-  deleted_at
+  updated_at
 ` as const;
 
 export const manualWeighmentSchema = automaticWeighmentSchema
@@ -105,8 +103,7 @@ export const MANUAL_WEIGHMENT_SELECT_PROJECTION = `
   out_images,
   images,
   created_at,
-  updated_at,
-  deleted_at
+  updated_at
 ` as const;
 
 export type AnyWeighment = AutomaticWeighment | ManualWeighment;
