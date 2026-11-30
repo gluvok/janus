@@ -1,9 +1,15 @@
 import { z } from "zod";
 
+const factoryNameSchema = z
+  .string()
+  .trim()
+  .min(3, { error: "Factory name must be at least 3 characters" })
+  .max(50, { error: "Factory name must not exceed 50 characters" });
+
 export const factorySchema = z
   .object({
     id: z.int().positive({ error: "Factory ID must be a positive integer" }),
-    name: z.string().min(1, { error: "Factory name cannot be empty" }),
+    name: factoryNameSchema,
     receipt_images_per_row: z
       .int()
       .min(1, { error: "Must be at least 1" })
@@ -15,7 +21,7 @@ export const factorySchema = z
 
 export const updateFactorySchema = z
   .object({
-    name: z.string().trim().min(1, { error: "Factory name must be a non-empty string" }).optional(),
+    name: factoryNameSchema.optional(),
     receipt_images_per_row: z
       .int({ error: "Must be an integer" })
       .min(1, { error: "Must be at least 1" })
@@ -29,7 +35,7 @@ export const updateFactorySchema = z
 
 export const factoryFormSchema = z
   .object({
-    name: z.string().trim().min(1, { error: "Factory name cannot be empty" }),
+    name: factoryNameSchema,
     receipt_images_per_row: z
       .int({ error: "Must be an integer" })
       .min(1, { error: "Must be at least 1" })

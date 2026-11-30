@@ -23,9 +23,12 @@ import {
   createUserSchema,
   deleteUserSchema,
   loginSchema,
+  nameSchema,
   updateMeSchema,
   updateUserSchema,
   userRoleEnum,
+  userSchema,
+  usernameSchema,
   createUpdateMeSchema,
 } from "../app/users/types.ts";
 import {
@@ -36,15 +39,23 @@ import {
   evaluateWeighmentPlateEdit,
   hasRoleAccess,
 } from "../lib/rbac.ts";
-import { updateCenterSchema } from "../app/centers/types.ts";
-import { updateFactorySchema } from "../app/settings/types.ts";
+import { centerNameSchema, centerSchema, updateCenterSchema } from "../app/centers/types.ts";
+import { factoryFormSchema, factorySchema, updateFactorySchema } from "../app/settings/types.ts";
 import {
+  automaticEntrySchema,
   createManualEntrySchema,
   entryTypeSchema,
+  manualEntrySchema,
   voidRecordSchema,
 } from "../app/entries/types.ts";
 import { imageFilesSchema, MAX_IMAGE_BYTES } from "../lib/validation/images.ts";
-import { createManualWeighmentSchema, weighmentTypeSchema } from "../app/weighments/types.ts";
+import {
+  automaticWeighmentSchema,
+  createManualWeighmentSchema,
+  manualWeighmentSchema,
+  MAX_WEIGHT,
+  weighmentTypeSchema,
+} from "../app/weighments/types.ts";
 import { createSupportRequestSchema } from "../app/support/types.ts";
 import { paginationQuerySchema, sanitizePostgrestSearch } from "../lib/api-query-params.ts";
 import { sanitizeRedirectPath } from "../lib/utils.ts";
@@ -202,18 +213,46 @@ assert.ok(!apiKeySchema.safeParse(`${sampleDeviceKey}a`).success);
 assert.ok(!apiKeySchema.safeParse(null).success);
 console.log("  ✓ apiKeySchema (trimmed 64-char lowercase hex) verified.");
 
-function validateName(name: string): boolean {
-  return typeof name === "string" && name.trim().length >= 3 && name.trim().length <= 50;
+const validNames = ["Mesto Alpha", "abc", "a".repeat(50), "  abc  ", `  ${"a".repeat(50)}  `];
+const invalidNames = ["", "   ", "ab", "a".repeat(51), "   ab   ", `  ${"a".repeat(51)}  `];
+
+const baseFactory = {
+  id: 1,
+  name: "Mesto Alpha",
+  receipt_images_per_row: 2,
+  created_at: "2026-11-30T10:00:00.000Z",
+  updated_at: "2026-11-30T10:00:00.000Z",
+};
+
+for (const candidate of validNames) {
+  const trimmed = candidate.trim();
+  assert.equal(centerNameSchema.parse(candidate), trimmed);
+  assert.equal(nameSchema.parse(candidate), trimmed);
+  assert.equal(factorySchema.parse({ ...baseFactory, name: candidate }).name, trimmed);
+  assert.equal(updateFactorySchema.parse({ name: candidate }).name, trimmed);
+  assert.equal(
+    factoryFormSchema.parse({ name: candidate, receipt_images_per_row: 2 }).name,
+    trimmed,
+  );
 }
 
-assert.ok(validateName("Mesto Alpha"));
-assert.ok(validateName("abc")); // min 3
-assert.ok(validateName("a".repeat(50))); // max 50
-assert.ok(!validateName("ab")); // < 3
-assert.ok(!validateName("a".repeat(51))); // > 50
-assert.ok(!validateName("   ab   ")); // trimmed < 3
+for (const candidate of invalidNames) {
+  assert.ok(
+    !centerNameSchema.safeParse(candidate).success,
+    `centerNameSchema rejected ${candidate}`,
+  );
+  assert.ok(!nameSchema.safeParse(candidate).success, `nameSchema rejected ${candidate}`);
+  assert.ok(!factorySchema.safeParse({ ...baseFactory, name: candidate }).success);
+  assert.ok(!updateFactorySchema.safeParse({ name: candidate }).success);
+  assert.ok(!factoryFormSchema.safeParse({ name: candidate, receipt_images_per_row: 2 }).success);
+}
+
+assert.ok(usernameSchema.safeParse("abc").success);
+assert.ok(usernameSchema.safeParse("a".repeat(50)).success);
+assert.ok(!usernameSchema.safeParse("ab").success);
+assert.ok(!usernameSchema.safeParse("a".repeat(51)).success);
 console.log(
-  "  ✓ chk_factories_name, chk_centers_name, chk_users_username, chk_users_name verified.",
+  "  ✓ chk_factories_name, chk_centers_name, chk_users_username, chk_users_name verified via exported Zod schemas.",
 );
 
 function validateEntryVehicle(plate: string): boolean {
@@ -405,6 +444,243 @@ assert.ok(updateFactorySchema.safeParse({ receipt_images_per_row: 2 }).success);
 assert.ok(!updateFactorySchema.safeParse({}).success);
 assert.ok(!updateFactorySchema.safeParse({ receipt_images_per_row: 1.5 }).success);
 
+assert.deepEqual(factoryFormSchema.parse({ name: "  Apex Mill  ", receipt_images_per_row: 1 }), {
+  name: "Apex Mill",
+  receipt_images_per_row: 1,
+});
+assert.ok(!factoryFormSchema.safeParse({ name: "Ap", receipt_images_per_row: 1 }).success);
+assert.ok(!factoryFormSchema.safeParse({ name: "Apex", receipt_images_per_row: 3 }).success);
+
+// PostgreSQL int32 positive ID bounds across centers, users, entries, and weighments
+const INT32_MAX = 2_147_483_647;
+const INT32_OVERFLOW = INT32_MAX + 1;
+const isoNow = "2026-11-30T10:00:00.000Z";
+
+assert.ok(
+  centerSchema.safeParse({
+    id: INT32_MAX,
+    factory_id: INT32_MAX,
+    name: "North Gate",
+    created_at: isoNow,
+    updated_at: isoNow,
+  }).success,
+);
+assert.ok(
+  !centerSchema.safeParse({
+    id: INT32_OVERFLOW,
+    name: "North Gate",
+    created_at: isoNow,
+    updated_at: isoNow,
+  }).success,
+);
+assert.ok(
+  !centerSchema.safeParse({
+    id: 1,
+    factory_id: INT32_OVERFLOW,
+    name: "North Gate",
+    created_at: isoNow,
+    updated_at: isoNow,
+  }).success,
+);
+assert.ok(updateCenterSchema.safeParse({ id: INT32_MAX, name: "North Gate" }).success);
+assert.ok(!updateCenterSchema.safeParse({ id: INT32_OVERFLOW, name: "North Gate" }).success);
+
+assert.ok(
+  userSchema.safeParse({
+    id: INT32_MAX,
+    username: "jane_op",
+    name: "Jane Doe",
+    role: "operator",
+    factory_id: INT32_MAX,
+    created_at: isoNow,
+    updated_at: isoNow,
+  }).success,
+);
+assert.ok(
+  !userSchema.safeParse({
+    id: INT32_OVERFLOW,
+    username: "jane_op",
+    name: "Jane Doe",
+    role: "operator",
+    factory_id: 1,
+    created_at: isoNow,
+    updated_at: isoNow,
+  }).success,
+);
+assert.ok(
+  !userSchema.safeParse({
+    id: 1,
+    username: "jane_op",
+    name: "Jane Doe",
+    role: "operator",
+    factory_id: INT32_OVERFLOW,
+    created_at: isoNow,
+    updated_at: isoNow,
+  }).success,
+);
+assert.ok(
+  !updateUserSchema.safeParse({
+    id: INT32_OVERFLOW,
+    name: "Jane",
+    role: "manager",
+    username: "jane_op",
+  }).success,
+);
+assert.ok(deleteUserSchema.safeParse({ ids: [INT32_MAX] }).success);
+assert.ok(!deleteUserSchema.safeParse({ ids: [INT32_OVERFLOW] }).success);
+assert.ok(!voidRecordSchema.safeParse({ id: INT32_OVERFLOW }).success);
+assert.ok(voidRecordSchema.safeParse({ id: INT32_MAX }).success);
+
+const sampleAutomaticEntry = {
+  id: INT32_MAX,
+  factory_id: INT32_MAX,
+  center_id: INT32_MAX,
+  center_name: "North Gate",
+  vehicle_number: "MH12AB1028",
+  weight: MAX_WEIGHT,
+  type: "in" as const,
+  weighment_id: INT32_MAX,
+  weighment_type: "inbound" as const,
+  linked_entry_id: INT32_MAX,
+  weighment_created_at: isoNow,
+  weighment_updated_at: isoNow,
+  linked_entry_created_at: isoNow,
+  linked_entry_updated_at: isoNow,
+  linked_entry_vehicle_number: "MH12AB1028",
+  linked_entry_weight: MAX_WEIGHT,
+  linked_entry_center_name: "South Gate",
+  images: [],
+  created_at: isoNow,
+  updated_at: isoNow,
+};
+assert.ok(automaticEntrySchema.safeParse(sampleAutomaticEntry).success);
+assert.ok(!automaticEntrySchema.safeParse({ ...sampleAutomaticEntry, id: INT32_OVERFLOW }).success);
+assert.ok(
+  !automaticEntrySchema.safeParse({ ...sampleAutomaticEntry, center_id: INT32_OVERFLOW }).success,
+);
+assert.ok(
+  !automaticEntrySchema.safeParse({ ...sampleAutomaticEntry, weighment_id: INT32_OVERFLOW })
+    .success,
+);
+assert.ok(
+  !automaticEntrySchema.safeParse({ ...sampleAutomaticEntry, linked_entry_id: INT32_OVERFLOW })
+    .success,
+);
+assert.ok(
+  !automaticEntrySchema.safeParse({ ...sampleAutomaticEntry, weight: MAX_WEIGHT + 0.01 }).success,
+);
+assert.ok(
+  !automaticEntrySchema.safeParse({
+    ...sampleAutomaticEntry,
+    linked_entry_weight: MAX_WEIGHT + 0.01,
+  }).success,
+);
+
+const sampleManualEntry = {
+  ...sampleAutomaticEntry,
+  creator_id: INT32_MAX,
+  creator_name: "Jane Doe",
+  creator_username: "jane_op",
+  creator_role: "operator" as const,
+};
+assert.ok(manualEntrySchema.safeParse(sampleManualEntry).success);
+assert.ok(
+  !manualEntrySchema.safeParse({ ...sampleManualEntry, creator_id: INT32_OVERFLOW }).success,
+);
+
+const sampleAutomaticWeighment = {
+  id: INT32_MAX,
+  factory_id: INT32_MAX,
+  in_entry_id: INT32_MAX,
+  out_entry_id: INT32_MAX,
+  vehicle_number: "MH12AB1028",
+  gross: MAX_WEIGHT,
+  tare: MAX_WEIGHT,
+  net: 0,
+  type: "void" as const,
+  in_time: isoNow,
+  out_time: isoNow,
+  in_center_id: INT32_MAX,
+  in_center_name: "North Gate",
+  out_center_id: INT32_MAX,
+  out_center_name: "South Gate",
+  in_images: [],
+  out_images: [],
+  images: [],
+  in_entry_created_at: isoNow,
+  in_entry_updated_at: isoNow,
+  out_entry_created_at: isoNow,
+  out_entry_updated_at: isoNow,
+  created_at: isoNow,
+  updated_at: isoNow,
+};
+assert.ok(automaticWeighmentSchema.safeParse(sampleAutomaticWeighment).success);
+assert.ok(
+  !automaticWeighmentSchema.safeParse({ ...sampleAutomaticWeighment, id: INT32_OVERFLOW }).success,
+);
+assert.ok(
+  !automaticWeighmentSchema.safeParse({ ...sampleAutomaticWeighment, in_entry_id: INT32_OVERFLOW })
+    .success,
+);
+assert.ok(
+  !automaticWeighmentSchema.safeParse({
+    ...sampleAutomaticWeighment,
+    out_center_id: INT32_OVERFLOW,
+  }).success,
+);
+assert.ok(
+  !automaticWeighmentSchema.safeParse({ ...sampleAutomaticWeighment, gross: MAX_WEIGHT + 0.01 })
+    .success,
+);
+assert.ok(
+  !automaticWeighmentSchema.safeParse({ ...sampleAutomaticWeighment, tare: MAX_WEIGHT + 0.01 })
+    .success,
+);
+assert.ok(
+  !automaticWeighmentSchema.safeParse({ ...sampleAutomaticWeighment, net: MAX_WEIGHT + 0.01 })
+    .success,
+);
+
+const sampleManualWeighment = {
+  id: INT32_MAX,
+  factory_id: INT32_MAX,
+  in_entry_id: INT32_MAX,
+  out_entry_id: INT32_MAX,
+  vehicle_number: "MH12AB1028",
+  gross: MAX_WEIGHT,
+  tare: 0,
+  net: MAX_WEIGHT,
+  type: "inbound" as const,
+  in_time: isoNow,
+  out_time: isoNow,
+  in_center_id: INT32_MAX,
+  in_center_name: "North Gate",
+  out_center_id: INT32_MAX,
+  out_center_name: "South Gate",
+  in_images: [],
+  out_images: [],
+  images: [],
+  in_creator_id: INT32_MAX,
+  in_creator_name: "Jane Doe",
+  in_creator_username: "jane_op",
+  in_creator_role: "operator" as const,
+  out_creator_id: INT32_MAX,
+  out_creator_name: "Jane Doe",
+  out_creator_username: "jane_op",
+  out_creator_role: "operator" as const,
+  created_at: isoNow,
+  updated_at: isoNow,
+};
+assert.ok(manualWeighmentSchema.safeParse(sampleManualWeighment).success);
+assert.ok(
+  !manualWeighmentSchema.safeParse({ ...sampleManualWeighment, in_creator_id: INT32_OVERFLOW })
+    .success,
+);
+assert.ok(
+  !manualWeighmentSchema.safeParse({ ...sampleManualWeighment, out_creator_id: INT32_OVERFLOW })
+    .success,
+);
+
 // paginationQuerySchema
 assert.deepEqual(paginationQuerySchema.parse({ page: "invalid", pageSize: "999" }), {
   page: 1,
@@ -484,6 +760,31 @@ const manualWeighment = {
 };
 assert.equal(createManualWeighmentSchema.parse(manualWeighment).vehicle_number, "MH12AB1234");
 assert.ok(
+  createManualWeighmentSchema.safeParse({
+    ...manualWeighment,
+    in_center_id: INT32_MAX,
+    out_center_id: INT32_MAX,
+    in_weight: MAX_WEIGHT,
+    out_weight: 1,
+  }).success,
+);
+assert.ok(
+  !createManualWeighmentSchema.safeParse({ ...manualWeighment, in_center_id: INT32_OVERFLOW })
+    .success,
+);
+assert.ok(
+  !createManualWeighmentSchema.safeParse({ ...manualWeighment, out_center_id: INT32_OVERFLOW })
+    .success,
+);
+assert.ok(
+  !createManualWeighmentSchema.safeParse({ ...manualWeighment, in_weight: MAX_WEIGHT + 0.01 })
+    .success,
+);
+assert.ok(
+  !createManualWeighmentSchema.safeParse({ ...manualWeighment, out_weight: 99_999_999.999 })
+    .success,
+);
+assert.ok(
   !createManualWeighmentSchema.safeParse({ ...manualWeighment, out_weight: 25000 }).success,
 );
 assert.ok(
@@ -514,8 +815,22 @@ assert.ok(
 const manualEntry = { vehicle_number: "ka 01 zz 1111", center_id: 1, weight: 30000, images: [] };
 assert.equal(createManualEntrySchema.parse(manualEntry).vehicle_number, "KA01ZZ1111");
 assert.ok(createManualEntrySchema.safeParse({ ...manualEntry, images: [jpeg(500_000)] }).success);
+assert.ok(
+  createManualEntrySchema.safeParse({
+    ...manualEntry,
+    center_id: INT32_MAX,
+    weight: MAX_WEIGHT,
+  }).success,
+);
 assert.ok(!createManualEntrySchema.safeParse({ ...manualEntry, center_id: 0 }).success);
+assert.ok(
+  !createManualEntrySchema.safeParse({ ...manualEntry, center_id: INT32_OVERFLOW }).success,
+);
 assert.ok(!createManualEntrySchema.safeParse({ ...manualEntry, weight: 0 }).success);
+assert.ok(
+  !createManualEntrySchema.safeParse({ ...manualEntry, weight: MAX_WEIGHT + 0.01 }).success,
+);
+assert.ok(!createManualEntrySchema.safeParse({ ...manualEntry, weight: 99_999_999.999 }).success);
 assert.ok(!createManualEntrySchema.safeParse({ ...manualEntry, weight: Number.NaN }).success);
 
 // createSupportRequestSchema: trimmed, 1-2000 chars, strict

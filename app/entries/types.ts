@@ -5,7 +5,7 @@
 
 import { z } from "zod";
 import { userRoleEnum } from "../users/types.ts";
-import { weighmentTypeSchema } from "../weighments/types.ts";
+import { MAX_WEIGHT, weighmentTypeSchema } from "../weighments/types.ts";
 import { correctPlateSchema } from "../../lib/validation/helpers.ts";
 import { imageFilesSchema } from "../../lib/validation/images.ts";
 
@@ -14,22 +14,22 @@ export type EntryType = (typeof ENTRY_TYPES)[number];
 export const entryTypeSchema = z.enum(ENTRY_TYPES);
 
 const baseEntryFields = {
-  id: z.int().positive(),
-  factory_id: z.int().positive(),
-  center_id: z.int().positive(),
+  id: z.int32().positive(),
+  factory_id: z.int32().positive(),
+  center_id: z.int32().positive(),
   center_name: z.string().min(1),
   vehicle_number: z.string().min(1),
-  weight: z.number().positive(),
+  weight: z.number().positive().max(MAX_WEIGHT),
   type: entryTypeSchema,
-  weighment_id: z.int().positive().nullable(),
+  weighment_id: z.int32().positive().nullable(),
   weighment_type: weighmentTypeSchema.nullable(),
-  linked_entry_id: z.int().positive().nullable(),
+  linked_entry_id: z.int32().positive().nullable(),
   weighment_created_at: z.string().nullable(),
   weighment_updated_at: z.string().nullable(),
   linked_entry_created_at: z.string().nullable(),
   linked_entry_updated_at: z.string().nullable(),
   linked_entry_vehicle_number: z.string().nullable(),
-  linked_entry_weight: z.number().nullable(),
+  linked_entry_weight: z.number().max(MAX_WEIGHT).nullable(),
   linked_entry_center_name: z.string().nullable(),
   images: z.array(z.string()),
   created_at: z.string(),
@@ -70,7 +70,7 @@ export const AUTOMATIC_ENTRY_SELECT_PROJECTION = `
 export const manualEntrySchema = z
   .object({
     ...baseEntryFields,
-    creator_id: z.int().positive(),
+    creator_id: z.int32().positive(),
     creator_name: z.string().min(1),
     creator_username: z.string().min(1),
     creator_role: userRoleEnum,
@@ -109,10 +109,15 @@ export const MANUAL_ENTRY_SELECT_PROJECTION = `
 export const createManualEntrySchema = z
   .object({
     vehicle_number: correctPlateSchema,
-    center_id: z.int().positive({ error: "Select a center." }),
-    weight: z.number({ error: "Enter the weight." }).positive({
-      error: "Weight must be greater than 0.",
-    }),
+    center_id: z.int32().positive({ error: "Select a center." }),
+    weight: z
+      .number({ error: "Enter the weight." })
+      .positive({
+        error: "Weight must be greater than 0.",
+      })
+      .max(MAX_WEIGHT, {
+        error: "Weight must not exceed 99,999,999.99.",
+      }),
     images: imageFilesSchema,
   })
   .strict();
@@ -121,7 +126,7 @@ export type CreateManualEntryInput = z.infer<typeof createManualEntrySchema>;
 
 export const voidRecordSchema = z
   .object({
-    id: z.int().positive({ error: "Record ID must be a positive integer" }),
+    id: z.int32().positive({ error: "Record ID must be a positive integer" }),
   })
   .strict();
 export type VoidRecordInput = z.infer<typeof voidRecordSchema>;

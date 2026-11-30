@@ -19,8 +19,8 @@ export const usernameSchema = z
 export const nameSchema = z
   .string()
   .trim()
-  .min(1, { error: "Name is required" })
-  .max(100, { error: "Name must not exceed 100 characters" });
+  .min(3, { error: "Name must be at least 3 characters" })
+  .max(50, { error: "Name must not exceed 50 characters" });
 
 export const passwordSchema = z
   .string()
@@ -47,11 +47,11 @@ export type LoginInput = z.infer<typeof loginSchema>;
 
 export const userSchema = z
   .object({
-    id: z.int().positive({ error: "User ID must be a positive integer" }),
+    id: z.int32().positive({ error: "User ID must be a positive integer" }),
     username: usernameSchema,
     name: nameSchema,
     role: userRoleEnum,
-    factory_id: z.int().positive({ error: "Factory ID must be a positive integer" }),
+    factory_id: z.int32().positive({ error: "Factory ID must be a positive integer" }),
     created_at: z.string(),
     updated_at: z.string(),
   })
@@ -79,7 +79,7 @@ export type CreateUserInput = z.infer<typeof createUserSchema>;
 
 export const updateUserSchema = z
   .object({
-    id: z.int().positive({ error: "Invalid user ID" }),
+    id: z.int32().positive({ error: "Invalid user ID" }),
     name: nameSchema,
     role: userRoleEnum,
     username: usernameSchema,
@@ -135,7 +135,7 @@ export function createUpdateMeSchema(currentUsername: string) {
 
 export const deleteUserSchema = z
   .object({
-    ids: z.array(z.int().positive()).min(1, { error: "At least one user ID is required" }),
+    ids: z.array(z.int32().positive()).min(1, { error: "At least one user ID is required" }),
   })
   .strict();
 export type DeleteUserInput = z.infer<typeof deleteUserSchema>;
