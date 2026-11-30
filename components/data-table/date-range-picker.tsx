@@ -1,7 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { endOfMonth, format, isSameDay, startOfMonth, subDays, subMonths } from "date-fns";
+import {
+  endOfDay,
+  endOfMonth,
+  format,
+  isSameDay,
+  startOfDay,
+  startOfMonth,
+  subDays,
+  subMonths,
+} from "date-fns";
 import type { DateRange } from "react-day-picker";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Calendar01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
@@ -10,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 
 interface DatePreset {
@@ -17,50 +27,62 @@ interface DatePreset {
   getValue: () => DateRange;
 }
 
+function createNormalizedRange(from: Date, to: Date): DateRange {
+  return {
+    from: startOfDay(from),
+    to: endOfDay(to),
+  };
+}
+
+function normalizeDateRange(range: DateRange | undefined): DateRange | undefined {
+  if (!range?.from) return range;
+  return {
+    from: startOfDay(range.from),
+    to: range.to ? endOfDay(range.to) : undefined,
+  };
+}
+
 const PRESETS: DatePreset[] = [
   {
     label: "Today",
     getValue: () => {
       const today = new Date();
-      return { from: today, to: today };
+      return createNormalizedRange(today, today);
     },
   },
   {
     label: "Yesterday",
     getValue: () => {
       const yesterday = subDays(new Date(), 1);
-      return { from: yesterday, to: yesterday };
+      return createNormalizedRange(yesterday, yesterday);
     },
   },
   {
     label: "Last 7 days",
-    getValue: () => ({
-      from: subDays(new Date(), 6),
-      to: new Date(),
-    }),
+    getValue: () => {
+      const today = new Date();
+      return createNormalizedRange(subDays(today, 6), today);
+    },
   },
   {
     label: "Last 30 days",
-    getValue: () => ({
-      from: subDays(new Date(), 29),
-      to: new Date(),
-    }),
+    getValue: () => {
+      const today = new Date();
+      return createNormalizedRange(subDays(today, 29), today);
+    },
   },
   {
     label: "This month",
-    getValue: () => ({
-      from: startOfMonth(new Date()),
-      to: endOfMonth(new Date()),
-    }),
+    getValue: () => {
+      const today = new Date();
+      return createNormalizedRange(startOfMonth(today), endOfMonth(today));
+    },
   },
   {
     label: "Last month",
     getValue: () => {
       const prevMonth = subMonths(new Date(), 1);
-      return {
-        from: startOfMonth(prevMonth),
-        to: endOfMonth(prevMonth),
-      };
+      return createNormalizedRange(startOfMonth(prevMonth), endOfMonth(prevMonth));
     },
   },
 ];
@@ -83,13 +105,14 @@ export interface DatePickerWithRangeProps {
 
 export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeProps) {
   const [open, setOpen] = React.useState(false);
+  const isMobile = useIsMobile();
 
   const handleSelect = (selected: DateRange | undefined) => {
-    onDateChange(selected);
+    onDateChange(normalizeDateRange(selected));
   };
 
   const handlePresetSelect = (presetRange: DateRange) => {
-    handleSelect(presetRange);
+    onDateChange(normalizeDateRange(presetRange));
     setOpen(false);
   };
 
@@ -131,11 +154,27 @@ export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeP
           }
         />
         <PopoverContent className="w-auto max-w-full sm:max-w-none p-0" align="end">
-          <div className="flex flex-col divide-y divide-border sm:flex-row sm:divide-x sm:divide-y-0">
-            {/* Mobile Top Presets (Visible on <sm, hidden on sm+) */}
-            <div className="flex items-center gap-1.5 overflow-x-auto border-b border-border p-2 no-scrollbar sm:hidden">
-              <span className="shrink-0 px-1 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">
-                Presets:
+          <div
+            className={cn(
+              "flex divide-border",
+              isMobile ? "flex-col divide-y" : "flex-row divide-x",
+            )}
+          >
+            <div
+              className={cn(
+                "flex p-2",
+                isMobile
+                  ? "items-center gap-1.5 overflow-x-auto no-scrollbar"
+                  : "w-32 shrink-0 flex-col gap-1",
+              )}
+            >
+              <span
+                className={cn(
+                  "text-2xs font-semibold tracking-wider text-muted-foreground uppercase",
+                  isMobile ? "shrink-0 px-1" : "px-2 py-1",
+                )}
+              >
+                {isMobile ? "Presets:" : "Presets"}
               </span>
               {PRESETS.map((preset) => {
                 const isSelected = isPresetSelected(preset, date);
@@ -146,31 +185,10 @@ export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeP
                     size="sm"
                     onClick={() => handlePresetSelect(preset.getValue())}
                     className={cn(
-                      "h-6 shrink-0 rounded-full px-2.5 text-2xs font-normal",
-                      isSelected && "bg-accent font-medium text-accent-foreground",
-                    )}
-                  >
-                    {preset.label}
-                  </Button>
-                );
-              })}
-            </div>
-
-            {/* Desktop Left Presets Sidebar (Hidden on <sm, flex on sm+) */}
-            <div className="hidden w-32 shrink-0 flex-col gap-1 p-2 sm:flex">
-              <span className="px-2 py-1 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">
-                Presets
-              </span>
-              {PRESETS.map((preset) => {
-                const isSelected = isPresetSelected(preset, date);
-                return (
-                  <Button
-                    key={preset.label}
-                    variant={isSelected ? "secondary" : "ghost"}
-                    size="sm"
-                    onClick={() => handlePresetSelect(preset.getValue())}
-                    className={cn(
-                      "h-7 justify-start px-2 text-xs font-normal",
+                      "font-normal",
+                      isMobile
+                        ? "h-6 shrink-0 rounded-full px-2.5 text-2xs"
+                        : "h-7 justify-start px-2 text-xs",
                       isSelected && "bg-accent font-medium text-accent-foreground",
                     )}
                   >
@@ -182,27 +200,13 @@ export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeP
 
             {/* Calendar & Footer */}
             <div className="flex flex-col">
-              {/* Mobile Single-Month Calendar (block on <sm, hidden on sm+) */}
-              <div className="block sm:hidden">
-                <Calendar
-                  mode="range"
-                  defaultMonth={date?.from}
-                  selected={date}
-                  onSelect={handleSelect}
-                  numberOfMonths={1}
-                />
-              </div>
-
-              {/* Desktop Dual-Month Calendar (hidden on <sm, block on sm+) */}
-              <div className="hidden sm:block">
-                <Calendar
-                  mode="range"
-                  defaultMonth={date?.from}
-                  selected={date}
-                  onSelect={handleSelect}
-                  numberOfMonths={2}
-                />
-              </div>
+              <Calendar
+                mode="range"
+                defaultMonth={date?.from}
+                selected={date}
+                onSelect={handleSelect}
+                numberOfMonths={isMobile ? 1 : 2}
+              />
 
               {date?.from && (
                 <div className="flex items-center justify-between border-t border-border px-3 py-2">
@@ -231,5 +235,3 @@ export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeP
     </Field>
   );
 }
-
-export { DatePickerWithRange as DateRangePicker };

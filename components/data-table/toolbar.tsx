@@ -17,7 +17,8 @@ export interface DataTableFilterConfig {
   key: string;
   title: string;
   options: FacetedFilterOption[];
-  variant: "stone" | "emerald" | "orange" | "primary";
+  /** @deprecated Unused; retained temporarily as optional until callers remove it. */
+  variant?: "stone" | "emerald" | "orange" | "primary";
   categoryIcon: React.ComponentProps<typeof HugeiconsIcon>["icon"];
 }
 

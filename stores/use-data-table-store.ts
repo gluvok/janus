@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import type {
@@ -22,14 +23,12 @@ function resolveUpdater<T>(updaterOrValue: Updater<T>, previousValue: T): T {
     : updaterOrValue;
 }
 
-function getDefaultTableState(tableId: string): TableItemState {
+export function getDefaultTableState(tableId: string): TableItemState {
   return TABLE_STRATEGIES[tableId as TableId]?.defaultState ?? DEFAULT_TABLE_ITEM_STATE;
 }
 
 interface DataTableStoreState {
   tables: Record<string, TableItemState>;
-  _hasHydrated: boolean;
-  setHasHydrated: (hydrated: boolean) => void;
 
   getTableState: (tableId: string) => TableItemState;
   setTableSearch: (tableId: string, search: string) => void;
@@ -69,8 +68,6 @@ export const useDataTableStore = create<DataTableStoreState>()(
   persist(
     (set, get) => ({
       tables: {},
-      _hasHydrated: false,
-      setHasHydrated: (hydrated) => set({ _hasHydrated: hydrated }),
 
       getTableState: (tableId) => get().tables[tableId] ?? getDefaultTableState(tableId),
 
@@ -166,6 +163,7 @@ export const useDataTableStore = create<DataTableStoreState>()(
             },
       ),
       partialize: (state) => ({ tables: state.tables }),
+      skipHydration: true,
       merge: (persistedState, currentState) => {
         const persisted = persistedState as Partial<DataTableStoreState> | undefined;
         if (!persisted?.tables || typeof persisted.tables !== "object") {
@@ -194,15 +192,30 @@ export const useDataTableStore = create<DataTableStoreState>()(
           tables: mergedTables,
         };
       },
-      onRehydrateStorage: (state) => {
-        return () => {
-          state.setHasHydrated(true);
-        };
-      },
     },
   ),
 );
 
-export function useTableHydrated() {
-  return useDataTableStore((state) => state._hasHydrated);
+export function useTableHydrated(): boolean {
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    const unsubHydrate = useDataTableStore.persist.onHydrate(() => setHydrated(false));
+    const unsubFinishHydration = useDataTableStore.persist.onFinishHydration(() =>
+      setHydrated(true),
+    );
+
+    if (useDataTableStore.persist.hasHydrated()) {
+      setHydrated(true);
+    } else {
+      void useDataTableStore.persist.rehydrate();
+    }
+
+    return () => {
+      unsubHydrate();
+      unsubFinishHydration();
+    };
+  }, []);
+
+  return hydrated;
 }

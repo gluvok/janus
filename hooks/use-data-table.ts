@@ -17,7 +17,11 @@ import type { DateRange } from "react-day-picker";
 import { features, type DataTableFeatures } from "@/components/data-table/features";
 import { useDebounce } from "@/hooks/use-debounce";
 import { getErrorMessage } from "@/lib/utils";
-import { useDataTableStore, useTableHydrated } from "@/stores/use-data-table-store";
+import {
+  getDefaultTableState,
+  useDataTableStore,
+  useTableHydrated,
+} from "@/stores/use-data-table-store";
 
 export interface UseDataTableOptions<TData extends RowData> {
   tableId: string;
@@ -48,14 +52,14 @@ export function useDataTable<TData extends RowData>({
   initialData,
 }: UseDataTableOptions<TData>) {
   const hasHydrated = useTableHydrated();
-  const store = useDataTableStore();
-  const tableState = store.getTableState(tableId);
+  const storedTableState = useDataTableStore((s) => s.tables[tableId]);
+  const tableState = storedTableState ?? getDefaultTableState(tableId);
 
   const [data, setData] = useState<TData[]>(initialData?.data ?? []);
   const [totalCount, setTotalCount] = useState<number>(initialData?.totalCount ?? 0);
   const [loading, setLoading] = useState<boolean>(enabled && !initialData);
   const [error, setError] = useState<string | null>(null);
-  const initialDataConsumedRef = useRef<boolean>(!!initialData);
+  const consumedInitialDataRef = useRef<typeof initialData>(undefined);
   const requestIdRef = useRef<number>(0);
 
   // Sync state synchronously during render when initialData changes to eliminate 1-frame empty table flash
@@ -65,7 +69,6 @@ export function useDataTable<TData extends RowData>({
     setData(initialData.data);
     setTotalCount(initialData.totalCount);
     setLoading(false);
-    initialDataConsumedRef.current = true;
   }
 
   const search = tableState.search;
@@ -83,60 +86,78 @@ export function useDataTable<TData extends RowData>({
   const sorting = tableState.sorting;
   const pagination = tableState.pagination;
   const columnVisibility = tableState.columnVisibility;
+
+  // Serialized extraParams and filters string for dependency stability
+  const extraParamsKey = useMemo(() => JSON.stringify(extraParams ?? {}), [extraParams]);
+  const filtersKey = useMemo(() => JSON.stringify(tableState.filters ?? {}), [tableState.filters]);
+
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  const selectionResetKey = `${pagination.pageIndex}\0${search}\0${filtersKey}\0${fromIso ?? ""}\0${toIso ?? ""}`;
+  const [prevSelectionResetKey, setPrevSelectionResetKey] = useState(selectionResetKey);
+  if (selectionResetKey !== prevSelectionResetKey) {
+    setPrevSelectionResetKey(selectionResetKey);
+    if (Object.keys(rowSelection).length > 0) {
+      setRowSelection({});
+    }
+  }
 
   const debouncedSearch = useDebounce(search, 300);
 
   // Store action dispatchers
   const setSearch = useCallback(
-    (val: string) => store.setTableSearch(tableId, val),
-    [store, tableId],
+    (val: string) => useDataTableStore.getState().setTableSearch(tableId, val),
+    [tableId],
   );
   const setFilter = useCallback(
-    (key: string, val: string) => store.setTableFilter(tableId, key, val),
-    [store, tableId],
+    (key: string, val: string) => useDataTableStore.getState().setTableFilter(tableId, key, val),
+    [tableId],
   );
   const setDateRange = useCallback(
     (range: DateRange | undefined) =>
-      store.setTableDateRange(
-        tableId,
-        range ? { from: range.from?.toISOString(), to: range.to?.toISOString() } : undefined,
-      ),
-    [store, tableId],
+      useDataTableStore
+        .getState()
+        .setTableDateRange(
+          tableId,
+          range ? { from: range.from?.toISOString(), to: range.to?.toISOString() } : undefined,
+        ),
+    [tableId],
   );
   const setSorting = useCallback(
-    (updater: Updater<SortingState>) => store.setTableSorting(tableId, updater),
-    [store, tableId],
+    (updater: Updater<SortingState>) =>
+      useDataTableStore.getState().setTableSorting(tableId, updater),
+    [tableId],
   );
   const removeSort = useCallback(
-    (columnId: string) => store.removeTableSort(tableId, columnId),
-    [store, tableId],
+    (columnId: string) => useDataTableStore.getState().removeTableSort(tableId, columnId),
+    [tableId],
   );
-  const resetSorting = useCallback(() => store.resetTableSorting(tableId), [store, tableId]);
+  const resetSorting = useCallback(
+    () => useDataTableStore.getState().resetTableSorting(tableId),
+    [tableId],
+  );
   const setPagination = useCallback(
-    (updater: Updater<PaginationState>) => store.setTablePagination(tableId, updater),
-    [store, tableId],
+    (updater: Updater<PaginationState>) =>
+      useDataTableStore.getState().setTablePagination(tableId, updater),
+    [tableId],
   );
   const setColumnVisibility = useCallback(
-    (updater: Updater<ColumnVisibilityState>) => store.setTableColumnVisibility(tableId, updater),
-    [store, tableId],
+    (updater: Updater<ColumnVisibilityState>) =>
+      useDataTableStore.getState().setTableColumnVisibility(tableId, updater),
+    [tableId],
   );
   const resetAllFilters = useCallback(() => {
-    store.resetTableFilters(tableId);
-    store.setTableDateRange(tableId, undefined);
-  }, [store, tableId]);
+    useDataTableStore.getState().resetTableFilters(tableId);
+  }, [tableId]);
   const resetAllCriteria = useCallback(() => {
-    store.resetTableFilters(tableId);
-    store.setTableDateRange(tableId, undefined);
-    store.resetTableSorting(tableId);
-  }, [store, tableId]);
+    const { resetTableFilters, resetTableSorting } = useDataTableStore.getState();
+    resetTableFilters(tableId);
+    resetTableSorting(tableId);
+  }, [tableId]);
 
   const fetchDataRef = useRef(fetchData);
-  fetchDataRef.current = fetchData;
-
-  // Serialized extraParams and filters string for dependency stability
-  const extraParamsKey = useMemo(() => JSON.stringify(extraParams ?? {}), [extraParams]);
-  const filtersKey = useMemo(() => JSON.stringify(tableState.filters ?? {}), [tableState.filters]);
+  useEffect(() => {
+    fetchDataRef.current = fetchData;
+  }, [fetchData]);
 
   // Data fetching routine with sequence counter to prevent race conditions
   const fetchTableData = useCallback(async () => {
@@ -189,34 +210,30 @@ export function useDataTable<TData extends RowData>({
 
   useEffect(() => {
     if (!hasHydrated || !enabled) return;
-    if (initialDataConsumedRef.current) {
-      initialDataConsumedRef.current = false;
+    if (initialData && consumedInitialDataRef.current !== initialData) {
+      consumedInitialDataRef.current = initialData;
       return;
     }
     fetchTableData();
-  }, [hasHydrated, enabled, fetchTableData]);
-
-  // Global app header refresh listener
-  useEffect(() => {
-    if (!hasHydrated || !enabled) return;
-    const handleRefresh = () => {
-      fetchTableData();
-    };
-    window.addEventListener("app:table-refresh", handleRefresh);
-    return () => {
-      window.removeEventListener("app:table-refresh", handleRefresh);
-    };
-  }, [hasHydrated, enabled, fetchTableData]);
+  }, [hasHydrated, enabled, initialData, fetchTableData]);
 
   // TanStack table instance
   const table = useTable({
     features,
     data,
     columns,
+    getRowId: (row, index) => {
+      if (row && typeof row === "object" && "id" in row) {
+        const id = (row as { id?: unknown }).id;
+        if (typeof id === "string" || typeof id === "number") {
+          return String(id);
+        }
+      }
+      return String(index);
+    },
     manualPagination: true,
     rowCount: totalCount,
     manualSorting: true,
-    manualFiltering: true,
     enableMultiSort: true,
     onPaginationChange: setPagination,
     onSortingChange: setSorting,

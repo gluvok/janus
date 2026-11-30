@@ -55,7 +55,6 @@ export function useWeighmentPdfDownload() {
     downloadEntryReceipt,
     downloadBatchReceipts,
     downloadingId,
-    isDownloading: downloadingId !== null,
     isBatchPrinting,
   };
 }

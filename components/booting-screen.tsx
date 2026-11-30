@@ -1,13 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import Image from "next/image";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import axios from "axios";
-import { useUserStore } from "@/stores/use-user-store";
-import { useFactoryStore } from "@/stores/use-factory-store";
-import { useTableHydrated } from "@/stores/use-data-table-store";
-import { Spinner } from "@/components/ui/spinner";
+import { SsrUserContext, useUserStore } from "@/stores/use-user-store";
+import { SsrFactoryContext, useFactoryStore } from "@/stores/use-factory-store";
 import { toast } from "@/components/ui/toast";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
@@ -32,17 +29,10 @@ export function BootingScreen({
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  // 1. Initialize User & Factory stores synchronously
-  const initialized = useRef(false);
-  if (!initialized.current) {
-    useUserStore.setState({ user: initialUser, isInitialized: true });
-    useFactoryStore.setState({ factory: initialFactory });
-    initialized.current = true;
-  }
-
+  // 1. Sync SSR User & Factory into stores after mount without render-phase setState
   useEffect(() => {
     useUserStore.setState({ user: initialUser, isInitialized: true });
-    useFactoryStore.setState({ factory: initialFactory });
+    useFactoryStore.setState({ factory: initialFactory, isInitialized: true });
   }, [initialUser, initialFactory]);
 
   // 2. Network 401 interceptor for automatic session expiration handling
@@ -88,70 +78,38 @@ export function BootingScreen({
     };
   }, [router]);
 
-  // 3. Hydration check
-  const isUserInitialized = useUserStore((state) => state.isInitialized);
-  const hasTableHydrated = useTableHydrated();
-
-  if (!isUserInitialized || !hasTableHydrated) {
-    return (
-      <div
-        className="flex h-screen w-screen flex-col items-center justify-center gap-5 bg-background px-4 select-none"
-        aria-live="polite"
-        aria-busy={true}
-      >
-        <div className="flex flex-col items-center gap-3">
-          <Image
-            src="/logo.png"
-            alt="Mesto Logo"
-            width={44}
-            height={44}
-            priority
-            className="size-11 object-contain rounded-lg drop-shadow-xs dark:bg-[#f4efe4]/90 dark:p-1"
-          />
-          <div className="flex flex-col items-center gap-0.5">
-            <span className="font-heading font-semibold text-sm tracking-tight text-foreground">
-              Mesto
-            </span>
-            <span className="text-2xs text-muted-foreground">Automations Platform</span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 rounded-full border border-border/75 bg-card/80 px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-2xs">
-          <Spinner className="size-3.5 text-primary" />
-          <span className="animate-pulse">Booting up...</span>
-        </div>
-      </div>
-    );
-  }
-
-  if (pathname === "/login") {
-    return <main className="h-full w-full">{children}</main>;
-  }
-
   return (
-    <SidebarProvider defaultOpen={defaultOpen} className="h-full">
-      <AppSidebar />
-      <SidebarInset className="min-w-0 h-svh max-h-svh flex flex-col">
-        <header className="grid h-16 shrink-0 grid-cols-[auto_1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-border/75 bg-background/85 backdrop-blur-xs px-3 sm:px-4 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-16">
-          <div className="col-start-1 flex min-w-0 items-center gap-2">
-            <SidebarTrigger className="-ml-1 shrink-0" />
-            <Separator
-              orientation="vertical"
-              className="mr-2 my-auto hidden shrink-0 data-vertical:h-4 sm:block"
-            />
-            <AppBreadcrumb />
-          </div>
-          <div className="col-start-2 justify-self-center">
-            <AppModeSwitcher />
-          </div>
-          <div className="col-start-3 justify-self-end">
-            <AppHeaderControls />
-          </div>
-        </header>
-        <div className="flex flex-1 flex-col gap-2.5 sm:gap-3.5 p-2.5 sm:p-4 md:px-6 md:py-4 min-w-0 min-h-0 overflow-hidden">
-          {children}
-        </div>
-      </SidebarInset>
-    </SidebarProvider>
+    <SsrUserContext.Provider value={initialUser}>
+      <SsrFactoryContext.Provider value={initialFactory}>
+        {pathname === "/login" ? (
+          <main className="h-full w-full">{children}</main>
+        ) : (
+          <SidebarProvider defaultOpen={defaultOpen} className="h-full">
+            <AppSidebar />
+            <SidebarInset className="min-w-0 h-svh max-h-svh flex flex-col">
+              <header className="grid h-16 shrink-0 grid-cols-[auto_1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-border/75 bg-background/85 backdrop-blur-xs px-3 sm:px-4 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-16">
+                <div className="col-start-1 flex min-w-0 items-center gap-2">
+                  <SidebarTrigger className="-ml-1 shrink-0" />
+                  <Separator
+                    orientation="vertical"
+                    className="mr-2 my-auto hidden shrink-0 data-vertical:h-4 sm:block"
+                  />
+                  <AppBreadcrumb />
+                </div>
+                <div className="col-start-2 justify-self-center">
+                  <AppModeSwitcher />
+                </div>
+                <div className="col-start-3 justify-self-end">
+                  <AppHeaderControls />
+                </div>
+              </header>
+              <div className="flex flex-1 flex-col gap-2.5 sm:gap-3.5 p-2.5 sm:p-4 md:px-6 md:py-4 min-w-0 min-h-0 overflow-hidden">
+                {children}
+              </div>
+            </SidebarInset>
+          </SidebarProvider>
+        )}
+      </SsrFactoryContext.Provider>
+    </SsrUserContext.Provider>
   );
 }

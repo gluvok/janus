@@ -63,6 +63,53 @@ function ActionsTrigger() {
   );
 }
 
+interface RowActionsMenuProps {
+  copyText: string;
+  copyLabel: string;
+  contentClassName?: string;
+  children?: React.ReactNode;
+  unavailableItems?: React.ReactNode[];
+}
+
+function RowActionsMenu({
+  copyText,
+  copyLabel,
+  contentClassName = "w-44",
+  children,
+  unavailableItems,
+}: RowActionsMenuProps) {
+  const handleCopy = useCopyAction(copyText, copyLabel);
+
+  return (
+    <div className="flex items-center justify-end">
+      <DropdownMenu>
+        <ActionsTrigger />
+        <DropdownMenuContent align="end" className={contentClassName}>
+          <DropdownMenuGroup>
+            <DropdownMenuLabel className="text-xs">Actions</DropdownMenuLabel>
+            <DropdownMenuItem onClick={handleCopy} className="gap-2 text-xs cursor-pointer">
+              <HugeiconsIcon icon={Copy01Icon} className="size-3.5 text-muted-foreground" />
+              <span>{copyLabel}</span>
+            </DropdownMenuItem>
+            {children}
+          </DropdownMenuGroup>
+          {unavailableItems && unavailableItems.length > 0 && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuLabel className="text-2xs font-normal text-muted-foreground">
+                  Not available
+                </DropdownMenuLabel>
+                {unavailableItems}
+              </DropdownMenuGroup>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+}
+
 /* -------------------------------------------------------------------------- */
 /* Row Details (view icon shown before the actions menu on every table)       */
 /* -------------------------------------------------------------------------- */
@@ -163,7 +210,8 @@ export function RowDetailsButton({
 
 export interface CopyRowActionProps {
   detailsTitle: string;
-  renderDetails: (printAction?: React.ReactNode) => React.ReactNode;
+  /** @deprecated Unused inside CopyRowAction; retained temporarily as optional until callers migrate. */
+  renderDetails?: (printAction?: React.ReactNode) => React.ReactNode;
   copyText: string;
   copyLabel: string;
   onDownloadPdf?: () => void;
@@ -194,7 +242,6 @@ export function CopyRowAction({
   voidLabel = "Mark as Void",
   voidDisabled = false,
 }: CopyRowActionProps) {
-  const handleCopy = useCopyAction(copyText, copyLabel);
   const [printInfoOpen, setPrintInfoOpen] = React.useState(false);
 
   // Unavailable actions stay clickable (they explain why) but sit below a separator.
@@ -254,31 +301,15 @@ export function CopyRowAction({
   const unavailableItems = items.filter((item) => item.unavailable).map((item) => item.node);
 
   return (
-    <div className="flex items-center justify-end">
-      <DropdownMenu>
-        <ActionsTrigger />
-        <DropdownMenuContent align="end" className="w-48">
-          <DropdownMenuGroup>
-            <DropdownMenuLabel className="text-xs">Actions</DropdownMenuLabel>
-            <DropdownMenuItem onClick={handleCopy} className="gap-2 text-xs cursor-pointer">
-              <HugeiconsIcon icon={Copy01Icon} className="size-3.5 text-muted-foreground" />
-              <span>{copyLabel}</span>
-            </DropdownMenuItem>
-            {availableItems}
-          </DropdownMenuGroup>
-          {unavailableItems.length > 0 && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuLabel className="text-2xs font-normal text-muted-foreground">
-                  Not available
-                </DropdownMenuLabel>
-                {unavailableItems}
-              </DropdownMenuGroup>
-            </>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+    <>
+      <RowActionsMenu
+        copyText={copyText}
+        copyLabel={copyLabel}
+        contentClassName="w-48"
+        unavailableItems={unavailableItems}
+      >
+        {availableItems}
+      </RowActionsMenu>
 
       <Dialog open={printInfoOpen} onOpenChange={setPrintInfoOpen}>
         <DialogContent className="sm:max-w-md pb-3">
@@ -305,7 +336,7 @@ export function CopyRowAction({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }
 
@@ -314,8 +345,6 @@ export function CopyRowAction({
 /* -------------------------------------------------------------------------- */
 
 export interface EditableRowActionsProps {
-  detailsTitle: string;
-  renderDetails: (printAction?: React.ReactNode) => React.ReactNode;
   copyText: string;
   copyLabel: string;
   onEdit?: () => void;
@@ -328,29 +357,15 @@ export function EditableRowActions({
   onEdit,
   editLabel,
 }: EditableRowActionsProps) {
-  const handleCopy = useCopyAction(copyText, copyLabel);
-
   return (
-    <div className="flex items-center justify-end">
-      <DropdownMenu>
-        <ActionsTrigger />
-        <DropdownMenuContent align="end" className="w-44">
-          <DropdownMenuGroup>
-            <DropdownMenuLabel className="text-xs">Actions</DropdownMenuLabel>
-            <DropdownMenuItem onClick={handleCopy} className="gap-2 text-xs cursor-pointer">
-              <HugeiconsIcon icon={Copy01Icon} className="size-3.5 text-muted-foreground" />
-              <span>{copyLabel}</span>
-            </DropdownMenuItem>
-            {onEdit && (
-              <DropdownMenuItem onClick={onEdit} className="gap-2 text-xs cursor-pointer">
-                <HugeiconsIcon icon={Edit01Icon} className="size-3.5 text-muted-foreground" />
-                <span>{editLabel ?? "Edit"}</span>
-              </DropdownMenuItem>
-            )}
-          </DropdownMenuGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
+    <RowActionsMenu copyText={copyText} copyLabel={copyLabel}>
+      {onEdit && (
+        <DropdownMenuItem onClick={onEdit} className="gap-2 text-xs cursor-pointer">
+          <HugeiconsIcon icon={Edit01Icon} className="size-3.5 text-muted-foreground" />
+          <span>{editLabel ?? "Edit"}</span>
+        </DropdownMenuItem>
+      )}
+    </RowActionsMenu>
   );
 }
 
@@ -359,8 +374,6 @@ export function EditableRowActions({
 /* -------------------------------------------------------------------------- */
 
 export interface FullRowActionsProps {
-  detailsTitle: string;
-  renderDetails: (printAction?: React.ReactNode) => React.ReactNode;
   copyText: string;
   copyLabel: string;
   onEdit?: () => void;
@@ -377,37 +390,23 @@ export function FullRowActions({
   onDelete,
   deleteLabel,
 }: FullRowActionsProps) {
-  const handleCopy = useCopyAction(copyText, copyLabel);
-
   return (
-    <div className="flex items-center justify-end">
-      <DropdownMenu>
-        <ActionsTrigger />
-        <DropdownMenuContent align="end" className="w-44">
-          <DropdownMenuGroup>
-            <DropdownMenuLabel className="text-xs">Actions</DropdownMenuLabel>
-            <DropdownMenuItem onClick={handleCopy} className="gap-2 text-xs cursor-pointer">
-              <HugeiconsIcon icon={Copy01Icon} className="size-3.5 text-muted-foreground" />
-              <span>{copyLabel}</span>
-            </DropdownMenuItem>
-            {onEdit && (
-              <DropdownMenuItem onClick={onEdit} className="gap-2 text-xs cursor-pointer">
-                <HugeiconsIcon icon={Edit01Icon} className="size-3.5 text-muted-foreground" />
-                <span>{editLabel}</span>
-              </DropdownMenuItem>
-            )}
-            {onDelete && (
-              <DropdownMenuItem
-                onClick={onDelete}
-                className="gap-2 text-xs text-destructive focus:text-destructive cursor-pointer"
-              >
-                <HugeiconsIcon icon={Delete02Icon} className="size-3.5" />
-                <span>{deleteLabel}</span>
-              </DropdownMenuItem>
-            )}
-          </DropdownMenuGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
+    <RowActionsMenu copyText={copyText} copyLabel={copyLabel}>
+      {onEdit && (
+        <DropdownMenuItem onClick={onEdit} className="gap-2 text-xs cursor-pointer">
+          <HugeiconsIcon icon={Edit01Icon} className="size-3.5 text-muted-foreground" />
+          <span>{editLabel}</span>
+        </DropdownMenuItem>
+      )}
+      {onDelete && (
+        <DropdownMenuItem
+          onClick={onDelete}
+          className="gap-2 text-xs text-destructive focus:text-destructive cursor-pointer"
+        >
+          <HugeiconsIcon icon={Delete02Icon} className="size-3.5" />
+          <span>{deleteLabel}</span>
+        </DropdownMenuItem>
+      )}
+    </RowActionsMenu>
   );
 }

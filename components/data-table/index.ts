@@ -1,5 +1,7 @@
 "use client";
 
+export { DataTableBulkActionsBar, type DataTableBulkActionsBarProps } from "./bulk-actions-bar";
+
 export { DataTableClearButton, type DataTableClearButtonProps } from "./clear-button";
 
 export { DataTableColumnHeader } from "./column-header";
@@ -15,13 +17,12 @@ export {
   createFullActionsColumn,
   DEFAULT_COLUMN_METADATA,
   type ColumnMetaConfig,
+  type RowDetailsMeta,
 } from "./columns";
 
 export { DataTableContent, EDITED_ROW_CLASS, type DataTableContentProps } from "./content";
 
 export { DataTableCriteriaBar, type DataTableCriteriaBarProps } from "./criteria-bar";
-
-export { DataTableDateRangeChip } from "./date-range-chip";
 
 export {
   DataTableFacetedFilter,
@@ -30,8 +31,6 @@ export {
 } from "./faceted-filter";
 
 export { features, type DataTableFeatures } from "./features";
-
-export { DataTableFilterChip, type FilterChipVariant } from "./filter-chip";
 
 export { DataTablePagination } from "./pagination";
 
