@@ -25,6 +25,7 @@ DROP TABLE IF EXISTS public.factories CASCADE;
 
 DROP FUNCTION IF EXISTS public.correct_automatic_weighment_plate(int, int, text) CASCADE;
 DROP FUNCTION IF EXISTS public.create_automatic_entry(int, text, numeric, text[], uuid) CASCADE;
+DROP FUNCTION IF EXISTS public.correct_automatic_entry_plate(int, int, text, role_enum) CASCADE;
 DROP FUNCTION IF EXISTS public.void_manual_weighment(int, int) CASCADE;
 DROP FUNCTION IF EXISTS public.void_automatic_weighment(int, int) CASCADE;
 DROP FUNCTION IF EXISTS public.void_manual_entry(int, int) CASCADE;
@@ -457,43 +458,21 @@ BEGIN
     RAISE EXCEPTION 'Invalid entry table argument: %', entry_table;
   END IF;
 
-  IF NEW.in_entry_id < NEW.out_entry_id THEN
-    EXECUTE format(
-      'SELECT e.weight, e.vehicle_number, e.type, c.factory_id
-         FROM public.%I e
-         JOIN public.centers c ON c.id = e.center_id
-        WHERE e.id = $1
-        FOR UPDATE OF e',
-      entry_table
-    ) INTO in_rec USING NEW.in_entry_id;
+  EXECUTE format(
+    'SELECT e.weight, e.vehicle_number, e.type, c.factory_id
+       FROM public.%I e
+       JOIN public.centers c ON c.id = e.center_id
+      WHERE e.id = $1',
+    entry_table
+  ) INTO in_rec USING NEW.in_entry_id;
 
-    EXECUTE format(
-      'SELECT e.weight, e.vehicle_number, e.type, c.factory_id
-         FROM public.%I e
-         JOIN public.centers c ON c.id = e.center_id
-        WHERE e.id = $1
-        FOR UPDATE OF e',
-      entry_table
-    ) INTO out_rec USING NEW.out_entry_id;
-  ELSE
-    EXECUTE format(
-      'SELECT e.weight, e.vehicle_number, e.type, c.factory_id
-         FROM public.%I e
-         JOIN public.centers c ON c.id = e.center_id
-        WHERE e.id = $1
-        FOR UPDATE OF e',
-      entry_table
-    ) INTO out_rec USING NEW.out_entry_id;
-
-    EXECUTE format(
-      'SELECT e.weight, e.vehicle_number, e.type, c.factory_id
-         FROM public.%I e
-         JOIN public.centers c ON c.id = e.center_id
-        WHERE e.id = $1
-        FOR UPDATE OF e',
-      entry_table
-    ) INTO in_rec USING NEW.in_entry_id;
-  END IF;
+  EXECUTE format(
+    'SELECT e.weight, e.vehicle_number, e.type, c.factory_id
+       FROM public.%I e
+       JOIN public.centers c ON c.id = e.center_id
+      WHERE e.id = $1',
+    entry_table
+  ) INTO out_rec USING NEW.out_entry_id;
 
   IF in_rec IS NULL OR out_rec IS NULL THEN
     RAISE EXCEPTION 'Referenced in_entry (%) or out_entry (%) not found', NEW.in_entry_id, NEW.out_entry_id;
@@ -618,8 +597,7 @@ BEGIN
   JOIN public.centers ic ON ic.id = ie.center_id
   JOIN public.automatic_entries oe ON oe.id = w.out_entry_id
   WHERE w.id = p_weighment_id
-    AND ic.factory_id = p_factory_id
-  FOR UPDATE OF w, ie, oe;
+    AND ic.factory_id = p_factory_id;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Weighment not found';
@@ -649,14 +627,16 @@ BEGIN
 END;
 $$;
 
--- Correct vehicle plate on an automatic entry (and atomically on linked weighment + paired entry if linked)
+-- Correct the plate on a single automatic entry. If it was linked, its weighment is
+-- deleted and both entries are re-matched by plate (backward first, then forward) among
+-- unlinked, non-void entries in the same factory. Returns the weighments created.
 CREATE OR REPLACE FUNCTION correct_automatic_entry_plate(
   p_entry_id int,
   p_factory_id int,
   p_vehicle_number text,
   p_role role_enum
 )
-RETURNS void
+RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
@@ -664,8 +644,12 @@ AS $$
 DECLARE
   v_entry RECORD;
   v_weighment RECORD;
-  v_linked_entry RECORD;
-  v_linked_entry_id int;
+  v_rematch_ids int[] := ARRAY[p_entry_id];
+  v_id int;
+  v_plate text;
+  v_candidate_id int;
+  v_weighment_id int;
+  v_created_ids int[] := '{}';
 BEGIN
   IF p_role NOT IN ('admin'::role_enum, 'manager'::role_enum, 'operator'::role_enum) THEN
     RAISE EXCEPTION 'Forbidden';
@@ -676,8 +660,7 @@ BEGIN
   FROM public.automatic_entries e
   JOIN public.centers c ON c.id = e.center_id
   WHERE e.id = p_entry_id
-    AND c.factory_id = p_factory_id
-  FOR UPDATE OF e;
+    AND c.factory_id = p_factory_id;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Entry not found';
@@ -687,58 +670,84 @@ BEGIN
     RAISE EXCEPTION 'Cannot correct plate on a voided entry';
   END IF;
 
-  SELECT w.id, w.in_entry_id, w.out_entry_id, w.type, w.created_at, w.updated_at
+  IF p_role IN ('operator'::role_enum, 'manager'::role_enum)
+     AND v_entry.created_at <> v_entry.updated_at THEN
+    RAISE EXCEPTION 'Plate has already been edited once';
+  END IF;
+
+  SELECT w.id, w.in_entry_id, w.out_entry_id
   INTO v_weighment
   FROM public.automatic_weighments w
-  WHERE w.in_entry_id = p_entry_id OR w.out_entry_id = p_entry_id
-  FOR UPDATE OF w;
+  WHERE w.in_entry_id = p_entry_id OR w.out_entry_id = p_entry_id;
 
   IF FOUND THEN
-    IF v_weighment.type = 'void'::weighment_type THEN
-      RAISE EXCEPTION 'Cannot correct plate on a voided weighment';
-    END IF;
+    DELETE FROM public.automatic_weighments WHERE id = v_weighment.id;
 
-    v_linked_entry_id := CASE
+    UPDATE public.automatic_entries
+    SET type = 'in'::entry_type
+    WHERE id IN (v_weighment.in_entry_id, v_weighment.out_entry_id);
+
+    v_rematch_ids := v_rematch_ids || CASE
       WHEN v_weighment.in_entry_id = p_entry_id THEN v_weighment.out_entry_id
       ELSE v_weighment.in_entry_id
     END;
-
-    SELECT e.id, e.type, e.created_at, e.updated_at
-    INTO v_linked_entry
-    FROM public.automatic_entries e
-    WHERE e.id = v_linked_entry_id
-    FOR UPDATE OF e;
-
-    IF v_linked_entry.type = 'void'::entry_type THEN
-      RAISE EXCEPTION 'Cannot correct plate on a voided entry';
-    END IF;
-
-    IF p_role IN ('operator'::role_enum, 'manager'::role_enum) THEN
-      IF v_entry.created_at <> v_entry.updated_at
-         OR v_weighment.created_at <> v_weighment.updated_at
-         OR v_linked_entry.created_at <> v_linked_entry.updated_at THEN
-        RAISE EXCEPTION 'Plate has already been edited once';
-      END IF;
-    END IF;
-
-    UPDATE public.automatic_entries
-    SET vehicle_number = p_vehicle_number
-    WHERE id IN (p_entry_id, v_linked_entry_id);
-
-    UPDATE public.automatic_weighments
-    SET updated_at = now()
-    WHERE id = v_weighment.id;
-  ELSE
-    IF p_role IN ('operator'::role_enum, 'manager'::role_enum) THEN
-      IF v_entry.created_at <> v_entry.updated_at THEN
-        RAISE EXCEPTION 'Plate has already been edited once';
-      END IF;
-    END IF;
-
-    UPDATE public.automatic_entries
-    SET vehicle_number = p_vehicle_number
-    WHERE id = p_entry_id;
   END IF;
+
+  UPDATE public.automatic_entries
+  SET vehicle_number = p_vehicle_number
+  WHERE id = p_entry_id;
+
+  FOREACH v_id IN ARRAY v_rematch_ids LOOP
+    -- Already re-paired (the edited entry matched its former partner)
+    CONTINUE WHEN EXISTS (
+      SELECT 1 FROM public.automatic_weighments w
+      WHERE w.in_entry_id = v_id OR w.out_entry_id = v_id
+    );
+
+    SELECT e.vehicle_number INTO v_plate FROM public.automatic_entries e WHERE e.id = v_id;
+
+    SELECT e.id
+    INTO v_candidate_id
+    FROM public.automatic_entries e
+    JOIN public.centers c ON c.id = e.center_id
+    WHERE c.factory_id = p_factory_id
+      AND e.vehicle_number = v_plate
+      AND e.type <> 'void'::entry_type
+      AND e.id < v_id
+      AND NOT EXISTS (
+        SELECT 1 FROM public.automatic_weighments w
+        WHERE w.in_entry_id = e.id OR w.out_entry_id = e.id
+      )
+    ORDER BY e.id DESC
+    LIMIT 1;
+
+    IF v_candidate_id IS NULL THEN
+      SELECT e.id
+      INTO v_candidate_id
+      FROM public.automatic_entries e
+      JOIN public.centers c ON c.id = e.center_id
+      WHERE c.factory_id = p_factory_id
+        AND e.vehicle_number = v_plate
+        AND e.type <> 'void'::entry_type
+        AND e.id > v_id
+        AND NOT EXISTS (
+          SELECT 1 FROM public.automatic_weighments w
+          WHERE w.in_entry_id = e.id OR w.out_entry_id = e.id
+        )
+      ORDER BY e.id ASC
+      LIMIT 1;
+    END IF;
+
+    IF v_candidate_id IS NOT NULL THEN
+      -- trg_automatic_weighments_auto_populate computes gross/tare/type and syncs entry types
+      INSERT INTO public.automatic_weighments (in_entry_id, out_entry_id)
+      VALUES (LEAST(v_id, v_candidate_id), GREATEST(v_id, v_candidate_id))
+      RETURNING id INTO v_weighment_id;
+      v_created_ids := v_created_ids || v_weighment_id;
+    END IF;
+  END LOOP;
+
+  RETURN jsonb_build_object('weighment_ids', to_jsonb(v_created_ids));
 END;
 $$;
 
@@ -760,8 +769,7 @@ BEGIN
   FROM public.automatic_entries e
   JOIN public.centers c ON c.id = e.center_id
   WHERE e.id = p_entry_id
-    AND c.factory_id = p_factory_id
-  FOR UPDATE OF e;
+    AND c.factory_id = p_factory_id;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Entry not found';
@@ -803,8 +811,7 @@ BEGIN
   FROM public.manual_entries e
   JOIN public.centers c ON c.id = e.center_id
   WHERE e.id = p_entry_id
-    AND c.factory_id = p_factory_id
-  FOR UPDATE OF e;
+    AND c.factory_id = p_factory_id;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Entry not found';
@@ -847,8 +854,7 @@ BEGIN
   JOIN public.automatic_entries ie ON ie.id = w.in_entry_id
   JOIN public.centers ic ON ic.id = ie.center_id
   WHERE w.id = p_weighment_id
-    AND ic.factory_id = p_factory_id
-  FOR UPDATE OF w;
+    AND ic.factory_id = p_factory_id;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Weighment not found';
@@ -887,8 +893,7 @@ BEGIN
   JOIN public.manual_entries ie ON ie.id = w.in_entry_id
   JOIN public.centers ic ON ic.id = ie.center_id
   WHERE w.id = p_weighment_id
-    AND ic.factory_id = p_factory_id
-  FOR UPDATE OF w;
+    AND ic.factory_id = p_factory_id;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Weighment not found';
@@ -955,9 +960,6 @@ BEGIN
     RAISE EXCEPTION 'Center not found';
   END IF;
 
-  -- Serialize concurrent readings for the same vehicle within a factory
-  PERFORM pg_advisory_xact_lock(hashtextextended(v_factory_id || ':' || p_vehicle_number, 0));
-
   SELECT e.id
   INTO v_candidate_id
   FROM public.automatic_entries e
@@ -983,28 +985,7 @@ BEGIN
     p_idempotency_key,
     CASE WHEN v_is_out THEN 'out'::entry_type ELSE 'in'::entry_type END
   )
-  ON CONFLICT (idempotency_key) DO NOTHING
   RETURNING id INTO v_entry_id;
-
-  -- A concurrent request with the same key won the insert
-  IF v_entry_id IS NULL THEN
-    SELECT e.id, e.center_id, e.type, w.id AS weighment_id
-    INTO v_existing
-    FROM public.automatic_entries e
-    LEFT JOIN public.automatic_weighments w
-      ON w.in_entry_id = e.id OR w.out_entry_id = e.id
-    WHERE e.idempotency_key = p_idempotency_key;
-
-    IF v_existing.center_id <> p_center_id THEN
-      RAISE EXCEPTION 'Idempotency key conflict';
-    END IF;
-    RETURN jsonb_build_object(
-      'entry_id', v_existing.id,
-      'type', v_existing.type,
-      'weighment_id', v_existing.weighment_id,
-      'created', false
-    );
-  END IF;
 
   IF v_is_out THEN
     -- trg_automatic_weighments_auto_populate computes gross/tare/type and syncs entry types

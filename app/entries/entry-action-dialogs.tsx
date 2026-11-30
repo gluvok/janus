@@ -79,16 +79,21 @@ export function CorrectEntryPlateDialog({
 
     setIsSubmitting(true);
     try {
-      await axios.patch("/api/entries/automatic", {
-        id: entry.id,
-        vehicle_number: parsed.data,
-      });
+      const { data: response } = await axios.patch<{ data: { weighment_ids: number[] } }>(
+        "/api/entries/automatic",
+        {
+          id: entry.id,
+          vehicle_number: parsed.data,
+        },
+      );
+      const weighmentIds = response.data.weighment_ids;
       toast.add({
         type: "success",
         title: "Plate updated",
-        description: isLinked
-          ? `Entry #${entry.id}, Weighment #${entry.weighment_id}, and Entry #${entry.linked_entry_id} updated to ${parsed.data}.`
-          : `Entry #${entry.id} updated to ${parsed.data}.`,
+        description:
+          weighmentIds.length > 0
+            ? `Entry #${entry.id} updated to ${parsed.data} and re-matched into Weighment ${weighmentIds.map((id) => `#${id}`).join(", ")}.`
+            : `Entry #${entry.id} updated to ${parsed.data} and is now unlinked.`,
       });
       onSuccess();
       onOpenChange(false);
@@ -114,8 +119,8 @@ export function CorrectEntryPlateDialog({
             <DialogTitle>Correct Vehicle Plate</DialogTitle>
             <DialogDescription className="text-xs">
               {isLinked
-                ? `Update the vehicle registration number for Entry #${entry?.id}, its linked Weighment #${entry?.weighment_id}, and paired Entry #${entry?.linked_entry_id}.`
-                : `Update the vehicle registration number for unlinked automatic Entry #${entry?.id}.`}
+                ? `Update the vehicle registration number for Entry #${entry?.id} only. Paired Entry #${entry?.linked_entry_id} keeps its plate.`
+                : `Update the vehicle registration number for unlinked automatic Entry #${entry?.id}. It will be paired automatically if an unlinked entry with the new plate exists.`}
             </DialogDescription>
           </DialogHeader>
 
@@ -165,11 +170,11 @@ export function CorrectEntryPlateDialog({
                     className="mt-0.5 size-3.5 shrink-0 text-warning"
                   />
                   <span className="text-2xs/relaxed">
-                    Entry <span className="font-mono font-semibold">#{entry.id}</span> is linked to
-                    Weighment <span className="font-mono font-semibold">#{entry.weighment_id}</span>{" "}
-                    and paired Entry{" "}
-                    <span className="font-mono font-semibold">#{entry.linked_entry_id}</span>.
-                    Saving will atomically update the plate across all three records.
+                    Only Entry <span className="font-mono font-semibold">#{entry.id}</span>&apos;s
+                    plate changes. Weighment{" "}
+                    <span className="font-mono font-semibold">#{entry.weighment_id}</span> will be
+                    removed and both entries re-matched by plate. If both plates are wrong, correct
+                    the weighment instead.
                   </span>
                 </div>
               )}
