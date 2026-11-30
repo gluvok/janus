@@ -11,6 +11,7 @@ import {
   type DataTableFeatures,
 } from "@/components/data-table";
 import { type Center } from "./types";
+import { CenterDetails } from "./center-details";
 
 export interface CentersTableMeta {
   onEditCenter?: (center: Center) => void;
@@ -29,6 +30,8 @@ export const columns = columnHelper.columns([
     const meta = table.options.meta as CentersTableMeta | undefined;
 
     return {
+      detailsTitle: `Center #${center.id}`,
+      renderDetails: () => <CenterDetails center={center} />,
       copyText: center.name,
       copyLabel: "Copy Center Name",
       onEdit: meta?.onEditCenter ? () => meta.onEditCenter?.(center) : undefined,

@@ -65,6 +65,7 @@ export const CommonReceiptLayout = React.forwardRef<HTMLDivElement, CommonReceip
               key={`receipt-page-${pageIdx + 1}`}
               className="receipt-page bg-[#f7f6f2] text-[#1f241d] border border-[#dfddd2] p-7 flex flex-col gap-4 font-sans text-xs relative box-border w-[794px] h-[1123px] min-h-[1123px] max-h-[1123px]"
             >
+              <div className="absolute inset-x-0 top-0 h-[3px] bg-[#4a6741]" />
               {isFirstPage ? (
                 <>
                   {header}
@@ -91,7 +92,7 @@ export const CommonReceiptLayout = React.forwardRef<HTMLDivElement, CommonReceip
               )}
 
               <div className="mt-auto pt-3 border-t border-[#dfddd2] flex items-center justify-between gap-3 text-3xs text-[#5f6558]">
-                <span className="font-heading font-semibold text-[#5f6558]">{footerLabel}</span>
+                <span className="font-heading font-semibold text-[#4a6741]">{footerLabel}</span>
                 <div className="flex items-center gap-1 font-mono tabular-nums text-[#5f6558]">
                   <span>Page</span>
                   <strong className="text-[#1f241d] font-bold">{pageIdx + 1}</strong>
@@ -198,7 +199,7 @@ export const EntryReceiptView = React.forwardRef<HTMLDivElement, EntryReceiptVie
         summarySections={
           <>
             <EntryReceiptDetails entry={entry} />
-            <EntryReceiptWeight weight={entry.weight} />
+            <EntryReceiptWeight weight={entry.weight} type={entry.type} />
           </>
         }
         photosHeading="Scale Capture Evidence"

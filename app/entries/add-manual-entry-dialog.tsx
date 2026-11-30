@@ -14,14 +14,8 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import type { FacetedFilterOption } from "@/components/data-table";
+import { CenterCombobox } from "@/components/center-combobox";
 import {
   DialogActionFooter,
   DialogIconBadge,
@@ -33,15 +27,10 @@ import { appIcons } from "@/lib/icons";
 import { getErrorMessage } from "@/lib/utils";
 import { createManualEntrySchema, type CreateManualEntryInput, type EntryType } from "./types";
 
-export interface CenterOption {
-  label: string;
-  value: string;
-}
-
 export interface AddManualEntryDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  centerOptions: CenterOption[];
+  centerOptions: FacetedFilterOption[];
   onSuccess: () => void;
 }
 
@@ -157,35 +146,21 @@ export function AddManualEntryDialog({
               )}
             </Field>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field data-invalid={Boolean(errors.center_id)}>
                 <RequiredLabel htmlFor="manual-entry-center">Center</RequiredLabel>
                 <Controller
                   control={control}
                   name="center_id"
                   render={({ field }) => (
-                    <Select
-                      items={centerOptions}
-                      value={field.value ? String(field.value) : null}
-                      onValueChange={(value) => field.onChange(value ? Number(value) : 0)}
-                    >
-                      <SelectTrigger
-                        id="manual-entry-center"
-                        aria-invalid={Boolean(errors.center_id)}
-                        className="h-8 w-full text-xs"
-                      >
-                        <SelectValue placeholder="Select center" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          {centerOptions.map((option) => (
-                            <SelectItem key={option.value} value={option.value} className="text-xs">
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
+                    <CenterCombobox
+                      id="manual-entry-center"
+                      options={centerOptions}
+                      value={field.value}
+                      onChange={field.onChange}
+                      invalid={Boolean(errors.center_id)}
+                      disabled={isSubmitting}
+                    />
                   )}
                 />
                 {errors.center_id?.message && (

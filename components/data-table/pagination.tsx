@@ -49,17 +49,20 @@ export function DataTablePagination<TData extends RowData>({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-between gap-3 px-2.5 py-2 sm:flex-row transition-opacity duration-150",
+        "flex flex-col items-center justify-between gap-2.5 px-0.5 py-2 sm:px-2.5 lg:flex-row lg:gap-3 transition-opacity duration-150",
         loading && "opacity-40 pointer-events-none select-none",
       )}
     >
-      <div className="w-full text-center text-xs text-muted-foreground sm:w-auto sm:min-w-48 sm:text-left tabular-nums">
+      <div className="w-full text-center text-xs text-muted-foreground lg:w-auto lg:min-w-48 lg:text-left tabular-nums">
         <span className="font-medium tabular-nums">{selectedCount}</span> of{" "}
         <span className="font-medium tabular-nums">{currentRowsCount}</span> row(s) selected.
       </div>
-      <div className="flex w-full flex-wrap items-center justify-between gap-3 sm:w-auto sm:justify-end sm:gap-6">
+      <div className="flex w-full items-center justify-between gap-2 lg:w-auto lg:justify-end lg:gap-6">
         <div className="flex items-center gap-2">
-          <p className="text-xs font-medium">Rows per page</p>
+          <p className="text-xs font-medium">
+            <span className="sm:hidden">Rows</span>
+            <span className="hidden sm:inline">Rows per page</span>
+          </p>
           <Select
             items={PAGE_SIZE_OPTIONS}
             value={table.state.pagination.pageSize}
@@ -115,7 +118,7 @@ export function DataTablePagination<TData extends RowData>({
             disabled={!table.getCanPreviousPage()}
           >
             <HugeiconsIcon icon={ArrowLeft01Icon} data-icon="inline-start" />
-            <span className="hidden sm:inline">Previous</span>
+            <span className="hidden lg:inline">Previous</span>
           </Button>
           <Button
             variant="outline"
@@ -124,7 +127,7 @@ export function DataTablePagination<TData extends RowData>({
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
           >
-            <span className="hidden sm:inline">Next</span>
+            <span className="hidden lg:inline">Next</span>
             <HugeiconsIcon icon={ArrowRight01Icon} data-icon="inline-end" />
           </Button>
         </ButtonGroup>

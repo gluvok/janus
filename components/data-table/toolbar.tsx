@@ -11,6 +11,7 @@ import { DataTableClearButton } from "./clear-button";
 import { DataTableCriteriaBar } from "./criteria-bar";
 import { DatePickerWithRange } from "./date-range-picker";
 import type { UseDataTableReturn } from "@/hooks/use-data-table";
+import { cn } from "@/lib/utils";
 
 export interface DataTableFilterConfig {
   key: string;
@@ -60,8 +61,11 @@ export function DataTableToolbar<TData extends RowData>({
   return (
     <div className="flex flex-col gap-2.5 shrink-0">
       {/* Controls Container: Mobile Multi-Row / Desktop Split Row */}
+      {/* Phones: search / date + refresh + columns / full-width action.
+          Tablets: search + action / date + refresh + columns.
+          Desktop (lg): everything on one line. */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="w-full sm:w-auto">
+        <div className="w-full sm:order-1 sm:w-auto sm:min-w-48 sm:flex-1 lg:order-0 lg:flex-none">
           <DataTableSearchInput
             placeholder={searchPlaceholder}
             value={search}
@@ -69,30 +73,47 @@ export function DataTableToolbar<TData extends RowData>({
           />
         </div>
 
-        <div className="flex-1 min-w-0 sm:flex-initial sm:w-auto">
+        <div className="min-w-0 flex-1 sm:order-4 sm:flex-initial lg:order-0">
           <DatePickerWithRange date={dateRange} onDateChange={setDateRange} />
         </div>
 
-        <div className="flex items-center gap-2 sm:ml-auto shrink-0">
-          {actions}
+        <div
+          className={cn(
+            "flex shrink-0 items-center gap-2 sm:order-5 sm:ml-auto lg:order-last",
+            actions && "lg:ml-0",
+          )}
+        >
           <DataTableRefreshButton onClick={refresh} loading={loading} />
           <DataTableViewOptions table={table} />
         </div>
+
+        {actions && (
+          <>
+            <div className="w-full sm:order-2 sm:w-auto lg:order-0 lg:ml-auto [&>button]:w-full sm:[&>button]:w-auto">
+              {actions}
+            </div>
+            <div aria-hidden="true" className="hidden h-0 basis-full sm:order-3 sm:max-lg:block" />
+          </>
+        )}
       </div>
 
       {/* Row 2: Entity Facets + Unified Clear All + Multi-Sort Priority Chips */}
       {(filterConfigs.length > 0 || hasActiveFilters || hasActiveSorts) && (
         <div className="flex flex-wrap items-center gap-2">
-          {filterConfigs.map((config) => (
-            <DataTableFacetedFilter
-              key={config.key}
-              title={config.title}
-              icon={config.categoryIcon}
-              options={config.options}
-              value={filters[config.key] ?? "all"}
-              onValueChange={(val: string) => setFilter(config.key, val)}
-            />
-          ))}
+          {filterConfigs.length > 0 && (
+            <div className="grid w-full grid-cols-2 gap-2 sm:contents">
+              {filterConfigs.map((config) => (
+                <DataTableFacetedFilter
+                  key={config.key}
+                  title={config.title}
+                  icon={config.categoryIcon}
+                  options={config.options}
+                  value={filters[config.key] ?? "all"}
+                  onValueChange={(val: string) => setFilter(config.key, val)}
+                />
+              ))}
+            </div>
+          )}
 
           {hasActiveFilters && <DataTableClearButton label="Clear all" onClick={resetAllFilters} />}
 

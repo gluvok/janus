@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import {
   DataTableContent,
+  EDITED_ROW_CLASS,
   DataTablePagination,
   DataTableToolbar,
   useDataTable,
@@ -33,6 +34,7 @@ import { PlateEditUnavailableDialog } from "@/components/plate-edit-dialogs";
 import {
   canCorrectPlate,
   evaluateEntryPlateEdit,
+  isAutomaticEntryEdited,
   hasRoleAccess,
   RBAC_MATRIX,
   type PlateEditUnavailableReason,
@@ -311,6 +313,12 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
         loading={dataTable.loading}
         error={dataTable.error}
         onRetry={dataTable.refresh}
+
+        getRowClassName={
+          mode === "automatic"
+            ? (entry) => (isAutomaticEntryEdited(entry) ? EDITED_ROW_CLASS : undefined)
+            : undefined
+        }
       />
 
       {/* Responsive Pagination Bar */}
@@ -320,9 +328,7 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
         <AddManualEntryDialog
           open={addManualOpen}
           onOpenChange={setAddManualOpen}
-          centerOptions={centerOptions
-            .filter((option) => option.value !== "all")
-            .map(({ label, value }) => ({ label, value }))}
+          centerOptions={centerOptions}
           onSuccess={dataTable.refresh}
         />
       )}

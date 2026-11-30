@@ -79,6 +79,22 @@ export function canAccessRoute(role: UserRole | null | undefined, url: string): 
   return allowed.includes(role);
 }
 
+/**
+ * What `actor` may do to `target` on the Users page and API:
+ * - anyone may edit (never delete) their own account;
+ * - an admin may edit and delete managers and operators, but never another admin;
+ * - managers and operators may not touch anyone else.
+ */
+export function getUserRowPermissions(
+  actor: { id: number; role: UserRole } | null | undefined,
+  target: { id: number; role: UserRole },
+): { canEdit: boolean; canDelete: boolean } {
+  if (!actor) return { canEdit: false, canDelete: false };
+  if (actor.id === target.id) return { canEdit: true, canDelete: false };
+  const canManage = hasRoleAccess(actor.role, RBAC_MATRIX.users.manage) && target.role !== "admin";
+  return { canEdit: canManage, canDelete: canManage };
+}
+
 export function getPlateEditPolicy(
   role: UserRole | null | undefined,
   target: "entries" | "weighments",
@@ -107,6 +123,33 @@ export function hasTimestampBeenEdited(
     return createdAt !== updatedAt;
   }
   return createdMs !== updatedMs;
+}
+
+/** True when an automatic entry's plate (or other reading data) was changed after capture. */
+export function isAutomaticEntryEdited(entry: {
+  type: "in" | "out" | "void";
+  created_at: string;
+  updated_at: string;
+}): boolean {
+  return entry.type !== "void" && hasTimestampBeenEdited(entry.created_at, entry.updated_at);
+}
+
+/** True when an automatic weighment, or either of its entries, had its plate corrected. */
+export function isAutomaticWeighmentEdited(weighment: {
+  type: "inbound" | "outbound" | "void";
+  created_at: string;
+  updated_at: string;
+  in_entry_created_at?: string;
+  in_entry_updated_at?: string;
+  out_entry_created_at?: string;
+  out_entry_updated_at?: string;
+}): boolean {
+  if (weighment.type === "void") return false;
+  return (
+    hasTimestampBeenEdited(weighment.created_at, weighment.updated_at) ||
+    hasTimestampBeenEdited(weighment.in_entry_created_at, weighment.in_entry_updated_at) ||
+    hasTimestampBeenEdited(weighment.out_entry_created_at, weighment.out_entry_updated_at)
+  );
 }
 
 export type PlateEditUnavailableReason =

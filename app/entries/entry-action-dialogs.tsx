@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
-import { DialogIconBadge, FormErrorBanner } from "@/components/form-primitives";
+import { DialogIconBadge, FormErrorBanner, FormRequiredNotice } from "@/components/form-primitives";
 import { getErrorMessage } from "@/lib/utils";
 import { correctPlateSchema } from "@/lib/validation/helpers";
 import type { UserRole } from "@/app/users/types";
@@ -23,6 +23,7 @@ import type { AutomaticEntry } from "./types";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   AlertCircleIcon,
+  Cancel01Icon,
   CheckmarkCircle02Icon,
   Edit01Icon,
   InformationCircleIcon,
@@ -114,9 +115,11 @@ export function CorrectEntryPlateDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <DialogHeader className="gap-2">
-            <DialogIconBadge icon={Edit01Icon} />
-            <DialogTitle>Correct Vehicle Plate</DialogTitle>
+          <DialogHeader>
+            <div className="flex items-center gap-2.5">
+              <DialogIconBadge icon={Edit01Icon} />
+              <DialogTitle>Correct Vehicle Plate</DialogTitle>
+            </div>
             <DialogDescription className="text-xs">
               {isLinked
                 ? `Update the vehicle registration number for Entry #${entry?.id} only. Paired Entry #${entry?.linked_entry_id} keeps its plate.`
@@ -126,7 +129,7 @@ export function CorrectEntryPlateDialog({
 
           {entry && (
             <div className="flex flex-col gap-2">
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <div className="flex flex-col gap-1 rounded-md border bg-muted/30 p-2.5 text-xs">
                   <div className="flex items-center justify-between text-2xs text-muted-foreground">
                     <span>Selected Entry</span>
@@ -199,8 +202,14 @@ export function CorrectEntryPlateDialog({
             </div>
           )}
 
+          <FormRequiredNotice />
           <Field data-invalid={!!validationError || undefined}>
-            <FieldLabel htmlFor="correct-entry-plate-input">New Vehicle Number</FieldLabel>
+            <FieldLabel htmlFor="correct-entry-plate-input">
+              <span>New Vehicle Number</span>
+              <span className="text-destructive font-semibold" aria-hidden="true">
+                *
+              </span>
+            </FieldLabel>
             <Input
               id="correct-entry-plate-input"
               value={vehicleNumber}
@@ -228,7 +237,12 @@ export function CorrectEntryPlateDialog({
               disabled={isSubmitting}
               className="h-8 text-xs"
             >
-              Cancel
+              <HugeiconsIcon
+                icon={Cancel01Icon}
+                className="size-3.5 text-muted-foreground"
+                data-icon="inline-start"
+              />
+              <span>Cancel</span>
             </Button>
             <Button type="submit" size="sm" disabled={isSubmitting} className="h-8 gap-1.5 text-xs">
               {isSubmitting ? (

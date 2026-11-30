@@ -58,22 +58,28 @@ export function WeighmentReceiptWeights({ weighment }: { weighment: CommonWeight
   );
 }
 
-export function EntryReceiptWeight({ weight }: { weight: number }) {
+export function EntryReceiptWeight({
+  weight,
+  type,
+}: {
+  weight: number;
+  type: "in" | "out" | "void";
+}) {
+  // Same In/Out colours as the app: matcha for in, terracotta for out.
+  const accent = type === "out" ? "text-[#9c4a2d]" : "text-[#4a6741]";
   return (
     <div className="rounded-lg border border-[#dfddd2] bg-[#fcfbf8] p-4 flex items-center justify-between gap-4">
       <div className="flex flex-col gap-1 min-w-0">
-        <span className="font-heading text-3xs text-[#4a6741] font-bold">
-          Recorded Scale Weight
-        </span>
+        <span className={`font-heading text-3xs font-bold ${accent}`}>Recorded Scale Weight</span>
         <div className="flex items-baseline gap-1.5">
-          <span className="font-mono text-2xl font-black text-[#4a6741] tabular-nums tracking-tight">
+          <span className={`font-mono text-2xl font-black tabular-nums tracking-tight ${accent}`}>
             {Number(weight).toLocaleString()}
           </span>
-          <span className="text-xs font-bold text-[#4a6741]/85">kg</span>
+          <span className={`text-xs font-bold ${accent}`}>kg</span>
         </div>
       </div>
-      <span className="rounded-md border border-[#4a6741]/25 bg-[#4a6741]/10 px-2.5 py-1 font-heading text-3xs font-semibold text-[#4a6741] shrink-0">
-        Verified Scale Capture
+      <span className={`font-heading text-xs font-semibold shrink-0 ${accent}`}>
+        {type === "out" ? "Out entry" : type === "in" ? "In entry" : "Void entry"}
       </span>
     </div>
   );

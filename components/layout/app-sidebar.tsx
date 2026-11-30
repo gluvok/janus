@@ -17,6 +17,7 @@ import {
 import { NavGroup } from "./nav-group";
 import { NavUser, type UserProps } from "./nav-user";
 import { SettingsDialog } from "@/components/settings-dialog";
+import { AccountDialog } from "@/components/account-dialog";
 import { operationsNavItems, managementNavItems, systemNavItems } from "@/lib/navigation";
 import { useUserStore } from "@/stores/use-user-store";
 import { canAccessRoute } from "@/lib/rbac";
@@ -33,6 +34,7 @@ export function AppSidebar() {
   const accountUser = useUserStore((state) => state.user);
   const setAccountUser = useUserStore((state) => state.setUser);
   const [isSettingsOpen, setIsSettingsOpen] = React.useState(false);
+  const [isAccountOpen, setIsAccountOpen] = React.useState(false);
   const { isMobile, setOpenMobile } = useSidebar();
 
   const userProps: UserProps | null = React.useMemo(() => {
@@ -96,13 +98,21 @@ export function AppSidebar() {
         </SidebarContent>
         <SidebarFooter>
           {accountUser && userProps && (
-            <NavUser user={userProps} accountUser={accountUser} onUserUpdated={setAccountUser} />
+            <NavUser user={userProps} onOpenAccount={() => setIsAccountOpen(true)} />
           )}
         </SidebarFooter>
         <SidebarRail />
       </Sidebar>
 
       <SettingsDialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen} />
+      {accountUser && (
+        <AccountDialog
+          open={isAccountOpen}
+          onOpenChange={setIsAccountOpen}
+          user={accountUser}
+          onUserUpdated={setAccountUser}
+        />
+      )}
     </>
   );
 }

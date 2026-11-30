@@ -110,7 +110,7 @@ function BaseReceiptHeader({ factory, titleLabel, createdAt, badges }: BaseRecei
 
       <div className="flex flex-col items-end text-right shrink-0 gap-1.5">
         <div className="flex items-center gap-2">
-          <span className="font-mono text-xs font-bold text-[#1f241d] tabular-nums">
+          <span className="font-mono text-xs font-bold text-[#4a6741] tabular-nums">
             {titleLabel}
           </span>
           {badges}

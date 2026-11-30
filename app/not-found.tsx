@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Home01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 
 export default function NotFound() {
@@ -8,7 +10,14 @@ export default function NotFound() {
       <p className="text-sm text-muted-foreground">
         This page could not be found or is under construction.
       </p>
-      <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/" />}>
+      <Button
+        variant="outline"
+        size="sm"
+        nativeButton={false}
+        render={<Link href="/" />}
+        className="gap-1.5"
+      >
+        <HugeiconsIcon icon={Home01Icon} className="size-3.5" data-icon="inline-start" />
         Return to Home
       </Button>
     </div>

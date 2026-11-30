@@ -1,5 +1,8 @@
 "use client";
 
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Login01Icon } from "@hugeicons/core-free-icons";
+import { FormRequiredNotice } from "@/components/form-primitives";
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -77,6 +80,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+            <FormRequiredNotice />
             <FieldGroup>
               <Field data-invalid={Boolean(errors.username)}>
                 <FieldLabel htmlFor="login-username">
@@ -133,7 +137,10 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
                   <span>Logging in...</span>
                 </div>
               ) : (
-                "Login"
+                <>
+                  <HugeiconsIcon icon={Login01Icon} className="size-3.5" data-icon="inline-start" />
+                  <span>Login</span>
+                </>
               )}
             </Button>
           </form>

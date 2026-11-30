@@ -79,7 +79,7 @@ export function DataTableFacetedFilter({
   const triggerIcon = isActive ? appIcons.search : selectedOptions.length === 0 ? icon : null;
 
   return (
-    <div className="w-auto">
+    <div className="w-full min-w-0 sm:w-auto">
       <Combobox
         items={selectableOptions}
         multiple
@@ -95,7 +95,11 @@ export function DataTableFacetedFilter({
       >
         <ComboboxChips
           ref={anchor}
-          className="relative min-h-8 w-auto border-input bg-input/20 px-2.5 pr-7 has-data-[slot=combobox-chip]:pr-7 text-2xs font-normal dark:bg-input/30 cursor-text"
+          className={cn(
+            "relative min-h-8 w-full border-input bg-input/20 px-2.5 pr-7 has-data-[slot=combobox-chip]:pr-7 text-2xs font-normal dark:bg-input/30 cursor-text",
+            // With nothing selected, keep icon and placeholder on one line instead of wrapping.
+            selectedOptions.length === 0 && "flex-nowrap",
+          )}
         >
           {triggerIcon && (
             <HugeiconsIcon
@@ -134,7 +138,8 @@ export function DataTableFacetedFilter({
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
             className={cn(
-              "flex-initial min-w-0 text-2xs placeholder:text-muted-foreground",
+              "flex-initial min-w-0 text-2xs text-ellipsis placeholder:text-muted-foreground",
+              selectedOptions.length === 0 && "flex-1 sm:flex-initial",
               selectedOptions.length > 0 && !isActive && "w-0 min-w-0 p-0",
             )}
           />

@@ -17,7 +17,7 @@ export {
   type ColumnMetaConfig,
 } from "./columns";
 
-export { DataTableContent, type DataTableContentProps } from "./content";
+export { DataTableContent, EDITED_ROW_CLASS, type DataTableContentProps } from "./content";
 
 export { DataTableCriteriaBar, type DataTableCriteriaBarProps } from "./criteria-bar";
 

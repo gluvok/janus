@@ -132,10 +132,13 @@ export function BootingScreen({
     <SidebarProvider defaultOpen={defaultOpen} className="h-full">
       <AppSidebar />
       <SidebarInset className="min-w-0 h-svh max-h-svh flex flex-col">
-        <header className="grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-border/75 bg-background/85 backdrop-blur-xs px-3 sm:px-4 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-16">
+        <header className="grid h-16 shrink-0 grid-cols-[auto_1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-border/75 bg-background/85 backdrop-blur-xs px-3 sm:px-4 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-16">
           <div className="col-start-1 flex min-w-0 items-center gap-2">
             <SidebarTrigger className="-ml-1 shrink-0" />
-            <Separator orientation="vertical" className="mr-2 my-auto shrink-0 data-vertical:h-4" />
+            <Separator
+              orientation="vertical"
+              className="mr-2 my-auto hidden shrink-0 data-vertical:h-4 sm:block"
+            />
             <AppBreadcrumb />
           </div>
           <div className="col-start-2 justify-self-center">

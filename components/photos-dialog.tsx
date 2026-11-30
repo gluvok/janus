@@ -22,6 +22,19 @@ export interface PhotoItem {
   direction: "in" | "out";
 }
 
+/** Photo-count pill for records with no photos; matches the clickable pill, but inert. */
+export function EmptyPhotosPill() {
+  return (
+    <span
+      className="inline-flex h-5 items-center gap-1 rounded-full border border-border/75 px-2 text-2xs text-muted-foreground/70"
+      title="No photos"
+    >
+      <HugeiconsIcon icon={Image01Icon} className="size-3" />
+      <span>0</span>
+    </span>
+  );
+}
+
 export interface PhotosDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -71,7 +84,7 @@ export function PhotosDialog({
   }, [open, api, images]);
 
   const activePhoto = images[current - 1] ?? images[0];
-  const directionLabel = activePhoto?.direction === "out" ? "Outbound" : "Inbound";
+  const directionLabel = activePhoto?.direction === "out" ? "Out" : "In";
 
   const subtitle = `#${inCenter.id} ${inCenter.name}${outCenter ? ` ➔ #${outCenter.id} ${outCenter.name}` : ""}`;
 
@@ -91,7 +104,7 @@ export function PhotosDialog({
                     variant="outline"
                     className={cn(
                       "text-2xs font-medium shrink-0",
-                      directionLabel === "Inbound"
+                      directionLabel === "In"
                         ? "text-primary border-primary/25 bg-primary/10"
                         : "text-terracotta border-terracotta/25 bg-terracotta/10",
                     )}

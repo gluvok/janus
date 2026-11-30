@@ -32,7 +32,7 @@ export function ReceiptPhotos({
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex items-center justify-between border-b border-[#dfddd2] pb-1.5">
-        <span className="font-heading text-3xs font-semibold text-[#5f6558]">
+        <span className="font-heading text-3xs font-semibold text-[#4a6741]">
           {heading} ({effectiveTotal})
         </span>
       </div>

@@ -98,6 +98,37 @@ export const updateMeSchema = z
   .strict();
 export type UpdateMeInput = z.infer<typeof updateMeSchema>;
 
+/**
+ * Account self-update rules, which depend on the user's current username:
+ * - a new password, or a changed username, needs the current password;
+ * - a current password on its own (nothing to confirm) is rejected.
+ */
+export function createUpdateMeSchema(currentUsername: string) {
+  return updateMeSchema.superRefine((value, ctx) => {
+    const hasNewPassword = Boolean(value.password?.trim());
+    const hasCurrentPassword = Boolean(value.currentPassword?.trim());
+    const usernameChanged = value.username !== currentUsername;
+
+    if ((hasNewPassword || usernameChanged) && !hasCurrentPassword) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["currentPassword"],
+        message: hasNewPassword
+          ? "Enter your current password to set a new one."
+          : "Enter your current password to change your username.",
+      });
+    }
+
+    if (hasCurrentPassword && !hasNewPassword && !usernameChanged) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["password"],
+        message: "Enter a new password, or clear the current password.",
+      });
+    }
+  });
+}
+
 /* -------------------------------------------------------------------------- */
 /* Deletion Schemas                                                           */
 /* -------------------------------------------------------------------------- */

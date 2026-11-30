@@ -14,14 +14,8 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import type { FacetedFilterOption } from "@/components/data-table";
+import { CenterCombobox } from "@/components/center-combobox";
 import {
   DialogActionFooter,
   DialogIconBadge,
@@ -30,18 +24,15 @@ import {
 } from "@/components/form-primitives";
 import { ImageUploadField } from "@/components/image-upload-field";
 import { appIcons } from "@/lib/icons";
-import { getErrorMessage } from "@/lib/utils";
+import { cn, getErrorMessage } from "@/lib/utils";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { ArrowDownRight01Icon, ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 import { createManualWeighmentSchema, type CreateManualWeighmentInput } from "./types";
-
-export interface CenterOption {
-  label: string;
-  value: string;
-}
 
 export interface AddManualWeighmentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  centerOptions: CenterOption[];
+  centerOptions: FacetedFilterOption[];
   onSuccess: () => void;
 }
 
@@ -138,28 +129,14 @@ export function AddManualWeighmentDialog({
         control={control}
         name={name}
         render={({ field }) => (
-          <Select
-            items={centerOptions}
-            value={field.value ? String(field.value) : null}
-            onValueChange={(value) => field.onChange(value ? Number(value) : 0)}
-          >
-            <SelectTrigger
-              id={`manual-${name}`}
-              aria-invalid={Boolean(errors[name])}
-              className="h-8 w-full text-xs"
-            >
-              <SelectValue placeholder="Select center" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {centerOptions.map((option) => (
-                  <SelectItem key={option.value} value={option.value} className="text-xs">
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+          <CenterCombobox
+            id={`manual-${name}`}
+            options={centerOptions}
+            value={field.value}
+            onChange={field.onChange}
+            invalid={Boolean(errors[name])}
+            disabled={isSubmitting}
+          />
         )}
       />
       <FieldErrorMessage error={errors[name]} />
@@ -201,26 +178,67 @@ export function AddManualWeighmentDialog({
     />
   );
 
+  const renderPanel = (direction: "in" | "out") => {
+    const isIn = direction === "in";
+    return (
+      <section
+        aria-labelledby={`manual-${direction}-panel-title`}
+        className="flex min-w-0 flex-col rounded-lg border border-border/75 bg-card"
+      >
+        <header className="flex items-center gap-2.5 border-b border-border/60 px-3 py-2.5">
+          <span
+            className={cn(
+              "flex size-7 shrink-0 items-center justify-center rounded-md border",
+              isIn
+                ? "border-primary/25 bg-primary/10 text-primary"
+                : "border-terracotta/25 bg-terracotta/10 text-terracotta",
+            )}
+          >
+            <HugeiconsIcon
+              icon={isIn ? ArrowDownRight01Icon : ArrowUpRight01Icon}
+              className="size-4"
+            />
+          </span>
+          <div className="flex min-w-0 flex-col">
+            <h3
+              id={`manual-${direction}-panel-title`}
+              className="text-xs font-semibold text-foreground"
+            >
+              {isIn ? "In reading" : "Out reading"}
+            </h3>
+            <p className="text-2xs text-muted-foreground">
+              {isIn ? "When the vehicle arrives" : "When the vehicle leaves"}
+            </p>
+          </div>
+        </header>
+        <FieldGroup className="gap-3 p-3">
+          {renderCenterSelect(`${direction}_center_id`, "Center")}
+          {renderWeightInput(`${direction}_weight`, "Weight (kg)")}
+          {renderImagesField(`${direction}_images`, "Photos")}
+        </FieldGroup>
+      </section>
+    );
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg pb-3 max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-h-[90vh] overflow-y-auto pb-3 sm:max-w-lg md:max-w-3xl">
         <DialogHeader>
           <div className="flex items-center gap-2.5">
             <DialogIconBadge icon={appIcons.weighments} />
             <DialogTitle>Add Manual Weighment</DialogTitle>
           </div>
           <DialogDescription>
-            Record the in and out readings for a vehicle. Gross, tare, and net are calculated
+            Fill in both readings for the vehicle. Gross, tare, and net are calculated
             automatically.
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
           <FormErrorBanner error={serverError} />
-          <FormRequiredNotice />
 
-          <FieldGroup className="gap-3">
-            <Field data-invalid={Boolean(errors.vehicle_number)}>
+          <div className="flex flex-col gap-2 rounded-lg border border-border/75 bg-muted/30 p-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+            <Field data-invalid={Boolean(errors.vehicle_number)} className="sm:max-w-xs">
               <RequiredLabel htmlFor="manual-vehicle-number">Vehicle Number</RequiredLabel>
               <Input
                 id="manual-vehicle-number"
@@ -232,23 +250,13 @@ export function AddManualWeighmentDialog({
               />
               <FieldErrorMessage error={errors.vehicle_number} />
             </Field>
+            <FormRequiredNotice />
+          </div>
 
-            <div className="flex flex-col gap-3 rounded-md border border-border/75 p-3">
-              <div className="grid grid-cols-2 gap-3">
-                {renderCenterSelect("in_center_id", "In Center")}
-                {renderWeightInput("in_weight", "In Weight (kg)")}
-              </div>
-              {renderImagesField("in_images", "In Photos")}
-            </div>
-
-            <div className="flex flex-col gap-3 rounded-md border border-border/75 p-3">
-              <div className="grid grid-cols-2 gap-3">
-                {renderCenterSelect("out_center_id", "Out Center")}
-                {renderWeightInput("out_weight", "Out Weight (kg)")}
-              </div>
-              {renderImagesField("out_images", "Out Photos")}
-            </div>
-          </FieldGroup>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {renderPanel("in")}
+            {renderPanel("out")}
+          </div>
 
           <DialogActionFooter
             onCancel={() => onOpenChange(false)}

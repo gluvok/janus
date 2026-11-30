@@ -38,6 +38,7 @@ function CreatorAttribution({ creator }: { creator?: CreatorMeta }) {
 function ScaleLocationColumn({
   label,
   accentClassName,
+  labelClassName,
   time,
   centerId,
   centerName,
@@ -46,6 +47,7 @@ function ScaleLocationColumn({
 }: {
   label: string;
   accentClassName: string;
+  labelClassName: string;
   time: string;
   centerId: number;
   centerName: string;
@@ -60,7 +62,7 @@ function ScaleLocationColumn({
     >
       <div className="flex items-center gap-1.5">
         <span className={`size-1.5 rounded-full shrink-0 ${accentClassName}`} />
-        <span className="font-heading text-3xs text-[#5f6558] font-semibold">{label}</span>
+        <span className={`font-heading text-3xs font-semibold ${labelClassName}`}>{label}</span>
       </div>
       <div className="flex flex-col gap-0.5 min-w-0">
         <span className="font-mono text-xs font-bold text-[#1f241d] tabular-nums">
@@ -112,6 +114,7 @@ export function ReceiptTransitDetails({ weighment }: { weighment: WeighmentRecei
         <ScaleLocationColumn
           label="Scale In"
           accentClassName="bg-[#4a6741]"
+          labelClassName="text-[#4a6741]"
           time={weighment.in_time}
           centerId={weighment.in_center_id}
           centerName={weighment.in_center_name}
@@ -121,6 +124,7 @@ export function ReceiptTransitDetails({ weighment }: { weighment: WeighmentRecei
         <ScaleLocationColumn
           label="Scale Out"
           accentClassName="bg-[#9c4a2d]"
+          labelClassName="text-[#9c4a2d]"
           time={weighment.out_time}
           centerId={weighment.out_center_id}
           centerName={weighment.out_center_name}

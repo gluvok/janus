@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import {
   DataTableContent,
+  EDITED_ROW_CLASS,
   DataTablePagination,
   DataTableToolbar,
   DataTableErrorState,
@@ -23,6 +24,7 @@ import {
   PrinterIcon,
   UserArrowLeftRightIcon,
   UserCheck01Icon,
+  Cancel01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
@@ -40,6 +42,7 @@ import {
 import { PlateEditUnavailableDialog } from "@/components/plate-edit-dialogs";
 import {
   canCorrectPlate,
+  isAutomaticWeighmentEdited,
   evaluateWeighmentPlateEdit,
   hasRoleAccess,
   RBAC_MATRIX,
@@ -394,7 +397,7 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
       />
 
       {dataTable.selectedCount > 0 && (
-        <div className="flex items-center justify-between rounded-md border border-border/80 bg-muted/40 px-3 py-1.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/80 bg-muted/40 px-3 py-1.5 text-xs">
           <span className="font-medium text-muted-foreground">
             {dataTable.selectedCount} weighment{dataTable.selectedCount > 1 ? "s" : ""} selected
           </span>
@@ -403,8 +406,9 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
               variant="ghost"
               size="xs"
               onClick={() => dataTable.setRowSelection({})}
-              className="h-6 px-2 text-2xs text-muted-foreground hover:text-foreground"
+              className="h-6 gap-1 px-2 text-2xs text-muted-foreground hover:text-foreground"
             >
+              <HugeiconsIcon icon={Cancel01Icon} className="size-3" />
               Cancel
             </Button>
             <Button
@@ -434,6 +438,12 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
         loading={effectiveLoading}
         error={dataTable.error}
         onRetry={dataTable.refresh}
+
+        getRowClassName={
+          mode === "automatic"
+            ? (weighment) => (isAutomaticWeighmentEdited(weighment) ? EDITED_ROW_CLASS : undefined)
+            : undefined
+        }
       />
 
       <DataTablePagination table={dataTable.table} loading={effectiveLoading} />
@@ -464,9 +474,7 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
         <AddManualWeighmentDialog
           open={addManualOpen}
           onOpenChange={setAddManualOpen}
-          centerOptions={inCenterOptions
-            .filter((option) => option.value !== "all")
-            .map(({ label, value }) => ({ label, value }))}
+          centerOptions={inCenterOptions}
           onSuccess={dataTable.refresh}
         />
       )}

@@ -96,7 +96,7 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
     throw new ServiceError("You cannot demote your own admin role.", StatusCodes.BAD_REQUEST);
   }
 
-  const updated = await updateUserAccount(validation.data, context.factory.id);
+  const updated = await updateUserAccount(validation.data, context.factory.id, context.user.id);
 
   return NextResponse.json({
     data: updated,

@@ -10,7 +10,12 @@ import {
   useDataTable,
   endpointFetcher,
 } from "@/components/data-table";
-import { Delete02Icon, SecurityCheckIcon, UserAdd01Icon } from "@hugeicons/core-free-icons";
+import {
+  Delete02Icon,
+  SecurityCheckIcon,
+  UserAdd01Icon,
+  Cancel01Icon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { getColumns, type UsersTableMeta } from "./columns";
 import { CreateUserDialog, EditUserDialog } from "./staff-user-dialog";
@@ -18,20 +23,33 @@ import { SingleUserDeleteDialog, BatchUsersDeleteDialog } from "./delete-dialog"
 import { ROLE_OPTIONS } from "./dialog-primitives";
 import { type User } from "./types";
 import { useUserStore } from "@/stores/use-user-store";
-import { hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
+import { getUserRowPermissions, hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
+import { AccountDialog } from "@/components/account-dialog";
 
 const ROLE_FILTER_OPTIONS = [{ value: "all", label: "All Roles" }, ...ROLE_OPTIONS];
 
 export function UsersDataTable() {
   const currentUser = useUserStore((s) => s.user);
+  const setCurrentUser = useUserStore((s) => s.setUser);
   const [createUserOpen, setCreateUserOpen] = useState<boolean>(false);
   const [userToEdit, setUserToEdit] = useState<User | null>(null);
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
   const [batchUsersToDelete, setBatchUsersToDelete] = useState<User[]>([]);
 
-  const handleEditUser = useCallback((user: User) => {
-    setUserToEdit(user);
-  }, []);
+  const [accountOpen, setAccountOpen] = useState<boolean>(false);
+  const canManage = hasRoleAccess(currentUser?.role, RBAC_MATRIX.users.manage);
+
+  // Managers and operators edit only themselves, through the My Account dialog.
+  const handleEditUser = useCallback(
+    (user: User) => {
+      if (!canManage && user.id === currentUser?.id) {
+        setAccountOpen(true);
+        return;
+      }
+      setUserToEdit(user);
+    },
+    [canManage, currentUser?.id],
+  );
 
   const handleDeleteUser = useCallback((user: User) => {
     setUserToDelete(user);
@@ -43,14 +61,12 @@ export function UsersDataTable() {
 
   const tableMeta = useMemo<UsersTableMeta>(
     () => ({
-      currentUserId: currentUser?.id,
+      currentUser,
       onEditUser: handleEditUser,
       onDeleteUser: handleDeleteUser,
     }),
-    [currentUser?.id, handleEditUser, handleDeleteUser],
+    [currentUser, handleEditUser, handleDeleteUser],
   );
-
-  const canManage = hasRoleAccess(currentUser?.role, RBAC_MATRIX.users.manage);
 
   const columns = useMemo(() => {
     return getColumns({
@@ -81,8 +97,8 @@ export function UsersDataTable() {
   );
 
   const deletableSelectedUsers = useMemo(
-    () => dataTable.selectedRows.filter((u) => u.id !== currentUser?.id),
-    [dataTable.selectedRows, currentUser?.id],
+    () => dataTable.selectedRows.filter((u) => getUserRowPermissions(currentUser, u).canDelete),
+    [dataTable.selectedRows, currentUser],
   );
 
   const handleBatchDelete = useCallback(() => {
@@ -115,7 +131,7 @@ export function UsersDataTable() {
 
       {/* Floating Bulk Action Bar */}
       {canManage && dataTable.selectedCount > 0 && (
-        <div className="flex items-center justify-between rounded-md border border-border/80 bg-muted/40 px-3 py-1.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/80 bg-muted/40 px-3 py-1.5 text-xs">
           <span className="font-medium text-muted-foreground">
             {dataTable.selectedCount} user{dataTable.selectedCount > 1 ? "s" : ""} selected
           </span>
@@ -124,8 +140,9 @@ export function UsersDataTable() {
               variant="ghost"
               size="xs"
               onClick={() => dataTable.setRowSelection({})}
-              className="h-6 px-2 text-2xs text-muted-foreground hover:text-foreground"
+              className="h-6 gap-1 px-2 text-2xs text-muted-foreground hover:text-foreground"
             >
+              <HugeiconsIcon icon={Cancel01Icon} className="size-3" />
               Cancel
             </Button>
             <Button
@@ -135,7 +152,7 @@ export function UsersDataTable() {
               onClick={handleBatchDelete}
               title={
                 deletableSelectedUsers.length === 0
-                  ? "You cannot delete your own account"
+                  ? "You cannot delete your own account or another administrator"
                   : undefined
               }
               className="h-6 gap-1.5 text-2xs"
@@ -174,6 +191,19 @@ export function UsersDataTable() {
           }}
           user={userToEdit}
           onSuccess={handleMutationSuccess}
+        />
+      )}
+
+      {/* Own Account Dialog (managers and operators editing themselves) */}
+      {currentUser && (
+        <AccountDialog
+          open={accountOpen}
+          onOpenChange={(open) => {
+            setAccountOpen(open);
+            if (!open) dataTable.refresh();
+          }}
+          user={currentUser}
+          onUserUpdated={setCurrentUser}
         />
       )}
 

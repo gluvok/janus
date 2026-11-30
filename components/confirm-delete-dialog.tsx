@@ -68,9 +68,11 @@ export function ConfirmDeleteDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md pb-3">
-        <DialogHeader className="gap-2">
-          <DialogIconBadge icon={Delete02Icon} variant="destructive" />
-          <DialogTitle>{title}</DialogTitle>
+        <DialogHeader>
+          <div className="flex items-center gap-2.5">
+            <DialogIconBadge icon={Delete02Icon} variant="destructive" />
+            <DialogTitle>{title}</DialogTitle>
+          </div>
           <DialogDescription className="text-xs">{description}</DialogDescription>
         </DialogHeader>
 

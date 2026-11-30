@@ -11,7 +11,7 @@ import {
 import { supabase } from "@/lib/supabase";
 import { createSession, getSessionCookieOptions } from "@/lib/auth";
 import { updateUserAccount } from "@/app/api/users/service";
-import { updateMeSchema } from "@/app/users/types";
+import { createUpdateMeSchema } from "@/app/users/types";
 
 export const GET = handleApiRoute(async (_request: Request, context: ApiContext) => {
   return NextResponse.json({
@@ -23,7 +23,9 @@ export const GET = handleApiRoute(async (_request: Request, context: ApiContext)
 });
 
 export const PATCH = handleApiRoute(async (request: Request, context: ApiContext) => {
-  const validation = updateMeSchema.safeParse(await parseJsonBody(request));
+  const validation = createUpdateMeSchema(context.user.username).safeParse(
+    await parseJsonBody(request),
+  );
 
   if (!validation.success) {
     return validationErrorResponse(validation.error);
@@ -78,6 +80,7 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
       ...(trimmedNewPassword ? { password: trimmedNewPassword } : {}),
     },
     context.factory.id,
+    context.user.id,
   );
 
   const response = NextResponse.json({

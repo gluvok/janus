@@ -5,6 +5,7 @@ import axios from "axios";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { SentIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -18,7 +19,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
-import { FormErrorBanner } from "@/components/form-primitives";
+import { FormErrorBanner, FormRequiredNotice } from "@/components/form-primitives";
 import { appIcons } from "@/lib/icons";
 import { getErrorMessage } from "@/lib/utils";
 import {
@@ -81,29 +82,48 @@ export function SupportForm() {
 
           <CardContent className="flex flex-col gap-3">
             <FormErrorBanner error={serverError} />
+            <FormRequiredNotice />
             <Field data-invalid={Boolean(errors.message)}>
-              <FieldLabel htmlFor="support-message">Message</FieldLabel>
+              <FieldLabel htmlFor="support-message">
+                <span>Message</span>
+                <span className="text-destructive font-semibold" aria-hidden="true">
+                  *
+                </span>
+              </FieldLabel>
               <Textarea
                 id="support-message"
                 rows={6}
                 placeholder="e.g. Weighment #37 shows the wrong tare weight."
                 {...register("message")}
+                onKeyDown={(event) => {
+                  // Enter sends; Shift+Enter adds a line. Ignore Enter while an IME is composing.
+                  if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    void handleSubmit(onSubmit)();
+                  }
+                }}
                 aria-invalid={Boolean(errors.message)}
                 className="text-xs"
               />
-              {errors.message?.message ? (
+              {errors.message?.message && (
                 <FieldError errors={[{ message: errors.message.message }]} />
-              ) : (
-                <FieldDescription>
-                  {messageLength}/{SUPPORT_MESSAGE_MAX_LENGTH} characters
-                </FieldDescription>
               )}
+              <FieldDescription className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+                <span>Enter to send, Shift+Enter for a new line.</span>
+                <span className="font-mono tabular-nums">
+                  {messageLength}/{SUPPORT_MESSAGE_MAX_LENGTH}
+                </span>
+              </FieldDescription>
             </Field>
           </CardContent>
 
           <CardFooter className="justify-end">
             <Button type="submit" size="sm" disabled={isSubmitting}>
-              {isSubmitting && <Spinner data-icon="inline-start" />}
+              {isSubmitting ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <HugeiconsIcon icon={SentIcon} data-icon="inline-start" />
+              )}
               Submit Request
             </Button>
           </CardFooter>

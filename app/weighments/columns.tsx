@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { createColumnHelper, type ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ import {
   createSelectColumn,
   type DataTableFeatures,
 } from "@/components/data-table";
-import { CopyRowAction } from "@/components/data-table/row-actions";
+import { CopyRowAction, RowDetailsButton } from "@/components/data-table/row-actions";
 import { appIcons } from "@/lib/icons";
 import { formatDateTime, cn } from "@/lib/utils";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -34,10 +35,11 @@ import {
 } from "@hugeicons/core-free-icons";
 import { RoleBadge } from "@/components/role-badge";
 import { WeighmentTypeBadge } from "@/components/weighment-type-badge";
-import type { PhotoItem } from "@/components/photos-dialog";
+import { EmptyPhotosPill, type PhotoItem } from "@/components/photos-dialog";
 import type { EntityMode } from "@/stores/use-mode-store";
 import type { UserRole } from "@/app/users/types";
 import type { ManualWeighment, Weighment } from "./types";
+import { WeighmentDetails } from "./weighment-details";
 
 function isManualWeighment(row: Weighment): row is ManualWeighment {
   return "in_creator_id" in row;
@@ -144,7 +146,6 @@ function createNumericIdColumn(
 function createCreatorColumn(
   id: "in_creator_name" | "out_creator_name",
   idField: "in_creator_id" | "out_creator_id",
-  roleField: "in_creator_role" | "out_creator_role",
   title: string,
   icon: ColumnIcon,
 ): ColumnDef<DataTableFeatures, Weighment, string> {
@@ -155,10 +156,9 @@ function createCreatorColumn(
       const record = row.original;
       if (!isManualWeighment(record)) return null;
       return (
-        <div className="flex items-center gap-1.5 whitespace-nowrap text-xs">
+        <div className="flex items-baseline gap-1.5 whitespace-nowrap text-xs">
           <span className="font-mono text-2xs text-muted-foreground">#{record[idField]}</span>
           <span className="font-medium text-foreground">{record[id]}</span>
-          <RoleBadge role={record[roleField]} />
         </div>
       );
     },
@@ -236,14 +236,12 @@ const MANUAL_VISIBLE_COLUMNS: ColumnDef<DataTableFeatures, Weighment, any>[] = [
   createCreatorColumn(
     "in_creator_name",
     "in_creator_id",
-    "in_creator_role",
     DEFAULT_COLUMN_METADATA.in_creator_name.label,
     UserCheck01Icon,
   ),
   createCreatorColumn(
     "out_creator_name",
     "out_creator_id",
-    "out_creator_role",
     DEFAULT_COLUMN_METADATA.out_creator_name.label,
     UserArrowLeftRightIcon,
   ),
@@ -260,7 +258,7 @@ const PHOTOS_COLUMN: ColumnDef<DataTableFeatures, Weighment, any> = helper.displ
     const totalCount = inImages.length + outImages.length;
 
     if (totalCount === 0) {
-      return <span className="text-2xs text-muted-foreground">0</span>;
+      return <EmptyPhotosPill />;
     }
 
     const photos: PhotoItem[] = [
@@ -341,10 +339,26 @@ function createWeighmentsActionsColumn(): ColumnDef<DataTableFeatures, Weighment
       const isVoided = row.original.type === "void";
       const voidDisabled = !meta?.canVoid || isVoided;
       const editDisabled = meta?.canCorrectPlate ? !meta.canCorrectPlate(row.original) : isVoided;
+      const renderDetails = (printAction?: ReactNode) => (
+        <WeighmentDetails
+          printAction={printAction}
+          weighment={row.original}
+          mode={isManualWeighment(row.original) ? "manual" : "automatic"}
+        />
+      );
 
       return (
-        <div className="flex items-center justify-end">
+        <div className="flex items-center justify-end gap-0.5">
+          <RowDetailsButton
+            title={`Weighment #${row.original.id}`}
+            renderDetails={renderDetails}
+            onPrint={meta?.onDownloadPdf ? () => meta.onDownloadPdf!(row.original) : undefined}
+            isPrinting={meta?.downloadingId === row.original.id}
+            printUnavailable={isVoided}
+          />
           <CopyRowAction
+            detailsTitle={`Weighment #${row.original.id}`}
+            renderDetails={renderDetails}
             copyText={row.original.vehicle_number}
             copyLabel="Copy Vehicle No."
             onDownloadPdf={

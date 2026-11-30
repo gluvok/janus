@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { AlertCircleIcon } from "@hugeicons/core-free-icons";
+import { AlertCircleIcon, RefreshIcon } from "@hugeicons/core-free-icons";
 
 export interface DataTableErrorStateProps {
   title: string;
@@ -25,8 +25,9 @@ export function DataTableErrorState({ title, error, onRetry }: DataTableErrorSta
           variant="outline"
           size="sm"
           onClick={onRetry}
-          className="mt-2 h-8 text-xs cursor-pointer"
+          className="mt-2 h-8 gap-1.5 text-xs cursor-pointer"
         >
+          <HugeiconsIcon icon={RefreshIcon} className="size-3.5" data-icon="inline-start" />
           Try again
         </Button>
       </div>

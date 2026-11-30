@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { createColumnHelper, type ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,6 @@ import {
   type DataTableFeatures,
 } from "@/components/data-table";
 import { EntryTypeBadge } from "@/components/weighment-type-badge";
-import { RoleBadge } from "@/components/role-badge";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Building02Icon,
@@ -24,9 +24,10 @@ import {
   TruckIcon,
   UserEdit01Icon,
 } from "@hugeicons/core-free-icons";
-import type { PhotoItem } from "@/components/photos-dialog";
+import { EmptyPhotosPill, type PhotoItem } from "@/components/photos-dialog";
 import type { EntityMode } from "@/stores/use-mode-store";
 import type { AutomaticEntry, ManualEntry } from "./types";
+import { EntryDetails } from "./entry-details";
 
 export type EntryRow = AutomaticEntry | ManualEntry;
 
@@ -136,7 +137,7 @@ const photosColumn: ColumnDef<DataTableFeatures, EntryRow, any> = helper.display
     const totalCount = images.length;
 
     if (totalCount === 0) {
-      return <span className="text-2xs text-muted-foreground">0</span>;
+      return <EmptyPhotosPill />;
     }
 
     const photos: PhotoItem[] = images.map((url) => ({ url, direction: "in" }));
@@ -180,7 +181,6 @@ const manualCreatorColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
         <div className="flex items-center gap-1.5 whitespace-nowrap text-xs">
           <span className="font-mono text-muted-foreground">#{row.original.creator_id}</span>
           <span className="font-medium text-foreground">{row.original.creator_name}</span>
-          <RoleBadge role={row.original.creator_role} />
         </div>
       );
     },
@@ -212,6 +212,14 @@ const trailingSharedColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
     const editDisabled = meta?.canCorrectPlate ? !meta.canCorrectPlate(row.original) : isVoided;
 
     return {
+      detailsTitle: `Entry #${row.original.id}`,
+      renderDetails: (printAction?: ReactNode) => (
+        <EntryDetails
+          printAction={printAction}
+          entry={row.original}
+          mode={"creator_id" in row.original ? "manual" : "automatic"}
+        />
+      ),
       copyText: row.original.vehicle_number,
       copyLabel: "Copy Vehicle No.",
       onDownloadPdf: meta?.onDownloadPdf ? () => meta.onDownloadPdf?.(row.original) : undefined,

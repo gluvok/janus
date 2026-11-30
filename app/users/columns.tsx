@@ -9,15 +9,16 @@ import {
   createSelectColumn,
   createUpdatedAtColumn,
   createFullActionsColumn,
-  createCopyActionsColumn,
   type DataTableFeatures,
 } from "@/components/data-table";
 import { RoleBadge } from "@/components/role-badge";
+import { getUserRowPermissions } from "@/lib/rbac";
 import { AtIcon, SecurityCheckIcon } from "@hugeicons/core-free-icons";
 import { type User } from "./types";
+import { UserDetails } from "./user-details";
 
 export interface UsersTableMeta {
-  currentUserId?: number;
+  currentUser?: User | null;
   onEditUser: (user: User) => void;
   onDeleteUser: (user: User) => void;
 }
@@ -65,26 +66,22 @@ export function getColumns(options: {
       : []),
     createCreatedAtColumn(columnHelper),
     createUpdatedAtColumn(columnHelper),
-    canManage
-      ? createFullActionsColumn(columnHelper, ({ row, table }) => {
-          const user = row.original;
-          const meta = table.options.meta as UsersTableMeta;
-          const isSelf = meta.currentUserId === user.id;
+    createFullActionsColumn(columnHelper, ({ row, table }) => {
+      const user = row.original;
+      const meta = table.options.meta as UsersTableMeta;
+      const { canEdit, canDelete } = getUserRowPermissions(meta.currentUser, user);
 
-          return {
-            copyText: user.username,
-            copyLabel: "Copy Username",
-            onEdit: () => meta.onEditUser(user),
-            editLabel: `Edit ${entityLabel}`,
-            onDelete: () => meta.onDeleteUser(user),
-            deleteLabel: `Delete ${entityLabel}`,
-            disableDelete: isSelf,
-          };
-        })
-      : createCopyActionsColumn(columnHelper, ({ row }) => ({
-          copyText: row.original.username,
-          copyLabel: "Copy Username",
-        })),
+      return {
+        detailsTitle: `${entityLabel} #${user.id}`,
+        renderDetails: () => <UserDetails user={user} />,
+        copyText: user.username,
+        copyLabel: "Copy Username",
+        onEdit: canEdit ? () => meta.onEditUser(user) : undefined,
+        editLabel: `Edit ${entityLabel}`,
+        onDelete: canDelete ? () => meta.onDeleteUser(user) : undefined,
+        deleteLabel: `Delete ${entityLabel}`,
+      };
+    }),
   ];
 
   return columnHelper.columns(allColumns);

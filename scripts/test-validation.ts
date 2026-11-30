@@ -26,10 +26,12 @@ import {
   updateMeSchema,
   updateUserSchema,
   userRoleEnum,
+  createUpdateMeSchema,
 } from "../app/users/types.ts";
 import {
   RBAC_MATRIX,
   canAccessRoute,
+  getUserRowPermissions,
   evaluateEntryPlateEdit,
   evaluateWeighmentPlateEdit,
   hasRoleAccess,
@@ -525,6 +527,29 @@ assert.ok(!createSupportRequestSchema.safeParse({ message: "   " }).success);
 assert.ok(!createSupportRequestSchema.safeParse({ message: "a".repeat(2001) }).success);
 assert.ok(!createSupportRequestSchema.safeParse({ message: "ok", created_by: 1 }).success);
 
+// createUpdateMeSchema: current and new password go together; username change needs current
+const meSchema = createUpdateMeSchema("operator1");
+const meBase = {
+  name: "Main Scale Operator",
+  username: "operator1",
+  currentPassword: "",
+  password: "",
+};
+assert.ok(meSchema.safeParse(meBase).success); // name-only change
+assert.ok(
+  meSchema.safeParse({ ...meBase, currentPassword: "old-pass", password: "new-pass" }).success,
+);
+const newWithoutCurrent = meSchema.safeParse({ ...meBase, password: "new-pass" });
+assert.ok(!newWithoutCurrent.success);
+assert.deepEqual(newWithoutCurrent.error.issues[0]?.path, ["currentPassword"]);
+const currentWithoutNew = meSchema.safeParse({ ...meBase, currentPassword: "old-pass" });
+assert.ok(!currentWithoutNew.success);
+assert.deepEqual(currentWithoutNew.error.issues[0]?.path, ["password"]);
+assert.ok(!meSchema.safeParse({ ...meBase, username: "operator9" }).success);
+assert.ok(
+  meSchema.safeParse({ ...meBase, username: "operator9", currentPassword: "old-pass" }).success,
+);
+
 console.log("  ✓ Shared Zod v4 API & form schemas verified.");
 
 // ------------------------------------------------------------------------------
@@ -542,6 +567,26 @@ for (const role of ["admin", "manager", "operator"] as const) {
 assert.ok(hasRoleAccess("admin", RBAC_MATRIX.users.manage));
 assert.ok(!hasRoleAccess("manager", RBAC_MATRIX.users.manage));
 assert.ok(!hasRoleAccess("operator", RBAC_MATRIX.users.manage));
+
+// User row permissions: own row editable; admin manages managers/operators, never another admin
+const rbacAdmin = { id: 1, role: "admin" } as const;
+const rbacOtherAdmin = { id: 9, role: "admin" } as const;
+const rbacManager = { id: 2, role: "manager" } as const;
+const rbacOperator = { id: 3, role: "operator" } as const;
+const rbacOtherOperator = { id: 4, role: "operator" } as const;
+const none = { canEdit: false, canDelete: false };
+const selfOnly = { canEdit: true, canDelete: false };
+const full = { canEdit: true, canDelete: true };
+assert.deepEqual(getUserRowPermissions(rbacOperator, rbacOperator), selfOnly);
+assert.deepEqual(getUserRowPermissions(rbacOperator, rbacOtherOperator), none);
+assert.deepEqual(getUserRowPermissions(rbacOperator, rbacAdmin), none);
+assert.deepEqual(getUserRowPermissions(rbacManager, rbacManager), selfOnly);
+assert.deepEqual(getUserRowPermissions(rbacManager, rbacOperator), none);
+assert.deepEqual(getUserRowPermissions(rbacAdmin, rbacOperator), full);
+assert.deepEqual(getUserRowPermissions(rbacAdmin, rbacManager), full);
+assert.deepEqual(getUserRowPermissions(rbacAdmin, rbacOtherAdmin), none);
+assert.deepEqual(getUserRowPermissions(rbacAdmin, rbacAdmin), selfOnly);
+assert.deepEqual(getUserRowPermissions(null, rbacOperator), none);
 assert.ok(hasRoleAccess("manager", RBAC_MATRIX.entries.void));
 assert.ok(!hasRoleAccess("operator", RBAC_MATRIX.entries.void));
 assert.ok(hasRoleAccess("admin", RBAC_MATRIX.centers.update));

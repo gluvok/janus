@@ -7,6 +7,7 @@ import {
   CopyRowAction,
   EditableRowActions,
   FullRowActions,
+  RowDetailsButton,
   type CopyRowActionProps,
   type EditableRowActionsProps,
   type FullRowActionsProps,
@@ -87,16 +88,16 @@ export const DEFAULT_COLUMN_METADATA: Record<string, ColumnMetaConfig> = {
   out_center: { label: "Out Center", icon: Building03Icon },
   out_center_id: { label: "Out Center ID", icon: Building03Icon },
   out_center_name: { label: "Out Center", icon: Building03Icon },
-  in_creator: { label: "In Operator", icon: UserCheck01Icon },
-  out_creator: { label: "Out Operator", icon: UserArrowLeftRightIcon },
-  in_creator_id: { label: "In Operator ID", icon: UserCheck01Icon },
-  in_creator_name: { label: "In Operator", icon: UserCheck01Icon },
+  in_creator: { label: "In Creator", icon: UserCheck01Icon },
+  out_creator: { label: "Out Creator", icon: UserArrowLeftRightIcon },
+  in_creator_id: { label: "In Creator ID", icon: UserCheck01Icon },
+  in_creator_name: { label: "In Creator", icon: UserCheck01Icon },
   in_creator_username: { label: "In Username", icon: AtIcon },
-  in_creator_role: { label: "In Operator Role", icon: SecurityCheckIcon },
-  out_creator_id: { label: "Out Operator ID", icon: UserArrowLeftRightIcon },
-  out_creator_name: { label: "Out Operator", icon: UserArrowLeftRightIcon },
+  in_creator_role: { label: "In Creator Role", icon: SecurityCheckIcon },
+  out_creator_id: { label: "Out Creator ID", icon: UserArrowLeftRightIcon },
+  out_creator_name: { label: "Out Creator", icon: UserArrowLeftRightIcon },
   out_creator_username: { label: "Out Username", icon: AtIcon },
-  out_creator_role: { label: "Out Operator Role", icon: SecurityCheckIcon },
+  out_creator_role: { label: "Out Creator Role", icon: SecurityCheckIcon },
   in_customer: { label: "In Customer", icon: UserCheck01Icon },
   out_customer: { label: "Out Customer", icon: UserArrowLeftRightIcon },
   in_time: { label: "In Time", icon: ClockArrowDownIcon },
@@ -224,7 +225,18 @@ export function createCopyActionsColumn<TData extends RowData>(
     header: () => <span className="sr-only">Actions</span>,
     cell: ({ row, table }) => {
       const actionProps = getActionProps({ row, table });
-      return <CopyRowAction {...actionProps} />;
+      return (
+        <div className="flex items-center justify-end gap-0.5">
+          <RowDetailsButton
+            title={actionProps.detailsTitle}
+            renderDetails={actionProps.renderDetails}
+            onPrint={actionProps.onDownloadPdf}
+            isPrinting={actionProps.isDownloadingPdf}
+            printUnavailable={actionProps.disableDownloadPdf}
+          />
+          <CopyRowAction {...actionProps} />
+        </div>
+      );
     },
     enableSorting: false,
     enableHiding: false,
@@ -243,7 +255,15 @@ export function createEditableActionsColumn<TData extends RowData>(
     header: () => <span className="sr-only">Actions</span>,
     cell: ({ row, table }) => {
       const actionProps = getActionProps({ row, table });
-      return <EditableRowActions {...actionProps} />;
+      return (
+        <div className="flex items-center justify-end gap-0.5">
+          <RowDetailsButton
+            title={actionProps.detailsTitle}
+            renderDetails={actionProps.renderDetails}
+          />
+          <EditableRowActions {...actionProps} />
+        </div>
+      );
     },
     enableSorting: false,
     enableHiding: false,
@@ -262,7 +282,15 @@ export function createFullActionsColumn<TData extends RowData>(
     header: () => <span className="sr-only">Actions</span>,
     cell: ({ row, table }) => {
       const actionProps = getActionProps({ row, table });
-      return <FullRowActions {...actionProps} />;
+      return (
+        <div className="flex items-center justify-end gap-0.5">
+          <RowDetailsButton
+            title={actionProps.detailsTitle}
+            renderDetails={actionProps.renderDetails}
+          />
+          <FullRowActions {...actionProps} />
+        </div>
+      );
     },
     enableSorting: false,
     enableHiding: false,

@@ -11,7 +11,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { DialogIconBadge } from "@/components/form-primitives";
 import type { PlateEditUnavailableReason } from "@/lib/rbac";
-import { InformationCircleIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { InformationCircleIcon, Tick02Icon } from "@hugeicons/core-free-icons";
 
 export interface PlateEditUnavailableDialogProps {
   open: boolean;
@@ -57,9 +58,11 @@ export function PlateEditUnavailableDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md pb-3">
-        <DialogHeader className="gap-2">
-          <DialogIconBadge icon={InformationCircleIcon} />
-          <DialogTitle>{copy.title}</DialogTitle>
+        <DialogHeader>
+          <div className="flex items-center gap-2.5">
+            <DialogIconBadge icon={InformationCircleIcon} />
+            <DialogTitle>{copy.title}</DialogTitle>
+          </div>
           <DialogDescription className="text-xs leading-relaxed">
             {copy.getDescription(recordLabel)}
           </DialogDescription>
@@ -70,9 +73,10 @@ export function PlateEditUnavailableDialog({
             type="button"
             size="sm"
             onClick={() => onOpenChange(false)}
-            className="h-8 text-xs"
+            className="h-8 gap-1.5 text-xs"
           >
-            Understood
+            <HugeiconsIcon icon={Tick02Icon} className="size-3.5" data-icon="inline-start" />
+            <span>Understood</span>
           </Button>
         </DialogFooter>
       </DialogContent>

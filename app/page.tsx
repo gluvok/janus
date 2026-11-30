@@ -16,6 +16,7 @@ import { useFactoryStore } from "@/stores/use-factory-store";
 import { useUserStore } from "@/stores/use-user-store";
 import { canAccessRoute } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
+import { ActivitySummary } from "./activity-summary";
 
 interface ModuleConfig {
   category: string;
@@ -85,13 +86,19 @@ export default function Home() {
         </div>
       </div>
 
+      <ActivitySummary />
+
       {/* Core Operational Module Cards (Responsive Grid Layout) */}
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {visibleDashboardItems.map((section: NavItem) => {
           const config = MODULE_CONFIGS[section.title] ?? DEFAULT_MODULE_CONFIG;
 
           return (
-            <Link key={section.title} href={section.url} className="group outline-none flex">
+            <Link
+              key={section.title}
+              href={section.url}
+              className="group flex rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            >
               <Card className="flex flex-col justify-between gap-0 py-0 w-full border border-border/75 bg-card transition-all duration-200 hover:border-primary/35 hover:shadow-xs cursor-pointer rounded-xl overflow-hidden">
                 <CardHeader className="p-4 pb-0 flex flex-row items-center justify-between gap-2">
                   <div

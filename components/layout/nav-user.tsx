@@ -20,7 +20,6 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { AccountDialog } from "@/components/account-dialog";
 import { toast } from "@/components/ui/toast";
 import { Spinner } from "@/components/ui/spinner";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -30,7 +29,6 @@ import {
   Sorting05Icon,
   UserCircleIcon,
 } from "@hugeicons/core-free-icons";
-import { type User } from "@/app/users/types";
 
 export type UserProps = {
   name: string;
@@ -41,8 +39,8 @@ export type UserProps = {
 
 export interface NavUserProps {
   user: UserProps;
-  accountUser: User;
-  onUserUpdated: (user: User) => void;
+  /** Opens the account dialog, which lives outside the sidebar so it survives the mobile drawer closing. */
+  onOpenAccount: () => void;
 }
 
 export function UserAvatarInfo({ user }: { user: UserProps }) {
@@ -60,10 +58,9 @@ export function UserAvatarInfo({ user }: { user: UserProps }) {
   );
 }
 
-export function NavUser({ user, accountUser, onUserUpdated }: NavUserProps) {
+export function NavUser({ user, onOpenAccount }: NavUserProps) {
   const router = useRouter();
   const { isMobile, setOpenMobile } = useSidebar();
-  const [isAccountOpen, setIsAccountOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const handleLogout = async () => {
@@ -118,7 +115,7 @@ export function NavUser({ user, accountUser, onUserUpdated }: NavUserProps) {
                 <DropdownMenuItem
                   onClick={() => {
                     if (isMobile) setOpenMobile(false);
-                    setIsAccountOpen(true);
+                    onOpenAccount();
                   }}
                 >
                   <HugeiconsIcon icon={UserCircleIcon} />
@@ -146,13 +143,6 @@ export function NavUser({ user, accountUser, onUserUpdated }: NavUserProps) {
           </DropdownMenu>
         </SidebarMenuItem>
       </SidebarMenu>
-
-      <AccountDialog
-        open={isAccountOpen}
-        onOpenChange={setIsAccountOpen}
-        user={accountUser}
-        onUserUpdated={onUserUpdated}
-      />
     </>
   );
 }

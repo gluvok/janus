@@ -15,11 +15,12 @@ import { Input } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
-import { DialogIconBadge, FormErrorBanner } from "@/components/form-primitives";
-import { getErrorMessage } from "@/lib/utils";
+import { DialogIconBadge, FormErrorBanner, FormRequiredNotice } from "@/components/form-primitives";
+import { formatDateTime, getErrorMessage } from "@/lib/utils";
 import { correctPlateSchema } from "@/lib/validation/helpers";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
+  Cancel01Icon,
   CheckmarkCircle02Icon,
   Edit01Icon,
   InformationCircleIcon,
@@ -103,29 +104,37 @@ export function CorrectPlateDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <DialogHeader className="gap-2">
-            <DialogIconBadge icon={Edit01Icon} />
-            <DialogTitle>Correct Vehicle Plate</DialogTitle>
+          <DialogHeader>
+            <div className="flex items-center gap-2.5">
+              <DialogIconBadge icon={Edit01Icon} />
+              <DialogTitle>Correct Vehicle Plate</DialogTitle>
+            </div>
             <DialogDescription className="text-xs">
-              Update the vehicle registration number for weighment #{weighment?.id} and both of its
-              linked automatic entries.
+              Saving changes the vehicle registration number on weighment #{weighment?.id} and on
+              both of its linked entries below.
             </DialogDescription>
           </DialogHeader>
 
           <div className="flex flex-col gap-1.5">
             <span className="text-xs font-medium text-foreground">Linked Entries</span>
             {weighment && (
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {[
                   {
                     label: "In Entry",
                     id: weighment.in_entry_id,
                     weight: weighment.type === "outbound" ? weighment.tare : weighment.gross,
+                    centerId: weighment.in_center_id,
+                    centerName: weighment.in_center_name,
+                    time: weighment.in_time,
                   },
                   {
                     label: "Out Entry",
                     id: weighment.out_entry_id,
                     weight: weighment.type === "outbound" ? weighment.gross : weighment.tare,
+                    centerId: weighment.out_center_id,
+                    centerName: weighment.out_center_name,
+                    time: weighment.out_time,
                   },
                 ].map((entry) => (
                   <div
@@ -141,6 +150,12 @@ export function CorrectPlateDialog({
                     </span>
                     <span className="font-mono text-2xs text-muted-foreground">
                       {Number(entry.weight).toLocaleString()} kg
+                    </span>
+                    <span className="text-2xs text-muted-foreground">
+                      <span className="font-mono">#{entry.centerId}</span> {entry.centerName}
+                    </span>
+                    <span className="text-2xs text-muted-foreground">
+                      {formatDateTime(entry.time)}
                     </span>
                   </div>
                 ))}
@@ -161,8 +176,14 @@ export function CorrectPlateDialog({
             </div>
           )}
 
+          <FormRequiredNotice />
           <Field data-invalid={!!validationError || undefined}>
-            <FieldLabel htmlFor="correct-plate-input">New Vehicle Number</FieldLabel>
+            <FieldLabel htmlFor="correct-plate-input">
+              <span>New Vehicle Number</span>
+              <span className="text-destructive font-semibold" aria-hidden="true">
+                *
+              </span>
+            </FieldLabel>
             <Input
               id="correct-plate-input"
               value={vehicleNumber}
@@ -190,7 +211,12 @@ export function CorrectPlateDialog({
               disabled={isSubmitting}
               className="h-8 text-xs"
             >
-              Cancel
+              <HugeiconsIcon
+                icon={Cancel01Icon}
+                className="size-3.5 text-muted-foreground"
+                data-icon="inline-start"
+              />
+              <span>Cancel</span>
             </Button>
             <Button type="submit" size="sm" disabled={isSubmitting} className="h-8 gap-1.5 text-xs">
               {isSubmitting ? (

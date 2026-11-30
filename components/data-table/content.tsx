@@ -12,8 +12,12 @@ import {
 import { LoadingState } from "@/components/loading-state";
 import { Button } from "@/components/ui/button";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { AlertCircleIcon, SearchVisualIcon } from "@hugeicons/core-free-icons";
+import { AlertCircleIcon, RefreshIcon, SearchVisualIcon } from "@hugeicons/core-free-icons";
+import { cn } from "@/lib/utils";
 import { type DataTableFeatures } from "./features";
+
+/** Soft tint for rows whose record was edited after it was captured. */
+export const EDITED_ROW_CLASS = "bg-warning/10 hover:bg-warning/15";
 
 export interface DataTableContentProps<TData extends RowData> {
   table: ReactTable<DataTableFeatures, TData>;
@@ -21,6 +25,8 @@ export interface DataTableContentProps<TData extends RowData> {
   error?: string | null;
   onRetry?: () => void;
   emptyMessage?: string;
+  /** Extra classes for a body row, e.g. to tint records that were edited. */
+  getRowClassName?: (row: TData) => string | undefined;
 }
 
 export function DataTableContent<TData extends RowData>({
@@ -29,6 +35,7 @@ export function DataTableContent<TData extends RowData>({
   error = null,
   onRetry,
   emptyMessage = "No results found matching your filters.",
+  getRowClassName,
 }: DataTableContentProps<TData>) {
   if (loading) {
     return (
@@ -47,7 +54,8 @@ export function DataTableContent<TData extends RowData>({
               <HugeiconsIcon icon={AlertCircleIcon} className="size-5" />
               <span className="text-xs">{error}</span>
               {onRetry && (
-                <Button variant="outline" size="sm" onClick={onRetry} className="mt-1">
+                <Button variant="outline" size="sm" onClick={onRetry} className="mt-1 gap-1.5">
+                  <HugeiconsIcon icon={RefreshIcon} className="size-3.5" data-icon="inline-start" />
                   Try again
                 </Button>
               )}
@@ -79,7 +87,10 @@ export function DataTableContent<TData extends RowData>({
                     <TableRow
                       key={row.id}
                       data-state={row.getIsSelected() && "selected"}
-                      className="h-9 border-border/60 hover:bg-muted/35 transition-colors"
+                      className={cn(
+                        "h-9 border-border/60 hover:bg-muted/35 transition-colors",
+                        getRowClassName?.(row.original),
+                      )}
                     >
                       {row.getVisibleCells().map((cell) => (
                         <TableCell key={cell.id} className="px-3.5 py-1.5 text-xs">

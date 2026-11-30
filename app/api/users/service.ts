@@ -77,7 +77,7 @@ export async function createUserAccount(data: CreateUserInput, factoryId: number
 /**
  * Updates an existing user account and mirrors DB session invalidation in LRU cache.
  */
-export async function updateUserAccount(data: UpdateUserInput, factoryId: number) {
+export async function updateUserAccount(data: UpdateUserInput, factoryId: number, actorId: number) {
   const { id, username, name, role, password } = data;
 
   const { data: existing, error: fetchError } = await supabase
@@ -95,6 +95,13 @@ export async function updateUserAccount(data: UpdateUserInput, factoryId: number
 
   if (!existing) {
     throw new ServiceError("User not found or has been deleted.", StatusCodes.NOT_FOUND);
+  }
+
+  if (existing.role === "admin" && existing.id !== actorId) {
+    throw new ServiceError(
+      "Administrators cannot edit another administrator.",
+      StatusCodes.FORBIDDEN,
+    );
   }
 
   const trimmedPassword = password?.trim();
@@ -145,6 +152,25 @@ export async function updateUserAccount(data: UpdateUserInput, factoryId: number
  * Hard-deletes user accounts in a single batch operation with ON DELETE RESTRICT protection.
  */
 export async function deleteUserAccounts(targetIds: number[], factoryId: number) {
+  const { data: adminTargets, error: adminLookupErr } = await supabase
+    .from("users")
+    .select("id")
+    .in("id", targetIds)
+    .eq("factory_id", factoryId)
+    .eq("role", "admin");
+
+  if (adminLookupErr) {
+    console.error("[deleteUserAccounts] Role lookup failed:", adminLookupErr);
+    throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
+  }
+
+  if (adminTargets.length > 0) {
+    throw new ServiceError(
+      "Administrators cannot delete another administrator.",
+      StatusCodes.FORBIDDEN,
+    );
+  }
+
   const { data, error: deleteErr } = await supabase
     .from("users")
     .delete()
