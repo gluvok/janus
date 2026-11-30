@@ -63,7 +63,12 @@ export function isValidIndianPlate(plate: string): boolean {
 export const vehicleNumberSchema = z
   .string()
   .trim()
-  .transform(normalizeVehicleNumber)
+  .overwrite(normalizeVehicleNumber)
   .refine(isValidIndianPlate, {
-    message: "Invalid Indian vehicle registration number format.",
+    error: "Invalid Indian vehicle registration number format.",
   });
+
+export const correctPlateSchema = vehicleNumberSchema.refine(
+  (v) => v.length >= 8 && v.length <= 11,
+  { error: "Vehicle number must be between 8 and 11 characters." },
+);

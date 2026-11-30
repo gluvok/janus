@@ -20,6 +20,16 @@ export class ServiceError extends Error {
   }
 }
 
+export async function parseJsonBody(request: Request): Promise<unknown> {
+  return request.json().catch(() => null);
+}
+
+export function requireAdmin(context: ApiContext): void {
+  if (context.user.role !== "admin") {
+    throw new ServiceError("Forbidden", StatusCodes.FORBIDDEN);
+  }
+}
+
 export function validationErrorResponse(error: z.ZodError): NextResponse {
   return NextResponse.json(
     { error: error.issues[0]?.message ?? "Validation failed" },

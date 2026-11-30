@@ -5,14 +5,19 @@ import {
   executeAllEntityQuery,
   type PaginatedEntityQueryOptions,
 } from "@/lib/api-query";
-import { handleApiRoute, validationErrorResponse, type ApiContext } from "@/lib/api-handler";
+import {
+  handleApiRoute,
+  parseJsonBody,
+  requireAdmin,
+  validationErrorResponse,
+  type ApiContext,
+} from "@/lib/api-handler";
 import {
   USER_ROLES,
   createUserSchema,
   updateUserSchema,
   deleteUserSchema,
   type User,
-  type UserRole,
 } from "@/app/users/types";
 import {
   ALLOWED_SORT_COLUMNS,
@@ -22,13 +27,6 @@ import {
   updateUserAccount,
   deleteUserAccounts,
 } from "./service";
-
-const ROLE_ENTITY_LABELS: Record<UserRole, string> = {
-  admin: "Staff user",
-  manager: "Staff user",
-  operator: "Staff user",
-  base: "Staff user",
-};
 
 export const GET = handleApiRoute(async (request: Request) => {
   const { searchParams } = new URL(request.url);
@@ -61,26 +59,29 @@ export const GET = handleApiRoute(async (request: Request) => {
 });
 
 export const POST = handleApiRoute(async (request: Request, context: ApiContext) => {
-  const validation = createUserSchema.safeParse(await request.json());
+  requireAdmin(context);
+
+  const validation = createUserSchema.safeParse(await parseJsonBody(request));
 
   if (!validation.success) {
     return validationErrorResponse(validation.error);
   }
 
   const created = await createUserAccount(validation.data, context.factory.id);
-  const label = ROLE_ENTITY_LABELS[validation.data.role];
 
   return NextResponse.json(
     {
       data: created,
-      message: `${label} created successfully.`,
+      message: "Staff user created successfully.",
     },
     { status: StatusCodes.CREATED },
   );
 });
 
 export const PATCH = handleApiRoute(async (request: Request, context: ApiContext) => {
-  const validation = updateUserSchema.safeParse(await request.json());
+  requireAdmin(context);
+
+  const validation = updateUserSchema.safeParse(await parseJsonBody(request));
 
   if (!validation.success) {
     return validationErrorResponse(validation.error);
@@ -95,7 +96,9 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
 });
 
 export const DELETE = handleApiRoute(async (request: Request, context: ApiContext) => {
-  const validation = deleteUserSchema.safeParse(await request.json());
+  requireAdmin(context);
+
+  const validation = deleteUserSchema.safeParse(await parseJsonBody(request));
 
   if (!validation.success) {
     return validationErrorResponse(validation.error);

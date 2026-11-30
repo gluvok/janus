@@ -59,7 +59,6 @@ interface UserDialogShellProps {
   headerIcon: typeof UserIcon;
   formError: string | null;
   isDirty: boolean;
-  isValid: boolean;
   isSubmitting: boolean;
   onSubmit: () => void;
   submitLabel: string;
@@ -74,7 +73,6 @@ export function UserDialogShell({
   headerIcon,
   formError,
   isDirty,
-  isValid,
   isSubmitting,
   onSubmit,
   submitLabel,
@@ -94,7 +92,7 @@ export function UserDialogShell({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (isValid && isDirty && !isSubmitting) {
+            if (isDirty && !isSubmitting) {
               onSubmit();
             }
           }}

@@ -3,7 +3,13 @@ import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
 import { executePaginatedEntityQuery, executeAllEntityQuery } from "@/lib/api-query";
 import { updateCenterSchema, type Center } from "@/app/centers/types";
-import { handleApiRoute, type ApiContext } from "@/lib/api-handler";
+import {
+  handleApiRoute,
+  parseJsonBody,
+  requireAdmin,
+  validationErrorResponse,
+  type ApiContext,
+} from "@/lib/api-handler";
 
 const ALLOWED_SORT_COLUMNS = ["id", "name", "created_at", "updated_at"] as const;
 
@@ -27,13 +33,12 @@ export const GET = handleApiRoute(async (request: Request) => {
 });
 
 export const PATCH = handleApiRoute(async (request: Request, context: ApiContext) => {
-  const validation = updateCenterSchema.safeParse(await request.json());
+  requireAdmin(context);
+
+  const validation = updateCenterSchema.safeParse(await parseJsonBody(request));
 
   if (!validation.success) {
-    return NextResponse.json(
-      { error: validation.error.issues[0].message },
-      { status: StatusCodes.BAD_REQUEST },
-    );
+    return validationErrorResponse(validation.error);
   }
 
   const { id, name } = validation.data;
@@ -67,7 +72,7 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
   }
 
   return NextResponse.json({
-    center: data,
+    data,
     message: `Center "${name}" updated successfully.`,
   });
 });

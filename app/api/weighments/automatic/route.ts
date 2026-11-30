@@ -3,20 +3,19 @@ import { StatusCodes } from "http-status-codes";
 import { z } from "zod";
 import {
   handleApiRoute,
+  parseJsonBody,
+  requireAdmin,
   ServiceError,
   validationErrorResponse,
   type ApiContext,
 } from "@/lib/api-handler";
 import { supabase } from "@/lib/supabase";
-import { vehicleNumberSchema } from "@/lib/validation/helpers";
+import { correctPlateSchema } from "@/lib/validation/helpers";
 import { executeAutomaticWeighmentsQuery } from "@/lib/weighments-query";
 
 const patchAutomaticWeighmentSchema = z.object({
   id: z.coerce.number().int().positive(),
-  vehicle_number: vehicleNumberSchema.refine(
-    (v) => v.length >= 8 && v.length <= 11,
-    "Vehicle number must be 8 to 11 characters",
-  ),
+  vehicle_number: correctPlateSchema,
 });
 
 const deleteAutomaticWeighmentSchema = z.object({
@@ -28,11 +27,9 @@ export const GET = handleApiRoute(async (request: Request) => {
 });
 
 export const PATCH = handleApiRoute(async (request: Request, context: ApiContext) => {
-  if (context.user.role !== "admin") {
-    throw new ServiceError("Forbidden", StatusCodes.FORBIDDEN);
-  }
+  requireAdmin(context);
 
-  const body: unknown = await request.json().catch(() => ({}));
+  const body = await parseJsonBody(request);
   const validation = patchAutomaticWeighmentSchema.safeParse(body);
 
   if (!validation.success) {
@@ -60,14 +57,11 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
 });
 
 export const DELETE = handleApiRoute(async (request: Request, context: ApiContext) => {
-  if (context.user.role !== "admin") {
-    throw new ServiceError("Forbidden", StatusCodes.FORBIDDEN);
-  }
+  requireAdmin(context);
 
   const { searchParams } = new URL(request.url);
   const queryId = searchParams.get("id");
-  const rawInput: unknown =
-    queryId !== null ? { id: queryId } : await request.json().catch(() => ({}));
+  const rawInput: unknown = queryId !== null ? { id: queryId } : await parseJsonBody(request);
 
   const validation = deleteAutomaticWeighmentSchema.safeParse(rawInput);
 

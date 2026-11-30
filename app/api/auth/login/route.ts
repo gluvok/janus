@@ -1,27 +1,17 @@
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
-import { z } from "zod";
 import argon2 from "argon2";
 import { supabase } from "@/lib/supabase";
-import { usernameSchema, passwordSchema } from "@/app/users/types";
+import { loginSchema } from "@/app/users/types";
 import { createSession, SESSION_COOKIE_NAME } from "@/lib/auth";
-
-const loginSchema = z
-  .object({
-    username: usernameSchema,
-    password: passwordSchema,
-  })
-  .strict();
+import { parseJsonBody, validationErrorResponse } from "@/lib/api-handler";
 
 export async function POST(request: Request) {
   try {
-    const validation = loginSchema.safeParse(await request.json());
+    const validation = loginSchema.safeParse(await parseJsonBody(request));
 
     if (!validation.success) {
-      return NextResponse.json(
-        { error: validation.error.issues[0].message },
-        { status: StatusCodes.BAD_REQUEST },
-      );
+      return validationErrorResponse(validation.error);
     }
 
     const { username, password } = validation.data;

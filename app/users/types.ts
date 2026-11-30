@@ -26,6 +26,16 @@ export const passwordSchema = z
   .string()
   .min(6, { error: "Password must be at least 6 characters" });
 
+export const optionalPasswordSchema = passwordSchema.optional().or(z.literal(""));
+
+export const loginSchema = z
+  .object({
+    username: usernameSchema,
+    password: passwordSchema,
+  })
+  .strict();
+export type LoginInput = z.infer<typeof loginSchema>;
+
 export const userSchema = z
   .object({
     id: z.int().positive({ error: "User ID must be a positive integer" }),
@@ -64,42 +74,19 @@ export const updateUserSchema = z
     name: nameSchema,
     role: userRoleEnum,
     username: usernameSchema,
-    password: passwordSchema.optional().or(z.literal("")),
+    password: optionalPasswordSchema,
   })
   .strict();
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
 
-/* -------------------------------------------------------------------------- */
-/* Form Schemas                                                               */
-/* -------------------------------------------------------------------------- */
-
-const baseUserFormFields = {
-  id: z.int().positive().optional(),
-  name: nameSchema,
-  role: userRoleEnum,
-  username: usernameSchema,
-};
-
-export const createUserFormSchema = z
+export const updateMeSchema = z
   .object({
-    ...baseUserFormFields,
-    password: passwordSchema,
+    name: nameSchema,
+    username: usernameSchema,
+    password: optionalPasswordSchema,
   })
   .strict();
-
-export const editUserFormSchema = z
-  .object({
-    ...baseUserFormFields,
-    password: passwordSchema.optional().or(z.literal("")),
-  })
-  .strict();
-
-export const USER_FORM_SCHEMAS = {
-  create: createUserFormSchema,
-  edit: editUserFormSchema,
-} as const;
-
-export type UserFormInput = z.infer<typeof editUserFormSchema>;
+export type UpdateMeInput = z.infer<typeof updateMeSchema>;
 
 /* -------------------------------------------------------------------------- */
 /* Deletion Schemas                                                           */

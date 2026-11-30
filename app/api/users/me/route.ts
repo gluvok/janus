@@ -1,17 +1,12 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
-import { StatusCodes } from "http-status-codes";
-import { handleApiRoute, type ApiContext } from "@/lib/api-handler";
+import {
+  handleApiRoute,
+  parseJsonBody,
+  validationErrorResponse,
+  type ApiContext,
+} from "@/lib/api-handler";
 import { updateUserAccount } from "@/app/api/users/service";
-import { nameSchema, usernameSchema, passwordSchema } from "@/app/users/types";
-
-const updateMeSchema = z
-  .object({
-    name: nameSchema,
-    username: usernameSchema,
-    password: passwordSchema.optional().or(z.literal("")),
-  })
-  .strict();
+import { updateMeSchema } from "@/app/users/types";
 
 export const GET = handleApiRoute(async (_request: Request, context: ApiContext) => {
   return NextResponse.json({
@@ -23,16 +18,10 @@ export const GET = handleApiRoute(async (_request: Request, context: ApiContext)
 });
 
 export const PATCH = handleApiRoute(async (request: Request, context: ApiContext) => {
-  const validation = updateMeSchema.safeParse(await request.json());
+  const validation = updateMeSchema.safeParse(await parseJsonBody(request));
 
   if (!validation.success) {
-    return NextResponse.json(
-      {
-        error: "Validation error",
-        details: z.treeifyError(validation.error),
-      },
-      { status: StatusCodes.BAD_REQUEST },
-    );
+    return validationErrorResponse(validation.error);
   }
 
   const { name, username, password } = validation.data;

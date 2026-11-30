@@ -26,9 +26,21 @@ export function FormErrorBanner({ error }: { error: string | null }) {
   );
 }
 
-export function DialogIconBadge({ icon }: { icon: Parameters<typeof HugeiconsIcon>[0]["icon"] }) {
+export function DialogIconBadge({
+  icon,
+  variant = "primary",
+}: {
+  icon: Parameters<typeof HugeiconsIcon>[0]["icon"];
+  variant?: "primary" | "destructive";
+}) {
   return (
-    <div className="flex size-7 items-center justify-center rounded-md bg-primary/10 text-primary">
+    <div
+      className={
+        variant === "destructive"
+          ? "flex size-8 shrink-0 items-center justify-center rounded-lg border border-destructive/20 bg-destructive/10 text-destructive"
+          : "flex size-7 shrink-0 items-center justify-center rounded-md border border-primary/20 bg-primary/10 text-primary"
+      }
+    >
       <HugeiconsIcon icon={icon} className="size-4" />
     </div>
   );

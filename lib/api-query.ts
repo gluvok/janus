@@ -69,7 +69,7 @@ export const commaSeparatedIdsSchema = z
       .map((s) => Number(s.trim()))
       .filter((n) => !Number.isNaN(n) && n > 0),
   )
-  .pipe(z.array(z.number().int().positive()));
+  .pipe(z.array(z.int().positive()));
 
 export function applyCommaSeparatedIdFilter(
   query: any,

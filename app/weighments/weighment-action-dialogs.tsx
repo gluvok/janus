@@ -15,15 +15,12 @@ import { Input } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
+import { DialogIconBadge, FormErrorBanner } from "@/components/form-primitives";
 import { getErrorMessage } from "@/lib/utils";
-import { vehicleNumberSchema } from "@/lib/validation/helpers";
+import { correctPlateSchema } from "@/lib/validation/helpers";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { AlertCircleIcon, CheckmarkCircle02Icon, Edit01Icon } from "@hugeicons/core-free-icons";
+import { CheckmarkCircle02Icon, Edit01Icon } from "@hugeicons/core-free-icons";
 import type { Weighment } from "./types";
-
-const correctPlateSchema = vehicleNumberSchema.refine((v) => v.length >= 8 && v.length <= 11, {
-  message: "Vehicle number must be between 8 and 11 characters.",
-});
 
 export interface CorrectPlateDialogProps {
   open: boolean;
@@ -95,9 +92,7 @@ export function CorrectPlateDialog({
       <DialogContent className="sm:max-w-md">
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <DialogHeader className="gap-2">
-            <div className="flex size-8 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
-              <HugeiconsIcon icon={Edit01Icon} className="size-4" />
-            </div>
+            <DialogIconBadge icon={Edit01Icon} />
             <DialogTitle>Correct Vehicle Plate</DialogTitle>
             <DialogDescription className="text-xs">
               Update the vehicle registration number for weighment #{weighment?.id} and both of its
@@ -159,12 +154,7 @@ export function CorrectPlateDialog({
             {validationError && <FieldError errors={[{ message: validationError }]} />}
           </Field>
 
-          {submitError && (
-            <div className="flex items-start gap-2 rounded-md border border-destructive/20 bg-destructive/10 p-2.5 text-xs text-destructive">
-              <HugeiconsIcon icon={AlertCircleIcon} className="mt-0.5 size-3.5 shrink-0" />
-              <span>{submitError}</span>
-            </div>
-          )}
+          <FormErrorBanner error={submitError} />
 
           <DialogFooter className="gap-2 sm:gap-2">
             <Button

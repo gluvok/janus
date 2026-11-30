@@ -13,8 +13,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { FieldError } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import {
   FormRequiredNotice,
   FormErrorBanner,
@@ -98,19 +97,22 @@ export function CenterEditDialog({ open, onOpenChange, center, onSuccess }: Cent
           <FormErrorBanner error={serverError} />
           <FormRequiredNotice />
 
-          <div className="space-y-1.5">
-            <Label htmlFor="center-name" className="text-xs font-medium">
-              Center Name <span className="text-destructive">*</span>
-            </Label>
+          <Field data-invalid={Boolean(errors.name)}>
+            <FieldLabel htmlFor="center-name">
+              <span>Center Name</span>
+              <span className="text-destructive font-semibold" aria-hidden="true">
+                *
+              </span>
+            </FieldLabel>
             <Input
               id="center-name"
               placeholder="e.g. North Gate Scale"
               {...register("name")}
-              aria-invalid={!!errors.name}
-              className="text-xs"
+              aria-invalid={Boolean(errors.name)}
+              className="h-8 text-xs"
             />
-            {errors.name?.message && <FieldError>{errors.name.message}</FieldError>}
-          </div>
+            {errors.name?.message && <FieldError errors={[{ message: errors.name.message }]} />}
+          </Field>
 
           <DialogActionFooter
             onCancel={() => onOpenChange(false)}

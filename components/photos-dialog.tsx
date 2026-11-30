@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/carousel";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { DialogIconBadge } from "@/components/form-primitives";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Image01Icon } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
@@ -79,9 +80,7 @@ export function PhotosDialog({
       <DialogContent className="sm:max-w-xl gap-4 p-5 border-border/75 bg-card shadow-md">
         <DialogHeader className="flex flex-row items-center justify-between gap-2 pr-6">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-md border border-primary/20 bg-primary/10 text-primary">
-              <HugeiconsIcon icon={Image01Icon} className="size-4" />
-            </div>
+            <DialogIconBadge icon={Image01Icon} />
             <div className="flex flex-col min-w-0 gap-0.5">
               <div className="flex items-center gap-2">
                 <DialogTitle className="text-sm font-semibold truncate">

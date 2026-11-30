@@ -2,7 +2,13 @@ import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
 import { updateFactorySchema } from "@/app/settings/types";
-import { handleApiRoute, type ApiContext } from "@/lib/api-handler";
+import {
+  handleApiRoute,
+  parseJsonBody,
+  requireAdmin,
+  validationErrorResponse,
+  type ApiContext,
+} from "@/lib/api-handler";
 import { updateFactorySessionCache } from "@/lib/auth";
 
 export const GET = handleApiRoute(async (_request: Request, context: ApiContext) => {
@@ -10,12 +16,11 @@ export const GET = handleApiRoute(async (_request: Request, context: ApiContext)
 });
 
 export const PATCH = handleApiRoute(async (request: Request, context: ApiContext) => {
-  const parseResult = updateFactorySchema.safeParse(await request.json());
+  requireAdmin(context);
+
+  const parseResult = updateFactorySchema.safeParse(await parseJsonBody(request));
   if (!parseResult.success) {
-    return NextResponse.json(
-      { error: parseResult.error.issues[0].message },
-      { status: StatusCodes.BAD_REQUEST },
-    );
+    return validationErrorResponse(parseResult.error);
   }
 
   const { data, error } = await supabase

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import axios from "axios";
 import {
   DataTableContent,
   DataTablePagination,
@@ -15,8 +14,11 @@ import { Building02Icon, UserIcon } from "@hugeicons/core-free-icons";
 import { appIcons } from "@/lib/icons";
 import { PhotosDialog, type PhotoItem } from "@/components/photos-dialog";
 import { useWeighmentPdfDownload } from "@/hooks/use-weighment-pdf-download";
-import type { Center } from "@/app/centers/types";
-import type { User } from "@/app/users/types";
+import {
+  fetchFilterOptions,
+  formatCenterOptions,
+  formatUserOptions,
+} from "@/lib/table-filter-helpers";
 import type { EntityMode } from "@/stores/use-mode-store";
 import { getEntryColumns, type EntriesTableMeta, type EntryRow } from "./columns";
 
@@ -51,44 +53,21 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
   });
 
   useEffect(() => {
-    async function loadCenters() {
-      try {
-        const res = await axios.get<{ data: Center[] }>("/api/centers?all=true&sort=name.asc");
-        const centers = res.data.data ?? [];
-        setCenterOptions([
-          { label: "All Centers", value: "all", icon: appIcons.centers },
-          ...centers.map((c) => ({
-            idPrefix: `#${c.id}`,
-            label: c.name,
-            value: String(c.id),
-          })),
-        ]);
-      } catch {
-        // Non-fatal if centers fail to load
-      }
-    }
-    loadCenters();
-  }, []);
-
-  useEffect(() => {
-    if (mode !== "manual") return;
-    async function loadCreators() {
-      try {
-        const res = await axios.get<{ data: User[] }>("/api/users?all=true&sort=name.asc");
-        const users = res.data.data ?? [];
-        setCreatorOptions([
-          { label: "All Creators", value: "all", icon: appIcons.users },
-          ...users.map((u) => ({
-            idPrefix: `#${u.id}`,
-            label: u.name,
-            value: String(u.id),
-          })),
-        ]);
-      } catch {
-        // Non-fatal if creators fail to load
-      }
-    }
-    loadCreators();
+    let active = true;
+    fetchFilterOptions(mode)
+      .then(({ centers, users }) => {
+        if (!active) return;
+        setCenterOptions(formatCenterOptions(centers, "Centers"));
+        if (mode === "manual") {
+          setCreatorOptions(formatUserOptions(users, "Creators"));
+        }
+      })
+      .catch(() => {
+        // Non-fatal if filter options fail to load
+      });
+    return () => {
+      active = false;
+    };
   }, [mode]);
 
   const { downloadEntryReceipt, downloadingId } = useWeighmentPdfDownload();

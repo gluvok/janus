@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import axios from "axios";
 import { cn, getErrorMessage } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -14,18 +13,9 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
-import { usernameSchema, passwordSchema } from "@/app/users/types";
+import { loginSchema, type LoginInput } from "@/app/users/types";
 import { useUserStore } from "@/stores/use-user-store";
 import { useFactoryStore } from "@/stores/use-factory-store";
-
-const loginFormSchema = z
-  .object({
-    username: usernameSchema,
-    password: passwordSchema,
-  })
-  .strict();
-
-type LoginFormValues = z.infer<typeof loginFormSchema>;
 
 export function LoginForm({ className, ...props }: React.ComponentProps<"div">) {
   const router = useRouter();
@@ -37,8 +27,8 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<LoginFormValues>({
-    resolver: zodResolver(loginFormSchema),
+  } = useForm<LoginInput>({
+    resolver: zodResolver(loginSchema),
     mode: "onSubmit",
     reValidateMode: "onChange",
     defaultValues: {
@@ -47,7 +37,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
     },
   });
 
-  const onSubmit = async (values: LoginFormValues) => {
+  const onSubmit = async (values: LoginInput) => {
     try {
       setIsRedirecting(true);
       const res = await axios.post("/api/auth/login", {

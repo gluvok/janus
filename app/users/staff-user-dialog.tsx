@@ -41,7 +41,7 @@ export function CreateUserDialog({ open, onOpenChange, onSuccess }: CreateUserDi
     setValue,
     watch,
     reset,
-    formState: { isDirty, isValid, isSubmitting, errors },
+    formState: { isDirty, isSubmitting, errors },
   } = useForm<CreateUserInput>({
     resolver: zodResolver(createUserSchema),
     mode: "onSubmit",
@@ -64,9 +64,7 @@ export function CreateUserDialog({ open, onOpenChange, onSuccess }: CreateUserDi
   const onSubmit = async (values: CreateUserInput) => {
     setFormError(null);
     const payload: CreateUserInput = {
-      name: values.name.trim(),
-      role: values.role,
-      username: values.username.toLowerCase().trim(),
+      ...values,
       password: values.password.trim(),
     };
 
@@ -101,7 +99,6 @@ export function CreateUserDialog({ open, onOpenChange, onSuccess }: CreateUserDi
       headerIcon={UserAdd01Icon}
       formError={formError}
       isDirty={isDirty}
-      isValid={isValid}
       isSubmitting={isSubmitting}
       onSubmit={handleSubmit(onSubmit)}
       submitLabel="Create User"
@@ -158,7 +155,7 @@ export function EditUserDialog({ open, onOpenChange, user, onSuccess }: EditUser
     setValue,
     watch,
     reset,
-    formState: { isDirty, isValid, isSubmitting, errors },
+    formState: { isDirty, isSubmitting, errors },
   } = useForm<UpdateUserInput>({
     resolver: zodResolver(updateUserSchema),
     mode: "onSubmit",
@@ -180,12 +177,13 @@ export function EditUserDialog({ open, onOpenChange, user, onSuccess }: EditUser
 
   const onSubmit = async (values: UpdateUserInput) => {
     setFormError(null);
+    const trimmedPassword = values.password?.trim();
     const payload: UpdateUserInput = {
       id: user.id,
-      name: values.name.trim(),
+      name: values.name,
       role: values.role,
-      username: values.username.toLowerCase().trim(),
-      ...(values.password?.trim() ? { password: values.password.trim() } : {}),
+      username: values.username,
+      ...(trimmedPassword ? { password: trimmedPassword } : {}),
     };
 
     try {
@@ -219,7 +217,6 @@ export function EditUserDialog({ open, onOpenChange, user, onSuccess }: EditUser
       headerIcon={UserEdit01Icon}
       formError={formError}
       isDirty={isDirty}
-      isValid={isValid}
       isSubmitting={isSubmitting}
       onSubmit={handleSubmit(onSubmit)}
       submitLabel="Save Changes"

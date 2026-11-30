@@ -49,14 +49,13 @@ export const USER_SELECT_PROJECTION =
  */
 export async function createUserAccount(data: CreateUserInput, factoryId: number) {
   const { username, name, role, password } = data;
-  const cleanUsername = username.trim().toLowerCase();
   const passwordHash = await argon2.hash(password.trim());
 
   const { data: created, error: insertError } = await supabase
     .from("users")
     .insert({
-      username: cleanUsername,
-      name: name.trim(),
+      username,
+      name,
       role,
       password_hash: passwordHash,
       factory_id: factoryId,
@@ -66,7 +65,7 @@ export async function createUserAccount(data: CreateUserInput, factoryId: number
 
   if (insertError) {
     if (insertError.code === "23505") {
-      throw new ServiceError(`Username "${cleanUsername}" is already taken.`, StatusCodes.CONFLICT);
+      throw new ServiceError(`Username "${username}" is already taken.`, StatusCodes.CONFLICT);
     }
     throw new ServiceError(insertError.message, StatusCodes.INTERNAL_SERVER_ERROR);
   }
@@ -80,11 +79,10 @@ export async function createUserAccount(data: CreateUserInput, factoryId: number
  */
 export async function updateUserAccount(data: UpdateUserInput, factoryId: number) {
   const { id, username, name, role, password } = data;
-  const cleanUsername = username.trim().toLowerCase();
 
   const updates: Record<string, unknown> = {
-    username: cleanUsername,
-    name: name.trim(),
+    username,
+    name,
     role,
   };
 
@@ -102,7 +100,7 @@ export async function updateUserAccount(data: UpdateUserInput, factoryId: number
 
   if (updateError) {
     if (updateError.code === "23505") {
-      throw new ServiceError(`Username "${cleanUsername}" is already taken.`, StatusCodes.CONFLICT);
+      throw new ServiceError(`Username "${username}" is already taken.`, StatusCodes.CONFLICT);
     }
     throw new ServiceError(updateError.message, StatusCodes.INTERNAL_SERVER_ERROR);
   }

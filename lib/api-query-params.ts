@@ -26,8 +26,8 @@ export interface PaginatedResult<T> {
 }
 
 export const paginationQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).catch(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).catch(15).default(15),
+  page: z.coerce.number().int().min(1).catch(1),
+  pageSize: z.coerce.number().int().min(1).max(100).catch(15),
 });
 
 export const dateQuerySchema = z.string().trim().pipe(z.coerce.date());

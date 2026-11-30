@@ -44,7 +44,8 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;
 -- 2. Custom Enumerated Types
 -- ----------------------------------------------------------------------------
 CREATE TYPE role_enum      AS ENUM ('admin', 'manager', 'operator', 'base');
-CREATE TYPE weighment_type AS ENUM ('in', 'out', 'void');
+CREATE TYPE weighment_type AS ENUM ('inbound', 'outbound', 'void');
+CREATE TYPE entry_type AS ENUM ('in', 'out', 'void');
 
 -- ----------------------------------------------------------------------------
 -- 3. Core Tables: Factories, Centers, Users, Sessions
@@ -119,11 +120,12 @@ CREATE INDEX idx_sessions_user_id ON sessions (user_id);
 CREATE TABLE automatic_entries (
   id SERIAL PRIMARY KEY,
   center_id INT NOT NULL REFERENCES centers(id) ON DELETE RESTRICT,
+  detected_vehicle_number TEXT NOT NULL,
   vehicle_number TEXT NOT NULL,
   weight DECIMAL(10, 2) NOT NULL CHECK (weight > 0),
   images TEXT[] NOT NULL DEFAULT '{}',
-  idempotency_key TEXT UNIQUE NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+idempotency_key UUID UNIQUE NOT NULL DEFAULT uuidv7(),
+created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   deleted_at TIMESTAMPTZ,
   CONSTRAINT chk_automatic_entries_vehicle CHECK (length(trim(vehicle_number)) BETWEEN 8 AND 11)
@@ -132,7 +134,20 @@ CREATE INDEX idx_automatic_entries_center_id ON automatic_entries (center_id);
 CREATE INDEX idx_automatic_entries_vehicle_number ON automatic_entries (vehicle_number);
 CREATE INDEX idx_automatic_entries_created_at ON automatic_entries (created_at DESC);
 CREATE INDEX idx_automatic_entries_vehicle_trgm ON automatic_entries USING gin (vehicle_number gin_trgm_ops);
+CREATE OR REPLACE FUNCTION set_created_at_from_uuidv7()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  NEW.created_at := uuid_extract_timestamp(NEW.idempotency_key);
+  RETURN NEW;
+END;
+$$;
 
+CREATE TRIGGER trg_automatic_entries_created_at_from_uuidv7
+BEFORE INSERT OR UPDATE OF idempotency_key ON automatic_entries
+FOR EACH ROW
+EXECUTE FUNCTION set_created_at_from_uuidv7();
 -- Manual Entries table (raw operator-entered scale readings at centers)
 CREATE TABLE manual_entries (
   id SERIAL PRIMARY KEY,
@@ -158,12 +173,11 @@ CREATE TABLE automatic_weighments (
   in_entry_id INT NOT NULL REFERENCES automatic_entries(id) ON DELETE RESTRICT,
   out_entry_id INT NOT NULL REFERENCES automatic_entries(id) ON DELETE RESTRICT,
   gross DECIMAL(10, 2) NOT NULL CHECK (gross > 0),
-  tare  DECIMAL(10, 2) NOT NULL CHECK (tare >= 0),
+  tare  DECIMAL(10, 2) NOT NULL CHECK (tare > 0),
   net   DECIMAL(10, 2) GENERATED ALWAYS AS (gross - tare) STORED,
   type  weighment_type NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  deleted_at TIMESTAMPTZ,
   CONSTRAINT uq_automatic_weighments_in_entry UNIQUE (in_entry_id),
   CONSTRAINT uq_automatic_weighments_out_entry UNIQUE (out_entry_id),
   CONSTRAINT chk_automatic_weighments_distinct_entries CHECK (out_entry_id <> in_entry_id),
@@ -238,12 +252,10 @@ SELECT
   e.weight,
   e.images,
   e.created_at,
-  e.updated_at,
-  e.deleted_at
+  e.updated_at
 FROM public.manual_entries e
 JOIN public.centers c ON c.id = e.center_id
 JOIN public.users u ON u.id = e.creator_id
-WHERE e.deleted_at IS NULL;
 
 -- Security invoker view joining paired automatic weighments with in/out entries & centers
 CREATE OR REPLACE VIEW automatic_weighments_view WITH (security_invoker = true) AS

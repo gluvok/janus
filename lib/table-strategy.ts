@@ -18,8 +18,8 @@ export const basePrunedStateSchema = z.object({
   sorting: z.array(z.object({ id: z.string(), desc: z.boolean() })).optional(),
   pagination: z
     .object({
-      pageIndex: z.number().int().nonnegative().optional(),
-      pageSize: z.number().int().positive().optional(),
+      pageIndex: z.int().nonnegative().optional(),
+      pageSize: z.int().positive().optional(),
     })
     .optional(),
   columnVisibility: z.record(z.string(), z.boolean()).optional(),

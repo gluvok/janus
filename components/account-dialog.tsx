@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import axios from "axios";
-import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -25,18 +24,10 @@ import { toast } from "@/components/ui/toast";
 import { cn, formatDateTime, getErrorMessage } from "@/lib/utils";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Calendar01Icon, Clock01Icon, UserCircleIcon } from "@hugeicons/core-free-icons";
-import { nameSchema, usernameSchema, passwordSchema, type User } from "@/app/users/types";
+import { updateMeSchema, type UpdateMeInput, type User } from "@/app/users/types";
 import { type Factory } from "@/app/settings/types";
 import { useUserStore } from "@/stores/use-user-store";
 import { useFactoryStore } from "@/stores/use-factory-store";
-
-const accountFormSchema = z.object({
-  name: nameSchema,
-  username: usernameSchema,
-  password: passwordSchema.optional().or(z.literal("")),
-});
-
-type AccountFormInput = z.infer<typeof accountFormSchema>;
 
 interface AccountDialogProps {
   open: boolean;
@@ -45,7 +36,7 @@ interface AccountDialogProps {
   onUserUpdated: (user: User) => void;
 }
 
-function getInitialAccountValues(user: User): AccountFormInput {
+function getInitialAccountValues(user: User): UpdateMeInput {
   return {
     name: user.name,
     username: user.username,
@@ -64,8 +55,8 @@ export function AccountDialog({ open, onOpenChange, user, onUserUpdated }: Accou
     watch,
     reset,
     formState: { isDirty, isSubmitting, errors },
-  } = useForm<AccountFormInput>({
-    resolver: zodResolver(accountFormSchema),
+  } = useForm<UpdateMeInput>({
+    resolver: zodResolver(updateMeSchema),
     mode: "onSubmit",
     reValidateMode: "onChange",
     defaultValues: getInitialAccountValues(currentUser),
@@ -99,17 +90,15 @@ export function AccountDialog({ open, onOpenChange, user, onUserUpdated }: Accou
     }
   }, [open, onUserUpdated, reset]);
 
-  const onSubmit = async (values: AccountFormInput) => {
+  const onSubmit = async (values: UpdateMeInput) => {
     setFormError(null);
 
-    const payload: { name: string; username: string; password?: string } = {
-      name: values.name.trim(),
-      username: values.username.trim().toLowerCase(),
+    const trimmedPassword = values.password?.trim();
+    const payload: UpdateMeInput = {
+      name: values.name,
+      username: values.username,
+      ...(trimmedPassword ? { password: trimmedPassword } : {}),
     };
-
-    if (values.password && values.password.trim().length > 0) {
-      payload.password = values.password.trim();
-    }
 
     try {
       const res = await axios.patch<{ data: User }>("/api/users/me", payload);

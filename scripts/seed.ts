@@ -16,14 +16,14 @@ const cliOptionsSchema = z.object({
   factory: z.string().trim().min(1).optional(),
   receipt_images_per_row: z.coerce
     .number()
-    .int("Images per row must be an integer")
-    .min(1, "Images per row must be at least 1")
-    .max(2, "Images per row must be at most 2")
+    .int({ error: "Images per row must be an integer" })
+    .min(1, { error: "Images per row must be at least 1" })
+    .max(2, { error: "Images per row must be at most 2" })
     .default(2),
   centers: z.coerce
     .number()
-    .int("Centers count must be an integer")
-    .min(1, "Centers count must be at least 1")
+    .int({ error: "Centers count must be an integer" })
+    .min(1, { error: "Centers count must be at least 1" })
     .default(1),
   center_names: z
     .string()
@@ -36,7 +36,7 @@ const cliOptionsSchema = z.object({
     .optional(),
   admin_password: z
     .string()
-    .min(4, "Admin password must be at least 4 characters")
+    .min(4, { error: "Admin password must be at least 4 characters" })
     .default("admin123"),
   help: z.boolean().default(false),
 });

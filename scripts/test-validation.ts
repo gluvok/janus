@@ -13,10 +13,21 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { z } from "zod";
 import {
+  correctPlateSchema,
   isValidIndianPlate,
   normalizeVehicleNumber,
   vehicleNumberSchema,
 } from "../lib/validation/helpers.ts";
+import {
+  createUserSchema,
+  deleteUserSchema,
+  loginSchema,
+  updateMeSchema,
+  updateUserSchema,
+} from "../app/users/types.ts";
+import { updateCenterSchema } from "../app/centers/types.ts";
+import { updateFactorySchema } from "../app/settings/types.ts";
+import { paginationQuerySchema } from "../lib/api-query-params.ts";
 
 console.log("=================================================");
 console.log("🧪 Running GluVok Validation & Schema Invariants Suite");
@@ -282,6 +293,80 @@ for (const key of invalidKeys) {
 }
 
 console.log("  ✓ Entry UUIDv7 idempotency key validation verified.");
+
+// ------------------------------------------------------------------------------
+// 6. SHARED ZOD V4 API & FORM SCHEMAS
+// ------------------------------------------------------------------------------
+console.log("\n🛡️ [6/6] Testing Shared Zod v4 API & Form Schemas...");
+
+// correctPlateSchema: normalizes + enforces 8-11 length
+assert.equal(correctPlateSchema.parse("  mh-12 ab 1028 "), "MH12AB1028");
+assert.ok(!correctPlateSchema.safeParse("DL1A123").success); // 7 chars (< 8)
+assert.ok(!correctPlateSchema.safeParse(null).success);
+
+// loginSchema & updateMeSchema & user schemas
+assert.deepEqual(loginSchema.parse({ username: "  Admin_1 ", password: "secret123" }), {
+  username: "admin_1",
+  password: "secret123",
+});
+assert.ok(!loginSchema.safeParse(null).success);
+assert.ok(!loginSchema.safeParse({ username: "ad", password: "secret123" }).success);
+assert.ok(
+  !loginSchema.safeParse({ username: "admin1", password: "secret123", extra: true }).success,
+);
+
+assert.deepEqual(
+  updateMeSchema.parse({ name: "  Alex Morgan  ", username: " ALEX ", password: "" }),
+  { name: "Alex Morgan", username: "alex", password: "" },
+);
+assert.ok(!updateMeSchema.safeParse({ name: "Alex", username: "alex", password: "123" }).success);
+assert.ok(!updateMeSchema.safeParse({ name: "Alex", username: "alex", role: "admin" }).success);
+
+assert.ok(
+  createUserSchema.safeParse({
+    name: "Jane",
+    role: "operator",
+    username: "jane_op",
+    password: "password123",
+  }).success,
+);
+assert.ok(
+  updateUserSchema.safeParse({
+    id: 1,
+    name: "Jane",
+    role: "manager",
+    username: "jane_op",
+  }).success,
+);
+assert.ok(
+  !updateUserSchema.safeParse({ id: 1.5, name: "Jane", role: "manager", username: "jane" }).success,
+);
+assert.ok(deleteUserSchema.safeParse({ ids: [1, 2] }).success);
+assert.ok(!deleteUserSchema.safeParse({ ids: [] }).success);
+
+// updateCenterSchema & updateFactorySchema
+assert.deepEqual(updateCenterSchema.parse({ id: 3, name: "  North Gate  " }), {
+  id: 3,
+  name: "North Gate",
+});
+assert.ok(!updateCenterSchema.safeParse({ id: 0, name: "North" }).success);
+
+assert.ok(updateFactorySchema.safeParse({ name: "  Apex  " }).success);
+assert.ok(updateFactorySchema.safeParse({ receipt_images_per_row: 2 }).success);
+assert.ok(!updateFactorySchema.safeParse({}).success);
+assert.ok(!updateFactorySchema.safeParse({ receipt_images_per_row: 1.5 }).success);
+
+// paginationQuerySchema
+assert.deepEqual(paginationQuerySchema.parse({ page: "invalid", pageSize: "999" }), {
+  page: 1,
+  pageSize: 15,
+});
+assert.deepEqual(paginationQuerySchema.parse({ page: "3", pageSize: "25" }), {
+  page: 3,
+  pageSize: 25,
+});
+
+console.log("  ✓ Shared Zod v4 API & form schemas verified.");
 
 console.log("\n=================================================");
 console.log("🎉 All validation and schema invariant tests passed!");
