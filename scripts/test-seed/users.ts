@@ -1,6 +1,6 @@
 /**
  * @file scripts/test-seed/users.ts
- * @description Provisions tenant users covering all 4 role_enum variants.
+ * @description Provisions tenant users covering all 3 role_enum variants.
  */
 
 import argon2 from "argon2";
@@ -16,11 +16,10 @@ export async function seedUsers({
 }): Promise<Map<string, number>> {
   console.log("\n👥 [2/5] Seeding Users with all role_enum variants...");
 
-  const [adminHash, managerHash, operatorHash, baseHash] = await Promise.all([
+  const [adminHash, managerHash, operatorHash] = await Promise.all([
     argon2.hash("admin123"),
     argon2.hash("manager123"),
     argon2.hash("operator123"),
-    argon2.hash("base123"),
   ]);
 
   const userConfigs: UserConfig[] = [
@@ -53,13 +52,6 @@ export async function seedUsers({
       password_hash: operatorHash,
       factory_id: primaryFactoryId,
     },
-    {
-      username: "base1",
-      name: "Floor Associate Alpha",
-      role: "base",
-      password_hash: baseHash,
-      factory_id: primaryFactoryId,
-    },
     // Factory 2 Users (Apex)
     {
       username: "admin2",
@@ -80,13 +72,6 @@ export async function seedUsers({
       name: "Apex Gate Operator",
       role: "operator",
       password_hash: operatorHash,
-      factory_id: secondaryFactoryId,
-    },
-    {
-      username: "base2",
-      name: "Floor Associate Apex",
-      role: "base",
-      password_hash: baseHash,
       factory_id: secondaryFactoryId,
     },
   ];
@@ -117,6 +102,6 @@ export async function seedUsers({
     }
   }
 
-  console.log(`  ✓ Users ready: ${userMap.size} users across 4 roles.`);
+  console.log(`  ✓ Users ready: ${userMap.size} users across 3 roles.`);
   return userMap;
 }

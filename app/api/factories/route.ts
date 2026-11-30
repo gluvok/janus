@@ -5,18 +5,20 @@ import { updateFactorySchema } from "@/app/settings/types";
 import {
   handleApiRoute,
   parseJsonBody,
-  requireAdmin,
+  requireRoles,
   validationErrorResponse,
   type ApiContext,
 } from "@/lib/api-handler";
+import { RBAC_MATRIX } from "@/lib/rbac";
 import { updateFactorySessionCache } from "@/lib/auth";
 
 export const GET = handleApiRoute(async (_request: Request, context: ApiContext) => {
+  requireRoles(context, RBAC_MATRIX.factories.read);
   return NextResponse.json({ data: context.factory });
 });
 
 export const PATCH = handleApiRoute(async (request: Request, context: ApiContext) => {
-  requireAdmin(context);
+  requireRoles(context, RBAC_MATRIX.factories.update);
 
   const parseResult = updateFactorySchema.safeParse(await parseJsonBody(request));
   if (!parseResult.success) {

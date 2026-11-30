@@ -36,9 +36,16 @@ import {
   VoidUnavailableDialog,
   type VoidUnavailableReason,
 } from "@/components/void-record-dialogs";
+import { PlateEditUnavailableDialog } from "@/components/plate-edit-dialogs";
+import {
+  canCorrectPlate,
+  evaluateWeighmentPlateEdit,
+  hasRoleAccess,
+  RBAC_MATRIX,
+  type PlateEditUnavailableReason,
+} from "@/lib/rbac";
 import { toast } from "@/components/ui/toast";
 import { useWeighmentPdfDownload } from "@/hooks/use-weighment-pdf-download";
-import type { UserRole } from "@/app/users/types";
 import { getWeighmentColumns, type WeighmentsTableMeta } from "./columns";
 import type { Weighment } from "./types";
 import { CorrectPlateDialog } from "./weighment-action-dialogs";
@@ -57,37 +64,10 @@ const WEIGHMENT_TYPE_OPTIONS: FacetedFilterOption[] = [
   { label: "Void", value: "void", icon: CircleMinusIcon },
 ];
 
-type WeighmentPermissions = {
-  correctPlate: boolean;
-  voidWeighment: boolean;
-};
-
-const NO_WEIGHMENT_PERMISSIONS: WeighmentPermissions = {
-  correctPlate: false,
-  voidWeighment: false,
-};
-
-const WEIGHMENT_ACTION_MATRIX: Record<EntityMode, Record<UserRole, WeighmentPermissions>> = {
-  automatic: {
-    admin: { correctPlate: true, voidWeighment: true },
-    manager: { correctPlate: false, voidWeighment: true },
-    operator: NO_WEIGHMENT_PERMISSIONS,
-    base: NO_WEIGHMENT_PERMISSIONS,
-  },
-  manual: {
-    admin: { correctPlate: false, voidWeighment: true },
-    manager: { correctPlate: false, voidWeighment: true },
-    operator: NO_WEIGHMENT_PERMISSIONS,
-    base: NO_WEIGHMENT_PERMISSIONS,
-  },
-};
-
-function getWeighmentPermissions(
-  mode: EntityMode,
-  role: UserRole | null | undefined,
-): WeighmentPermissions {
-  if (!role) return NO_WEIGHMENT_PERMISSIONS;
-  return WEIGHMENT_ACTION_MATRIX[mode][role] ?? NO_WEIGHMENT_PERMISSIONS;
+interface PlateEditUnavailableState {
+  open: boolean;
+  reason: PlateEditUnavailableReason;
+  recordLabel: string;
 }
 
 interface PhotosDialogState {
@@ -144,9 +124,15 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
   const { downloadReceipt, downloadingId, downloadBatchReceipts, isBatchPrinting } =
     useWeighmentPdfDownload();
   const currentUser = useUserStore((s) => s.user);
-  const permissions = getWeighmentPermissions(mode, currentUser?.role);
+  const canEditPlate = canCorrectPlate(currentUser?.role, "weighments", mode);
+  const canVoid = hasRoleAccess(currentUser?.role, RBAC_MATRIX.weighments.void);
 
   const [correctPlateWeighment, setCorrectPlateWeighment] = useState<Weighment | null>(null);
+  const [plateEditUnavailable, setPlateEditUnavailable] = useState<PlateEditUnavailableState>({
+    open: false,
+    reason: "permission",
+    recordLabel: "",
+  });
   const [voidWeighment, setVoidWeighment] = useState<Weighment | null>(null);
   const [voidUnavailable, setVoidUnavailable] = useState<VoidUnavailableState>({
     open: false,
@@ -234,7 +220,7 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
         });
         return;
       }
-      if (!permissions.voidWeighment) {
+      if (!canVoid) {
         setVoidUnavailable({
           open: true,
           reason: "permission",
@@ -244,7 +230,46 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
       }
       setVoidWeighment(weighment);
     },
-    [permissions.voidWeighment],
+    [canVoid],
+  );
+
+  const buildPlateEvaluationInput = useCallback(
+    (weighment: Weighment) => ({
+      role: currentUser?.role,
+      mode,
+      type: weighment.type,
+      createdAt: weighment.created_at,
+      updatedAt: weighment.updated_at,
+      inEntryCreatedAt: "in_entry_created_at" in weighment ? weighment.in_entry_created_at : null,
+      inEntryUpdatedAt: "in_entry_updated_at" in weighment ? weighment.in_entry_updated_at : null,
+      outEntryCreatedAt:
+        "out_entry_created_at" in weighment ? weighment.out_entry_created_at : null,
+      outEntryUpdatedAt:
+        "out_entry_updated_at" in weighment ? weighment.out_entry_updated_at : null,
+    }),
+    [currentUser?.role, mode],
+  );
+
+  const canCorrectWeighmentPlate = useCallback(
+    (weighment: Weighment) =>
+      evaluateWeighmentPlateEdit(buildPlateEvaluationInput(weighment)).allowed,
+    [buildPlateEvaluationInput],
+  );
+
+  const handleCorrectPlateAction = useCallback(
+    (weighment: Weighment) => {
+      const evaluation = evaluateWeighmentPlateEdit(buildPlateEvaluationInput(weighment));
+      if (!evaluation.allowed) {
+        setPlateEditUnavailable({
+          open: true,
+          reason: evaluation.reason,
+          recordLabel: `Weighment #${weighment.id}`,
+        });
+        return;
+      }
+      setCorrectPlateWeighment(weighment);
+    },
+    [buildPlateEvaluationInput],
   );
 
   const tableMeta: WeighmentsTableMeta = useMemo(
@@ -252,17 +277,20 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
       onViewPhotos: (payload) => setPhotosDialogState({ open: true, ...payload }),
       onDownloadPdf: (w) => downloadReceipt(w, mode),
       downloadingId,
-      onCorrectPlate: permissions.correctPlate ? setCorrectPlateWeighment : undefined,
-      canVoid: permissions.voidWeighment,
+      canCorrectPlate: canEditPlate ? canCorrectWeighmentPlate : undefined,
+      onCorrectPlate: canEditPlate ? handleCorrectPlateAction : undefined,
+      canVoid,
       onVoid: handleVoidAction,
     }),
     [
+      canCorrectWeighmentPlate,
+      canEditPlate,
+      canVoid,
       downloadReceipt,
       downloadingId,
+      handleCorrectPlateAction,
       handleVoidAction,
       mode,
-      permissions.correctPlate,
-      permissions.voidWeighment,
     ],
   );
 
@@ -403,16 +431,24 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
         images={photosDialogState.images}
       />
 
-      {permissions.correctPlate && (
+      {canEditPlate && (
         <CorrectPlateDialog
           open={!!correctPlateWeighment}
           onOpenChange={(open) => {
             if (!open) setCorrectPlateWeighment(null);
           }}
           weighment={correctPlateWeighment}
+          userRole={currentUser?.role}
           onSuccess={dataTable.refresh}
         />
       )}
+
+      <PlateEditUnavailableDialog
+        open={plateEditUnavailable.open}
+        onOpenChange={(open) => setPlateEditUnavailable((prev) => ({ ...prev, open }))}
+        reason={plateEditUnavailable.reason}
+        recordLabel={plateEditUnavailable.recordLabel}
+      />
 
       <ConfirmVoidDialog
         open={!!voidWeighment}

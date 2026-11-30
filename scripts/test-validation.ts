@@ -24,7 +24,15 @@ import {
   loginSchema,
   updateMeSchema,
   updateUserSchema,
+  userRoleEnum,
 } from "../app/users/types.ts";
+import {
+  RBAC_MATRIX,
+  canAccessRoute,
+  evaluateEntryPlateEdit,
+  evaluateWeighmentPlateEdit,
+  hasRoleAccess,
+} from "../lib/rbac.ts";
 import { updateCenterSchema } from "../app/centers/types.ts";
 import { updateFactorySchema } from "../app/settings/types.ts";
 import { entryTypeSchema, voidRecordSchema } from "../app/entries/types.ts";
@@ -239,13 +247,14 @@ console.log("  ✓ manual_entries non-null creator_id invariant verified.");
 // ------------------------------------------------------------------------------
 console.log("\n🏷️ [4/5] Testing Database Enum Definitions...");
 
-const ROLE_ENUMS = new Set(["admin", "manager", "operator", "base"]);
-assert.equal(ROLE_ENUMS.size, 4);
+const ROLE_ENUMS = new Set(["admin", "manager", "operator"]);
+assert.equal(ROLE_ENUMS.size, 3);
 assert.ok(ROLE_ENUMS.has("admin"));
 assert.ok(ROLE_ENUMS.has("manager"));
 assert.ok(ROLE_ENUMS.has("operator"));
-assert.ok(ROLE_ENUMS.has("base"));
+assert.ok(!ROLE_ENUMS.has("base"));
 assert.ok(!ROLE_ENUMS.has("customer"));
+assert.ok(!userRoleEnum.safeParse("base").success);
 
 const WEIGHMENT_TYPE_ENUMS = new Set(["inbound", "outbound", "void"]);
 assert.equal(WEIGHMENT_TYPE_ENUMS.size, 3);
@@ -436,6 +445,209 @@ assert.equal(sanitizePostgrestSearch("100%_test"), "100\\%\\_test");
 assert.equal(sanitizePostgrestSearch(',()"*'), "");
 
 console.log("  ✓ Shared Zod v4 API & form schemas verified.");
+
+// ------------------------------------------------------------------------------
+// 7. RBAC MATRIX & PLATE CORRECTION POLICY INVARIANTS
+// ------------------------------------------------------------------------------
+console.log("\n🔐 [7/7] Testing Centralized RBAC Matrix & Plate Editing Rules...");
+
+// Route & resource access
+assert.ok(canAccessRoute("admin", "/users"));
+assert.ok(!canAccessRoute("manager", "/users"));
+assert.ok(!canAccessRoute("operator", "/users"));
+assert.ok(canAccessRoute("admin", "/centers"));
+assert.ok(canAccessRoute("manager", "/centers"));
+assert.ok(!canAccessRoute("operator", "/centers"));
+assert.ok(hasRoleAccess("manager", RBAC_MATRIX.entries.void));
+assert.ok(!hasRoleAccess("operator", RBAC_MATRIX.entries.void));
+assert.ok(hasRoleAccess("admin", RBAC_MATRIX.centers.update));
+assert.ok(!hasRoleAccess("manager", RBAC_MATRIX.centers.update));
+
+const t0 = "2026-11-30T10:00:00.000Z";
+const t1 = "2026-11-30T10:05:00.000Z";
+
+// Operator & Manager can edit automatic entry/weighment once when unedited & non-void
+for (const role of ["operator", "manager"] as const) {
+  assert.deepEqual(
+    evaluateEntryPlateEdit({
+      role,
+      mode: "automatic",
+      type: "in",
+      weighmentType: "inbound",
+      createdAt: t0,
+      updatedAt: t0,
+      weighmentCreatedAt: t0,
+      weighmentUpdatedAt: t0,
+      linkedEntryCreatedAt: t0,
+      linkedEntryUpdatedAt: t0,
+    }),
+    { allowed: true, policy: "once" },
+  );
+
+  // Blocked if e1, w1, or e2 was already edited
+  assert.deepEqual(
+    evaluateEntryPlateEdit({
+      role,
+      mode: "automatic",
+      type: "in",
+      weighmentType: "inbound",
+      createdAt: t0,
+      updatedAt: t1,
+      weighmentCreatedAt: t0,
+      weighmentUpdatedAt: t0,
+      linkedEntryCreatedAt: t0,
+      linkedEntryUpdatedAt: t0,
+    }),
+    { allowed: false, reason: "already-edited" },
+  );
+  assert.deepEqual(
+    evaluateEntryPlateEdit({
+      role,
+      mode: "automatic",
+      type: "in",
+      weighmentType: "inbound",
+      createdAt: t0,
+      updatedAt: t0,
+      weighmentCreatedAt: t0,
+      weighmentUpdatedAt: t1,
+      linkedEntryCreatedAt: t0,
+      linkedEntryUpdatedAt: t0,
+    }),
+    { allowed: false, reason: "already-edited" },
+  );
+  assert.deepEqual(
+    evaluateEntryPlateEdit({
+      role,
+      mode: "automatic",
+      type: "in",
+      weighmentType: "inbound",
+      createdAt: t0,
+      updatedAt: t0,
+      weighmentCreatedAt: t0,
+      weighmentUpdatedAt: t0,
+      linkedEntryCreatedAt: t0,
+      linkedEntryUpdatedAt: t1,
+    }),
+    { allowed: false, reason: "already-edited" },
+  );
+
+  assert.deepEqual(
+    evaluateWeighmentPlateEdit({
+      role,
+      mode: "automatic",
+      type: "inbound",
+      createdAt: t0,
+      updatedAt: t0,
+      inEntryCreatedAt: t0,
+      inEntryUpdatedAt: t0,
+      outEntryCreatedAt: t0,
+      outEntryUpdatedAt: t0,
+    }),
+    { allowed: true, policy: "once" },
+  );
+  assert.deepEqual(
+    evaluateWeighmentPlateEdit({
+      role,
+      mode: "automatic",
+      type: "inbound",
+      createdAt: t0,
+      updatedAt: t1,
+      inEntryCreatedAt: t0,
+      inEntryUpdatedAt: t0,
+      outEntryCreatedAt: t0,
+      outEntryUpdatedAt: t0,
+    }),
+    { allowed: false, reason: "already-edited" },
+  );
+}
+
+// Admin can edit multiple times on non-void automatic records
+assert.deepEqual(
+  evaluateEntryPlateEdit({
+    role: "admin",
+    mode: "automatic",
+    type: "in",
+    weighmentType: "inbound",
+    createdAt: t0,
+    updatedAt: t1,
+    weighmentCreatedAt: t0,
+    weighmentUpdatedAt: t1,
+    linkedEntryCreatedAt: t0,
+    linkedEntryUpdatedAt: t1,
+  }),
+  { allowed: true, policy: "multiple" },
+);
+assert.deepEqual(
+  evaluateWeighmentPlateEdit({
+    role: "admin",
+    mode: "automatic",
+    type: "outbound",
+    createdAt: t0,
+    updatedAt: t1,
+    inEntryCreatedAt: t0,
+    inEntryUpdatedAt: t1,
+    outEntryCreatedAt: t0,
+    outEntryUpdatedAt: t1,
+  }),
+  { allowed: true, policy: "multiple" },
+);
+
+// Nobody (including admin) can edit voided records
+for (const role of ["admin", "manager", "operator"] as const) {
+  assert.deepEqual(
+    evaluateEntryPlateEdit({
+      role,
+      mode: "automatic",
+      type: "void",
+      createdAt: t0,
+      updatedAt: t0,
+    }),
+    { allowed: false, reason: "voided" },
+  );
+  assert.deepEqual(
+    evaluateEntryPlateEdit({
+      role,
+      mode: "automatic",
+      type: "in",
+      weighmentType: "void",
+      createdAt: t0,
+      updatedAt: t0,
+    }),
+    { allowed: false, reason: "voided" },
+  );
+  assert.deepEqual(
+    evaluateWeighmentPlateEdit({
+      role,
+      mode: "automatic",
+      type: "void",
+      createdAt: t0,
+      updatedAt: t0,
+    }),
+    { allowed: false, reason: "voided" },
+  );
+  assert.deepEqual(
+    evaluateEntryPlateEdit({
+      role,
+      mode: "manual",
+      type: "in",
+      createdAt: t0,
+      updatedAt: t0,
+    }),
+    { allowed: false, reason: "unsupported-mode" },
+  );
+  assert.deepEqual(
+    evaluateWeighmentPlateEdit({
+      role,
+      mode: "manual",
+      type: "inbound",
+      createdAt: t0,
+      updatedAt: t0,
+    }),
+    { allowed: false, reason: "unsupported-mode" },
+  );
+}
+
+console.log("  ✓ Centralized RBAC matrix & plate correction policies verified.");
 
 console.log("\n=================================================");
 console.log("🎉 All validation and schema invariant tests passed!");

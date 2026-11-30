@@ -29,6 +29,7 @@ import {
 import { FactoryForm } from "@/app/settings/factory-form";
 import { useFactoryStore } from "@/stores/use-factory-store";
 import { useUserStore } from "@/stores/use-user-store";
+import { hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
 
 interface SettingsDialogProps {
   open: boolean;
@@ -45,7 +46,7 @@ function getFactoryFormValues(f: Factory): FactoryFormInput {
 export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
   const storeFactory = useFactoryStore((state) => state.factory);
   const currentUser = useUserStore((state) => state.user);
-  const isAdmin = currentUser?.role === "admin";
+  const isAdmin = hasRoleAccess(currentUser?.role, RBAC_MATRIX.factories.update);
   const [factory, setFactory] = useState<Factory | null>(storeFactory);
   const [serverError, setServerError] = useState<string | null>(null);
 

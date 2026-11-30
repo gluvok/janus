@@ -42,13 +42,12 @@ DROP TYPE IF EXISTS public.role_enum CASCADE;
 -- ----------------------------------------------------------------------------
 -- 1. Extensions
 -- ----------------------------------------------------------------------------
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 -- ----------------------------------------------------------------------------
 -- 2. Custom Enumerated Types
 -- ----------------------------------------------------------------------------
-CREATE TYPE role_enum      AS ENUM ('admin', 'manager', 'operator', 'base');
+CREATE TYPE role_enum      AS ENUM ('admin', 'manager', 'operator');
 CREATE TYPE weighment_type AS ENUM ('inbound', 'outbound', 'void');
 CREATE TYPE entry_type AS ENUM ('in', 'out', 'void');
 
@@ -94,7 +93,7 @@ CREATE TABLE users (
   username TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
   name TEXT NOT NULL,
-  role role_enum NOT NULL DEFAULT 'base',
+  role role_enum NOT NULL DEFAULT 'operator',
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   deleted_at TIMESTAMPTZ,
@@ -127,12 +126,11 @@ CREATE INDEX idx_sessions_expires_at ON sessions (expires_at);
 CREATE TABLE automatic_entries (
   id SERIAL PRIMARY KEY,
   center_id INT NOT NULL REFERENCES centers(id) ON DELETE RESTRICT,
-  detected_vehicle_number TEXT NOT NULL,
   vehicle_number TEXT NOT NULL,
   weight DECIMAL(10, 2) NOT NULL CHECK (weight > 0),
   type entry_type NOT NULL DEFAULT 'in',
   images TEXT[] NOT NULL DEFAULT '{}',
-  idempotency_key UUID UNIQUE NOT NULL DEFAULT uuidv7(),
+idempotency_key UUID UNIQUE NOT NULL,
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT chk_automatic_entries_vehicle CHECK (length(trim(vehicle_number)) BETWEEN 8 AND 11)
@@ -148,6 +146,9 @@ LANGUAGE plpgsql
 AS $$
 BEGIN
   NEW.created_at := uuid_extract_timestamp(NEW.idempotency_key);
+  IF TG_OP = 'INSERT' THEN
+    NEW.updated_at := NEW.created_at;
+  END IF;
   RETURN NEW;
 END;
 $$;
@@ -228,7 +229,7 @@ CREATE INDEX idx_manual_weighments_type  ON manual_weighments (type);
 -- 5. Views
 -- ----------------------------------------------------------------------------
 
--- Security invoker view exposing automatic entries with center details
+-- Security invoker view exposing automatic entries with center, weighment, and paired entry details
 CREATE OR REPLACE VIEW automatic_entries_view WITH (security_invoker = true) AS
 SELECT
   e.id,
@@ -238,19 +239,32 @@ SELECT
   e.vehicle_number,
   e.weight,
   e.type,
-  (
-    SELECT w.id
-    FROM public.automatic_weighments w
-    WHERE w.in_entry_id = e.id OR w.out_entry_id = e.id
-    LIMIT 1
-  ) AS weighment_id,
+  w.id AS weighment_id,
+  w.type AS weighment_type,
+  CASE
+    WHEN w.in_entry_id = e.id THEN w.out_entry_id
+    WHEN w.out_entry_id = e.id THEN w.in_entry_id
+    ELSE NULL
+  END AS linked_entry_id,
+  w.created_at AS weighment_created_at,
+  w.updated_at AS weighment_updated_at,
+  le.created_at AS linked_entry_created_at,
+  le.updated_at AS linked_entry_updated_at,
   e.images,
   e.created_at,
   e.updated_at
 FROM public.automatic_entries e
-JOIN public.centers c ON c.id = e.center_id;
+JOIN public.centers c ON c.id = e.center_id
+LEFT JOIN public.automatic_weighments w
+  ON w.in_entry_id = e.id OR w.out_entry_id = e.id
+LEFT JOIN public.automatic_entries le
+  ON le.id = CASE
+    WHEN w.in_entry_id = e.id THEN w.out_entry_id
+    WHEN w.out_entry_id = e.id THEN w.in_entry_id
+    ELSE NULL
+  END;
 
--- Security invoker view exposing manual entries with center and creator details
+-- Security invoker view exposing manual entries with center, creator, weighment, and paired entry details
 CREATE OR REPLACE VIEW manual_entries_view WITH (security_invoker = true) AS
 SELECT
   e.id,
@@ -264,18 +278,31 @@ SELECT
   e.vehicle_number,
   e.weight,
   e.type,
-  (
-    SELECT w.id
-    FROM public.manual_weighments w
-    WHERE w.in_entry_id = e.id OR w.out_entry_id = e.id
-    LIMIT 1
-  ) AS weighment_id,
+  w.id AS weighment_id,
+  w.type AS weighment_type,
+  CASE
+    WHEN w.in_entry_id = e.id THEN w.out_entry_id
+    WHEN w.out_entry_id = e.id THEN w.in_entry_id
+    ELSE NULL
+  END AS linked_entry_id,
+  w.created_at AS weighment_created_at,
+  w.updated_at AS weighment_updated_at,
+  le.created_at AS linked_entry_created_at,
+  le.updated_at AS linked_entry_updated_at,
   e.images,
   e.created_at,
   e.updated_at
 FROM public.manual_entries e
 JOIN public.centers c ON c.id = e.center_id
-JOIN public.users u ON u.id = e.creator_id;
+JOIN public.users u ON u.id = e.creator_id
+LEFT JOIN public.manual_weighments w
+  ON w.in_entry_id = e.id OR w.out_entry_id = e.id
+LEFT JOIN public.manual_entries le
+  ON le.id = CASE
+    WHEN w.in_entry_id = e.id THEN w.out_entry_id
+    WHEN w.out_entry_id = e.id THEN w.in_entry_id
+    ELSE NULL
+  END;
 
 -- Security invoker view joining paired automatic weighments with in/out entries & centers
 CREATE OR REPLACE VIEW automatic_weighments_view WITH (security_invoker = true) AS
@@ -298,6 +325,10 @@ SELECT
   ie.images AS in_images,
   oe.images AS out_images,
   ie.images || oe.images AS images,
+  ie.created_at AS in_entry_created_at,
+  ie.updated_at AS in_entry_updated_at,
+  oe.created_at AS out_entry_created_at,
+  oe.updated_at AS out_entry_updated_at,
   w.created_at,
   w.updated_at
 FROM public.automatic_weighments w
@@ -371,7 +402,8 @@ CREATE TRIGGER trg_sessions_timestamp
   BEFORE UPDATE ON sessions FOR EACH ROW EXECUTE FUNCTION trigger_set_timestamp();
 
 CREATE TRIGGER trg_automatic_entries_timestamp
-  BEFORE UPDATE ON automatic_entries FOR EACH ROW EXECUTE FUNCTION trigger_set_timestamp();
+  BEFORE UPDATE OF vehicle_number, weight, center_id, images ON automatic_entries
+  FOR EACH ROW EXECUTE FUNCTION trigger_set_timestamp();
 
 CREATE TRIGGER trg_manual_entries_timestamp
   BEFORE UPDATE ON manual_entries FOR EACH ROW EXECUTE FUNCTION trigger_set_timestamp();
@@ -535,11 +567,12 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Correct vehicle plate on an automatic weighment and its paired entries
+-- Correct vehicle plate on an automatic weighment and its paired entries (role & edit-once aware)
 CREATE OR REPLACE FUNCTION correct_automatic_weighment_plate(
   p_weighment_id int,
   p_factory_id int,
-  p_vehicle_number text
+  p_vehicle_number text,
+  p_role role_enum
 )
 RETURNS void
 LANGUAGE plpgsql
@@ -549,21 +582,48 @@ AS $$
 DECLARE
   v_weighment RECORD;
 BEGIN
-  SELECT w.id, w.in_entry_id, w.out_entry_id, w.type
+  IF p_role NOT IN ('admin'::role_enum, 'manager'::role_enum, 'operator'::role_enum) THEN
+    RAISE EXCEPTION 'Forbidden';
+  END IF;
+
+  SELECT
+    w.id,
+    w.in_entry_id,
+    w.out_entry_id,
+    w.type,
+    w.created_at AS w_created_at,
+    w.updated_at AS w_updated_at,
+    ie.type AS in_type,
+    ie.created_at AS in_created_at,
+    ie.updated_at AS in_updated_at,
+    oe.type AS out_type,
+    oe.created_at AS out_created_at,
+    oe.updated_at AS out_updated_at
   INTO v_weighment
   FROM public.automatic_weighments w
   JOIN public.automatic_entries ie ON ie.id = w.in_entry_id
   JOIN public.centers ic ON ic.id = ie.center_id
+  JOIN public.automatic_entries oe ON oe.id = w.out_entry_id
   WHERE w.id = p_weighment_id
     AND ic.factory_id = p_factory_id
-  FOR UPDATE OF w;
+  FOR UPDATE OF w, ie, oe;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Weighment not found';
   END IF;
 
-  IF v_weighment.type = 'void'::weighment_type THEN
+  IF v_weighment.type = 'void'::weighment_type
+     OR v_weighment.in_type = 'void'::entry_type
+     OR v_weighment.out_type = 'void'::entry_type THEN
     RAISE EXCEPTION 'Cannot correct plate on a voided weighment';
+  END IF;
+
+  IF p_role IN ('operator'::role_enum, 'manager'::role_enum) THEN
+    IF v_weighment.w_created_at <> v_weighment.w_updated_at
+       OR v_weighment.in_created_at <> v_weighment.in_updated_at
+       OR v_weighment.out_created_at <> v_weighment.out_updated_at THEN
+      RAISE EXCEPTION 'Plate has already been edited once';
+    END IF;
   END IF;
 
   UPDATE public.automatic_entries
@@ -573,6 +633,99 @@ BEGIN
   UPDATE public.automatic_weighments
   SET updated_at = now()
   WHERE id = p_weighment_id;
+END;
+$$;
+
+-- Correct vehicle plate on an automatic entry (and atomically on linked weighment + paired entry if linked)
+CREATE OR REPLACE FUNCTION correct_automatic_entry_plate(
+  p_entry_id int,
+  p_factory_id int,
+  p_vehicle_number text,
+  p_role role_enum
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_entry RECORD;
+  v_weighment RECORD;
+  v_linked_entry RECORD;
+  v_linked_entry_id int;
+BEGIN
+  IF p_role NOT IN ('admin'::role_enum, 'manager'::role_enum, 'operator'::role_enum) THEN
+    RAISE EXCEPTION 'Forbidden';
+  END IF;
+
+  SELECT e.id, e.type, e.created_at, e.updated_at
+  INTO v_entry
+  FROM public.automatic_entries e
+  JOIN public.centers c ON c.id = e.center_id
+  WHERE e.id = p_entry_id
+    AND c.factory_id = p_factory_id
+  FOR UPDATE OF e;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Entry not found';
+  END IF;
+
+  IF v_entry.type = 'void'::entry_type THEN
+    RAISE EXCEPTION 'Cannot correct plate on a voided entry';
+  END IF;
+
+  SELECT w.id, w.in_entry_id, w.out_entry_id, w.type, w.created_at, w.updated_at
+  INTO v_weighment
+  FROM public.automatic_weighments w
+  WHERE w.in_entry_id = p_entry_id OR w.out_entry_id = p_entry_id
+  FOR UPDATE OF w;
+
+  IF FOUND THEN
+    IF v_weighment.type = 'void'::weighment_type THEN
+      RAISE EXCEPTION 'Cannot correct plate on a voided weighment';
+    END IF;
+
+    v_linked_entry_id := CASE
+      WHEN v_weighment.in_entry_id = p_entry_id THEN v_weighment.out_entry_id
+      ELSE v_weighment.in_entry_id
+    END;
+
+    SELECT e.id, e.type, e.created_at, e.updated_at
+    INTO v_linked_entry
+    FROM public.automatic_entries e
+    WHERE e.id = v_linked_entry_id
+    FOR UPDATE OF e;
+
+    IF v_linked_entry.type = 'void'::entry_type THEN
+      RAISE EXCEPTION 'Cannot correct plate on a voided entry';
+    END IF;
+
+    IF p_role IN ('operator'::role_enum, 'manager'::role_enum) THEN
+      IF v_entry.created_at <> v_entry.updated_at
+         OR v_weighment.created_at <> v_weighment.updated_at
+         OR v_linked_entry.created_at <> v_linked_entry.updated_at THEN
+        RAISE EXCEPTION 'Plate has already been edited once';
+      END IF;
+    END IF;
+
+    UPDATE public.automatic_entries
+    SET vehicle_number = p_vehicle_number
+    WHERE id IN (p_entry_id, v_linked_entry_id);
+
+    UPDATE public.automatic_weighments
+    SET updated_at = now()
+    WHERE id = v_weighment.id;
+  ELSE
+    IF p_role IN ('operator'::role_enum, 'manager'::role_enum) THEN
+      IF v_entry.created_at <> v_entry.updated_at THEN
+        RAISE EXCEPTION 'Plate has already been edited once';
+      END IF;
+    END IF;
+
+    UPDATE public.automatic_entries
+    SET vehicle_number = p_vehicle_number
+    WHERE id = p_entry_id;
+  END IF;
 END;
 $$;
 
@@ -742,8 +895,11 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.correct_automatic_weighment_plate(int, int, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.correct_automatic_weighment_plate(int, int, text) TO service_role;
+REVOKE ALL ON FUNCTION public.correct_automatic_weighment_plate(int, int, text, role_enum) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.correct_automatic_weighment_plate(int, int, text, role_enum) TO service_role;
+
+REVOKE ALL ON FUNCTION public.correct_automatic_entry_plate(int, int, text, role_enum) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.correct_automatic_entry_plate(int, int, text, role_enum) TO service_role;
 
 REVOKE ALL ON FUNCTION public.void_automatic_entry(int, int) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.void_automatic_entry(int, int) TO service_role;

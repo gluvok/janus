@@ -12,12 +12,13 @@ import { columns } from "./columns";
 import { CenterEditDialog } from "./edit-dialog";
 import { type Center } from "./types";
 import { useUserStore } from "@/stores/use-user-store";
+import { hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
 
 const TABLE_ID = "centers";
 
 export function CentersDataTable() {
   const currentUser = useUserStore((s) => s.user);
-  const canEdit = currentUser?.role === "admin";
+  const canEdit = hasRoleAccess(currentUser?.role, RBAC_MATRIX.centers.update);
   const [editingCenter, setEditingCenter] = useState<Center | null>(null);
 
   const dataTable = useDataTable<Center>({

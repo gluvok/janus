@@ -19,6 +19,7 @@ import { NavUser, type UserProps } from "./nav-user";
 import { SettingsDialog } from "@/components/settings-dialog";
 import { operationsNavItems, managementNavItems, systemNavItems } from "@/lib/navigation";
 import { useUserStore } from "@/stores/use-user-store";
+import { canAccessRoute } from "@/lib/rbac";
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/);
@@ -45,11 +46,7 @@ export function AppSidebar() {
 
   const visibleManagementItems = React.useMemo(() => {
     const role = accountUser?.role;
-    return managementNavItems.filter((item) => {
-      if (item.url === "/users") return role === "admin";
-      if (item.url === "/centers") return role === "admin" || role === "manager";
-      return true;
-    });
+    return managementNavItems.filter((item) => canAccessRoute(role, item.url));
   }, [accountUser?.role]);
 
   return (

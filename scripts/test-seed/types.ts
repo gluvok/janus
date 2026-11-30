@@ -12,7 +12,7 @@ export interface FactoryConfig {
 export interface UserConfig {
   username: string;
   name: string;
-  role: "admin" | "manager" | "operator" | "base";
+  role: "admin" | "manager" | "operator";
   password_hash: string;
   factory_id: number;
 }

@@ -2,11 +2,12 @@ import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import {
   parseJsonBody,
-  requireManagerOrAdmin,
+  requireRoles,
   ServiceError,
   validationErrorResponse,
   type ApiContext,
 } from "@/lib/api-handler";
+import { RBAC_MATRIX } from "@/lib/rbac";
 import { supabase } from "@/lib/supabase";
 import { voidRecordSchema } from "@/app/entries/types";
 
@@ -26,7 +27,9 @@ export async function handleVoidRecord(
     successMessage: string;
   },
 ): Promise<NextResponse> {
-  requireManagerOrAdmin(context);
+  const allowedRoles =
+    options.entityLabel === "Entry" ? RBAC_MATRIX.entries.void : RBAC_MATRIX.weighments.void;
+  requireRoles(context, allowedRoles);
 
   const validation = voidRecordSchema.safeParse(await parseJsonBody(request));
   if (!validation.success) {

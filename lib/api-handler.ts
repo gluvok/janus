@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import { type z } from "zod";
 import { AuthError, getAuthSession } from "@/lib/auth";
-import type { User } from "@/app/users/types";
+import { hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
+import type { User, UserRole } from "@/app/users/types";
 import type { Factory } from "@/app/settings/types";
 
 export interface ApiContext {
@@ -24,16 +25,18 @@ export async function parseJsonBody(request: Request): Promise<unknown> {
   return request.json().catch(() => null);
 }
 
-export function requireAdmin(context: ApiContext): void {
-  if (context.user.role !== "admin") {
+export function requireRoles(context: ApiContext, allowedRoles: readonly UserRole[]): void {
+  if (!hasRoleAccess(context.user.role, allowedRoles)) {
     throw new ServiceError("Forbidden", StatusCodes.FORBIDDEN);
   }
 }
 
+export function requireAdmin(context: ApiContext): void {
+  requireRoles(context, RBAC_MATRIX.users.manage);
+}
+
 export function requireManagerOrAdmin(context: ApiContext): void {
-  if (context.user.role !== "admin" && context.user.role !== "manager") {
-    throw new ServiceError("Forbidden", StatusCodes.FORBIDDEN);
-  }
+  requireRoles(context, RBAC_MATRIX.centers.view);
 }
 
 export function validationErrorResponse(error: z.ZodError): NextResponse {

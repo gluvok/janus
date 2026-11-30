@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const USER_ROLES = ["admin", "manager", "operator", "base"] as const;
+export const USER_ROLES = ["admin", "manager", "operator"] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
 export const userRoleEnum = z.enum(USER_ROLES);

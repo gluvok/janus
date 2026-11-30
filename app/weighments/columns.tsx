@@ -53,6 +53,7 @@ export interface WeighmentsTableMeta {
   }) => void;
   onDownloadPdf?: (weighment: Weighment) => void;
   downloadingId?: number | null;
+  canCorrectPlate?: (weighment: Weighment) => boolean;
   onCorrectPlate?: (weighment: Weighment) => void;
   canVoid?: boolean;
   onVoid?: (weighment: Weighment) => void;
@@ -335,6 +336,7 @@ function createWeighmentsActionsColumn(): ColumnDef<DataTableFeatures, Weighment
       const meta = table.options.meta as WeighmentsTableMeta | undefined;
       const isVoided = row.original.type === "void";
       const voidDisabled = !meta?.canVoid || isVoided;
+      const editDisabled = meta?.canCorrectPlate ? !meta.canCorrectPlate(row.original) : isVoided;
 
       return (
         <div className="flex items-center justify-end">
@@ -348,7 +350,7 @@ function createWeighmentsActionsColumn(): ColumnDef<DataTableFeatures, Weighment
             disableDownloadPdf={isVoided}
             onEdit={meta?.onCorrectPlate ? () => meta.onCorrectPlate!(row.original) : undefined}
             editLabel="Correct Plate"
-            disableEdit={isVoided}
+            disableEdit={editDisabled}
             onVoid={meta?.onVoid ? () => meta.onVoid!(row.original) : undefined}
             voidLabel="Mark as Void"
             voidDisabled={voidDisabled}

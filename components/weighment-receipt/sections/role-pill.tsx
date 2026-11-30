@@ -14,14 +14,10 @@ const RECEIPT_ROLE_CONFIG: Record<UserRole, { label: string; className: string }
     label: "Operator",
     className: "bg-[#4a6741]/10 text-[#4a6741] border-[#4a6741]/25",
   },
-  base: {
-    label: "Base",
-    className: "bg-[#efede5] text-[#5f6558] border-[#dfddd2]",
-  },
 };
 
 export function ReceiptRolePill({ role, className }: { role: UserRole; className?: string }) {
-  const config = RECEIPT_ROLE_CONFIG[role] ?? RECEIPT_ROLE_CONFIG.base;
+  const config = RECEIPT_ROLE_CONFIG[role] ?? RECEIPT_ROLE_CONFIG.operator;
 
   return (
     <span

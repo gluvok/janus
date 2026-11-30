@@ -114,8 +114,12 @@ export function CopyRowAction({
             {onEdit && (
               <DropdownMenuItem
                 onClick={onEdit}
-                disabled={disableEdit}
-                className="gap-2 text-xs cursor-pointer"
+                aria-disabled={disableEdit || undefined}
+                className={cn(
+                  "gap-2 text-xs cursor-pointer",
+                  disableEdit &&
+                    "text-muted-foreground opacity-50 hover:bg-muted/40 focus:bg-muted/40 focus:text-muted-foreground focus:**:text-muted-foreground",
+                )}
               >
                 <HugeiconsIcon icon={Edit01Icon} className="size-3.5 text-muted-foreground" />
                 <span>{editLabel ?? "Edit"}</span>

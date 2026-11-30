@@ -26,6 +26,14 @@ import {
   VoidUnavailableDialog,
   type VoidUnavailableReason,
 } from "@/components/void-record-dialogs";
+import { PlateEditUnavailableDialog } from "@/components/plate-edit-dialogs";
+import {
+  canCorrectPlate,
+  evaluateEntryPlateEdit,
+  hasRoleAccess,
+  RBAC_MATRIX,
+  type PlateEditUnavailableReason,
+} from "@/lib/rbac";
 import { toast } from "@/components/ui/toast";
 import { useWeighmentPdfDownload } from "@/hooks/use-weighment-pdf-download";
 import {
@@ -36,6 +44,8 @@ import {
 import type { EntityMode } from "@/stores/use-mode-store";
 import { useUserStore } from "@/stores/use-user-store";
 import { getEntryColumns, type EntriesTableMeta, type EntryRow } from "./columns";
+import { CorrectEntryPlateDialog } from "./entry-action-dialogs";
+import type { AutomaticEntry } from "./types";
 
 const ENTRY_TYPE_OPTIONS: FacetedFilterOption[] = [
   { label: "All types", value: "all", icon: Layers01Icon },
@@ -60,6 +70,12 @@ interface VoidUnavailableState {
   weighmentId?: number | null;
 }
 
+interface PlateEditUnavailableState {
+  open: boolean;
+  reason: PlateEditUnavailableReason;
+  recordLabel: string;
+}
+
 export interface EntriesDataTableProps {
   mode: EntityMode;
 }
@@ -82,7 +98,14 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
   });
 
   const currentUser = useUserStore((s) => s.user);
-  const canVoid = currentUser?.role === "admin" || currentUser?.role === "manager";
+  const canVoid = hasRoleAccess(currentUser?.role, RBAC_MATRIX.entries.void);
+  const canEditPlate = canCorrectPlate(currentUser?.role, "entries", mode);
+  const [correctPlateEntry, setCorrectPlateEntry] = useState<AutomaticEntry | null>(null);
+  const [plateEditUnavailable, setPlateEditUnavailable] = useState<PlateEditUnavailableState>({
+    open: false,
+    reason: "permission",
+    recordLabel: "",
+  });
   const [voidEntry, setVoidEntry] = useState<EntryRow | null>(null);
   const [voidUnavailable, setVoidUnavailable] = useState<VoidUnavailableState>({
     open: false,
@@ -145,15 +168,70 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
     [canVoid],
   );
 
+  const canCorrectEntryPlate = useCallback(
+    (entry: EntryRow) =>
+      evaluateEntryPlateEdit({
+        role: currentUser?.role,
+        mode,
+        type: entry.type,
+        weighmentType: entry.weighment_type,
+        createdAt: entry.created_at,
+        updatedAt: entry.updated_at,
+        weighmentCreatedAt: entry.weighment_created_at,
+        weighmentUpdatedAt: entry.weighment_updated_at,
+        linkedEntryCreatedAt: entry.linked_entry_created_at,
+        linkedEntryUpdatedAt: entry.linked_entry_updated_at,
+      }).allowed,
+    [currentUser?.role, mode],
+  );
+
+  const handleCorrectPlateAction = useCallback(
+    (entry: EntryRow) => {
+      const evaluation = evaluateEntryPlateEdit({
+        role: currentUser?.role,
+        mode,
+        type: entry.type,
+        weighmentType: entry.weighment_type,
+        createdAt: entry.created_at,
+        updatedAt: entry.updated_at,
+        weighmentCreatedAt: entry.weighment_created_at,
+        weighmentUpdatedAt: entry.weighment_updated_at,
+        linkedEntryCreatedAt: entry.linked_entry_created_at,
+        linkedEntryUpdatedAt: entry.linked_entry_updated_at,
+      });
+      if (!evaluation.allowed) {
+        setPlateEditUnavailable({
+          open: true,
+          reason: evaluation.reason,
+          recordLabel: `Entry #${entry.id}`,
+        });
+        return;
+      }
+      setCorrectPlateEntry(entry as AutomaticEntry);
+    },
+    [currentUser?.role, mode],
+  );
+
   const tableMeta: EntriesTableMeta = useMemo(
     () => ({
       onViewPhotos: (payload) => setPhotosDialogState({ open: true, ...payload }),
       onDownloadPdf: (entry) => downloadEntryReceipt(entry, mode),
       isDownloadingPdf: (id) => downloadingId === id,
+      canCorrectPlate: canEditPlate ? canCorrectEntryPlate : undefined,
+      onCorrectPlate: canEditPlate ? handleCorrectPlateAction : undefined,
       canVoid,
       onVoid: handleVoidAction,
     }),
-    [canVoid, downloadEntryReceipt, downloadingId, handleVoidAction, mode],
+    [
+      canCorrectEntryPlate,
+      canEditPlate,
+      canVoid,
+      downloadEntryReceipt,
+      downloadingId,
+      handleCorrectPlateAction,
+      handleVoidAction,
+      mode,
+    ],
   );
 
   const columns = useMemo(() => getEntryColumns(mode), [mode]);
@@ -256,6 +334,25 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
         reason={voidUnavailable.reason}
         recordLabel={voidUnavailable.recordLabel}
         weighmentId={voidUnavailable.weighmentId}
+      />
+
+      {canEditPlate && (
+        <CorrectEntryPlateDialog
+          open={!!correctPlateEntry}
+          onOpenChange={(open) => {
+            if (!open) setCorrectPlateEntry(null);
+          }}
+          entry={correctPlateEntry}
+          userRole={currentUser?.role}
+          onSuccess={dataTable.refresh}
+        />
+      )}
+
+      <PlateEditUnavailableDialog
+        open={plateEditUnavailable.open}
+        onOpenChange={(open) => setPlateEditUnavailable((prev) => ({ ...prev, open }))}
+        reason={plateEditUnavailable.reason}
+        recordLabel={plateEditUnavailable.recordLabel}
       />
     </div>
   );

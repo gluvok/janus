@@ -5,6 +5,7 @@
 
 import { z } from "zod";
 import { userRoleEnum } from "../users/types.ts";
+import { weighmentTypeSchema } from "../weighments/types.ts";
 
 export const ENTRY_TYPES = ["in", "out", "void"] as const;
 export type EntryType = (typeof ENTRY_TYPES)[number];
@@ -19,6 +20,12 @@ const baseEntryFields = {
   weight: z.number().positive(),
   type: entryTypeSchema,
   weighment_id: z.int().positive().nullable(),
+  weighment_type: weighmentTypeSchema.nullable(),
+  linked_entry_id: z.int().positive().nullable(),
+  weighment_created_at: z.string().nullable(),
+  weighment_updated_at: z.string().nullable(),
+  linked_entry_created_at: z.string().nullable(),
+  linked_entry_updated_at: z.string().nullable(),
   images: z.array(z.string()),
   created_at: z.string(),
   updated_at: z.string(),
@@ -41,6 +48,12 @@ export const AUTOMATIC_ENTRY_SELECT_PROJECTION = `
   weight,
   type,
   weighment_id,
+  weighment_type,
+  linked_entry_id,
+  weighment_created_at,
+  weighment_updated_at,
+  linked_entry_created_at,
+  linked_entry_updated_at,
   images,
   created_at,
   updated_at
@@ -71,6 +84,12 @@ export const MANUAL_ENTRY_SELECT_PROJECTION = `
   weight,
   type,
   weighment_id,
+  weighment_type,
+  linked_entry_id,
+  weighment_created_at,
+  weighment_updated_at,
+  linked_entry_created_at,
+  linked_entry_updated_at,
   images,
   created_at,
   updated_at

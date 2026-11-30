@@ -6,11 +6,11 @@ import { updateCenterSchema, type Center } from "@/app/centers/types";
 import {
   handleApiRoute,
   parseJsonBody,
-  requireAdmin,
-  requireManagerOrAdmin,
+  requireRoles,
   validationErrorResponse,
   type ApiContext,
 } from "@/lib/api-handler";
+import { hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
 
 const ALLOWED_SORT_COLUMNS = ["id", "name", "created_at", "updated_at"] as const;
 
@@ -18,11 +18,9 @@ export const GET = handleApiRoute(async (request: Request, context: ApiContext) 
   const { searchParams } = new URL(request.url);
   const isAll = searchParams.get("all") === "true";
 
-  if (!isAll) {
-    requireManagerOrAdmin(context);
-  }
+  requireRoles(context, isAll ? RBAC_MATRIX.centers.listOptions : RBAC_MATRIX.centers.view);
 
-  const canReadFull = context.user.role === "admin" || context.user.role === "manager";
+  const canReadFull = hasRoleAccess(context.user.role, RBAC_MATRIX.centers.view);
   const allowedSortColumns = canReadFull ? ALLOWED_SORT_COLUMNS : (["id", "name"] as const);
   const options = {
     request,
@@ -43,7 +41,7 @@ export const GET = handleApiRoute(async (request: Request, context: ApiContext) 
 });
 
 export const PATCH = handleApiRoute(async (request: Request, context: ApiContext) => {
-  requireAdmin(context);
+  requireRoles(context, RBAC_MATRIX.centers.update);
 
   const validation = updateCenterSchema.safeParse(await parseJsonBody(request));
 

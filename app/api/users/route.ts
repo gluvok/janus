@@ -8,11 +8,12 @@ import {
 import {
   handleApiRoute,
   parseJsonBody,
-  requireAdmin,
+  requireRoles,
   ServiceError,
   validationErrorResponse,
   type ApiContext,
 } from "@/lib/api-handler";
+import { hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
 import {
   USER_ROLES,
   createUserSchema,
@@ -33,11 +34,9 @@ export const GET = handleApiRoute(async (request: Request, context: ApiContext) 
   const { searchParams } = new URL(request.url);
   const isAll = searchParams.get("all") === "true";
 
-  if (!isAll) {
-    requireAdmin(context);
-  }
+  requireRoles(context, isAll ? RBAC_MATRIX.users.listOptions : RBAC_MATRIX.users.view);
 
-  const isAdmin = context.user.role === "admin";
+  const isAdmin = hasRoleAccess(context.user.role, RBAC_MATRIX.users.view);
   const allowedSortColumns = isAdmin ? ALLOWED_SORT_COLUMNS : (["id", "name"] as const);
   const options: PaginatedEntityQueryOptions<(typeof allowedSortColumns)[number]> = {
     request,
@@ -70,7 +69,7 @@ export const GET = handleApiRoute(async (request: Request, context: ApiContext) 
 });
 
 export const POST = handleApiRoute(async (request: Request, context: ApiContext) => {
-  requireAdmin(context);
+  requireRoles(context, RBAC_MATRIX.users.manage);
 
   const validation = createUserSchema.safeParse(await parseJsonBody(request));
 
@@ -90,7 +89,7 @@ export const POST = handleApiRoute(async (request: Request, context: ApiContext)
 });
 
 export const PATCH = handleApiRoute(async (request: Request, context: ApiContext) => {
-  requireAdmin(context);
+  requireRoles(context, RBAC_MATRIX.users.manage);
 
   const validation = updateUserSchema.safeParse(await parseJsonBody(request));
 
@@ -111,7 +110,7 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
 });
 
 export const DELETE = handleApiRoute(async (request: Request, context: ApiContext) => {
-  requireAdmin(context);
+  requireRoles(context, RBAC_MATRIX.users.manage);
 
   const validation = deleteUserSchema.safeParse(await parseJsonBody(request));
 

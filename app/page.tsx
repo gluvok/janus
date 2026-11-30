@@ -14,6 +14,7 @@ import { operationsNavItems, managementNavItems, type NavItem } from "@/lib/navi
 import { ArrowRight01Icon, Factory01Icon } from "@hugeicons/core-free-icons";
 import { useFactoryStore } from "@/stores/use-factory-store";
 import { useUserStore } from "@/stores/use-user-store";
+import { canAccessRoute } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
 
 interface ModuleConfig {
@@ -61,11 +62,9 @@ export default function Home() {
     return null;
   }
 
-  const visibleDashboardItems = dashboardNavItems.filter((item) => {
-    if (item.url === "/users") return userRole === "admin";
-    if (item.url === "/centers") return userRole === "admin" || userRole === "manager";
-    return true;
-  });
+  const visibleDashboardItems = dashboardNavItems.filter((item) =>
+    canAccessRoute(userRole, item.url),
+  );
 
   return (
     <div className="flex flex-1 min-h-0 flex-col gap-6 overflow-y-auto p-1 sm:p-2">

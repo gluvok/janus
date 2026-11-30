@@ -55,6 +55,24 @@ interface BaseEntrySpec {
   role?: "pairedIn" | "pairedOut" | "standalone";
 }
 
+function uuidv7FromIso(iso: string): string {
+  const ms = Date.parse(iso);
+  const bytes = crypto.randomBytes(16);
+  const high = Math.floor(ms / 0x100000000);
+  const low = ms >>> 0;
+  bytes[0] = (high >>> 8) & 0xff;
+  bytes[1] = high & 0xff;
+  bytes[2] = (low >>> 24) & 0xff;
+  bytes[3] = (low >>> 16) & 0xff;
+  bytes[4] = (low >>> 8) & 0xff;
+  bytes[5] = low & 0xff;
+  bytes[6] = (bytes[6] & 0x0f) | 0x70; // version 7
+  bytes[8] = (bytes[8] & 0x3f) | 0x80; // variant RFC 4122/9562
+
+  const hex = bytes.toString("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 function getRequiredUserId(userMap: Map<string, number>, username: string): number {
   const id = userMap.get(username);
   if (id === undefined) {
@@ -149,7 +167,7 @@ export async function seedEntries(ctx: SeedContext): Promise<SeededEntriesResult
         vehicle_number: plate,
         weight: inWeight,
         photoPaths: nextPhotos(opts.factoryId, "in", plate),
-        idempotency_key: opts.kind === "automatic" ? crypto.randomUUIDv7() : undefined,
+        idempotency_key: opts.kind === "automatic" ? uuidv7FromIso(inTime) : undefined,
         created_at: inTime,
         updated_at: inTime,
         role: "pairedIn",
@@ -162,7 +180,7 @@ export async function seedEntries(ctx: SeedContext): Promise<SeededEntriesResult
         vehicle_number: plate,
         weight: outWeight,
         photoPaths: nextPhotos(opts.factoryId, "out", plate),
-        idempotency_key: opts.kind === "automatic" ? crypto.randomUUIDv7() : undefined,
+        idempotency_key: opts.kind === "automatic" ? uuidv7FromIso(outTime) : undefined,
         created_at: outTime,
         updated_at: outTime,
         role: "pairedOut",
@@ -182,7 +200,7 @@ export async function seedEntries(ctx: SeedContext): Promise<SeededEntriesResult
         vehicle_number: plate,
         weight,
         photoPaths: nextPhotos(opts.factoryId, "in", plate),
-        idempotency_key: opts.kind === "automatic" ? crypto.randomUUIDv7() : undefined,
+        idempotency_key: opts.kind === "automatic" ? uuidv7FromIso(time) : undefined,
         created_at: time,
         updated_at: time,
         role: "standalone",
@@ -244,13 +262,10 @@ export async function seedEntries(ctx: SeedContext): Promise<SeededEntriesResult
     .insert(
       autoSpecs.map((spec) => ({
         center_id: spec.center_id,
-        detected_vehicle_number: spec.vehicle_number,
         vehicle_number: spec.vehicle_number,
         weight: spec.weight,
         images: spec.photoPaths.map((p) => resolvedPhotoUrls.get(p) ?? p),
         idempotency_key: spec.idempotency_key!,
-        created_at: spec.created_at,
-        updated_at: spec.updated_at,
       })),
     )
     .select(

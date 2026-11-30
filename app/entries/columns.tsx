@@ -39,6 +39,8 @@ export interface EntriesTableMeta {
   }) => void;
   onDownloadPdf?: (entry: EntryRow) => void;
   isDownloadingPdf?: (id: number) => boolean;
+  canCorrectPlate?: (entry: EntryRow) => boolean;
+  onCorrectPlate?: (entry: EntryRow) => void;
   canVoid?: boolean;
   onVoid?: (entry: EntryRow) => void;
 }
@@ -205,6 +207,7 @@ const trailingSharedColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
     const isVoided = row.original.type === "void";
     const isLinked = row.original.weighment_id !== null;
     const voidDisabled = !meta?.canVoid || isLinked || isVoided;
+    const editDisabled = meta?.canCorrectPlate ? !meta.canCorrectPlate(row.original) : isVoided;
 
     return {
       copyText: row.original.vehicle_number,
@@ -212,6 +215,9 @@ const trailingSharedColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
       onDownloadPdf: meta?.onDownloadPdf ? () => meta.onDownloadPdf?.(row.original) : undefined,
       isDownloadingPdf: meta?.isDownloadingPdf?.(row.original.id) ?? false,
       disableDownloadPdf: isVoided,
+      onEdit: meta?.onCorrectPlate ? () => meta.onCorrectPlate?.(row.original) : undefined,
+      editLabel: "Correct Plate",
+      disableEdit: editDisabled,
       onVoid: meta?.onVoid ? () => meta.onVoid?.(row.original) : undefined,
       voidLabel: "Mark as Void",
       voidDisabled,

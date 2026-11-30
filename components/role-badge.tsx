@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Briefcase01Icon, CrownIcon, HeadsetIcon, UserIcon } from "@hugeicons/core-free-icons";
+import { Briefcase01Icon, CrownIcon, HeadsetIcon } from "@hugeicons/core-free-icons";
 import type { UserRole } from "@/app/users/types";
 
 interface RoleConfig {
@@ -24,11 +24,6 @@ const ROLE_CONFIGS: Record<UserRole, RoleConfig> = {
     label: "Operator",
     icon: HeadsetIcon,
     className: "gap-1 text-2xs font-normal text-primary border-primary/25 bg-primary/10",
-  },
-  base: {
-    label: "Base",
-    icon: UserIcon,
-    className: "gap-1 text-2xs font-normal text-muted-foreground border-border bg-muted",
   },
 };
 

@@ -19,13 +19,19 @@ import { DialogIconBadge, FormErrorBanner } from "@/components/form-primitives";
 import { getErrorMessage } from "@/lib/utils";
 import { correctPlateSchema } from "@/lib/validation/helpers";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { CheckmarkCircle02Icon, Edit01Icon } from "@hugeicons/core-free-icons";
+import {
+  CheckmarkCircle02Icon,
+  Edit01Icon,
+  InformationCircleIcon,
+} from "@hugeicons/core-free-icons";
+import type { UserRole } from "@/app/users/types";
 import type { Weighment } from "./types";
 
 export interface CorrectPlateDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   weighment: Weighment | null;
+  userRole?: UserRole | null;
   onSuccess: () => void;
 }
 
@@ -33,6 +39,7 @@ export function CorrectPlateDialog({
   open,
   onOpenChange,
   weighment,
+  userRole,
   onSuccess,
 }: CorrectPlateDialogProps) {
   const [vehicleNumber, setVehicleNumber] = useState("");
@@ -58,6 +65,11 @@ export function CorrectPlateDialog({
     const parsed = correctPlateSchema.safeParse(vehicleNumber);
     if (!parsed.success) {
       setValidationError(parsed.error.issues[0]?.message ?? "Invalid vehicle number.");
+      return;
+    }
+
+    if (parsed.data === weighment.vehicle_number) {
+      setValidationError("New vehicle number must be different from the current plate.");
       return;
     }
 
@@ -135,6 +147,19 @@ export function CorrectPlateDialog({
               </div>
             )}
           </div>
+
+          {(userRole === "operator" || userRole === "manager") && (
+            <div className="flex items-start gap-2.5 rounded-md border border-border bg-muted/40 p-2.5 text-xs text-muted-foreground">
+              <HugeiconsIcon
+                icon={InformationCircleIcon}
+                className="mt-0.5 size-3.5 shrink-0 text-primary"
+              />
+              <span className="text-2xs/relaxed">
+                As {userRole === "manager" ? "a Manager" : "an Operator"}, you can only edit this
+                plate once. Further edits require an Administrator.
+              </span>
+            </div>
+          )}
 
           <Field data-invalid={!!validationError || undefined}>
             <FieldLabel htmlFor="correct-plate-input">New Vehicle Number</FieldLabel>
