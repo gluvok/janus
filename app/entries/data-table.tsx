@@ -17,8 +17,11 @@ import {
   Building02Icon,
   CircleMinusIcon,
   Layers01Icon,
+  PlusSignIcon,
   UserIcon,
 } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Button } from "@/components/ui/button";
 import { appIcons } from "@/lib/icons";
 import { PhotosDialog, type PhotoItem } from "@/components/photos-dialog";
 import {
@@ -45,6 +48,7 @@ import type { EntityMode } from "@/stores/use-mode-store";
 import { useUserStore } from "@/stores/use-user-store";
 import { getEntryColumns, type EntriesTableMeta, type EntryRow } from "./columns";
 import { CorrectEntryPlateDialog } from "./entry-action-dialogs";
+import { AddManualEntryDialog } from "./add-manual-entry-dialog";
 import type { AutomaticEntry } from "./types";
 
 const ENTRY_TYPE_OPTIONS: FacetedFilterOption[] = [
@@ -99,6 +103,9 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
 
   const currentUser = useUserStore((s) => s.user);
   const canVoid = hasRoleAccess(currentUser?.role, RBAC_MATRIX.entries.void);
+  const canAddManual =
+    mode === "manual" && hasRoleAccess(currentUser?.role, RBAC_MATRIX.entries.createManual);
+  const [addManualOpen, setAddManualOpen] = useState(false);
   const canEditPlate = canCorrectPlate(currentUser?.role, "entries", mode);
   const [correctPlateEntry, setCorrectPlateEntry] = useState<AutomaticEntry | null>(null);
   const [plateEditUnavailable, setPlateEditUnavailable] = useState<PlateEditUnavailableState>({
@@ -284,6 +291,18 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
         instance={dataTable}
         searchPlaceholder={searchPlaceholder}
         filterConfigs={filterConfigs}
+        actions={
+          canAddManual ? (
+            <Button
+              size="sm"
+              onClick={() => setAddManualOpen(true)}
+              className="h-7 gap-1 px-2 text-2xs"
+            >
+              <HugeiconsIcon icon={PlusSignIcon} data-icon="inline-start" />
+              <span>Add Manual Entry</span>
+            </Button>
+          ) : undefined
+        }
       />
 
       {/* Table Content Surface */}
@@ -296,6 +315,17 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
 
       {/* Responsive Pagination Bar */}
       <DataTablePagination table={dataTable.table} loading={dataTable.loading} />
+
+      {canAddManual && (
+        <AddManualEntryDialog
+          open={addManualOpen}
+          onOpenChange={setAddManualOpen}
+          centerOptions={centerOptions
+            .filter((option) => option.value !== "all")
+            .map(({ label, value }) => ({ label, value }))}
+          onSuccess={dataTable.refresh}
+        />
+      )}
 
       {/* Entry Photos Dialog */}
       <PhotosDialog

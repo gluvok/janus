@@ -10,7 +10,7 @@ import {
   validationErrorResponse,
   type ApiContext,
 } from "@/lib/api-handler";
-import { hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
+import { RBAC_MATRIX } from "@/lib/rbac";
 
 const ALLOWED_SORT_COLUMNS = ["id", "name", "created_at", "updated_at"] as const;
 
@@ -18,26 +18,22 @@ export const GET = handleApiRoute(async (request: Request, context: ApiContext) 
   const { searchParams } = new URL(request.url);
   const isAll = searchParams.get("all") === "true";
 
-  requireRoles(context, isAll ? RBAC_MATRIX.centers.listOptions : RBAC_MATRIX.centers.view);
-
-  const canReadFull = hasRoleAccess(context.user.role, RBAC_MATRIX.centers.view);
-  const allowedSortColumns = canReadFull ? ALLOWED_SORT_COLUMNS : (["id", "name"] as const);
   const options = {
     request,
     factoryId: context.factory.id,
     table: "centers",
-    select: canReadFull ? "id, name, created_at, updated_at" : "id, name",
-    allowedSortColumns,
+    select: "id, name, created_at, updated_at",
+    allowedSortColumns: ALLOWED_SORT_COLUMNS,
     defaultSort: { col: "id" as const, ascending: false },
     searchColumns: ["name"],
     integerColumns: ["id"],
   };
 
   if (isAll) {
-    return executeAllEntityQuery<(typeof allowedSortColumns)[number], Center>(options);
+    return executeAllEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], Center>(options);
   }
 
-  return executePaginatedEntityQuery<(typeof allowedSortColumns)[number], Center>(options);
+  return executePaginatedEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], Center>(options);
 });
 
 export const PATCH = handleApiRoute(async (request: Request, context: ApiContext) => {

@@ -40,10 +40,6 @@ export function requireAdmin(context: ApiContext): void {
   requireRoles(context, RBAC_MATRIX.users.manage);
 }
 
-export function requireManagerOrAdmin(context: ApiContext): void {
-  requireRoles(context, RBAC_MATRIX.centers.view);
-}
-
 export function validationErrorResponse(error: z.ZodError): NextResponse {
   return NextResponse.json(
     { error: error.issues[0]?.message ?? "Validation failed" },

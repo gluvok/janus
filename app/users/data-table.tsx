@@ -18,6 +18,7 @@ import { SingleUserDeleteDialog, BatchUsersDeleteDialog } from "./delete-dialog"
 import { ROLE_OPTIONS } from "./dialog-primitives";
 import { type User } from "./types";
 import { useUserStore } from "@/stores/use-user-store";
+import { hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
 
 const ROLE_FILTER_OPTIONS = [{ value: "all", label: "All Roles" }, ...ROLE_OPTIONS];
 
@@ -49,12 +50,15 @@ export function UsersDataTable() {
     [currentUser?.id, handleEditUser, handleDeleteUser],
   );
 
+  const canManage = hasRoleAccess(currentUser?.role, RBAC_MATRIX.users.manage);
+
   const columns = useMemo(() => {
     return getColumns({
       showRole: true,
       entityLabel: "User",
+      canManage,
     });
-  }, []);
+  }, [canManage]);
 
   const dataTable = useDataTable<User>({
     tableId: "users",
@@ -99,16 +103,18 @@ export function UsersDataTable() {
         instance={dataTable}
         searchPlaceholder="Search users..."
         actions={
-          <Button size="sm" onClick={handleAddUser} className="h-7 gap-1 px-2 text-2xs">
-            <HugeiconsIcon icon={UserAdd01Icon} data-icon="inline-start" />
-            <span>Add User</span>
-          </Button>
+          canManage ? (
+            <Button size="sm" onClick={handleAddUser} className="h-7 gap-1 px-2 text-2xs">
+              <HugeiconsIcon icon={UserAdd01Icon} data-icon="inline-start" />
+              <span>Add User</span>
+            </Button>
+          ) : undefined
         }
         filterConfigs={filterConfigs}
       />
 
       {/* Floating Bulk Action Bar */}
-      {dataTable.selectedCount > 0 && (
+      {canManage && dataTable.selectedCount > 0 && (
         <div className="flex items-center justify-between rounded-md border border-border/80 bg-muted/40 px-3 py-1.5 text-xs">
           <span className="font-medium text-muted-foreground">
             {dataTable.selectedCount} user{dataTable.selectedCount > 1 ? "s" : ""} selected

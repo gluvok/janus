@@ -13,6 +13,7 @@ import {
   type DataTableFeatures,
 } from "@/components/data-table";
 import { EntryTypeBadge } from "@/components/weighment-type-badge";
+import { RoleBadge } from "@/components/role-badge";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Building02Icon,
@@ -176,9 +177,10 @@ const manualCreatorColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
     cell: ({ row }) => {
       if (!("creator_name" in row.original)) return null;
       return (
-        <div className="flex items-center gap-1.5 text-xs">
+        <div className="flex items-center gap-1.5 whitespace-nowrap text-xs">
           <span className="font-mono text-muted-foreground">#{row.original.creator_id}</span>
           <span className="font-medium text-foreground">{row.original.creator_name}</span>
+          <RoleBadge role={row.original.creator_role} />
         </div>
       );
     },

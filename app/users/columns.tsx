@@ -9,6 +9,7 @@ import {
   createSelectColumn,
   createUpdatedAtColumn,
   createFullActionsColumn,
+  createCopyActionsColumn,
   type DataTableFeatures,
 } from "@/components/data-table";
 import { RoleBadge } from "@/components/role-badge";
@@ -23,11 +24,15 @@ export interface UsersTableMeta {
 
 const columnHelper = createColumnHelper<DataTableFeatures, User>();
 
-export function getColumns(options: { showRole: boolean; entityLabel: string }) {
-  const { showRole, entityLabel } = options;
+export function getColumns(options: {
+  showRole: boolean;
+  entityLabel: string;
+  canManage: boolean;
+}) {
+  const { showRole, entityLabel, canManage } = options;
 
   const allColumns = [
-    createSelectColumn(columnHelper),
+    ...(canManage ? [createSelectColumn(columnHelper)] : []),
     createIdColumn(columnHelper),
     columnHelper.accessor("username", {
       header: ({ column }) => (
@@ -60,21 +65,26 @@ export function getColumns(options: { showRole: boolean; entityLabel: string }) 
       : []),
     createCreatedAtColumn(columnHelper),
     createUpdatedAtColumn(columnHelper),
-    createFullActionsColumn(columnHelper, ({ row, table }) => {
-      const user = row.original;
-      const meta = table.options.meta as UsersTableMeta;
-      const isSelf = meta.currentUserId === user.id;
+    canManage
+      ? createFullActionsColumn(columnHelper, ({ row, table }) => {
+          const user = row.original;
+          const meta = table.options.meta as UsersTableMeta;
+          const isSelf = meta.currentUserId === user.id;
 
-      return {
-        copyText: user.username,
-        copyLabel: "Copy Username",
-        onEdit: () => meta.onEditUser(user),
-        editLabel: `Edit ${entityLabel}`,
-        onDelete: () => meta.onDeleteUser(user),
-        deleteLabel: `Delete ${entityLabel}`,
-        disableDelete: isSelf,
-      };
-    }),
+          return {
+            copyText: user.username,
+            copyLabel: "Copy Username",
+            onEdit: () => meta.onEditUser(user),
+            editLabel: `Edit ${entityLabel}`,
+            onDelete: () => meta.onDeleteUser(user),
+            deleteLabel: `Delete ${entityLabel}`,
+            disableDelete: isSelf,
+          };
+        })
+      : createCopyActionsColumn(columnHelper, ({ row }) => ({
+          copyText: row.original.username,
+          copyLabel: "Copy Username",
+        })),
   ];
 
   return columnHelper.columns(allColumns);

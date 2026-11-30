@@ -10,23 +10,19 @@ export type PlateEditPolicy = "none" | "once" | "multiple";
 export type OperationalMode = "automatic" | "manual";
 
 export const RBAC_MATRIX = {
+  // Every authenticated role can read everything; only writes are gated below.
   users: {
-    view: ["admin"] as readonly UserRole[],
     manage: ["admin"] as readonly UserRole[],
-    listOptions: ["admin", "manager", "operator"] as readonly UserRole[],
   },
   centers: {
-    view: ["admin", "manager"] as readonly UserRole[],
     update: ["admin"] as readonly UserRole[],
-    listOptions: ["admin", "manager", "operator"] as readonly UserRole[],
   },
   factories: {
-    read: ["admin", "manager", "operator"] as readonly UserRole[],
     update: ["admin"] as readonly UserRole[],
   },
   entries: {
-    read: ["admin", "manager", "operator"] as readonly UserRole[],
     void: ["admin", "manager"] as readonly UserRole[],
+    createManual: ["admin", "manager", "operator"] as readonly UserRole[],
     correctPlate: {
       automatic: {
         admin: "multiple",
@@ -41,8 +37,8 @@ export const RBAC_MATRIX = {
     },
   },
   weighments: {
-    read: ["admin", "manager", "operator"] as readonly UserRole[],
     void: ["admin", "manager"] as readonly UserRole[],
+    createManual: ["admin", "manager", "operator"] as readonly UserRole[],
     correctPlate: {
       automatic: {
         admin: "multiple",
@@ -60,8 +56,8 @@ export const RBAC_MATRIX = {
     "/": ["admin", "manager", "operator"] as readonly UserRole[],
     "/weighments": ["admin", "manager", "operator"] as readonly UserRole[],
     "/entries": ["admin", "manager", "operator"] as readonly UserRole[],
-    "/centers": ["admin", "manager"] as readonly UserRole[],
-    "/users": ["admin"] as readonly UserRole[],
+    "/centers": ["admin", "manager", "operator"] as readonly UserRole[],
+    "/users": ["admin", "manager", "operator"] as readonly UserRole[],
     "/support": ["admin", "manager", "operator"] as readonly UserRole[],
     "/services": ["admin", "manager", "operator"] as readonly UserRole[],
     "#settings": ["admin", "manager", "operator"] as readonly UserRole[],

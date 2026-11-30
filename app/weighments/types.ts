@@ -5,6 +5,8 @@
 
 import { z } from "zod";
 import { userRoleEnum } from "../users/types.ts";
+import { correctPlateSchema } from "../../lib/validation/helpers.ts";
+import { imageFilesSchema } from "../../lib/validation/images.ts";
 
 export const WEIGHMENT_TYPES = ["inbound", "outbound", "void"] as const;
 export type WeighmentType = (typeof WEIGHMENT_TYPES)[number];
@@ -118,6 +120,28 @@ export const MANUAL_WEIGHMENT_SELECT_PROJECTION = `
   created_at,
   updated_at
 ` as const;
+
+export const createManualWeighmentSchema = z
+  .object({
+    vehicle_number: correctPlateSchema,
+    in_center_id: z.int().positive({ error: "Select the in center." }),
+    out_center_id: z.int().positive({ error: "Select the out center." }),
+    in_weight: z.number({ error: "Enter the in weight." }).positive({
+      error: "Weight must be greater than 0.",
+    }),
+    out_weight: z.number({ error: "Enter the out weight." }).positive({
+      error: "Weight must be greater than 0.",
+    }),
+    in_images: imageFilesSchema,
+    out_images: imageFilesSchema,
+  })
+  .strict()
+  .refine((v) => v.in_weight !== v.out_weight, {
+    error: "In and out weights must differ.",
+    path: ["out_weight"],
+  });
+
+export type CreateManualWeighmentInput = z.infer<typeof createManualWeighmentSchema>;
 
 export type AnyWeighment = AutomaticWeighment | ManualWeighment;
 export type Weighment = AnyWeighment;

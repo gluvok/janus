@@ -147,10 +147,15 @@ export function CorrectEntryPlateDialog({
                       <span className="font-mono">#{entry.linked_entry_id}</span>
                     </div>
                     <span className="font-mono font-semibold text-foreground">
-                      Weighment #{entry.weighment_id}
+                      {entry.linked_entry_vehicle_number}
                     </span>
-                    <span className="text-2xs text-muted-foreground capitalize">
-                      {entry.weighment_type ?? "paired"}
+                    <span className="font-mono text-2xs text-muted-foreground">
+                      {Number(entry.linked_entry_weight).toLocaleString()} kg •{" "}
+                      {entry.linked_entry_center_name}
+                    </span>
+                    <span className="text-2xs text-muted-foreground">
+                      Weighment #{entry.weighment_id} ·{" "}
+                      <span className="capitalize">{entry.weighment_type ?? "paired"}</span>
                     </span>
                   </div>
                 ) : (

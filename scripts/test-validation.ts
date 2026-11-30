@@ -36,8 +36,14 @@ import {
 } from "../lib/rbac.ts";
 import { updateCenterSchema } from "../app/centers/types.ts";
 import { updateFactorySchema } from "../app/settings/types.ts";
-import { entryTypeSchema, voidRecordSchema } from "../app/entries/types.ts";
-import { weighmentTypeSchema } from "../app/weighments/types.ts";
+import {
+  createManualEntrySchema,
+  entryTypeSchema,
+  voidRecordSchema,
+} from "../app/entries/types.ts";
+import { imageFilesSchema, MAX_IMAGE_BYTES } from "../lib/validation/images.ts";
+import { createManualWeighmentSchema, weighmentTypeSchema } from "../app/weighments/types.ts";
+import { createSupportRequestSchema } from "../app/support/types.ts";
 import { paginationQuerySchema, sanitizePostgrestSearch } from "../lib/api-query-params.ts";
 import { sanitizeRedirectPath } from "../lib/utils.ts";
 
@@ -464,6 +470,61 @@ assert.equal(sanitizePostgrestSearch("test)*(all)"), "testall");
 assert.equal(sanitizePostgrestSearch("100%_test"), "100\\%\\_test");
 assert.equal(sanitizePostgrestSearch(',()"*'), "");
 
+// createManualWeighmentSchema: plate normalized, weights must differ, centers required
+const manualWeighment = {
+  vehicle_number: " mh12 ab 1234 ",
+  in_center_id: 1,
+  out_center_id: 2,
+  in_weight: 25000,
+  out_weight: 9000,
+  in_images: [],
+  out_images: [],
+};
+assert.equal(createManualWeighmentSchema.parse(manualWeighment).vehicle_number, "MH12AB1234");
+assert.ok(
+  !createManualWeighmentSchema.safeParse({ ...manualWeighment, out_weight: 25000 }).success,
+);
+assert.ok(
+  !createManualWeighmentSchema.safeParse({ ...manualWeighment, vehicle_number: "XX" }).success,
+);
+assert.ok(!createManualWeighmentSchema.safeParse({ ...manualWeighment, in_center_id: 0 }).success);
+assert.ok(
+  !createManualWeighmentSchema.safeParse({ ...manualWeighment, in_weight: Number.NaN }).success,
+);
+assert.ok(!createManualWeighmentSchema.safeParse({ ...manualWeighment, extra: 1 }).success);
+
+// imageFilesSchema: <= 1 MB each, image MIME only, max 3 per reading
+const jpeg = (bytes: number) => new File([new Uint8Array(bytes)], "p.jpg", { type: "image/jpeg" });
+assert.ok(imageFilesSchema.safeParse([jpeg(MAX_IMAGE_BYTES)]).success);
+assert.ok(!imageFilesSchema.safeParse([jpeg(MAX_IMAGE_BYTES + 1)]).success);
+assert.ok(!imageFilesSchema.safeParse([jpeg(10), jpeg(10), jpeg(10), jpeg(10)]).success);
+assert.ok(
+  !imageFilesSchema.safeParse([new File(["x"], "a.pdf", { type: "application/pdf" })]).success,
+);
+assert.ok(
+  !createManualWeighmentSchema.safeParse({
+    ...manualWeighment,
+    out_images: [jpeg(MAX_IMAGE_BYTES + 1)],
+  }).success,
+);
+
+// createManualEntrySchema: plate normalized, center and positive weight required
+const manualEntry = { vehicle_number: "ka 01 zz 1111", center_id: 1, weight: 30000, images: [] };
+assert.equal(createManualEntrySchema.parse(manualEntry).vehicle_number, "KA01ZZ1111");
+assert.ok(createManualEntrySchema.safeParse({ ...manualEntry, images: [jpeg(500_000)] }).success);
+assert.ok(!createManualEntrySchema.safeParse({ ...manualEntry, center_id: 0 }).success);
+assert.ok(!createManualEntrySchema.safeParse({ ...manualEntry, weight: 0 }).success);
+assert.ok(!createManualEntrySchema.safeParse({ ...manualEntry, weight: Number.NaN }).success);
+
+// createSupportRequestSchema: trimmed, 1-2000 chars, strict
+assert.equal(
+  createSupportRequestSchema.parse({ message: "  Weighment #37 is wrong  " }).message,
+  "Weighment #37 is wrong",
+);
+assert.ok(!createSupportRequestSchema.safeParse({ message: "   " }).success);
+assert.ok(!createSupportRequestSchema.safeParse({ message: "a".repeat(2001) }).success);
+assert.ok(!createSupportRequestSchema.safeParse({ message: "ok", created_by: 1 }).success);
+
 console.log("  ✓ Shared Zod v4 API & form schemas verified.");
 
 // ------------------------------------------------------------------------------
@@ -471,13 +532,16 @@ console.log("  ✓ Shared Zod v4 API & form schemas verified.");
 // ------------------------------------------------------------------------------
 console.log("\n🔐 [7/7] Testing Centralized RBAC Matrix & Plate Editing Rules...");
 
-// Route & resource access
-assert.ok(canAccessRoute("admin", "/users"));
-assert.ok(!canAccessRoute("manager", "/users"));
-assert.ok(!canAccessRoute("operator", "/users"));
-assert.ok(canAccessRoute("admin", "/centers"));
-assert.ok(canAccessRoute("manager", "/centers"));
-assert.ok(!canAccessRoute("operator", "/centers"));
+// Route & resource access: every role can read every page; only writes are gated
+for (const role of ["admin", "manager", "operator"] as const) {
+  assert.ok(canAccessRoute(role, "/users"));
+  assert.ok(canAccessRoute(role, "/centers"));
+  assert.ok(hasRoleAccess(role, RBAC_MATRIX.entries.createManual));
+  assert.ok(hasRoleAccess(role, RBAC_MATRIX.weighments.createManual));
+}
+assert.ok(hasRoleAccess("admin", RBAC_MATRIX.users.manage));
+assert.ok(!hasRoleAccess("manager", RBAC_MATRIX.users.manage));
+assert.ok(!hasRoleAccess("operator", RBAC_MATRIX.users.manage));
 assert.ok(hasRoleAccess("manager", RBAC_MATRIX.entries.void));
 assert.ok(!hasRoleAccess("operator", RBAC_MATRIX.entries.void));
 assert.ok(hasRoleAccess("admin", RBAC_MATRIX.centers.update));

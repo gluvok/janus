@@ -13,7 +13,7 @@ import {
   validationErrorResponse,
   type ApiContext,
 } from "@/lib/api-handler";
-import { hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
+import { RBAC_MATRIX } from "@/lib/rbac";
 import {
   USER_ROLES,
   createUserSchema,
@@ -34,22 +34,17 @@ export const GET = handleApiRoute(async (request: Request, context: ApiContext) 
   const { searchParams } = new URL(request.url);
   const isAll = searchParams.get("all") === "true";
 
-  requireRoles(context, isAll ? RBAC_MATRIX.users.listOptions : RBAC_MATRIX.users.view);
-
-  const isAdmin = hasRoleAccess(context.user.role, RBAC_MATRIX.users.view);
-  const allowedSortColumns = isAdmin ? ALLOWED_SORT_COLUMNS : (["id", "name"] as const);
-  const options: PaginatedEntityQueryOptions<(typeof allowedSortColumns)[number]> = {
+  const options: PaginatedEntityQueryOptions<(typeof ALLOWED_SORT_COLUMNS)[number]> = {
     request,
     factoryId: context.factory.id,
     table: "users",
-    select: isAdmin ? USER_SELECT_PROJECTION : "id, name",
-    allowedSortColumns,
+    select: USER_SELECT_PROJECTION,
+    allowedSortColumns: ALLOWED_SORT_COLUMNS,
     defaultSort: { col: "id", ascending: false },
-    searchColumns: isAdmin ? ["name", "username"] : ["name"],
+    searchColumns: ["name", "username"],
     integerColumns: ["id"],
-    enumColumns: isAdmin ? [{ column: "role", values: USER_ROLES }] : [],
+    enumColumns: [{ column: "role", values: USER_ROLES }],
     applyCustomFilters: (query, params) => {
-      if (!isAdmin) return query;
       const roleParam = params.get("role")?.trim();
       if (roleParam && roleParam !== "all") {
         const parsed = rolesFilterSchema.safeParse(roleParam);
@@ -62,10 +57,10 @@ export const GET = handleApiRoute(async (request: Request, context: ApiContext) 
   };
 
   if (isAll) {
-    return executeAllEntityQuery<(typeof allowedSortColumns)[number], User>(options);
+    return executeAllEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], User>(options);
   }
 
-  return executePaginatedEntityQuery<(typeof allowedSortColumns)[number], User>(options);
+  return executePaginatedEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], User>(options);
 });
 
 export const POST = handleApiRoute(async (request: Request, context: ApiContext) => {

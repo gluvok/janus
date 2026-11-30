@@ -13,7 +13,6 @@ import { RBAC_MATRIX } from "@/lib/rbac";
 import { updateFactorySessionCache } from "@/lib/auth";
 
 export const GET = handleApiRoute(async (_request: Request, context: ApiContext) => {
-  requireRoles(context, RBAC_MATRIX.factories.read);
   return NextResponse.json({ data: context.factory });
 });
 

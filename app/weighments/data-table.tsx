@@ -19,6 +19,7 @@ import {
   CircleMinusIcon,
   Layers01Icon,
   Loading03Icon,
+  PlusSignIcon,
   PrinterIcon,
   UserArrowLeftRightIcon,
   UserCheck01Icon,
@@ -47,6 +48,7 @@ import {
 import { toast } from "@/components/ui/toast";
 import { useWeighmentPdfDownload } from "@/hooks/use-weighment-pdf-download";
 import { getWeighmentColumns, type WeighmentsTableMeta } from "./columns";
+import { AddManualWeighmentDialog } from "./add-manual-weighment-dialog";
 import type { Weighment } from "./types";
 import { CorrectPlateDialog } from "./weighment-action-dialogs";
 import {
@@ -126,6 +128,9 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
   const currentUser = useUserStore((s) => s.user);
   const canEditPlate = canCorrectPlate(currentUser?.role, "weighments", mode);
   const canVoid = hasRoleAccess(currentUser?.role, RBAC_MATRIX.weighments.void);
+  const canAddManual =
+    mode === "manual" && hasRoleAccess(currentUser?.role, RBAC_MATRIX.weighments.createManual);
+  const [addManualOpen, setAddManualOpen] = useState(false);
 
   const [correctPlateWeighment, setCorrectPlateWeighment] = useState<Weighment | null>(null);
   const [plateEditUnavailable, setPlateEditUnavailable] = useState<PlateEditUnavailableState>({
@@ -374,6 +379,18 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
         searchPlaceholder={searchPlaceholder}
         loading={effectiveLoading}
         filterConfigs={filterConfigs}
+        actions={
+          canAddManual ? (
+            <Button
+              size="sm"
+              onClick={() => setAddManualOpen(true)}
+              className="h-7 gap-1 px-2 text-2xs"
+            >
+              <HugeiconsIcon icon={PlusSignIcon} data-icon="inline-start" />
+              <span>Add Manual Weighment</span>
+            </Button>
+          ) : undefined
+        }
       />
 
       {dataTable.selectedCount > 0 && (
@@ -439,6 +456,17 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
           }}
           weighment={correctPlateWeighment}
           userRole={currentUser?.role}
+          onSuccess={dataTable.refresh}
+        />
+      )}
+
+      {canAddManual && (
+        <AddManualWeighmentDialog
+          open={addManualOpen}
+          onOpenChange={setAddManualOpen}
+          centerOptions={inCenterOptions
+            .filter((option) => option.value !== "all")
+            .map(({ label, value }) => ({ label, value }))}
           onSuccess={dataTable.refresh}
         />
       )}

@@ -6,6 +6,8 @@
 import { z } from "zod";
 import { userRoleEnum } from "../users/types.ts";
 import { weighmentTypeSchema } from "../weighments/types.ts";
+import { correctPlateSchema } from "../../lib/validation/helpers.ts";
+import { imageFilesSchema } from "../../lib/validation/images.ts";
 
 export const ENTRY_TYPES = ["in", "out", "void"] as const;
 export type EntryType = (typeof ENTRY_TYPES)[number];
@@ -26,6 +28,9 @@ const baseEntryFields = {
   weighment_updated_at: z.string().nullable(),
   linked_entry_created_at: z.string().nullable(),
   linked_entry_updated_at: z.string().nullable(),
+  linked_entry_vehicle_number: z.string().nullable(),
+  linked_entry_weight: z.number().nullable(),
+  linked_entry_center_name: z.string().nullable(),
   images: z.array(z.string()),
   created_at: z.string(),
   updated_at: z.string(),
@@ -54,6 +59,9 @@ export const AUTOMATIC_ENTRY_SELECT_PROJECTION = `
   weighment_updated_at,
   linked_entry_created_at,
   linked_entry_updated_at,
+  linked_entry_vehicle_number,
+  linked_entry_weight,
+  linked_entry_center_name,
   images,
   created_at,
   updated_at
@@ -90,10 +98,26 @@ export const MANUAL_ENTRY_SELECT_PROJECTION = `
   weighment_updated_at,
   linked_entry_created_at,
   linked_entry_updated_at,
+  linked_entry_vehicle_number,
+  linked_entry_weight,
+  linked_entry_center_name,
   images,
   created_at,
   updated_at
 ` as const;
+
+export const createManualEntrySchema = z
+  .object({
+    vehicle_number: correctPlateSchema,
+    center_id: z.int().positive({ error: "Select a center." }),
+    weight: z.number({ error: "Enter the weight." }).positive({
+      error: "Weight must be greater than 0.",
+    }),
+    images: imageFilesSchema,
+  })
+  .strict();
+
+export type CreateManualEntryInput = z.infer<typeof createManualEntrySchema>;
 
 export const voidRecordSchema = z
   .object({

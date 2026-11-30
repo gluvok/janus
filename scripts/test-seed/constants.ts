@@ -9,6 +9,7 @@ export const TABLES_IN_CLEAR_ORDER = [
   "manual_entries",
   "automatic_entries",
   "sessions",
+  "support_requests",
   "centers",
   "users",
   "factories",

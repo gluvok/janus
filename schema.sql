@@ -18,6 +18,7 @@ DROP TABLE IF EXISTS public.manual_entries CASCADE;
 DROP TABLE IF EXISTS public.automatic_entries CASCADE;
 DROP TABLE IF EXISTS public.weighments CASCADE;
 DROP TABLE IF EXISTS public.entries CASCADE;
+DROP TABLE IF EXISTS public.support_requests CASCADE;
 DROP TABLE IF EXISTS public.sessions CASCADE;
 DROP TABLE IF EXISTS public.users CASCADE;
 DROP TABLE IF EXISTS public.centers CASCADE;
@@ -26,6 +27,9 @@ DROP TABLE IF EXISTS public.factories CASCADE;
 DROP FUNCTION IF EXISTS public.correct_automatic_weighment_plate(int, int, text) CASCADE;
 DROP FUNCTION IF EXISTS public.create_automatic_entry(int, text, numeric, text[], uuid) CASCADE;
 DROP FUNCTION IF EXISTS public.correct_automatic_entry_plate(int, int, text, role_enum) CASCADE;
+DROP FUNCTION IF EXISTS public.create_manual_weighment(int, int, text, int, int, numeric, numeric) CASCADE;
+DROP FUNCTION IF EXISTS public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[]) CASCADE;
+DROP FUNCTION IF EXISTS public.create_manual_entry(int, int, int, text, numeric, text[]) CASCADE;
 DROP FUNCTION IF EXISTS public.void_manual_weighment(int, int) CASCADE;
 DROP FUNCTION IF EXISTS public.void_automatic_weighment(int, int) CASCADE;
 DROP FUNCTION IF EXISTS public.void_manual_entry(int, int) CASCADE;
@@ -119,6 +123,17 @@ CREATE TABLE sessions (
 );
 CREATE INDEX idx_sessions_user_id ON sessions (user_id);
 CREATE INDEX idx_sessions_expires_at ON sessions (expires_at);
+
+-- Support requests (free-text messages from staff, reviewed in a future admin dashboard)
+CREATE TABLE support_requests (
+  id SERIAL PRIMARY KEY,
+  created_by INT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  message TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT chk_support_requests_message CHECK (length(trim(message)) BETWEEN 1 AND 2000)
+);
+CREATE INDEX idx_support_requests_created_by ON support_requests (created_by);
+CREATE INDEX idx_support_requests_created_at ON support_requests (created_at DESC);
 
 -- ----------------------------------------------------------------------------
 -- 4. Weighment Tables: Automatic & Manual Entries, Weighments
@@ -264,6 +279,9 @@ SELECT
   w.updated_at AS weighment_updated_at,
   le.created_at AS linked_entry_created_at,
   le.updated_at AS linked_entry_updated_at,
+  le.vehicle_number AS linked_entry_vehicle_number,
+  le.weight AS linked_entry_weight,
+  lc.name AS linked_entry_center_name,
   e.images,
   e.created_at,
   e.updated_at
@@ -276,7 +294,8 @@ LEFT JOIN public.automatic_entries le
     WHEN w.in_entry_id = e.id THEN w.out_entry_id
     WHEN w.out_entry_id = e.id THEN w.in_entry_id
     ELSE NULL
-  END;
+  END
+LEFT JOIN public.centers lc ON lc.id = le.center_id;
 
 -- Security invoker view exposing manual entries with center, creator, weighment, and paired entry details
 CREATE OR REPLACE VIEW manual_entries_view WITH (security_invoker = true) AS
@@ -303,6 +322,9 @@ SELECT
   w.updated_at AS weighment_updated_at,
   le.created_at AS linked_entry_created_at,
   le.updated_at AS linked_entry_updated_at,
+  le.vehicle_number AS linked_entry_vehicle_number,
+  le.weight AS linked_entry_weight,
+  lc.name AS linked_entry_center_name,
   e.images,
   e.created_at,
   e.updated_at
@@ -316,7 +338,8 @@ LEFT JOIN public.manual_entries le
     WHEN w.in_entry_id = e.id THEN w.out_entry_id
     WHEN w.out_entry_id = e.id THEN w.in_entry_id
     ELSE NULL
-  END;
+  END
+LEFT JOIN public.centers lc ON lc.id = le.center_id;
 
 -- Security invoker view joining paired automatic weighments with in/out entries & centers
 CREATE OR REPLACE VIEW automatic_weighments_view WITH (security_invoker = true) AS
@@ -1002,6 +1025,133 @@ BEGIN
   );
 END;
 $$;
+
+-- Atomically record a manual weighment: in entry, out entry, and their pairing.
+-- trg_manual_weighments_auto_populate computes gross/tare/type and syncs entry types.
+CREATE OR REPLACE FUNCTION create_manual_weighment(
+  p_factory_id int,
+  p_creator_id int,
+  p_vehicle_number text,
+  p_in_center_id int,
+  p_out_center_id int,
+  p_in_weight numeric,
+  p_out_weight numeric,
+  p_in_images text[],
+  p_out_images text[]
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_center_count int;
+  v_in_entry_id int;
+  v_out_entry_id int;
+  v_weighment_id int;
+BEGIN
+  SELECT count(*) INTO v_center_count
+  FROM public.centers c
+  WHERE c.id IN (p_in_center_id, p_out_center_id) AND c.factory_id = p_factory_id;
+
+  IF v_center_count < 1 OR (p_in_center_id <> p_out_center_id AND v_center_count < 2) THEN
+    RAISE EXCEPTION 'Center not found';
+  END IF;
+
+  INSERT INTO public.manual_entries (center_id, creator_id, vehicle_number, weight, images)
+  VALUES (p_in_center_id, p_creator_id, p_vehicle_number, p_in_weight, p_in_images)
+  RETURNING id INTO v_in_entry_id;
+
+  INSERT INTO public.manual_entries (center_id, creator_id, vehicle_number, weight, images)
+  VALUES (p_out_center_id, p_creator_id, p_vehicle_number, p_out_weight, p_out_images)
+  RETURNING id INTO v_out_entry_id;
+
+  INSERT INTO public.manual_weighments (in_entry_id, out_entry_id)
+  VALUES (v_in_entry_id, v_out_entry_id)
+  RETURNING id INTO v_weighment_id;
+
+  RETURN jsonb_build_object(
+    'weighment_id', v_weighment_id,
+    'in_entry_id', v_in_entry_id,
+    'out_entry_id', v_out_entry_id
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[]) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[]) TO service_role;
+
+-- Record one manual reading. Pairs it as an out entry (creating the manual weighment) when the
+-- plate's latest non-void manual entry in the factory is unlinked, otherwise records an in entry.
+CREATE OR REPLACE FUNCTION create_manual_entry(
+  p_factory_id int,
+  p_creator_id int,
+  p_center_id int,
+  p_vehicle_number text,
+  p_weight numeric,
+  p_images text[]
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_candidate_id int;
+  v_is_out boolean;
+  v_entry_id int;
+  v_weighment_id int;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.centers c WHERE c.id = p_center_id AND c.factory_id = p_factory_id
+  ) THEN
+    RAISE EXCEPTION 'Center not found';
+  END IF;
+
+  SELECT e.id
+  INTO v_candidate_id
+  FROM public.manual_entries e
+  JOIN public.centers c ON c.id = e.center_id
+  WHERE c.factory_id = p_factory_id
+    AND e.vehicle_number = p_vehicle_number
+    AND e.type <> 'void'::entry_type
+  ORDER BY e.id DESC
+  LIMIT 1;
+
+  v_is_out := v_candidate_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1
+    FROM public.manual_weighments w
+    WHERE w.in_entry_id = v_candidate_id OR w.out_entry_id = v_candidate_id
+  );
+
+  INSERT INTO public.manual_entries (center_id, creator_id, vehicle_number, weight, images, type)
+  VALUES (
+    p_center_id,
+    p_creator_id,
+    p_vehicle_number,
+    p_weight,
+    p_images,
+    CASE WHEN v_is_out THEN 'out'::entry_type ELSE 'in'::entry_type END
+  )
+  RETURNING id INTO v_entry_id;
+
+  IF v_is_out THEN
+    -- trg_manual_weighments_auto_populate computes gross/tare/type and syncs entry types
+    INSERT INTO public.manual_weighments (in_entry_id, out_entry_id)
+    VALUES (v_candidate_id, v_entry_id)
+    RETURNING id INTO v_weighment_id;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'entry_id', v_entry_id,
+    'type', (SELECT e.type FROM public.manual_entries e WHERE e.id = v_entry_id),
+    'weighment_id', v_weighment_id
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_manual_entry(int, int, int, text, numeric, text[]) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.create_manual_entry(int, int, int, text, numeric, text[]) TO service_role;
 
 REVOKE ALL ON FUNCTION public.create_automatic_entry(int, text, numeric, text[], uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.create_automatic_entry(int, text, numeric, text[], uuid) TO service_role;

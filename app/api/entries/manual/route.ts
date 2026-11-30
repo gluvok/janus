@@ -3,10 +3,22 @@ import {
   applyCommaSeparatedIdFilter,
   applyCommaSeparatedEnumFilter,
 } from "@/lib/api-query";
-import { handleApiRoute, type ApiContext } from "@/lib/api-handler";
+import { NextResponse } from "next/server";
+import { StatusCodes } from "http-status-codes";
+import {
+  handleApiRoute,
+  requireRoles,
+  ServiceError,
+  validationErrorResponse,
+  type ApiContext,
+} from "@/lib/api-handler";
+import { getFormFiles, removeEntryImages, uploadEntryImages } from "@/lib/entry-images";
+import { RBAC_MATRIX } from "@/lib/rbac";
+import { supabase } from "@/lib/supabase";
 import {
   MANUAL_ENTRY_SELECT_PROJECTION,
   ENTRY_TYPES,
+  createManualEntrySchema,
   entryTypeSchema,
   type ManualEntry,
 } from "@/app/entries/types";
@@ -64,4 +76,49 @@ export const GET = handleApiRoute(async (request: Request, context: ApiContext) 
       return filtered;
     },
   });
+});
+
+export const POST = handleApiRoute(async (request: Request, context: ApiContext) => {
+  requireRoles(context, RBAC_MATRIX.entries.createManual);
+
+  const formData = await request.formData().catch(() => null);
+  if (!formData) {
+    throw new ServiceError("Expected multipart form data.", StatusCodes.BAD_REQUEST);
+  }
+
+  const validation = createManualEntrySchema.safeParse({
+    vehicle_number: formData.get("vehicle_number"),
+    center_id: Number(formData.get("center_id")),
+    weight: Number(formData.get("weight")),
+    images: getFormFiles(formData, "images"),
+  });
+  if (!validation.success) {
+    return validationErrorResponse(validation.error);
+  }
+
+  const { vehicle_number, center_id, weight, images } = validation.data;
+  const imageUrls = await uploadEntryImages(context.factory.id, images);
+
+  const { data, error } = await supabase.rpc("create_manual_entry", {
+    p_factory_id: context.factory.id,
+    p_creator_id: context.user.id,
+    p_center_id: center_id,
+    p_vehicle_number: vehicle_number,
+    p_weight: weight,
+    p_images: imageUrls,
+  });
+
+  if (error) {
+    await removeEntryImages(imageUrls);
+    if (error.message.includes("Center not found")) {
+      throw new ServiceError("Center not found.", StatusCodes.BAD_REQUEST);
+    }
+    console.error("[POST /api/entries/manual] RPC failed:", error);
+    throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
+  }
+
+  return NextResponse.json(
+    { data, message: "Manual entry recorded successfully." },
+    { status: StatusCodes.CREATED },
+  );
 });

@@ -144,6 +144,7 @@ function createNumericIdColumn(
 function createCreatorColumn(
   id: "in_creator_name" | "out_creator_name",
   idField: "in_creator_id" | "out_creator_id",
+  roleField: "in_creator_role" | "out_creator_role",
   title: string,
   icon: ColumnIcon,
 ): ColumnDef<DataTableFeatures, Weighment, string> {
@@ -154,9 +155,10 @@ function createCreatorColumn(
       const record = row.original;
       if (!isManualWeighment(record)) return null;
       return (
-        <div className="flex items-baseline gap-1.5 whitespace-nowrap text-xs">
+        <div className="flex items-center gap-1.5 whitespace-nowrap text-xs">
           <span className="font-mono text-2xs text-muted-foreground">#{record[idField]}</span>
           <span className="font-medium text-foreground">{record[id]}</span>
+          <RoleBadge role={record[roleField]} />
         </div>
       );
     },
@@ -234,12 +236,14 @@ const MANUAL_VISIBLE_COLUMNS: ColumnDef<DataTableFeatures, Weighment, any>[] = [
   createCreatorColumn(
     "in_creator_name",
     "in_creator_id",
+    "in_creator_role",
     DEFAULT_COLUMN_METADATA.in_creator_name.label,
     UserCheck01Icon,
   ),
   createCreatorColumn(
     "out_creator_name",
     "out_creator_id",
+    "out_creator_role",
     DEFAULT_COLUMN_METADATA.out_creator_name.label,
     UserArrowLeftRightIcon,
   ),
@@ -368,8 +372,8 @@ export function getWeighmentColumns(
 ): ColumnDef<DataTableFeatures, Weighment, any>[] {
   return [
     ...BASE_PRE_COLUMNS,
-    ...(mode === "manual" ? MANUAL_VISIBLE_COLUMNS : []),
     PHOTOS_COLUMN,
+    ...(mode === "manual" ? MANUAL_VISIBLE_COLUMNS : []),
     ...BASE_HIDDEN_COLUMNS,
     ...(mode === "manual" ? MANUAL_HIDDEN_COLUMNS : []),
     ...BASE_POST_COLUMNS,

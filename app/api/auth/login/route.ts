@@ -33,7 +33,7 @@ export async function POST(request: Request) {
 
     if (!user) {
       return NextResponse.json(
-        { error: "Invalid username or password." },
+        { error: "Invalid username." },
         { status: StatusCodes.UNAUTHORIZED },
       );
     }
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
     const isValidPassword = await argon2.verify(user.password_hash, password);
     if (!isValidPassword) {
       return NextResponse.json(
-        { error: "Invalid username or password." },
+        { error: "Invalid password." },
         { status: StatusCodes.UNAUTHORIZED },
       );
     }
@@ -54,11 +54,18 @@ export async function POST(request: Request) {
       .eq("id", user.factory_id)
       .maybeSingle();
 
-    if (factoryError || !factory) {
+    if (factoryError) {
       console.error("[POST /api/auth/login] Factory lookup failed:", factoryError);
       return NextResponse.json(
         { error: "Internal Server Error" },
         { status: StatusCodes.INTERNAL_SERVER_ERROR },
+      );
+    }
+
+    if (!factory) {
+      return NextResponse.json(
+        { error: "Factory not found." },
+        { status: StatusCodes.UNAUTHORIZED },
       );
     }
 
