@@ -53,7 +53,12 @@ import {
   postAutomaticEntrySchema,
   voidRecordSchema,
 } from "../app/entries/types.ts";
-import { imageFilesSchema, MAX_IMAGE_BYTES } from "../lib/validation/images.ts";
+import {
+  detectImageType,
+  IMAGE_EXTENSIONS,
+  imageFilesSchema,
+  MAX_IMAGE_BYTES,
+} from "../lib/validation/images.ts";
 import { changelogSchema } from "../app/changelog/types.ts";
 import {
   automaticWeighmentSchema,
@@ -909,6 +914,24 @@ assert.ok(
     out_images: [jpeg(MAX_IMAGE_BYTES + 1)],
   }).success,
 );
+
+// detectImageType: identifies JPEG/PNG/WebP from magic bytes, rejects anything else
+const bytes = (...values: (number | string)[]) =>
+  new Uint8Array(
+    values.flatMap((v) => (typeof v === "string" ? [...v].map((c) => c.charCodeAt(0)) : [v])),
+  );
+assert.equal(detectImageType(bytes(0xff, 0xd8, 0xff, 0xe0, 0, 0)), "image/jpeg");
+assert.equal(detectImageType(bytes(0x89, "PNG", 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0)), "image/png");
+assert.equal(detectImageType(bytes("RIFF", 0, 0, 0, 0, "WEBP")), "image/webp");
+assert.equal(detectImageType(bytes("RIFF", 0, 0, 0, 0, "WAVE")), null);
+assert.equal(detectImageType(bytes("%PDF-1.7", 0, 0, 0, 0)), null);
+assert.equal(detectImageType(new Uint8Array(0)), null);
+assert.equal(detectImageType(new Uint8Array(12)), null);
+assert.deepEqual(IMAGE_EXTENSIONS, {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+});
 
 // postAutomaticEntrySchema: valid plate normalized, null/omitted -> NO_PLATE_DETECTED, blanks/invalid fail
 assert.deepEqual(
