@@ -1,11 +1,4 @@
-/**
- * @file lib/api-query.ts
- * @description Centralized Supabase query runners and route handler envelope executors.
- * Re-exports query parameter schemas, parsers, and pagination formatters from lib/api-query-params.
- */
-
 import { NextResponse } from "next/server";
-import { StatusCodes } from "http-status-codes";
 import { z } from "zod";
 import { supabase } from "@/lib/supabase";
 import {
@@ -19,12 +12,8 @@ import {
   type PaginatedResult,
 } from "./api-query-params";
 
-// Re-export all parameter parsing utilities and types for backwards compatibility
 export * from "./api-query-params";
 
-/**
- * Applies sequential sorting rules to a Supabase query builder.
- */
 export function applySorting<
   TQuery extends {
     order(col: string, opts: { ascending: boolean }): TQuery;
@@ -37,9 +26,6 @@ export function applySorting<
   return updated;
 }
 
-/**
- * Applies sequential sorting rules and range pagination slice to a Supabase query builder.
- */
 export function applySortingAndPagination<
   TQuery extends {
     order(col: string, opts: { ascending: boolean }): TQuery;
@@ -137,9 +123,7 @@ export interface PaginatedEntityQueryOptions<TCol extends string> extends BaseEn
   defaultSort: SortRule<TCol>;
 }
 
-/**
- * Builds the common Supabase query foundation with tenant isolation, search filters, date range, and custom filters.
- */
+/** Base query for a table: tenant isolation, search, date range and custom filters. */
 export function buildBaseEntityQuery({
   table,
   select = "*",
@@ -159,10 +143,6 @@ export function buildBaseEntityQuery({
   searchParams: URLSearchParams;
   countExact: boolean;
 }) {
-  if (!Number.isInteger(factoryId) || factoryId <= 0) {
-    throw new Error("Invalid factory context");
-  }
-
   let query: any = countExact
     ? supabase.from(table).select(select, { count: "exact" })
     : supabase.from(table).select(select);
@@ -181,7 +161,6 @@ export function buildBaseEntityQuery({
   if (search) {
     const conditions: string[] = [];
 
-    // Text columns with ILIKE
     const allTextCols = [...textColumns, ...searchColumns];
     for (const col of allTextCols) {
       conditions.push(`${col}.ilike.%${search}%`);
@@ -217,7 +196,6 @@ export function buildBaseEntityQuery({
       }
     }
 
-    // Extra OR conditions (e.g. relations subquery matches)
     if (extraOrConditions.length > 0) {
       conditions.push(...extraOrConditions);
     }
@@ -249,47 +227,23 @@ export function buildBaseEntityQuery({
   return query;
 }
 
-/**
- * Builds and executes a standard paginated Supabase entity query, returning raw PaginatedResult<TData>.
- */
+type EntityQueryArgs<TCol extends string> = Omit<PaginatedEntityQueryOptions<TCol>, "request"> & {
+  searchParams: URLSearchParams;
+};
+
 export async function buildPaginatedEntityResult<TCol extends string, TData = unknown>({
-  searchParams,
-  table,
-  select = "*",
   allowedSortColumns,
   defaultSort,
-  searchColumns = [],
-  textColumns = [],
-  integerColumns = [],
-  numericColumns = [],
-  enumColumns = [],
-  integerFilterColumns = [],
-  extraOrConditions = [],
-  applyCustomFilters,
-  factoryId,
-}: Omit<PaginatedEntityQueryOptions<TCol>, "request"> & {
-  searchParams: URLSearchParams;
-}): Promise<PaginatedResult<TData>> {
-  const pagination = parsePagination(searchParams);
-  const sortRules = parseSorting(searchParams, allowedSortColumns, defaultSort);
+  ...base
+}: EntityQueryArgs<TCol>): Promise<PaginatedResult<TData>> {
+  const pagination = parsePagination(base.searchParams);
+  const sortRules = parseSorting(base.searchParams, allowedSortColumns, defaultSort);
 
-  let query = buildBaseEntityQuery({
-    table,
-    select,
-    searchColumns,
-    textColumns,
-    integerColumns,
-    numericColumns,
-    enumColumns,
-    integerFilterColumns,
-    extraOrConditions,
-    applyCustomFilters,
-    factoryId,
-    searchParams,
-    countExact: true,
-  });
-
-  query = applySortingAndPagination(query, sortRules, pagination);
+  const query = applySortingAndPagination(
+    buildBaseEntityQuery({ ...base, countExact: true }),
+    sortRules,
+    pagination,
+  );
 
   const { data, count, error } = await query;
   if (error) {
@@ -299,47 +253,16 @@ export async function buildPaginatedEntityResult<TCol extends string, TData = un
   return formatPaginatedResponse<TData>(data as TData[] | null, count, pagination);
 }
 
-/**
- * Builds and executes an unpaginated Supabase entity query, returning all matching records.
- */
 export async function buildAllEntityResult<TCol extends string, TData = unknown>({
-  searchParams,
-  table,
-  select = "*",
   allowedSortColumns,
   defaultSort,
-  searchColumns = [],
-  textColumns = [],
-  integerColumns = [],
-  numericColumns = [],
-  enumColumns = [],
-  integerFilterColumns = [],
-  extraOrConditions = [],
-  applyCustomFilters,
-  factoryId,
-}: Omit<PaginatedEntityQueryOptions<TCol>, "request"> & {
-  searchParams: URLSearchParams;
-}): Promise<{ data: TData[] }> {
-  const sortRules = parseSorting(searchParams, allowedSortColumns, defaultSort);
-
-  let query = buildBaseEntityQuery({
-    table,
-    select,
-    searchColumns,
-    textColumns,
-    integerColumns,
-    numericColumns,
-    enumColumns,
-    integerFilterColumns,
-    extraOrConditions,
-    applyCustomFilters,
-    factoryId,
-    searchParams,
-    countExact: false,
-  });
-
-  const activeSort = sortRules.length > 0 ? sortRules : [defaultSort];
-  query = applySorting(query, activeSort);
+  ...base
+}: EntityQueryArgs<TCol>): Promise<{ data: TData[] }> {
+  const sortRules = parseSorting(base.searchParams, allowedSortColumns, defaultSort);
+  const query = applySorting(
+    buildBaseEntityQuery({ ...base, countExact: false }),
+    sortRules.length > 0 ? sortRules : [defaultSort],
+  );
 
   const { data, error } = await query;
   if (error) {
@@ -350,49 +273,23 @@ export async function buildAllEntityResult<TCol extends string, TData = unknown>
 }
 
 /**
- * Executes a standardized paginated entity query for Next.js route handlers, returning a NextResponse envelope.
- * Requires verified factoryId from ApiContext for strict tenant isolation.
+ * Route-handler entry points. Call them inside `handleApiRoute`, which turns a thrown query
+ * error into a logged 500. `factoryId` must come from the verified session.
  */
-export async function executePaginatedEntityQuery<TCol extends string, TData = unknown>(
-  options: PaginatedEntityQueryOptions<TCol>,
-): Promise<NextResponse> {
-  try {
-    const { searchParams } = new URL(options.request.url);
-
-    const result = await buildPaginatedEntityResult<TCol, TData>({
-      ...options,
-      searchParams,
-    });
-    return NextResponse.json(result);
-  } catch (err) {
-    console.error("[API Query Error]", err);
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: StatusCodes.INTERNAL_SERVER_ERROR },
-    );
-  }
+export async function executePaginatedEntityQuery<TCol extends string, TData = unknown>({
+  request,
+  ...options
+}: PaginatedEntityQueryOptions<TCol>): Promise<NextResponse> {
+  const { searchParams } = new URL(request.url);
+  return NextResponse.json(
+    await buildPaginatedEntityResult<TCol, TData>({ ...options, searchParams }),
+  );
 }
 
-/**
- * Executes an unpaginated entity query for Next.js route handlers, returning a { data: TData[] } envelope.
- * Requires verified factoryId from ApiContext for strict tenant isolation.
- */
-export async function executeAllEntityQuery<TCol extends string, TData = unknown>(
-  options: PaginatedEntityQueryOptions<TCol>,
-): Promise<NextResponse> {
-  try {
-    const { searchParams } = new URL(options.request.url);
-
-    const result = await buildAllEntityResult<TCol, TData>({
-      ...options,
-      searchParams,
-    });
-    return NextResponse.json(result);
-  } catch (err) {
-    console.error("[API Query Error]", err);
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: StatusCodes.INTERNAL_SERVER_ERROR },
-    );
-  }
+export async function executeAllEntityQuery<TCol extends string, TData = unknown>({
+  request,
+  ...options
+}: PaginatedEntityQueryOptions<TCol>): Promise<NextResponse> {
+  const { searchParams } = new URL(request.url);
+  return NextResponse.json(await buildAllEntityResult<TCol, TData>({ ...options, searchParams }));
 }

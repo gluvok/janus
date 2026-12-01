@@ -109,7 +109,6 @@ export function DataTableCriteriaBar({
 
   return (
     <div className="flex flex-col gap-1 min-w-0">
-      {/* Active Sorts Line - Boxless seamless row */}
       {hasActiveSorts && (
         <DndContext
           sensors={sensors}

@@ -41,10 +41,6 @@ export const ROLE_OPTIONS = [
   { value: "operator", label: "Operator", icon: HeadsetIcon },
 ];
 
-/* -------------------------------------------------------------------------- */
-/* Shell: Dialog Frame, Header, Error Banner, Dirty Indicator & Action Buttons */
-/* -------------------------------------------------------------------------- */
-
 interface UserDialogShellProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -109,10 +105,6 @@ export function UserDialogShell({
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/* Credentials 2-Column Grid (Username & Password)                            */
-/* -------------------------------------------------------------------------- */
-
 interface CredentialsFieldsProps {
   username: string;
   setUsername: (val: string) => void;
@@ -155,10 +147,6 @@ export function CredentialsFields({
     </div>
   );
 }
-
-/* -------------------------------------------------------------------------- */
-/* System Role Selector                                                       */
-/* -------------------------------------------------------------------------- */
 
 interface SystemRoleSelectProps {
   value: UserRole;
@@ -220,10 +208,6 @@ export function SystemRoleSelect({
     </Field>
   );
 }
-
-/* -------------------------------------------------------------------------- */
-/* Composite Form Fields (Full Name, Role & Credentials)                      */
-/* -------------------------------------------------------------------------- */
 
 export interface UserFormFieldsProps {
   name: string;

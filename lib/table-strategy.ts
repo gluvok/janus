@@ -11,7 +11,6 @@ export interface BaseTableState {
   filters: Record<string, string>;
 }
 
-// Unified Table State bag for generic consumer compatibility
 export type TableItemState = BaseTableState;
 
 export const DEFAULT_TABLE_ITEM_STATE: TableItemState = {
@@ -80,10 +79,6 @@ export const manualWeighmentsStrategy = createTableStrategy({
   created_at: false,
   updated_at: false,
 });
-
-/* -------------------------------------------------------------------------- */
-/* Declarative Table Registry                                                 */
-/* -------------------------------------------------------------------------- */
 
 export const TABLE_STRATEGIES = {
   centers: centersStrategy,

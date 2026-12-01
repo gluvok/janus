@@ -1,8 +1,3 @@
-/**
- * @file lib/weighments-query.ts
- * @description Dedicated backend query utilities for automatic and manual weighments views.
- */
-
 import { NextResponse } from "next/server";
 import {
   executePaginatedEntityQuery,
@@ -57,62 +52,34 @@ export const ALLOWED_MANUAL_WEIGHMENT_SORT_COLUMNS = [
 export type ManualWeighmentSortColumn = (typeof ALLOWED_MANUAL_WEIGHMENT_SORT_COLUMNS)[number];
 
 export function applyCommonWeighmentFilters(query: any, searchParams: URLSearchParams): any {
-  let filteredQuery = query;
-
-  // Filter by single or comma-separated weighment ids if explicitly provided
-  filteredQuery = applyCommaSeparatedIdFilter(filteredQuery, searchParams.get("id"), "id");
-
-  // Filter by in_center_id and out_center_id
-  filteredQuery = applyCommaSeparatedIdFilter(
-    filteredQuery,
-    searchParams.get("in_center_id"),
-    "in_center_id",
-  );
-  filteredQuery = applyCommaSeparatedIdFilter(
-    filteredQuery,
-    searchParams.get("out_center_id"),
-    "out_center_id",
-  );
-
-  // Filter by combined centers (in_center or out_center)
-  const centerParam = searchParams.get("center_ids") || searchParams.get("center_id");
-  if (centerParam && centerParam !== "all") {
-    const parsedIds = commaSeparatedIdsSchema.safeParse(centerParam);
-    if (parsedIds.success && parsedIds.data.length > 0) {
-      if (parsedIds.data.length === 1) {
-        const id = parsedIds.data[0];
-        filteredQuery = filteredQuery.or(`in_center_id.eq.${id},out_center_id.eq.${id}`);
-      } else {
-        const idList = `(${parsedIds.data.join(",")})`;
-        filteredQuery = filteredQuery.or(`in_center_id.in.${idList},out_center_id.in.${idList}`);
-      }
-    }
+  let filtered = query;
+  for (const column of ["id", "in_center_id", "out_center_id"]) {
+    filtered = applyCommaSeparatedIdFilter(filtered, searchParams.get(column), column);
   }
 
-  // Filter by type ('inbound' | 'outbound' | 'void')
-  filteredQuery = applyCommaSeparatedEnumFilter(
-    filteredQuery,
+  // `center_ids` matches a weighment whose in or out reading was at any of the centers.
+  const centerParam = searchParams.get("center_ids") || searchParams.get("center_id");
+  const centerIds =
+    centerParam && centerParam !== "all" ? commaSeparatedIdsSchema.safeParse(centerParam) : null;
+  if (centerIds?.success && centerIds.data.length > 0) {
+    const idList = `(${centerIds.data.join(",")})`;
+    filtered = filtered.or(`in_center_id.in.${idList},out_center_id.in.${idList}`);
+  }
+
+  return applyCommaSeparatedEnumFilter(
+    filtered,
     searchParams.get("type"),
     "type",
     weighmentTypeSchema,
   );
-
-  return filteredQuery;
 }
 
 export function applyManualWeighmentFilters(query: any, searchParams: URLSearchParams): any {
-  let filteredQuery = applyCommonWeighmentFilters(query, searchParams);
-  filteredQuery = applyCommaSeparatedIdFilter(
-    filteredQuery,
-    searchParams.get("in_creator_id"),
-    "in_creator_id",
-  );
-  filteredQuery = applyCommaSeparatedIdFilter(
-    filteredQuery,
-    searchParams.get("out_creator_id"),
-    "out_creator_id",
-  );
-  return filteredQuery;
+  let filtered = applyCommonWeighmentFilters(query, searchParams);
+  for (const column of ["in_creator_id", "out_creator_id"]) {
+    filtered = applyCommaSeparatedIdFilter(filtered, searchParams.get(column), column);
+  }
+  return filtered;
 }
 
 export async function executeAutomaticWeighmentsQuery(

@@ -3,6 +3,7 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Login01Icon } from "@hugeicons/core-free-icons";
 import { FormRequiredNotice } from "@/components/form-primitives";
+import { RequiredFieldLabel } from "@/components/required-field-label";
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -11,7 +12,7 @@ import axios from "axios";
 import { cn, getErrorMessage, sanitizeRedirectPath } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Spinner } from "@/components/ui/spinner";
@@ -83,12 +84,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
             <FormRequiredNotice />
             <FieldGroup>
               <Field data-invalid={Boolean(errors.username)}>
-                <FieldLabel htmlFor="login-username">
-                  <span>Username</span>
-                  <span className="text-destructive font-semibold" aria-hidden="true">
-                    *
-                  </span>
-                </FieldLabel>
+                <RequiredFieldLabel htmlFor="login-username">Username</RequiredFieldLabel>
                 <Input
                   id="login-username"
                   placeholder="e.g. alex_operator"
@@ -106,12 +102,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
               </Field>
 
               <Field data-invalid={Boolean(errors.password)}>
-                <FieldLabel htmlFor="login-password">
-                  <span>Password</span>
-                  <span className="text-destructive font-semibold" aria-hidden="true">
-                    *
-                  </span>
-                </FieldLabel>
+                <RequiredFieldLabel htmlFor="login-password">Password</RequiredFieldLabel>
                 <PasswordInput
                   id="login-password"
                   placeholder="••••••••"

@@ -59,7 +59,6 @@ export function DataTableToolbar<TData extends RowData>({
 
   return (
     <div className="flex flex-col gap-2.5 shrink-0">
-      {/* Controls Container: Mobile Multi-Row / Desktop Split Row */}
       {/* Phones: search / date + refresh + columns / full-width action.
           Tablets: search + action / date + refresh + columns.
           Desktop (lg): everything on one line. */}
@@ -96,7 +95,6 @@ export function DataTableToolbar<TData extends RowData>({
         )}
       </div>
 
-      {/* Row 2: Entity Facets + Unified Clear All + Multi-Sort Priority Chips */}
       {(filterConfigs.length > 0 || hasActiveFilters || hasActiveSorts) && (
         <div className="flex flex-wrap items-center gap-2">
           {filterConfigs.length > 0 && (

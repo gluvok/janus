@@ -158,7 +158,6 @@ export function PhotosDialog({
               </Carousel>
             </div>
 
-            {/* Thumbnail Dot Navigation */}
             {images.length > 1 && (
               <div className="flex items-center justify-center gap-1.5 pt-1">
                 {images.map((_, idx) => (

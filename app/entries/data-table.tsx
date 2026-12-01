@@ -185,10 +185,6 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
         weighmentType: entry.weighment_type,
         createdAt: entry.created_at,
         updatedAt: entry.updated_at,
-        weighmentCreatedAt: entry.weighment_created_at,
-        weighmentUpdatedAt: entry.weighment_updated_at,
-        linkedEntryCreatedAt: entry.linked_entry_created_at,
-        linkedEntryUpdatedAt: entry.linked_entry_updated_at,
       }).allowed,
     [currentUser?.role, mode],
   );
@@ -202,10 +198,6 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
         weighmentType: entry.weighment_type,
         createdAt: entry.created_at,
         updatedAt: entry.updated_at,
-        weighmentCreatedAt: entry.weighment_created_at,
-        weighmentUpdatedAt: entry.weighment_updated_at,
-        linkedEntryCreatedAt: entry.linked_entry_created_at,
-        linkedEntryUpdatedAt: entry.linked_entry_updated_at,
       });
       if (!evaluation.allowed) {
         setPlateEditUnavailable({
@@ -284,7 +276,6 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
 
   return (
     <div className="flex flex-1 flex-col gap-2 min-w-0 min-h-0 h-full overflow-hidden p-1">
-      {/* Primary Toolbar */}
       <DataTableToolbar
         instance={dataTable}
         searchPlaceholder={searchPlaceholder}
@@ -303,7 +294,6 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
         }
       />
 
-      {/* Table Content Surface */}
       <DataTableContent
         table={dataTable.table}
         loading={dataTable.loading}
@@ -317,7 +307,6 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
         }
       />
 
-      {/* Responsive Pagination Bar */}
       <DataTablePagination table={dataTable.table} loading={dataTable.loading} />
 
       {canAddManual && (
@@ -329,7 +318,6 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
         />
       )}
 
-      {/* Entry Photos Dialog */}
       <PhotosDialog
         open={photosDialogState.open}
         onOpenChange={(open) => setPhotosDialogState((prev) => ({ ...prev, open }))}

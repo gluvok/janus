@@ -38,7 +38,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const isValidPassword = await argon2.verify(user.password_hash, password);
+    const { password_hash, ...publicUser } = user;
+    const isValidPassword = await argon2.verify(password_hash, password);
     if (!isValidPassword) {
       return NextResponse.json(
         { error: "Invalid password." },
@@ -72,15 +73,7 @@ export async function POST(request: Request) {
     const response = NextResponse.json(
       {
         data: {
-          user: {
-            id: user.id,
-            username: user.username,
-            name: user.name,
-            role: user.role,
-            factory_id: user.factory_id,
-            created_at: user.created_at,
-            updated_at: user.updated_at,
-          },
+          user: publicUser,
           factory,
         },
         message: "Logged in successfully",

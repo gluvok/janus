@@ -6,10 +6,6 @@ import { toast } from "@/components/ui/toast";
 import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
 import { type User } from "./types";
 
-/* -------------------------------------------------------------------------- */
-/* Single User Deletion Dialog                                               */
-/* -------------------------------------------------------------------------- */
-
 export interface SingleUserDeleteDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -56,10 +52,6 @@ export function SingleUserDeleteDialog({
     </ConfirmActionDialog>
   );
 }
-
-/* -------------------------------------------------------------------------- */
-/* Batch Users Deletion Dialog                                               */
-/* -------------------------------------------------------------------------- */
 
 export interface BatchUsersDeleteDialogProps {
   open: boolean;

@@ -30,6 +30,15 @@ export async function parseJsonBody(request: Request): Promise<unknown> {
   return request.json().catch(() => null);
 }
 
+/** Reads a multipart body; a request that isn't multipart is the caller's error (400). */
+export async function parseFormData(request: Request): Promise<FormData> {
+  const formData = await request.formData().catch(() => null);
+  if (!formData) {
+    throw new ServiceError("Expected multipart form data.", StatusCodes.BAD_REQUEST);
+  }
+  return formData;
+}
+
 export function requireRoles(context: ApiContext, allowedRoles: readonly UserRole[]): void {
   if (!hasRoleAccess(context.user.role, allowedRoles)) {
     throw new ServiceError("Forbidden", StatusCodes.FORBIDDEN);
@@ -44,14 +53,8 @@ export function validationErrorResponse(error: z.ZodError): NextResponse {
 }
 
 function toErrorResponse(err: unknown): NextResponse {
-  if (err instanceof AuthError || err instanceof ServiceError) {
-    if (err.statusCode >= StatusCodes.INTERNAL_SERVER_ERROR) {
-      console.error("[API Error]", err);
-      return NextResponse.json(
-        { error: "Internal Server Error" },
-        { status: StatusCodes.INTERNAL_SERVER_ERROR },
-      );
-    }
+  const isKnown = err instanceof AuthError || err instanceof ServiceError;
+  if (isKnown && err.statusCode < StatusCodes.INTERNAL_SERVER_ERROR) {
     return NextResponse.json({ error: err.message }, { status: err.statusCode });
   }
   console.error("[API Error]", err);

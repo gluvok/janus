@@ -87,7 +87,6 @@ export function SortableSortChip({
   );
 }
 
-// Elevated overlay preview rendered during drag
 export function SortChipOverlay({
   sortRule,
   index,

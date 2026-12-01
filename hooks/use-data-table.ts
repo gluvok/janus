@@ -103,7 +103,6 @@ export function useDataTable<TData extends RowData>({
 
   const debouncedSearch = useDebounce(search, 300);
 
-  // Store action dispatchers
   const setSearch = useCallback(
     (val: string) => useDataTableStore.getState().setTableSearch(tableId, val),
     [tableId],
@@ -217,7 +216,6 @@ export function useDataTable<TData extends RowData>({
     fetchTableData();
   }, [hasHydrated, enabled, initialData, fetchTableData]);
 
-  // TanStack table instance
   const table = useTable({
     features,
     data,

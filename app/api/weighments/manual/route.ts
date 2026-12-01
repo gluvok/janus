@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import {
   handleApiRoute,
+  parseFormData,
   requireRoles,
   ServiceError,
   validationErrorResponse,
@@ -20,10 +21,7 @@ export const GET = handleApiRoute(async (request: Request, context: ApiContext) 
 export const POST = handleApiRoute(async (request: Request, context: ApiContext) => {
   requireRoles(context, RBAC_MATRIX.weighments.createManual);
 
-  const formData = await request.formData().catch(() => null);
-  if (!formData) {
-    throw new ServiceError("Expected multipart form data.", StatusCodes.BAD_REQUEST);
-  }
+  const formData = await parseFormData(request);
 
   const validation = createManualWeighmentSchema.safeParse({
     vehicle_number: formData.get("vehicle_number"),

@@ -1,8 +1,9 @@
 "use client";
 
 import { Input } from "@/components/ui/input";
+import { RequiredFieldLabel } from "@/components/required-field-label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError } from "@/components/ui/field";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Calendar01Icon,
@@ -53,17 +54,10 @@ export function FactoryForm({
 }: FactoryFormProps) {
   return (
     <div className="flex flex-col gap-5">
-      {/* Field 1: Factory Name (Full Width) */}
       <Field data-invalid={Boolean(nameError)}>
-        <FieldLabel htmlFor="factory-name">
-          <HugeiconsIcon icon={TextFontIcon} className="size-3.5 text-muted-foreground" />
-          <span>
-            Factory Name{" "}
-            <span className="text-destructive font-semibold" aria-hidden="true">
-              *
-            </span>
-          </span>
-        </FieldLabel>
+        <RequiredFieldLabel htmlFor="factory-name" icon={TextFontIcon}>
+          Factory Name
+        </RequiredFieldLabel>
         <Input
           id="factory-name"
           value={name}
@@ -77,17 +71,10 @@ export function FactoryForm({
         <FieldDescription>Primary processing facility title.</FieldDescription>
       </Field>
 
-      {/* Field 2: Receipt Images Per Row (Full Width Stacked Radio Group) */}
       <Field data-invalid={Boolean(receiptImagesError)}>
-        <FieldLabel htmlFor="receipt-images">
-          <HugeiconsIcon icon={ImagesIcon} className="size-3.5 text-muted-foreground" />
-          <span>
-            Receipt Images per Row{" "}
-            <span className="text-destructive font-semibold" aria-hidden="true">
-              *
-            </span>
-          </span>
-        </FieldLabel>
+        <RequiredFieldLabel htmlFor="receipt-images" icon={ImagesIcon}>
+          Receipt Images per Row
+        </RequiredFieldLabel>
         <RadioGroup
           value={String(receiptImagesPerRow)}
           onValueChange={(val) => {
@@ -137,7 +124,6 @@ export function FactoryForm({
         <FieldDescription>Photos per receipt row.</FieldDescription>
       </Field>
 
-      {/* Metadata Stat Strip (Created On & Last Modified) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg bg-muted/30 p-3.5 text-xs border border-border/60">
         <div className="flex items-center gap-2.5">
           <div className="flex size-7 items-center justify-center rounded-md bg-primary/10 border border-primary/20 text-primary">

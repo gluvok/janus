@@ -17,10 +17,6 @@ import {
 } from "./types";
 import { useUserStore } from "@/stores/use-user-store";
 
-/* -------------------------------------------------------------------------- */
-/* Create User Dialog                                                         */
-/* -------------------------------------------------------------------------- */
-
 export interface CreateUserDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -126,10 +122,6 @@ export function CreateUserDialog({ open, onOpenChange, onSuccess }: CreateUserDi
     </UserDialogShell>
   );
 }
-
-/* -------------------------------------------------------------------------- */
-/* Edit User Dialog                                                           */
-/* -------------------------------------------------------------------------- */
 
 export interface EditUserDialogProps {
   open: boolean;

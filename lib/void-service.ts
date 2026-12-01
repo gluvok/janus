@@ -43,7 +43,7 @@ export async function handleVoidRecord(
   });
 
   if (error) {
-    const msg = error.message ?? "";
+    const msg = error.message;
     if (msg.includes(`${options.entityLabel} not found`)) {
       throw new ServiceError(`${options.entityLabel} not found.`, StatusCodes.NOT_FOUND);
     }

@@ -110,10 +110,6 @@ function RowActionsMenu({
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/* Row Details (view icon shown before the actions menu on every table)       */
-/* -------------------------------------------------------------------------- */
-
 export interface RowDetailsButtonProps {
   /** Short record name, e.g. "Weighment #26". */
   title: string;
@@ -203,10 +199,6 @@ export function RowDetailsButton({
     </>
   );
 }
-
-/* -------------------------------------------------------------------------- */
-/* Operations Row Action (Entries & Weighments)                               */
-/* -------------------------------------------------------------------------- */
 
 export interface CopyRowActionProps {
   detailsTitle: string;
@@ -338,10 +330,6 @@ export function CopyRowAction({
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/* Editable Row Actions (Centers)                                             */
-/* -------------------------------------------------------------------------- */
-
 export interface EditableRowActionsProps {
   copyText: string;
   copyLabel: string;
@@ -366,10 +354,6 @@ export function EditableRowActions({
     </RowActionsMenu>
   );
 }
-
-/* -------------------------------------------------------------------------- */
-/* Full Row Actions (Users)                                                   */
-/* -------------------------------------------------------------------------- */
 
 export interface FullRowActionsProps {
   copyText: string;

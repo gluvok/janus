@@ -32,10 +32,8 @@ export function CentersDataTable() {
 
   return (
     <div className="flex flex-1 flex-col gap-2 min-w-0 min-h-0 h-full overflow-hidden p-1">
-      {/* Primary Toolbar */}
       <DataTableToolbar instance={dataTable} searchPlaceholder="Search centers..." />
 
-      {/* Reusable Data Table Content */}
       <DataTableContent
         table={dataTable.table}
         loading={dataTable.loading}
@@ -44,12 +42,10 @@ export function CentersDataTable() {
         emptyMessage="No centers found matching the specified filters."
       />
 
-      {/* Pagination Controls */}
       <div className="shrink-0">
         <DataTablePagination table={dataTable.table} loading={dataTable.loading} />
       </div>
 
-      {/* Center Edit Dialog */}
       {canEdit && editingCenter && (
         <CenterEditDialog
           open={true}

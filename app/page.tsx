@@ -69,7 +69,6 @@ export default function Home() {
 
   return (
     <div className="flex flex-1 min-h-0 flex-col gap-6 overflow-y-auto p-1 sm:p-2">
-      {/* Top Welcome Header with Factory Badge */}
       <div className="flex flex-col gap-3 pb-3 border-b border-border/75 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-1">
           <h1 className="text-xl font-bold tracking-tight font-heading text-foreground">
@@ -86,7 +85,6 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Core Operational Module Cards (Responsive Grid Layout) */}
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {visibleDashboardItems.map((section: NavItem) => {
           const config = MODULE_CONFIGS[section.title] ?? DEFAULT_MODULE_CONFIG;

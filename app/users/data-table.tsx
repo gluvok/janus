@@ -105,7 +105,6 @@ export function UsersDataTable() {
 
   return (
     <div className="flex flex-1 flex-col gap-2 min-w-0 min-h-0 h-full overflow-hidden p-1">
-      {/* Primary Toolbar */}
       <DataTableToolbar
         instance={dataTable}
         searchPlaceholder="Search users..."
@@ -120,7 +119,6 @@ export function UsersDataTable() {
         filterConfigs={filterConfigs}
       />
 
-      {/* Floating Bulk Action Bar */}
       {canManage && (
         <DataTableBulkActionsBar
           selectedCount={dataTable.selectedCount}
@@ -145,7 +143,6 @@ export function UsersDataTable() {
         </DataTableBulkActionsBar>
       )}
 
-      {/* Table Content Surface */}
       <DataTableContent
         table={dataTable.table}
         loading={dataTable.loading}
@@ -153,17 +150,14 @@ export function UsersDataTable() {
         onRetry={dataTable.refresh}
       />
 
-      {/* Responsive Pagination Bar */}
       <DataTablePagination table={dataTable.table} loading={dataTable.loading} />
 
-      {/* Create User Dialog */}
       <CreateUserDialog
         open={createUserOpen}
         onOpenChange={setCreateUserOpen}
         onSuccess={handleMutationSuccess}
       />
 
-      {/* Edit User Dialog */}
       {userToEdit && (
         <EditUserDialog
           open={Boolean(userToEdit)}
@@ -175,7 +169,6 @@ export function UsersDataTable() {
         />
       )}
 
-      {/* Own Account Dialog */}
       {currentUser && (
         <AccountDialog
           open={accountOpen}
@@ -188,7 +181,6 @@ export function UsersDataTable() {
         />
       )}
 
-      {/* Single User Deletion Dialog */}
       <SingleUserDeleteDialog
         open={Boolean(userToDelete)}
         onOpenChange={(open) => {
@@ -198,7 +190,6 @@ export function UsersDataTable() {
         onSuccess={handleMutationSuccess}
       />
 
-      {/* Batch Users Deletion Dialog */}
       <BatchUsersDeleteDialog
         open={batchUsersToDelete.length > 0}
         onOpenChange={(open) => {

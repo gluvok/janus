@@ -22,12 +22,10 @@ export async function generateReceiptPdf(
   try {
     root.render(receiptElement);
 
-    // Synchronize font loading and settle DOM layout
     if (typeof document !== "undefined" && document.fonts?.ready) {
       await document.fonts.ready;
     }
 
-    // Wait for all img elements in container to finish loading
     const images = Array.from(offscreenContainer.querySelectorAll("img"));
     if (images.length > 0) {
       await Promise.all(
@@ -45,7 +43,6 @@ export async function generateReceiptPdf(
       );
     }
 
-    // Allow DOM layout to settle
     await new Promise((resolve) => setTimeout(resolve, 200));
 
     const pageElements = offscreenContainer.querySelectorAll<HTMLElement>(".receipt-page");

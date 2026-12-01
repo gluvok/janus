@@ -158,33 +158,17 @@ export async function getSessionUser(token: string): Promise<SessionData | null>
     return null;
   }
 
-  const rawUser = data.user as unknown as {
-    id: number;
-    username: string;
-    name: string;
-    role: User["role"];
-    factory_id: number;
+  // The untyped client can't infer the embedded relations, so the row shape is stated here.
+  const { deleted_at, factory, ...user } = data.user as unknown as User & {
     deleted_at: string | null;
-    created_at: string;
-    updated_at: string;
     factory: Factory | null;
   };
 
-  if (rawUser.deleted_at !== null || !rawUser.factory) {
+  if (deleted_at !== null || !factory) {
     return null;
   }
 
-  const user: User = {
-    id: rawUser.id,
-    username: rawUser.username,
-    name: rawUser.name,
-    role: rawUser.role,
-    factory_id: rawUser.factory_id,
-    created_at: rawUser.created_at,
-    updated_at: rawUser.updated_at,
-  };
-
-  const sessionData: SessionData = { user, factory: rawUser.factory };
+  const sessionData: SessionData = { user, factory };
   const remainingMs = Math.min(SESSION_CACHE_TTL_MS, expiresAtMs - Date.now());
   if (remainingMs > 0) {
     sessionCache.set(token, { data: sessionData, expiresAtMs }, { ttl: remainingMs });
@@ -212,24 +196,12 @@ function parseCookieFromHeader(cookieHeader: string | null, name: string): strin
   return undefined;
 }
 
-async function extractSessionToken(req: Request): Promise<string | undefined> {
-  const fromHeader = parseCookieFromHeader(req.headers.get("cookie"), SESSION_COOKIE_NAME);
-  if (fromHeader) return fromHeader;
-
-  try {
-    const cookieStore = await cookies();
-    return cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  } catch {
-    return undefined;
-  }
-}
-
 /**
  * Verifies the caller's session cookie directly against the server-side session store.
  * Never trusts client-provided identity headers.
  */
 export async function getAuthSession(req: Request): Promise<SessionData> {
-  const token = await extractSessionToken(req);
+  const token = parseCookieFromHeader(req.headers.get("cookie"), SESSION_COOKIE_NAME);
   const session = token ? await getSessionUser(token) : null;
   if (!session) {
     throw new AuthError("Unauthorized", StatusCodes.UNAUTHORIZED);
@@ -252,7 +224,7 @@ export async function authenticateCenter(req: Request): Promise<AuthenticatedCen
     throw new AuthError("Unauthorized", StatusCodes.UNAUTHORIZED);
   }
 
-  const keyHash = crypto.createHash("sha256").update(parsed.data).digest("hex");
+  const keyHash = hashSessionToken(parsed.data);
   const { data, error } = await supabase
     .from("centers")
     .select("id, factory_id")
@@ -273,14 +245,6 @@ export async function authenticateCenter(req: Request): Promise<AuthenticatedCen
  * Extracts and verifies the current session in Next.js Server Components from the session cookie.
  */
 export async function getServerSession(): Promise<SessionData | null> {
-  let token: string | undefined;
-  try {
-    const cookieStore = await cookies();
-    token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  } catch {
-    return null;
-  }
-
-  if (!token) return null;
-  return getSessionUser(token);
+  const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
+  return token ? getSessionUser(token) : null;
 }

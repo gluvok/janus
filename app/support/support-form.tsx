@@ -15,11 +15,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { FormErrorBanner, FormRequiredNotice } from "@/components/form-primitives";
+import { RequiredFieldLabel } from "@/components/required-field-label";
 import { appIcons } from "@/lib/icons";
 import { getErrorMessage } from "@/lib/utils";
 import {
@@ -84,12 +85,7 @@ export function SupportForm() {
             <FormErrorBanner error={serverError} />
             <FormRequiredNotice />
             <Field data-invalid={Boolean(errors.message)}>
-              <FieldLabel htmlFor="support-message">
-                <span>Message</span>
-                <span className="text-destructive font-semibold" aria-hidden="true">
-                  *
-                </span>
-              </FieldLabel>
+              <RequiredFieldLabel htmlFor="support-message">Message</RequiredFieldLabel>
               <Textarea
                 id="support-message"
                 rows={6}

@@ -1,9 +1,3 @@
-/**
- * @file lib/rbac.ts
- * @description Centralized Role-Based Access Control (RBAC) matrix and pure permission evaluators
- * shared across Server Components, API route handlers, client UI, and validation tests.
- */
-
 import type { UserRole } from "../app/users/types.ts";
 
 export type PlateEditPolicy = "none" | "once" | "multiple";
@@ -205,10 +199,6 @@ export function evaluateEntryPlateEdit(input: {
   weighmentType?: "inbound" | "outbound" | "void" | null;
   createdAt: string;
   updatedAt: string;
-  weighmentCreatedAt?: string | null;
-  weighmentUpdatedAt?: string | null;
-  linkedEntryCreatedAt?: string | null;
-  linkedEntryUpdatedAt?: string | null;
 }): PlateEditEvaluation {
   if (input.mode !== "automatic") {
     return { allowed: false, reason: "unsupported-mode" };
@@ -223,12 +213,9 @@ export function evaluateEntryPlateEdit(input: {
     return { allowed: false, reason: "voided" };
   }
 
-  const hasBeenEdited =
-    hasTimestampBeenEdited(input.createdAt, input.updatedAt) ||
-    hasTimestampBeenEdited(input.weighmentCreatedAt, input.weighmentUpdatedAt) ||
-    hasTimestampBeenEdited(input.linkedEntryCreatedAt, input.linkedEntryUpdatedAt);
-
-  if (policy === "once" && hasBeenEdited) {
+  // Same rule as correct_automatic_entry_plate: only this entry's own edit counts. A
+  // weighment-level correction updates both entries, so it is covered too.
+  if (policy === "once" && hasTimestampBeenEdited(input.createdAt, input.updatedAt)) {
     return { allowed: false, reason: "already-edited" };
   }
 

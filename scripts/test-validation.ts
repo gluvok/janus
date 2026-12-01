@@ -921,15 +921,11 @@ for (const role of ["operator", "manager"] as const) {
       weighmentType: "inbound",
       createdAt: t0,
       updatedAt: t0,
-      weighmentCreatedAt: t0,
-      weighmentUpdatedAt: t0,
-      linkedEntryCreatedAt: t0,
-      linkedEntryUpdatedAt: t0,
     }),
     { allowed: true, policy: "once" },
   );
 
-  // Blocked if e1, w1, or e2 was already edited
+  // Blocked once the entry itself has been edited
   assert.deepEqual(
     evaluateEntryPlateEdit({
       role,
@@ -938,44 +934,9 @@ for (const role of ["operator", "manager"] as const) {
       weighmentType: "inbound",
       createdAt: t0,
       updatedAt: t1,
-      weighmentCreatedAt: t0,
-      weighmentUpdatedAt: t0,
-      linkedEntryCreatedAt: t0,
-      linkedEntryUpdatedAt: t0,
     }),
     { allowed: false, reason: "already-edited" },
   );
-  assert.deepEqual(
-    evaluateEntryPlateEdit({
-      role,
-      mode: "automatic",
-      type: "in",
-      weighmentType: "inbound",
-      createdAt: t0,
-      updatedAt: t0,
-      weighmentCreatedAt: t0,
-      weighmentUpdatedAt: t1,
-      linkedEntryCreatedAt: t0,
-      linkedEntryUpdatedAt: t0,
-    }),
-    { allowed: false, reason: "already-edited" },
-  );
-  assert.deepEqual(
-    evaluateEntryPlateEdit({
-      role,
-      mode: "automatic",
-      type: "in",
-      weighmentType: "inbound",
-      createdAt: t0,
-      updatedAt: t0,
-      weighmentCreatedAt: t0,
-      weighmentUpdatedAt: t0,
-      linkedEntryCreatedAt: t0,
-      linkedEntryUpdatedAt: t1,
-    }),
-    { allowed: false, reason: "already-edited" },
-  );
-
   assert.deepEqual(
     evaluateWeighmentPlateEdit({
       role,
@@ -1015,10 +976,6 @@ assert.deepEqual(
     weighmentType: "inbound",
     createdAt: t0,
     updatedAt: t1,
-    weighmentCreatedAt: t0,
-    weighmentUpdatedAt: t1,
-    linkedEntryCreatedAt: t0,
-    linkedEntryUpdatedAt: t1,
   }),
   { allowed: true, policy: "multiple" },
 );

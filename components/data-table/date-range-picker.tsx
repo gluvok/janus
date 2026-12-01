@@ -198,7 +198,6 @@ export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeP
               })}
             </div>
 
-            {/* Calendar & Footer */}
             <div className="flex flex-col">
               <Calendar
                 mode="range"

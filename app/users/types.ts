@@ -5,7 +5,6 @@ export type UserRole = (typeof USER_ROLES)[number];
 
 export const userRoleEnum = z.enum(USER_ROLES);
 
-// Reusable single-source field validation schemas
 export const usernameSchema = z
   .string()
   .trim()
@@ -59,10 +58,6 @@ export const userSchema = z
 
 export type User = z.infer<typeof userSchema>;
 
-/* -------------------------------------------------------------------------- */
-/* Creation Schemas                                                           */
-/* -------------------------------------------------------------------------- */
-
 export const createUserSchema = z
   .object({
     name: nameSchema,
@@ -72,10 +67,6 @@ export const createUserSchema = z
   })
   .strict();
 export type CreateUserInput = z.infer<typeof createUserSchema>;
-
-/* -------------------------------------------------------------------------- */
-/* Update Schemas                                                             */
-/* -------------------------------------------------------------------------- */
 
 export const updateUserSchema = z
   .object({
@@ -128,10 +119,6 @@ export function createUpdateMeSchema(currentUsername: string) {
     }
   });
 }
-
-/* -------------------------------------------------------------------------- */
-/* Deletion Schemas                                                           */
-/* -------------------------------------------------------------------------- */
 
 export const deleteUserSchema = z
   .object({

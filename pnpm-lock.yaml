@@ -207,7 +207,7 @@ importers:
         specifier: ^1.1.10
         version: 1.1.10(react@19.3.1)
       '@supabase/supabase-js':
-        specifier: ^2.119.2
+        specifier: 2.119.2
         version: 2.119.2
       '@tanstack/react-table':
         specifier: ^9.3.1

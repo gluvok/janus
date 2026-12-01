@@ -4,20 +4,13 @@
  * Loads local environment variables before client instantiation.
  */
 
+import fs from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
-if (process.loadEnvFile) {
-  try {
-    process.loadEnvFile(".env.local");
-  } catch {
-    try {
-      process.loadEnvFile(".env");
-    } catch {
-      // Ignore if env files are missing
-    }
-  }
-}
+// Use the first env file that exists; the variables may also come from the shell.
+const envFile = [".env.local", ".env"].find((file) => fs.existsSync(file));
+if (envFile) process.loadEnvFile(envFile);
 
 const envSchema = z.object({
   SUPABASE_URL: z.url({ error: "SUPABASE_URL must be a valid URL" }),

@@ -1,9 +1,3 @@
-/**
- * @file lib/api-query-params.ts
- * @description Parameter parsing, Zod schemas, date range validation, and pagination metadata
- * utilities for API query strings.
- */
-
 import { z } from "zod";
 
 export interface PaginationParams {
