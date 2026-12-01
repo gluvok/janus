@@ -17,7 +17,6 @@ const ALLOWED_SORT_COLUMNS = [
   "weighment_id",
   "action",
   "entry_type",
-  "vehicle_number",
   "old_vehicle_number",
   "new_vehicle_number",
   "reason",
@@ -43,7 +42,6 @@ export function executeChangelogsQuery(
     allowedSortColumns: ALLOWED_SORT_COLUMNS,
     defaultSort: { col: "created_at", ascending: false },
     searchColumns: [
-      "vehicle_number",
       "old_vehicle_number",
       "new_vehicle_number",
       "reason",

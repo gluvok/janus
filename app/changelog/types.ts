@@ -16,7 +16,6 @@ export const changelogSchema = z.strictObject({
   weighment_id: z.int32().positive().nullable(),
   action: changelogActionSchema,
   entry_type: changelogEntryTypeSchema,
-  vehicle_number: z.string().min(1),
   old_vehicle_number: z.string().nullable(),
   new_vehicle_number: z.string().nullable(),
   reason: z.string().min(1),
@@ -31,6 +30,23 @@ export const changelogSchema = z.strictObject({
 
 export type Changelog = z.infer<typeof changelogSchema>;
 
+/** One change as embedded in an entry or weighment row (its `changelogs` column). */
+export const recordChangeSchema = changelogSchema.pick({
+  id: true,
+  entry_id: true,
+  weighment_id: true,
+  action: true,
+  entry_type: true,
+  old_vehicle_number: true,
+  new_vehicle_number: true,
+  reason: true,
+  actor_id: true,
+  actor_name: true,
+  created_at: true,
+});
+
+export type RecordChange = z.infer<typeof recordChangeSchema>;
+
 export const CHANGELOG_SELECT_PROJECTION = `
   id,
   factory_id,
@@ -38,7 +54,6 @@ export const CHANGELOG_SELECT_PROJECTION = `
   weighment_id,
   action,
   entry_type,
-  vehicle_number,
   old_vehicle_number,
   new_vehicle_number,
   reason,

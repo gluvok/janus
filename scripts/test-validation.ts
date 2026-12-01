@@ -567,6 +567,7 @@ const sampleAutomaticEntry = {
   linked_entry_center_id: 2,
   linked_entry_center_name: "South Gate",
   images: [],
+  changelogs: [],
   created_at: isoNow,
   updated_at: isoNow,
 };
@@ -641,6 +642,7 @@ const sampleAutomaticWeighment = {
   in_images: [],
   out_images: [],
   images: [],
+  changelogs: [],
   in_entry_created_at: isoNow,
   in_entry_updated_at: isoNow,
   out_entry_created_at: isoNow,
@@ -694,6 +696,7 @@ const sampleManualWeighment = {
   in_images: [],
   out_images: [],
   images: [],
+  changelogs: [],
   in_creator_id: INT32_MAX,
   in_creator_name: "Jane Doe",
   in_creator_username: "jane_op",
@@ -763,7 +766,6 @@ const sampleChangelog = {
   weighment_id: null,
   action: "plate_correction" as const,
   entry_type: "in" as const,
-  vehicle_number: "MH12AB1029",
   old_vehicle_number: "MH12AB1028",
   new_vehicle_number: "MH12AB1029",
   reason: "Camera misread the last digit",
@@ -779,6 +781,31 @@ assert.ok(changelogSchema.safeParse(sampleChangelog).success);
 assert.ok(!changelogSchema.safeParse({ ...sampleChangelog, action: "delete" }).success);
 // A voided entry can't be changed again, so "void" is never the type before a change.
 assert.ok(!changelogSchema.safeParse({ ...sampleChangelog, entry_type: "void" }).success);
+
+// Entry and weighment rows embed their changes without the center and factory columns
+const sampleRecordChange = {
+  id: 1,
+  entry_id: 7,
+  weighment_id: null,
+  action: "void" as const,
+  entry_type: "in" as const,
+  old_vehicle_number: null,
+  new_vehicle_number: null,
+  reason: "Duplicate reading",
+  actor_id: 2,
+  actor_name: "Jane Doe",
+  created_at: "2026-11-30T10:00:00.000Z",
+};
+assert.ok(
+  automaticEntrySchema.safeParse({ ...sampleAutomaticEntry, changelogs: [sampleRecordChange] })
+    .success,
+);
+assert.ok(
+  !automaticEntrySchema.safeParse({
+    ...sampleAutomaticEntry,
+    changelogs: [{ ...sampleRecordChange, center_id: 1 }],
+  }).success,
+);
 
 // Password trimming and max-length consistency
 assert.deepEqual(loginSchema.parse({ username: "admin1", password: "  secret123  " }), {

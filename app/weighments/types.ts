@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { userRoleEnum } from "../users/types.ts";
+import { recordChangeSchema } from "../changelog/types.ts";
 import { correctPlateSchema } from "../../lib/validation/helpers.ts";
 import { imageFilesSchema } from "../../lib/validation/images.ts";
 
@@ -28,6 +29,7 @@ const baseWeighmentFields = {
   in_images: z.array(z.string()),
   out_images: z.array(z.string()),
   images: z.array(z.string()),
+  changelogs: z.array(recordChangeSchema),
   created_at: z.string(),
   updated_at: z.string(),
 };
@@ -61,6 +63,7 @@ export const AUTOMATIC_WEIGHMENT_SELECT_PROJECTION = `
   in_images,
   out_images,
   images,
+  changelogs,
   in_entry_created_at,
   in_entry_updated_at,
   out_entry_created_at,
@@ -110,6 +113,7 @@ export const MANUAL_WEIGHMENT_SELECT_PROJECTION = `
   in_images,
   out_images,
   images,
+  changelogs,
   created_at,
   updated_at
 ` as const;

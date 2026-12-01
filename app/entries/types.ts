@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { userRoleEnum } from "../users/types.ts";
 import { MAX_WEIGHT, weighmentTypeSchema } from "../weighments/types.ts";
+import { recordChangeSchema } from "../changelog/types.ts";
 import { changeReasonSchema, correctPlateSchema } from "../../lib/validation/helpers.ts";
 import { imageFilesSchema, MAX_IMAGES_PER_READING } from "../../lib/validation/images.ts";
 
@@ -30,6 +31,7 @@ const baseEntryFields = {
   linked_entry_center_id: z.int32().positive().nullable(),
   linked_entry_center_name: z.string().nullable(),
   images: z.array(z.string()),
+  changelogs: z.array(recordChangeSchema),
   created_at: z.string(),
   updated_at: z.string(),
 };
@@ -60,6 +62,7 @@ export const AUTOMATIC_ENTRY_SELECT_PROJECTION = `
   linked_entry_center_id,
   linked_entry_center_name,
   images,
+  changelogs,
   created_at,
   updated_at
 ` as const;
@@ -98,6 +101,7 @@ export const MANUAL_ENTRY_SELECT_PROJECTION = `
   linked_entry_center_id,
   linked_entry_center_name,
   images,
+  changelogs,
   created_at,
   updated_at
 ` as const;

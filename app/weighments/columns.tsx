@@ -357,7 +357,10 @@ const weighmentsActionsColumn = createCopyActionsColumn<Weighment>(helper, ({ ro
     onVoid: meta?.onVoid ? () => meta.onVoid!(row.original) : undefined,
     voidLabel: "Mark as Void",
     voidDisabled,
-    onViewChangelog: meta?.onViewChangelog ? () => meta.onViewChangelog!(row.original) : undefined,
+    onViewChangelog:
+      meta?.onViewChangelog && row.original.changelogs.length > 0
+        ? () => meta.onViewChangelog!(row.original)
+        : undefined,
   };
 });
 

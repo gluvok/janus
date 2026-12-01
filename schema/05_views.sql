@@ -5,6 +5,8 @@
 -- Entry views: an entry is either the in entry (wi) or the out entry (wo) of its weighment, and
 -- lo/li are the partner entry in each case. Every LEFT JOIN is a plain equality on a unique key,
 -- so the planner drops the ones a query doesn't read (notably the row count behind each page).
+-- changelogs is the record's own history, newest first, so the tables know which rows have one
+-- without a second request. A weighment's history is that of the two entries it pairs.
 
 -- Security invoker view exposing automatic entries with center, weighment, and paired entry details
 CREATE OR REPLACE VIEW automatic_entries_view WITH (security_invoker = true) AS
@@ -28,6 +30,27 @@ SELECT
   COALESCE(lco.id, lci.id) AS linked_entry_center_id,
   COALESCE(lco.name, lci.name) AS linked_entry_center_name,
   e.images,
+  COALESCE((
+    SELECT jsonb_agg(
+      jsonb_build_object(
+        'id', l.id,
+        'entry_id', l.entry_id,
+        'weighment_id', l.weighment_id,
+        'action', l.action,
+        'entry_type', l.entry_type,
+        'old_vehicle_number', l.old_vehicle_number,
+        'new_vehicle_number', l.new_vehicle_number,
+        'reason', l.reason,
+        'actor_id', l.actor_id,
+        'actor_name', lu.name,
+        'created_at', l.created_at
+      )
+      ORDER BY l.created_at DESC, l.id DESC
+    )
+    FROM public.automatic_changelogs l
+    JOIN public.users lu ON lu.id = l.actor_id
+    WHERE l.entry_id = e.id
+  ), '[]'::jsonb) AS changelogs,
   e.created_at,
   e.updated_at
 FROM public.automatic_entries e
@@ -65,6 +88,27 @@ SELECT
   COALESCE(lco.id, lci.id) AS linked_entry_center_id,
   COALESCE(lco.name, lci.name) AS linked_entry_center_name,
   e.images,
+  COALESCE((
+    SELECT jsonb_agg(
+      jsonb_build_object(
+        'id', l.id,
+        'entry_id', l.entry_id,
+        'weighment_id', l.weighment_id,
+        'action', l.action,
+        'entry_type', l.entry_type,
+        'old_vehicle_number', l.old_vehicle_number,
+        'new_vehicle_number', l.new_vehicle_number,
+        'reason', l.reason,
+        'actor_id', l.actor_id,
+        'actor_name', lu.name,
+        'created_at', l.created_at
+      )
+      ORDER BY l.created_at DESC, l.id DESC
+    )
+    FROM public.manual_changelogs l
+    JOIN public.users lu ON lu.id = l.actor_id
+    WHERE l.entry_id = e.id
+  ), '[]'::jsonb) AS changelogs,
   e.created_at,
   e.updated_at
 FROM public.manual_entries e
@@ -102,6 +146,27 @@ SELECT
   ie.updated_at AS in_entry_updated_at,
   oe.created_at AS out_entry_created_at,
   oe.updated_at AS out_entry_updated_at,
+  COALESCE((
+    SELECT jsonb_agg(
+      jsonb_build_object(
+        'id', l.id,
+        'entry_id', l.entry_id,
+        'weighment_id', l.weighment_id,
+        'action', l.action,
+        'entry_type', l.entry_type,
+        'old_vehicle_number', l.old_vehicle_number,
+        'new_vehicle_number', l.new_vehicle_number,
+        'reason', l.reason,
+        'actor_id', l.actor_id,
+        'actor_name', lu.name,
+        'created_at', l.created_at
+      )
+      ORDER BY l.created_at DESC, l.id DESC
+    )
+    FROM public.automatic_changelogs l
+    JOIN public.users lu ON lu.id = l.actor_id
+    WHERE l.entry_id IN (w.in_entry_id, w.out_entry_id)
+  ), '[]'::jsonb) AS changelogs,
   w.created_at,
   w.updated_at
 FROM public.automatic_weighments w
@@ -139,6 +204,27 @@ SELECT
   ou.name AS out_creator_name,
   ou.username AS out_creator_username,
   ou.role AS out_creator_role,
+  COALESCE((
+    SELECT jsonb_agg(
+      jsonb_build_object(
+        'id', l.id,
+        'entry_id', l.entry_id,
+        'weighment_id', l.weighment_id,
+        'action', l.action,
+        'entry_type', l.entry_type,
+        'old_vehicle_number', l.old_vehicle_number,
+        'new_vehicle_number', l.new_vehicle_number,
+        'reason', l.reason,
+        'actor_id', l.actor_id,
+        'actor_name', lu.name,
+        'created_at', l.created_at
+      )
+      ORDER BY l.created_at DESC, l.id DESC
+    )
+    FROM public.manual_changelogs l
+    JOIN public.users lu ON lu.id = l.actor_id
+    WHERE l.entry_id IN (w.in_entry_id, w.out_entry_id)
+  ), '[]'::jsonb) AS changelogs,
   w.created_at,
   w.updated_at
 FROM public.manual_weighments w
@@ -149,7 +235,7 @@ JOIN public.manual_entries oe ON oe.id = w.out_entry_id
 JOIN public.centers oc ON oc.id = oe.center_id
 JOIN public.users ou ON ou.id = oe.creator_id;
 
--- Security invoker view exposing automatic changelogs with entry, center, and actor details
+-- Security invoker view exposing automatic changelogs with center and actor details
 CREATE OR REPLACE VIEW automatic_changelogs_view WITH (security_invoker = true) AS
 SELECT
   l.id,
@@ -158,7 +244,6 @@ SELECT
   l.weighment_id,
   l.action,
   l.entry_type,
-  e.vehicle_number,
   l.old_vehicle_number,
   l.new_vehicle_number,
   l.reason,
@@ -174,7 +259,7 @@ JOIN public.automatic_entries e ON e.id = l.entry_id
 JOIN public.centers c ON c.id = e.center_id
 JOIN public.users u ON u.id = l.actor_id;
 
--- Security invoker view exposing manual changelogs with entry, center, and actor details
+-- Security invoker view exposing manual changelogs with center and actor details
 CREATE OR REPLACE VIEW manual_changelogs_view WITH (security_invoker = true) AS
 SELECT
   l.id,
@@ -183,7 +268,6 @@ SELECT
   l.weighment_id,
   l.action,
   l.entry_type,
-  e.vehicle_number,
   l.old_vehicle_number,
   l.new_vehicle_number,
   l.reason,

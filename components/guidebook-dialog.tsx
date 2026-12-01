@@ -30,8 +30,6 @@ function Term({ children }: { children: React.ReactNode }) {
 }
 
 const ROLE_ROWS: Array<[action: string, admin: string, manager: string, operator: string]> = [
-  ["See every page and record", "Yes", "Yes", "Yes"],
-  ["Add manual entries and weighments", "Yes", "Yes", "Yes"],
   [
     "Correct a plate (automatic records)",
     "Any number of times",
@@ -42,7 +40,6 @@ const ROLE_ROWS: Array<[action: string, admin: string, manager: string, operator
   ["Rename a center", "Yes", "No", "No"],
   ["Add, edit and remove users", "Yes, except other admins", "No", "No"],
   ["Change factory settings", "Yes", "No", "No"],
-  ["Edit your own account", "Yes", "Yes", "Yes"],
 ];
 
 const SECTIONS: Array<{ id: string; title: string; content: React.ReactNode }> = [
@@ -184,8 +181,8 @@ const SECTIONS: Array<{ id: string; title: string; content: React.ReactNode }> =
           user.
         </li>
         <li>
-          <Term>View Changelog</Term> in a row&apos;s actions shows the history of that one entry or
-          weighment.
+          <Term>View Changelog</Term> appears in the actions of an entry or weighment that has been
+          changed, and the same history sits at the bottom of its details.
         </li>
       </Steps>
     ),

@@ -8,6 +8,7 @@ import {
   UserEdit01Icon,
 } from "@hugeicons/core-free-icons";
 import { WeighmentTypeBadge } from "@/components/weighment-type-badge";
+import { ChangelogList } from "@/components/changelog-dialog";
 import {
   DetailLine,
   DetailsHeadline,
@@ -145,6 +146,13 @@ export function WeighmentDetails({
           ]}
         />
       </div>
+
+      {weighment.changelogs.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <DetailsSectionTitle>Changelog</DetailsSectionTitle>
+          <ChangelogList changes={weighment.changelogs} />
+        </div>
+      )}
 
       <DetailsTimestamps createdAt={weighment.created_at} updatedAt={weighment.updated_at} />
     </div>

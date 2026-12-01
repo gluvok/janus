@@ -32,7 +32,7 @@ import { formatCenterOptions, formatUserOptions } from "@/lib/table-filter-helpe
 import type { EntityMode } from "@/stores/use-mode-store";
 import { useUserStore } from "@/stores/use-user-store";
 import { PhotosDialog, type PhotoItem } from "@/components/photos-dialog";
-import { ChangelogDialog, type ChangelogTarget } from "@/components/changelog-dialog";
+import { ChangelogDialog, type ChangelogRecord } from "@/components/changelog-dialog";
 import {
   VoidRecordDialog,
   VoidUnavailableDialog,
@@ -127,7 +127,7 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
   // The record stays set while the dialog closes, so its title keeps the number.
   const [voidWeighment, setVoidWeighment] = useState<Weighment | null>(null);
   const [isVoidOpen, setIsVoidOpen] = useState(false);
-  const [changelogTarget, setChangelogTarget] = useState<ChangelogTarget | null>(null);
+  const [changelogRecord, setChangelogRecord] = useState<ChangelogRecord | null>(null);
   const [voidUnavailable, setVoidUnavailable] = useState<VoidUnavailableState>({
     open: false,
     reason: "permission",
@@ -207,10 +207,10 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
       canVoid,
       onVoid: handleVoidAction,
       onViewChangelog: (weighment) =>
-        setChangelogTarget({
+        setChangelogRecord({
           kind: "weighment",
           id: weighment.id,
-          entryIds: [weighment.in_entry_id, weighment.out_entry_id],
+          changes: weighment.changelogs,
         }),
     }),
     [
@@ -394,11 +394,7 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
         onSuccess={dataTable.refresh}
       />
 
-      <ChangelogDialog
-        mode={mode}
-        target={changelogTarget}
-        onClose={() => setChangelogTarget(null)}
-      />
+      <ChangelogDialog record={changelogRecord} onClose={() => setChangelogRecord(null)} />
 
       <VoidUnavailableDialog
         open={voidUnavailable.open}

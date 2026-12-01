@@ -23,7 +23,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
 import { PhotosDialog, type PhotoItem } from "@/components/photos-dialog";
-import { ChangelogDialog, type ChangelogTarget } from "@/components/changelog-dialog";
+import { ChangelogDialog, type ChangelogRecord } from "@/components/changelog-dialog";
 import {
   VoidRecordDialog,
   VoidUnavailableDialog,
@@ -116,7 +116,7 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
   // The record stays set while the dialog closes, so its title keeps the number.
   const [voidEntry, setVoidEntry] = useState<EntryRow | null>(null);
   const [isVoidOpen, setIsVoidOpen] = useState(false);
-  const [changelogTarget, setChangelogTarget] = useState<ChangelogTarget | null>(null);
+  const [changelogRecord, setChangelogRecord] = useState<ChangelogRecord | null>(null);
   const [voidUnavailable, setVoidUnavailable] = useState<VoidUnavailableState>({
     open: false,
     reason: "permission",
@@ -206,7 +206,8 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
       onCorrectPlate: canEditPlate ? handleCorrectPlateAction : undefined,
       canVoid,
       onVoid: handleVoidAction,
-      onViewChangelog: (entry) => setChangelogTarget({ kind: "entry", id: entry.id }),
+      onViewChangelog: (entry) =>
+        setChangelogRecord({ kind: "entry", id: entry.id, changes: entry.changelogs }),
     }),
     [
       canCorrectEntryPlate,
@@ -327,11 +328,7 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
         onSuccess={dataTable.refresh}
       />
 
-      <ChangelogDialog
-        mode={mode}
-        target={changelogTarget}
-        onClose={() => setChangelogTarget(null)}
-      />
+      <ChangelogDialog record={changelogRecord} onClose={() => setChangelogRecord(null)} />
 
       <VoidUnavailableDialog
         open={voidUnavailable.open}

@@ -15,7 +15,11 @@ export function ChangelogDetails({ change }: { change: Changelog }) {
   return (
     <div className="flex flex-col gap-4">
       <DetailsHeadline badge={<ChangelogActionBadge action={change.action} />}>
-        <ChangelogPlate change={change} />
+        {change.action === "void" ? (
+          `Entry #${change.entry_id}`
+        ) : (
+          <ChangelogPlate change={change} />
+        )}
       </DetailsHeadline>
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

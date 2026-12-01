@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Building02Icon, UserEdit01Icon } from "@hugeicons/core-free-icons";
 import { EntryTypeBadge } from "@/components/weighment-type-badge";
 import { EntryPairing } from "@/components/entry-pairing";
+import { ChangelogList } from "@/components/changelog-dialog";
 import {
   DetailLine,
   DetailsHeadline,
@@ -58,6 +59,13 @@ export function EntryDetails({
         <DetailsSectionTitle>Photos</DetailsSectionTitle>
         <PhotoStrip photos={(entry.images ?? []).map((url) => ({ url }))} />
       </div>
+
+      {entry.changelogs.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <DetailsSectionTitle>Changelog</DetailsSectionTitle>
+          <ChangelogList changes={entry.changelogs} />
+        </div>
+      )}
 
       <DetailsTimestamps
         createdAt={entry.created_at}

@@ -8,7 +8,6 @@ import { useFactoryStore } from "@/stores/use-factory-store";
 import { useUserStore } from "@/stores/use-user-store";
 import { canAccessRoute } from "@/lib/rbac";
 import { ActivitySummary } from "./activity-summary";
-import { LatestWeighments } from "./latest-weighments";
 
 const moduleLinks = [...operationsNavItems, ...managementNavItems];
 
@@ -37,8 +36,6 @@ export default function Home() {
         </header>
 
         <ActivitySummary />
-
-        <LatestWeighments />
 
         <nav aria-labelledby="modules-heading" className="flex flex-col">
           <h2

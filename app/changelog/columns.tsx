@@ -87,18 +87,6 @@ export const changelogColumns: ColumnDef<DataTableFeatures, Changelog, any>[] = 
       ),
     meta: { title: "Weighment", icon: appIcons.weighments },
   }),
-  helper.accessor((row) => row.vehicle_number, {
-    id: "vehicle_number",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Vehicle No." icon={TruckIcon} />
-    ),
-    cell: ({ row }) => (
-      <span className="font-mono text-xs font-semibold text-foreground">
-        {row.original.vehicle_number}
-      </span>
-    ),
-    meta: { title: "Vehicle No.", icon: TruckIcon },
-  }),
   plateColumn("old_vehicle_number", "Old Vehicle No."),
   plateColumn("new_vehicle_number", "New Vehicle No."),
   helper.accessor((row) => row.entry_type, {
