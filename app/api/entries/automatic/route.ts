@@ -14,6 +14,7 @@ import {
   validationErrorResponse,
   type ApiContext,
 } from "@/lib/api-handler";
+import { plateCorrectionLimiter, tableReadLimiters } from "@/lib/rate-limit";
 import { handleAutomaticPlateCorrection } from "@/lib/api-plate-correction";
 import { getFormFiles, removeEntryImages, uploadEntryImages } from "@/lib/entry-images";
 import { supabase } from "@/lib/supabase";
@@ -68,7 +69,7 @@ export const GET = handleApiRoute(async (request: Request, context: ApiContext) 
       return filtered;
     },
   });
-});
+}, tableReadLimiters.entriesAutomatic);
 
 export const POST = handleDeviceApiRoute(async (request: Request, center) => {
   const idempotencyKey = idempotencyKeySchema.safeParse(request.headers.get("idempotency-key"));
@@ -124,6 +125,8 @@ export const POST = handleDeviceApiRoute(async (request: Request, center) => {
   );
 });
 
-export const PATCH = handleApiRoute((request: Request, context: ApiContext) =>
-  handleAutomaticPlateCorrection(request, context, "entries"),
+export const PATCH = handleApiRoute(
+  (request: Request, context: ApiContext) =>
+    handleAutomaticPlateCorrection(request, context, "entries"),
+  plateCorrectionLimiter,
 );

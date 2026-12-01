@@ -8,6 +8,14 @@ import {
   validationErrorResponse,
   type ApiContext,
 } from "@/lib/api-handler";
+import {
+  ACCOUNT_PASSWORD_FAILURES_ALLOWED,
+  accountPasswordFailureLimiter,
+  accountReadLimiter,
+  accountUpdateLimiter,
+  assertNotBlocked,
+  recordFailure,
+} from "@/lib/rate-limit";
 import { supabase } from "@/lib/supabase";
 import { createSession, getSessionCookieOptions } from "@/lib/auth";
 import { updateUserAccount } from "@/app/api/users/service";
@@ -20,7 +28,7 @@ export const GET = handleApiRoute(async (_request: Request, context: ApiContext)
       factory: context.factory,
     },
   });
-});
+}, accountReadLimiter);
 
 export const PATCH = handleApiRoute(async (request: Request, context: ApiContext) => {
   const validation = createUpdateMeSchema(context.user.username).safeParse(
@@ -62,13 +70,23 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
       );
     }
 
+    // Five wrong current passwords lock credential changes for 15 minutes.
+    const failureKey = String(context.user.id);
+    await assertNotBlocked(
+      accountPasswordFailureLimiter,
+      failureKey,
+      ACCOUNT_PASSWORD_FAILURES_ALLOWED,
+    );
+
     const isCurrentPasswordValid = await argon2.verify(
       existingUser.password_hash,
       trimmedCurrentPassword,
     );
     if (!isCurrentPasswordValid) {
+      await recordFailure(accountPasswordFailureLimiter, failureKey);
       throw new ServiceError("Current password is incorrect.", StatusCodes.BAD_REQUEST);
     }
+    await accountPasswordFailureLimiter.delete(failureKey);
   }
 
   const { user: updated } = await updateUserAccount(
@@ -96,4 +114,4 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
   }
 
   return response;
-});
+}, accountUpdateLimiter);

@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import { SESSION_COOKIE_NAME, getSessionUser } from "@/lib/auth";
 import { sanitizeRedirectPath } from "@/lib/utils";
+import { RateLimitError, anonymousLimiter, enforceRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const PUBLIC_ASSET_PATHS = new Set(["/favicon.ico", "/logo.png", "/icon.png"]);
 const PUBLIC_AUTH_API_PATHS = new Set(["/api/auth/login", "/api/auth/logout"]);
@@ -44,15 +45,30 @@ function clearStaleSessionCookie(response: NextResponse, sessionToken: string | 
   }
 }
 
-function handleUnauthenticatedRequest(
+async function handleUnauthenticatedRequest(
   request: NextRequest,
   sessionToken: string | undefined,
-): NextResponse {
+): Promise<NextResponse> {
   const { pathname, search } = request.nextUrl;
 
   if (pathname === "/login") {
     const res = NextResponse.next();
     clearStaleSessionCookie(res, sessionToken);
+    return applySecurityHeaders(res);
+  }
+
+  // Signed-out traffic is counted per address, so nobody can hammer the session lookup.
+  try {
+    await enforceRateLimit(anonymousLimiter, getClientIp(request));
+  } catch (err: unknown) {
+    if (!(err instanceof RateLimitError)) throw err;
+    const res = NextResponse.json(
+      { error: err.message },
+      {
+        status: StatusCodes.TOO_MANY_REQUESTS,
+        headers: { "Retry-After": String(err.retryAfterSeconds) },
+      },
+    );
     return applySecurityHeaders(res);
   }
 

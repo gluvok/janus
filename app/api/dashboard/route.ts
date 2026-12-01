@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import { z } from "zod";
 import { handleApiRoute, ServiceError, validationErrorResponse } from "@/lib/api-handler";
+import { dashboardReadLimiter } from "@/lib/rate-limit";
 import { supabase } from "@/lib/supabase";
 import type { DashboardStats } from "@/app/dashboard-types";
 
@@ -37,4 +38,4 @@ export const GET = handleApiRoute(async (request, context) => {
   }
 
   return NextResponse.json({ data: data as DashboardStats });
-});
+}, dashboardReadLimiter);

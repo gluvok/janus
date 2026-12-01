@@ -13,6 +13,7 @@ import {
   validationErrorResponse,
   type ApiContext,
 } from "@/lib/api-handler";
+import { tableReadLimiters, userWriteLimiter } from "@/lib/rate-limit";
 import { RBAC_MATRIX } from "@/lib/rbac";
 import { createSession, getSessionCookieOptions } from "@/lib/auth";
 import {
@@ -62,7 +63,7 @@ export const GET = handleApiRoute(async (request: Request, context: ApiContext) 
   }
 
   return executePaginatedEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], User>(options);
-});
+}, tableReadLimiters.users);
 
 export const POST = handleApiRoute(async (request: Request, context: ApiContext) => {
   requireRoles(context, RBAC_MATRIX.users.manage);
@@ -82,7 +83,7 @@ export const POST = handleApiRoute(async (request: Request, context: ApiContext)
     },
     { status: StatusCodes.CREATED },
   );
-});
+}, userWriteLimiter);
 
 export const PATCH = handleApiRoute(async (request: Request, context: ApiContext) => {
   requireRoles(context, RBAC_MATRIX.users.manage);
@@ -120,7 +121,7 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
   }
 
   return response;
-});
+}, userWriteLimiter);
 
 export const DELETE = handleApiRoute(async (request: Request, context: ApiContext) => {
   requireRoles(context, RBAC_MATRIX.users.manage);
@@ -141,4 +142,4 @@ export const DELETE = handleApiRoute(async (request: Request, context: ApiContex
     success: true,
     message: `Successfully deleted ${deletedCount} account${deletedCount > 1 ? "s" : ""}.`,
   });
-});
+}, userWriteLimiter);

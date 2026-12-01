@@ -69,6 +69,15 @@ import {
 } from "../app/weighments/types.ts";
 import { createSupportRequestSchema } from "../app/support/types.ts";
 import { paginationQuerySchema, sanitizePostgrestSearch } from "../lib/api-query-params.ts";
+import { RateLimiterMemory } from "rate-limiter-flexible";
+import * as rateLimits from "../lib/rate-limit.ts";
+import {
+  RateLimitError,
+  assertNotBlocked,
+  enforceRateLimit,
+  getClientIp,
+  recordFailure,
+} from "../lib/rate-limit.ts";
 import { sanitizeRedirectPath } from "../lib/utils.ts";
 
 console.log("=================================================");
@@ -1236,6 +1245,83 @@ for (const role of ["admin", "manager", "operator"] as const) {
 }
 
 console.log("  ✓ Centralized RBAC matrix & plate correction policies verified.");
+
+// --- Rate limiting ---
+{
+  const limiter = new RateLimiterMemory({ keyPrefix: "test", points: 2, duration: 60 });
+  await enforceRateLimit(limiter, "u1");
+  await enforceRateLimit(limiter, "u1");
+  await assert.rejects(enforceRateLimit(limiter, "u1"), (err: unknown) => {
+    assert.ok(err instanceof RateLimitError);
+    assert.equal(err.statusCode, 429);
+    assert.ok(err.retryAfterSeconds > 0);
+    return true;
+  });
+  // Other keys have their own budget.
+  await enforceRateLimit(limiter, "u2");
+
+  const failures = new RateLimiterMemory({
+    keyPrefix: "test_fail",
+    points: 2,
+    duration: 60,
+    blockDuration: 60,
+  });
+  await assertNotBlocked(failures, "k", 2);
+  await recordFailure(failures, "k");
+  await recordFailure(failures, "k");
+  await assert.rejects(assertNotBlocked(failures, "k", 2), RateLimitError);
+  // Past the limit, recording more failures doesn't throw.
+  await recordFailure(failures, "k");
+
+  const ipRequest = (headers: Record<string, string>) =>
+    new Request("http://localhost/api", { headers });
+  assert.equal(
+    getClientIp(ipRequest({ "x-forwarded-for": "203.0.113.5, 10.0.0.1" })),
+    "203.0.113.5",
+  );
+  assert.equal(getClientIp(ipRequest({ "x-real-ip": "198.51.100.7" })), "198.51.100.7");
+  assert.equal(getClientIp(ipRequest({})), "unknown");
+}
+
+// The agreed limits: [limiter, requests, window in seconds, block in seconds].
+{
+  const MIN = 60;
+  const expected: Array<[RateLimiterMemory, number, number, number]> = [
+    [rateLimits.deviceLimiter, 20, MIN, 0],
+    [rateLimits.deviceKeyFailureLimiter, 10, 15 * MIN, 15 * MIN],
+    [rateLimits.manualEntryCreateLimiter, 5, MIN, 0],
+    [rateLimits.manualWeighmentCreateLimiter, 5, MIN, 0],
+    [rateLimits.voidLimiter, 5, MIN, 0],
+    [rateLimits.plateCorrectionLimiter, 5, MIN, 0],
+    [rateLimits.centerUpdateLimiter, 5, MIN, 0],
+    [rateLimits.factoryUpdateLimiter, 5, 10 * MIN, 0],
+    [rateLimits.userWriteLimiter, 10, MIN, 0],
+    [rateLimits.accountUpdateLimiter, 5, 15 * MIN, 0],
+    [rateLimits.accountPasswordFailureLimiter, 5, 15 * MIN, 15 * MIN],
+    [rateLimits.supportLimiter, 5, 60 * MIN, 0],
+    [rateLimits.dashboardReadLimiter, 10, MIN, 0],
+    [rateLimits.accountReadLimiter, 10, MIN, 0],
+    [rateLimits.factoryReadLimiter, 10, MIN, 0],
+    [rateLimits.anonymousLimiter, 30, MIN, 0],
+    [rateLimits.loginFailureLimiter, 5, 15 * MIN, 15 * MIN],
+    [rateLimits.loginAttemptLimiter, 30, 15 * MIN, 0],
+    ...Object.values(rateLimits.tableReadLimiters).map(
+      (l): [RateLimiterMemory, number, number, number] => [l, 30, MIN, 0],
+    ),
+  ];
+  const prefixes = new Set<string>();
+  for (const [l, points, duration, blockDuration] of expected) {
+    assert.equal(l.points, points, l.keyPrefix);
+    assert.equal(l.duration, duration, l.keyPrefix);
+    assert.equal(l.blockDuration, blockDuration, l.keyPrefix);
+    // Limiters share one process, so each needs its own key space.
+    assert.ok(!prefixes.has(l.keyPrefix), `duplicate prefix ${l.keyPrefix}`);
+    prefixes.add(l.keyPrefix);
+  }
+  assert.equal(Object.keys(rateLimits.tableReadLimiters).length, 8);
+}
+
+console.log("  ✓ Rate limiter thresholds, blocking and client address parsing verified.");
 
 console.log("\n=================================================");
 console.log("🎉 All validation and schema invariant tests passed!");

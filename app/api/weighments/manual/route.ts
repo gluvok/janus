@@ -8,6 +8,7 @@ import {
   validationErrorResponse,
   type ApiContext,
 } from "@/lib/api-handler";
+import { manualWeighmentCreateLimiter, tableReadLimiters } from "@/lib/rate-limit";
 import { getFormFiles, removeEntryImages, uploadEntryImages } from "@/lib/entry-images";
 import { RBAC_MATRIX } from "@/lib/rbac";
 import { supabase } from "@/lib/supabase";
@@ -16,7 +17,7 @@ import { createManualWeighmentSchema } from "@/app/weighments/types";
 
 export const GET = handleApiRoute(async (request: Request, context: ApiContext) => {
   return executeManualWeighmentsQuery(request, context.factory.id);
-});
+}, tableReadLimiters.weighmentsManual);
 
 export const POST = handleApiRoute(async (request: Request, context: ApiContext) => {
   requireRoles(context, RBAC_MATRIX.weighments.createManual);
@@ -71,4 +72,4 @@ export const POST = handleApiRoute(async (request: Request, context: ApiContext)
     { data, message: "Manual weighment recorded successfully." },
     { status: StatusCodes.CREATED },
   );
-});
+}, manualWeighmentCreateLimiter);

@@ -8,12 +8,16 @@ import {
   type AuthenticatedCenter,
 } from "@/lib/auth";
 import { hasRoleAccess } from "@/lib/rbac";
+import type { RateLimiterAbstract } from "rate-limiter-flexible";
 import {
+  DEVICE_KEY_FAILURES_ALLOWED,
   RateLimitError,
+  assertNotBlocked,
+  deviceKeyFailureLimiter,
   deviceLimiter,
   enforceRateLimit,
-  readLimiter,
-  writeLimiter,
+  getClientIp,
+  recordFailure,
 } from "@/lib/rate-limit";
 import type { User, UserRole } from "@/app/users/types";
 import type { Factory } from "@/app/settings/types";
@@ -88,16 +92,17 @@ export function rateLimitResponse(err: RateLimitError): NextResponse {
 /**
  * Standardized higher-order wrapper for API route handlers.
  * Verifies the caller's session cookie server-side, injects verified ApiContext,
- * applies the per-user read or write rate limit, and ensures 500 errors never leak
- * internal stack or database details.
+ * spends one request from `limiter` for the signed-in user, and ensures 500 errors never
+ * leak internal stack or database details. The limiter is required, so every route picks
+ * its own limit (see lib/rate-limit.ts).
  */
 export function handleApiRoute(
   handler: (request: Request, context: ApiContext) => Promise<NextResponse>,
+  limiter: RateLimiterAbstract,
 ): (request: Request) => Promise<NextResponse> {
   return async (request: Request) => {
     try {
       const session = await getAuthSession(request);
-      const limiter = request.method === "GET" ? readLimiter : writeLimiter;
       await enforceRateLimit(limiter, session.user.id);
       return await handler(request, { user: session.user, factory: session.factory });
     } catch (err: unknown) {
@@ -108,15 +113,20 @@ export function handleApiRoute(
 
 /**
  * Wrapper for hardware (device) routes: authenticates the center via its `x-api-key`
- * header instead of a session cookie, limits each center's request rate, and uses the same
- * error envelope as handleApiRoute.
+ * header instead of a session cookie, limits each center's request rate, blocks an address
+ * after repeated wrong keys, and uses the same error envelope as handleApiRoute.
  */
 export function handleDeviceApiRoute(
   handler: (request: Request, center: AuthenticatedCenter) => Promise<NextResponse>,
 ): (request: Request) => Promise<NextResponse> {
   return async (request: Request) => {
     try {
-      const center = await authenticateCenter(request);
+      const ip = getClientIp(request);
+      await assertNotBlocked(deviceKeyFailureLimiter, ip, DEVICE_KEY_FAILURES_ALLOWED);
+      const center = await authenticateCenter(request).catch(async (err: unknown) => {
+        if (err instanceof AuthError) await recordFailure(deviceKeyFailureLimiter, ip);
+        throw err;
+      });
       await enforceRateLimit(deviceLimiter, center.id);
       return await handler(request, center);
     } catch (err: unknown) {

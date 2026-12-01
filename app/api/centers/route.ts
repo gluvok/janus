@@ -11,6 +11,7 @@ import {
   validationErrorResponse,
   type ApiContext,
 } from "@/lib/api-handler";
+import { centerUpdateLimiter, tableReadLimiters } from "@/lib/rate-limit";
 import { RBAC_MATRIX } from "@/lib/rbac";
 
 const ALLOWED_SORT_COLUMNS = ["id", "name", "created_at", "updated_at"] as const;
@@ -35,7 +36,7 @@ export const GET = handleApiRoute(async (request: Request, context: ApiContext) 
   }
 
   return executePaginatedEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], Center>(options);
-});
+}, tableReadLimiters.centers);
 
 export const PATCH = handleApiRoute(async (request: Request, context: ApiContext) => {
   requireRoles(context, RBAC_MATRIX.centers.update);
@@ -75,4 +76,4 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
     data,
     message: `Center "${name}" updated successfully.`,
   });
-});
+}, centerUpdateLimiter);

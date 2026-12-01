@@ -13,6 +13,7 @@ import {
   validationErrorResponse,
   type ApiContext,
 } from "@/lib/api-handler";
+import { manualEntryCreateLimiter, tableReadLimiters } from "@/lib/rate-limit";
 import { getFormFiles, removeEntryImages, uploadEntryImages } from "@/lib/entry-images";
 import { RBAC_MATRIX } from "@/lib/rbac";
 import { supabase } from "@/lib/supabase";
@@ -77,7 +78,7 @@ export const GET = handleApiRoute(async (request: Request, context: ApiContext) 
       return filtered;
     },
   });
-});
+}, tableReadLimiters.entriesManual);
 
 export const POST = handleApiRoute(async (request: Request, context: ApiContext) => {
   requireRoles(context, RBAC_MATRIX.entries.createManual);
@@ -119,4 +120,4 @@ export const POST = handleApiRoute(async (request: Request, context: ApiContext)
     { data, message: "Manual entry recorded successfully." },
     { status: StatusCodes.CREATED },
   );
-});
+}, manualEntryCreateLimiter);
