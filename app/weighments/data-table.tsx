@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import {
+  DataTableBulkActionsBar,
   DataTableContent,
   EDITED_ROW_CLASS,
   DataTablePagination,
@@ -24,11 +25,9 @@ import {
   PrinterIcon,
   UserArrowLeftRightIcon,
   UserCheck01Icon,
-  Cancel01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
-import { appIcons } from "@/lib/icons";
 import {
   fetchFilterOptions,
   formatCenterOptions,
@@ -94,18 +93,18 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
   const tableId = mode === "automatic" ? "automatic_weighments" : "manual_weighments";
   const endpoint = `/api/weighments/${mode}`;
 
-  const [inCenterOptions, setInCenterOptions] = useState<FacetedFilterOption[]>([
-    { label: "All In Centers", value: "all", icon: Building02Icon },
-  ]);
-  const [outCenterOptions, setOutCenterOptions] = useState<FacetedFilterOption[]>([
-    { label: "All Out Centers", value: "all", icon: Building03Icon },
-  ]);
-  const [inCreatorOptions, setInCreatorOptions] = useState<FacetedFilterOption[]>([
-    { label: "All In Creators", value: "all", icon: appIcons.users },
-  ]);
-  const [outCreatorOptions, setOutCreatorOptions] = useState<FacetedFilterOption[]>([
-    { label: "All Out Creators", value: "all", icon: appIcons.users },
-  ]);
+  const [inCenterOptions, setInCenterOptions] = useState<FacetedFilterOption[]>(() =>
+    formatCenterOptions([], "In Centers"),
+  );
+  const [outCenterOptions, setOutCenterOptions] = useState<FacetedFilterOption[]>(() =>
+    formatCenterOptions([], "Out Centers"),
+  );
+  const [inCreatorOptions, setInCreatorOptions] = useState<FacetedFilterOption[]>(() =>
+    formatUserOptions([], "In Creators"),
+  );
+  const [outCreatorOptions, setOutCreatorOptions] = useState<FacetedFilterOption[]>(() =>
+    formatUserOptions([], "Out Creators"),
+  );
 
   const [photosDialogState, setPhotosDialogState] = useState<PhotosDialogState>({
     open: false,
@@ -324,42 +323,28 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
         }
       />
 
-      {dataTable.selectedCount > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/80 bg-muted/40 px-3 py-1.5 text-xs">
-          <span className="font-medium text-muted-foreground">
-            {dataTable.selectedCount} weighment{dataTable.selectedCount > 1 ? "s" : ""} selected
-          </span>
-          <div className="flex items-center gap-1.5">
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={() => dataTable.setRowSelection({})}
-              className="h-6 gap-1 px-2 text-2xs text-muted-foreground hover:text-foreground"
-            >
-              <HugeiconsIcon icon={Cancel01Icon} className="size-3" />
-              Cancel
-            </Button>
-            <Button
-              variant="outline"
-              size="xs"
-              disabled={isBatchPrinting || printableSelectedRows.length === 0}
-              onClick={() => downloadBatchReceipts(printableSelectedRows, mode)}
-              title={
-                printableSelectedRows.length === 0
-                  ? "Voided weighments cannot be printed"
-                  : undefined
-              }
-              className="h-6 gap-1.5 text-2xs"
-            >
-              <HugeiconsIcon
-                icon={isBatchPrinting ? Loading03Icon : PrinterIcon}
-                className={isBatchPrinting ? "size-3.5 animate-spin" : "size-3.5"}
-              />
-              <span>Print PDF</span>
-            </Button>
-          </div>
-        </div>
-      )}
+      <DataTableBulkActionsBar
+        selectedCount={dataTable.selectedCount}
+        entityLabel="weighment"
+        onClearSelection={() => dataTable.setRowSelection({})}
+      >
+        <Button
+          variant="outline"
+          size="xs"
+          disabled={isBatchPrinting || printableSelectedRows.length === 0}
+          onClick={() => downloadBatchReceipts(printableSelectedRows, mode)}
+          title={
+            printableSelectedRows.length === 0 ? "Voided weighments cannot be printed" : undefined
+          }
+          className="h-6 gap-1.5 text-2xs"
+        >
+          <HugeiconsIcon
+            icon={isBatchPrinting ? Loading03Icon : PrinterIcon}
+            className={isBatchPrinting ? "size-3.5 animate-spin" : "size-3.5"}
+          />
+          <span>Print PDF</span>
+        </Button>
+      </DataTableBulkActionsBar>
 
       <DataTableContent
         table={dataTable.table}

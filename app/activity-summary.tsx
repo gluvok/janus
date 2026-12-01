@@ -74,8 +74,8 @@ function Figure({
 }
 
 /**
- * The dashboard's opening: how much material crossed the weighbridges in the chosen days,
- * then the vehicle movements behind it. Defaults to today.
+ * Vehicle movements across the weighbridges in the chosen days: entries in and out, and
+ * the weighments they formed. Defaults to today.
  */
 export function ActivitySummary() {
   const [range, setRange] = React.useState<DateRange>(todayRange);
@@ -108,8 +108,6 @@ export function ActivitySummary() {
     };
   }, [range, reloadKey]);
 
-  const weighmentCount = stats ? sum(stats, "inbound") + sum(stats, "outbound") : 0;
-
   return (
     <section aria-labelledby="activity-heading" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -126,12 +124,16 @@ export function ActivitySummary() {
 
       <div className="overflow-hidden rounded-xl border border-border/75 bg-card">
         {isLoading ? (
-          <div className="flex h-56 items-center justify-center" role="status" aria-live="polite">
+          <div
+            className="flex h-44 items-center justify-center lg:h-22"
+            role="status"
+            aria-live="polite"
+          >
             <Spinner className="size-6 text-primary" />
             <span className="sr-only">Loading activity</span>
           </div>
         ) : error || !stats ? (
-          <div className="flex h-56 flex-col items-center justify-center gap-2 px-4 text-center">
+          <div className="flex min-h-24 flex-col py-4 items-center justify-center gap-2 px-4 text-center">
             <HugeiconsIcon icon={AlertCircleIcon} className="size-5 text-destructive" />
             <p className="text-xs text-destructive">{error}</p>
             <Button
@@ -145,46 +147,30 @@ export function ActivitySummary() {
             </Button>
           </div>
         ) : (
-          <>
-            <div className="flex flex-col gap-1 border-b border-border/60 px-4 py-5 sm:px-5">
-              <span className="text-xs text-muted-foreground">Net weight weighed</span>
-              <p className="flex flex-wrap items-baseline gap-x-2">
-                <span className="font-heading text-4xl font-semibold tabular-nums tracking-tight text-primary sm:text-5xl">
-                  {sum(stats, "net").toLocaleString()}
-                </span>
-                <span className="text-sm font-medium text-muted-foreground">kg</span>
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {weighmentCount === 0
-                  ? "No weighments completed in this period."
-                  : `Across ${weighmentCount.toLocaleString()} weighment${weighmentCount === 1 ? "" : "s"}: ${sum(stats, "inbound").toLocaleString()} inbound, ${sum(stats, "outbound").toLocaleString()} outbound.`}
-              </p>
-            </div>
-            <div className="grid grid-cols-2 divide-border/60 lg:grid-cols-4 lg:divide-x [&>*:nth-child(-n+2)]:border-b [&>*:nth-child(-n+2)]:border-border/60 lg:[&>*:nth-child(-n+2)]:border-b-0 [&>*:nth-child(odd)]:border-r [&>*:nth-child(odd)]:border-border/60 lg:[&>*:nth-child(odd)]:border-r-0">
-              <Figure
-                label="In entries"
-                value={sum(stats, "inEntries")}
-                detail={splitLine(stats, "inEntries")}
-                tone="in"
-              />
-              <Figure
-                label="Out entries"
-                value={sum(stats, "outEntries")}
-                detail={splitLine(stats, "outEntries")}
-                tone="out"
-              />
-              <Figure
-                label="Inbound weighments"
-                value={sum(stats, "inbound")}
-                detail={splitLine(stats, "inbound")}
-              />
-              <Figure
-                label="Outbound weighments"
-                value={sum(stats, "outbound")}
-                detail={splitLine(stats, "outbound")}
-              />
-            </div>
-          </>
+          <div className="grid grid-cols-2 divide-border/60 lg:grid-cols-4 lg:divide-x [&>*:nth-child(-n+2)]:border-b [&>*:nth-child(-n+2)]:border-border/60 lg:[&>*:nth-child(-n+2)]:border-b-0 [&>*:nth-child(odd)]:border-r [&>*:nth-child(odd)]:border-border/60 lg:[&>*:nth-child(odd)]:border-r-0">
+            <Figure
+              label="In entries"
+              value={sum(stats, "inEntries")}
+              detail={splitLine(stats, "inEntries")}
+              tone="in"
+            />
+            <Figure
+              label="Out entries"
+              value={sum(stats, "outEntries")}
+              detail={splitLine(stats, "outEntries")}
+              tone="out"
+            />
+            <Figure
+              label="Inbound weighments"
+              value={sum(stats, "inbound")}
+              detail={splitLine(stats, "inbound")}
+            />
+            <Figure
+              label="Outbound weighments"
+              value={sum(stats, "outbound")}
+              detail={splitLine(stats, "outbound")}
+            />
+          </div>
         )}
       </div>
     </section>

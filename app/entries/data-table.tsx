@@ -23,7 +23,6 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
-import { appIcons } from "@/lib/icons";
 import { PhotosDialog, type PhotoItem } from "@/components/photos-dialog";
 import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
 import {
@@ -87,12 +86,12 @@ export interface EntriesDataTableProps {
 }
 
 export function EntriesDataTable({ mode }: EntriesDataTableProps) {
-  const [centerOptions, setCenterOptions] = useState<FacetedFilterOption[]>([
-    { label: "All Centers", value: "all", icon: appIcons.centers },
-  ]);
-  const [creatorOptions, setCreatorOptions] = useState<FacetedFilterOption[]>([
-    { label: "All Creators", value: "all", icon: appIcons.users },
-  ]);
+  const [centerOptions, setCenterOptions] = useState<FacetedFilterOption[]>(() =>
+    formatCenterOptions([], "Centers"),
+  );
+  const [creatorOptions, setCreatorOptions] = useState<FacetedFilterOption[]>(() =>
+    formatUserOptions([], "Creators"),
+  );
 
   const [photosDialogState, setPhotosDialogState] = useState<PhotosDialogState>({
     open: false,

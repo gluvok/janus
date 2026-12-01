@@ -4,6 +4,7 @@ import axios from "axios";
 import { toast } from "@/components/ui/toast";
 import { CorrectPlateDialogShell } from "@/components/correct-plate-dialog";
 import type { UserRole } from "@/app/users/types";
+import { EntryPairing } from "@/components/entry-pairing";
 import type { AutomaticEntry } from "./types";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AlertCircleIcon } from "@hugeicons/core-free-icons";
@@ -63,45 +64,7 @@ export function CorrectEntryPlateDialog({
     >
       {entry && (
         <div className="flex flex-col gap-2">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <div className="flex flex-col gap-1 rounded-md border bg-muted/30 p-2.5 text-xs">
-              <div className="flex items-center justify-between text-2xs text-muted-foreground">
-                <span>Selected Entry</span>
-                <span className="font-mono">#{entry.id}</span>
-              </div>
-              <span className="font-mono font-semibold text-foreground">
-                {entry.vehicle_number}
-              </span>
-              <span className="font-mono text-2xs text-muted-foreground">
-                {Number(entry.weight).toLocaleString()} kg • {entry.center_name}
-              </span>
-            </div>
-
-            {isLinked && entry.linked_entry_id !== null ? (
-              <div className="flex flex-col gap-1 rounded-md border bg-muted/30 p-2.5 text-xs">
-                <div className="flex items-center justify-between text-2xs text-muted-foreground">
-                  <span>Paired Entry</span>
-                  <span className="font-mono">#{entry.linked_entry_id}</span>
-                </div>
-                <span className="font-mono font-semibold text-foreground">
-                  {entry.linked_entry_vehicle_number}
-                </span>
-                <span className="font-mono text-2xs text-muted-foreground">
-                  {Number(entry.linked_entry_weight).toLocaleString()} kg •{" "}
-                  {entry.linked_entry_center_name}
-                </span>
-                <span className="text-2xs text-muted-foreground">
-                  Weighment #{entry.weighment_id} ·{" "}
-                  <span className="capitalize">{entry.weighment_type ?? "paired"}</span>
-                </span>
-              </div>
-            ) : (
-              <div className="flex flex-col justify-center gap-1 rounded-md border border-dashed bg-muted/20 p-2.5 text-xs">
-                <span className="text-2xs font-medium text-muted-foreground">Linkage</span>
-                <span className="text-2xs text-muted-foreground">Unlinked standalone entry</span>
-              </div>
-            )}
-          </div>
+          <EntryPairing entry={entry} />
 
           {isLinked && (
             <div className="flex items-start gap-2.5 rounded-md border border-warning/25 bg-warning/10 p-2.5 text-xs text-foreground">

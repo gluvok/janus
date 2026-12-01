@@ -1,3 +1,5 @@
+-- GENERATED FILE: do not edit. Edit the files in schema/ and run `pnpm schema:build`.
+
 -- PostgreSQL Schema for Janus Weighments System
 -- Target: Supabase Postgres 15+
 
@@ -283,6 +285,7 @@ SELECT
   le.updated_at AS linked_entry_updated_at,
   le.vehicle_number AS linked_entry_vehicle_number,
   le.weight AS linked_entry_weight,
+  lc.id AS linked_entry_center_id,
   lc.name AS linked_entry_center_name,
   e.images,
   e.created_at,
@@ -326,6 +329,7 @@ SELECT
   le.updated_at AS linked_entry_updated_at,
   le.vehicle_number AS linked_entry_vehicle_number,
   le.weight AS linked_entry_weight,
+  lc.id AS linked_entry_center_id,
   lc.name AS linked_entry_center_name,
   e.images,
   e.created_at,
@@ -1210,15 +1214,13 @@ AS $$
       'inEntries', ae.in_entries,
       'outEntries', ae.out_entries,
       'inbound', aw.inbound,
-      'outbound', aw.outbound,
-      'net', aw.net
+      'outbound', aw.outbound
     ),
     'manual', jsonb_build_object(
       'inEntries', me.in_entries,
       'outEntries', me.out_entries,
       'inbound', mw.inbound,
-      'outbound', mw.outbound,
-      'net', mw.net
+      'outbound', mw.outbound
     )
   )
   FROM (
@@ -1235,8 +1237,7 @@ AS $$
   (
     SELECT
       COUNT(*) FILTER (WHERE w.type = 'inbound'::weighment_type) AS inbound,
-      COUNT(*) FILTER (WHERE w.type = 'outbound'::weighment_type) AS outbound,
-      COALESCE(SUM(w.net) FILTER (WHERE w.type <> 'void'::weighment_type), 0) AS net
+      COUNT(*) FILTER (WHERE w.type = 'outbound'::weighment_type) AS outbound
     FROM public.automatic_weighments w
     JOIN public.automatic_entries ie ON ie.id = w.in_entry_id
     JOIN public.centers ic ON ic.id = ie.center_id
@@ -1258,8 +1259,7 @@ AS $$
   (
     SELECT
       COUNT(*) FILTER (WHERE w.type = 'inbound'::weighment_type) AS inbound,
-      COUNT(*) FILTER (WHERE w.type = 'outbound'::weighment_type) AS outbound,
-      COALESCE(SUM(w.net) FILTER (WHERE w.type <> 'void'::weighment_type), 0) AS net
+      COUNT(*) FILTER (WHERE w.type = 'outbound'::weighment_type) AS outbound
     FROM public.manual_weighments w
     JOIN public.manual_entries ie ON ie.id = w.in_entry_id
     JOIN public.centers ic ON ic.id = ie.center_id

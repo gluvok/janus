@@ -157,7 +157,7 @@ export function RowDetailsButton({
         <span className="sr-only">View details</span>
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="gap-3 sm:max-w-lg" initialFocus={titleRef}>
+        <DialogContent className="gap-3 sm:max-w-xl md:max-w-2xl" initialFocus={titleRef}>
           <DialogHeader>
             <DialogTitle
               ref={titleRef}
@@ -210,8 +210,6 @@ export function RowDetailsButton({
 
 export interface CopyRowActionProps {
   detailsTitle: string;
-  /** @deprecated Unused inside CopyRowAction; retained temporarily as optional until callers migrate. */
-  renderDetails?: (printAction?: React.ReactNode) => React.ReactNode;
   copyText: string;
   copyLabel: string;
   onDownloadPdf?: () => void;

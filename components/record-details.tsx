@@ -19,11 +19,11 @@ export function DetailsHeadline({
   mono?: boolean;
 }) {
   return (
-    <div className="flex items-start justify-between gap-3">
+    <div className="flex items-center justify-between gap-3">
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
         <p
           className={cn(
-            "min-w-0 text-xl font-semibold tracking-tight text-foreground wrap-break-word",
+            "min-w-0 text-xl leading-8 font-semibold tracking-tight text-foreground wrap-break-word",
             mono && "font-mono",
           )}
         >
@@ -136,7 +136,7 @@ export function PhotoStrip({ photos }: { photos: DetailPhoto[] }) {
               src={photo.url}
               alt={`${photo.direction ? `${photo.direction === "in" ? "In" : "Out"} photo` : "Photo"} ${idx + 1}`}
               loading="lazy"
-              className="h-full w-full object-cover transition-transform group-hover:scale-105"
+              className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-110 group-focus-visible:scale-110 motion-reduce:transition-none"
             />
             {photo.direction && (
               <span

@@ -1,0 +1,743 @@
+-- Sequence reset procedures for database testing and seed isolation
+CREATE OR REPLACE FUNCTION reset_table_sequence(p_table text)
+RETURNS void
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+DECLARE
+  seq_name text;
+  max_id bigint;
+BEGIN
+  SELECT pg_get_serial_sequence(p_table, 'id') INTO seq_name;
+  IF seq_name IS NOT NULL THEN
+    EXECUTE format('SELECT COALESCE(MAX(id), 0) FROM %I', p_table) INTO max_id;
+    IF max_id = 0 THEN
+      EXECUTE format('ALTER SEQUENCE %s RESTART WITH 1', seq_name);
+    ELSE
+      PERFORM setval(seq_name, max_id, true);
+    END IF;
+  END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION reset_all_sequences()
+RETURNS void
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+  PERFORM reset_table_sequence('factories');
+  PERFORM reset_table_sequence('centers');
+  PERFORM reset_table_sequence('users');
+  PERFORM reset_table_sequence('sessions');
+  PERFORM reset_table_sequence('automatic_entries');
+  PERFORM reset_table_sequence('manual_entries');
+  PERFORM reset_table_sequence('automatic_weighments');
+  PERFORM reset_table_sequence('manual_weighments');
+END;
+$$;
+
+-- Correct vehicle plate on an automatic weighment and its paired entries (role & edit-once aware)
+CREATE OR REPLACE FUNCTION correct_automatic_weighment_plate(
+  p_weighment_id int,
+  p_factory_id int,
+  p_vehicle_number text,
+  p_role role_enum
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+  v_weighment RECORD;
+BEGIN
+  IF p_role NOT IN ('admin'::role_enum, 'manager'::role_enum, 'operator'::role_enum) THEN
+    RAISE EXCEPTION 'Forbidden';
+  END IF;
+
+  SELECT
+    w.id,
+    w.in_entry_id,
+    w.out_entry_id,
+    w.type,
+    w.created_at AS w_created_at,
+    w.updated_at AS w_updated_at,
+    ie.type AS in_type,
+    ie.created_at AS in_created_at,
+    ie.updated_at AS in_updated_at,
+    oe.type AS out_type,
+    oe.created_at AS out_created_at,
+    oe.updated_at AS out_updated_at
+  INTO v_weighment
+  FROM public.automatic_weighments w
+  JOIN public.automatic_entries ie ON ie.id = w.in_entry_id
+  JOIN public.centers ic ON ic.id = ie.center_id
+  JOIN public.automatic_entries oe ON oe.id = w.out_entry_id
+  WHERE w.id = p_weighment_id
+    AND ic.factory_id = p_factory_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Weighment not found';
+  END IF;
+
+  IF v_weighment.type = 'void'::weighment_type
+     OR v_weighment.in_type = 'void'::entry_type
+     OR v_weighment.out_type = 'void'::entry_type THEN
+    RAISE EXCEPTION 'Cannot correct plate on a voided weighment';
+  END IF;
+
+  IF p_role IN ('operator'::role_enum, 'manager'::role_enum) THEN
+    IF v_weighment.w_created_at <> v_weighment.w_updated_at
+       OR v_weighment.in_created_at <> v_weighment.in_updated_at
+       OR v_weighment.out_created_at <> v_weighment.out_updated_at THEN
+      RAISE EXCEPTION 'Plate has already been edited once';
+    END IF;
+  END IF;
+
+  UPDATE public.automatic_entries
+  SET vehicle_number = p_vehicle_number
+  WHERE id IN (v_weighment.in_entry_id, v_weighment.out_entry_id);
+
+  UPDATE public.automatic_weighments
+  SET updated_at = now()
+  WHERE id = p_weighment_id;
+END;
+$$;
+
+-- Correct the plate on a single automatic entry. If it was linked, its weighment is
+-- deleted and both entries are re-matched by plate (backward first, then forward) among
+-- unlinked, non-void entries in the same factory. Returns the weighments created.
+CREATE OR REPLACE FUNCTION correct_automatic_entry_plate(
+  p_entry_id int,
+  p_factory_id int,
+  p_vehicle_number text,
+  p_role role_enum
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+  v_entry RECORD;
+  v_weighment RECORD;
+  v_rematch_ids int[] := ARRAY[p_entry_id];
+  v_id int;
+  v_plate text;
+  v_candidate_id int;
+  v_weighment_id int;
+  v_created_ids int[] := '{}';
+BEGIN
+  IF p_role NOT IN ('admin'::role_enum, 'manager'::role_enum, 'operator'::role_enum) THEN
+    RAISE EXCEPTION 'Forbidden';
+  END IF;
+
+  SELECT e.id, e.type, e.created_at, e.updated_at
+  INTO v_entry
+  FROM public.automatic_entries e
+  JOIN public.centers c ON c.id = e.center_id
+  WHERE e.id = p_entry_id
+    AND c.factory_id = p_factory_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Entry not found';
+  END IF;
+
+  IF v_entry.type = 'void'::entry_type THEN
+    RAISE EXCEPTION 'Cannot correct plate on a voided entry';
+  END IF;
+
+  IF p_role IN ('operator'::role_enum, 'manager'::role_enum)
+     AND v_entry.created_at <> v_entry.updated_at THEN
+    RAISE EXCEPTION 'Plate has already been edited once';
+  END IF;
+
+  SELECT w.id, w.in_entry_id, w.out_entry_id
+  INTO v_weighment
+  FROM public.automatic_weighments w
+  WHERE w.in_entry_id = p_entry_id OR w.out_entry_id = p_entry_id;
+
+  IF FOUND THEN
+    DELETE FROM public.automatic_weighments WHERE id = v_weighment.id;
+
+    UPDATE public.automatic_entries
+    SET type = 'in'::entry_type
+    WHERE id IN (v_weighment.in_entry_id, v_weighment.out_entry_id);
+
+    v_rematch_ids := v_rematch_ids || CASE
+      WHEN v_weighment.in_entry_id = p_entry_id THEN v_weighment.out_entry_id
+      ELSE v_weighment.in_entry_id
+    END;
+  END IF;
+
+  UPDATE public.automatic_entries
+  SET vehicle_number = p_vehicle_number
+  WHERE id = p_entry_id;
+
+  FOREACH v_id IN ARRAY v_rematch_ids LOOP
+    -- Already re-paired (the edited entry matched its former partner)
+    CONTINUE WHEN EXISTS (
+      SELECT 1 FROM public.automatic_weighments w
+      WHERE w.in_entry_id = v_id OR w.out_entry_id = v_id
+    );
+
+    SELECT e.vehicle_number INTO v_plate FROM public.automatic_entries e WHERE e.id = v_id;
+
+    SELECT e.id
+    INTO v_candidate_id
+    FROM public.automatic_entries e
+    JOIN public.centers c ON c.id = e.center_id
+    WHERE c.factory_id = p_factory_id
+      AND e.vehicle_number = v_plate
+      AND e.type <> 'void'::entry_type
+      AND e.id < v_id
+      AND NOT EXISTS (
+        SELECT 1 FROM public.automatic_weighments w
+        WHERE w.in_entry_id = e.id OR w.out_entry_id = e.id
+      )
+    ORDER BY e.id DESC
+    LIMIT 1;
+
+    IF v_candidate_id IS NULL THEN
+      SELECT e.id
+      INTO v_candidate_id
+      FROM public.automatic_entries e
+      JOIN public.centers c ON c.id = e.center_id
+      WHERE c.factory_id = p_factory_id
+        AND e.vehicle_number = v_plate
+        AND e.type <> 'void'::entry_type
+        AND e.id > v_id
+        AND NOT EXISTS (
+          SELECT 1 FROM public.automatic_weighments w
+          WHERE w.in_entry_id = e.id OR w.out_entry_id = e.id
+        )
+      ORDER BY e.id ASC
+      LIMIT 1;
+    END IF;
+
+    IF v_candidate_id IS NOT NULL THEN
+      -- trg_automatic_weighments_auto_populate computes gross/tare/type and syncs entry types
+      INSERT INTO public.automatic_weighments (in_entry_id, out_entry_id)
+      VALUES (LEAST(v_id, v_candidate_id), GREATEST(v_id, v_candidate_id))
+      RETURNING id INTO v_weighment_id;
+      v_created_ids := v_created_ids || v_weighment_id;
+    END IF;
+  END LOOP;
+
+  RETURN jsonb_build_object('weighment_ids', to_jsonb(v_created_ids));
+END;
+$$;
+
+-- Atomically mark an unlinked automatic entry as void
+CREATE OR REPLACE FUNCTION void_automatic_entry(
+  p_entry_id int,
+  p_factory_id int
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+  v_entry RECORD;
+BEGIN
+  SELECT e.id, e.type
+  INTO v_entry
+  FROM public.automatic_entries e
+  JOIN public.centers c ON c.id = e.center_id
+  WHERE e.id = p_entry_id
+    AND c.factory_id = p_factory_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Entry not found';
+  END IF;
+
+  IF v_entry.type = 'void'::entry_type THEN
+    RAISE EXCEPTION 'Entry is already voided';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM public.automatic_weighments w
+    WHERE w.in_entry_id = p_entry_id OR w.out_entry_id = p_entry_id
+  ) THEN
+    RAISE EXCEPTION 'Entry is linked to a weighment and cannot be voided directly';
+  END IF;
+
+  UPDATE public.automatic_entries
+  SET type = 'void'::entry_type
+  WHERE id = p_entry_id;
+END;
+$$;
+
+-- Atomically mark an unlinked manual entry as void
+CREATE OR REPLACE FUNCTION void_manual_entry(
+  p_entry_id int,
+  p_factory_id int
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+  v_entry RECORD;
+BEGIN
+  SELECT e.id, e.type
+  INTO v_entry
+  FROM public.manual_entries e
+  JOIN public.centers c ON c.id = e.center_id
+  WHERE e.id = p_entry_id
+    AND c.factory_id = p_factory_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Entry not found';
+  END IF;
+
+  IF v_entry.type = 'void'::entry_type THEN
+    RAISE EXCEPTION 'Entry is already voided';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM public.manual_weighments w
+    WHERE w.in_entry_id = p_entry_id OR w.out_entry_id = p_entry_id
+  ) THEN
+    RAISE EXCEPTION 'Entry is linked to a weighment and cannot be voided directly';
+  END IF;
+
+  UPDATE public.manual_entries
+  SET type = 'void'::entry_type
+  WHERE id = p_entry_id;
+END;
+$$;
+
+-- Atomically mark an automatic weighment and both paired entries as void
+CREATE OR REPLACE FUNCTION void_automatic_weighment(
+  p_weighment_id int,
+  p_factory_id int
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+  v_weighment RECORD;
+BEGIN
+  SELECT w.id, w.in_entry_id, w.out_entry_id, w.type
+  INTO v_weighment
+  FROM public.automatic_weighments w
+  JOIN public.automatic_entries ie ON ie.id = w.in_entry_id
+  JOIN public.centers ic ON ic.id = ie.center_id
+  WHERE w.id = p_weighment_id
+    AND ic.factory_id = p_factory_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Weighment not found';
+  END IF;
+
+  IF v_weighment.type = 'void'::weighment_type THEN
+    RAISE EXCEPTION 'Weighment is already voided';
+  END IF;
+
+  UPDATE public.automatic_weighments
+  SET type = 'void'::weighment_type
+  WHERE id = p_weighment_id;
+
+  UPDATE public.automatic_entries
+  SET type = 'void'::entry_type
+  WHERE id IN (v_weighment.in_entry_id, v_weighment.out_entry_id);
+END;
+$$;
+
+-- Atomically mark a manual weighment and both paired entries as void
+CREATE OR REPLACE FUNCTION void_manual_weighment(
+  p_weighment_id int,
+  p_factory_id int
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+  v_weighment RECORD;
+BEGIN
+  SELECT w.id, w.in_entry_id, w.out_entry_id, w.type
+  INTO v_weighment
+  FROM public.manual_weighments w
+  JOIN public.manual_entries ie ON ie.id = w.in_entry_id
+  JOIN public.centers ic ON ic.id = ie.center_id
+  WHERE w.id = p_weighment_id
+    AND ic.factory_id = p_factory_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Weighment not found';
+  END IF;
+
+  IF v_weighment.type = 'void'::weighment_type THEN
+    RAISE EXCEPTION 'Weighment is already voided';
+  END IF;
+
+  UPDATE public.manual_weighments
+  SET type = 'void'::weighment_type
+  WHERE id = p_weighment_id;
+
+  UPDATE public.manual_entries
+  SET type = 'void'::entry_type
+  WHERE id IN (v_weighment.in_entry_id, v_weighment.out_entry_id);
+END;
+$$;
+
+-- Atomically ingest a hardware reading: idempotent on idempotency_key; pairs it as an
+-- out entry (creating the weighment) when the vehicle's latest non-void entry in the
+-- factory is unlinked, otherwise records it as an in entry
+CREATE OR REPLACE FUNCTION create_automatic_entry(
+  p_center_id int,
+  p_vehicle_number text,
+  p_weight numeric,
+  p_images text[],
+  p_idempotency_key uuid
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+  v_existing RECORD;
+  v_factory_id int;
+  v_candidate_id int;
+  v_is_out boolean;
+  v_entry_id int;
+  v_weighment_id int;
+BEGIN
+  SELECT e.id, e.center_id, e.type, w.id AS weighment_id
+  INTO v_existing
+  FROM public.automatic_entries e
+  LEFT JOIN public.automatic_weighments w
+    ON w.in_entry_id = e.id OR w.out_entry_id = e.id
+  WHERE e.idempotency_key = p_idempotency_key;
+
+  IF FOUND THEN
+    IF v_existing.center_id <> p_center_id THEN
+      RAISE EXCEPTION 'Idempotency key conflict';
+    END IF;
+    RETURN jsonb_build_object(
+      'entry_id', v_existing.id,
+      'type', v_existing.type,
+      'weighment_id', v_existing.weighment_id,
+      'created', false
+    );
+  END IF;
+
+  SELECT c.factory_id INTO v_factory_id FROM public.centers c WHERE c.id = p_center_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Center not found';
+  END IF;
+
+  -- Serialize pairing per (factory_id, vehicle_number) across concurrent transactions
+  PERFORM pg_advisory_xact_lock(v_factory_id, hashtext('automatic:' || p_vehicle_number));
+
+  -- Re-check idempotency key after acquiring lock in case a concurrent duplicate committed
+  SELECT e.id, e.center_id, e.type, w.id AS weighment_id
+  INTO v_existing
+  FROM public.automatic_entries e
+  LEFT JOIN public.automatic_weighments w
+    ON w.in_entry_id = e.id OR w.out_entry_id = e.id
+  WHERE e.idempotency_key = p_idempotency_key;
+
+  IF FOUND THEN
+    IF v_existing.center_id <> p_center_id THEN
+      RAISE EXCEPTION 'Idempotency key conflict';
+    END IF;
+    RETURN jsonb_build_object(
+      'entry_id', v_existing.id,
+      'type', v_existing.type,
+      'weighment_id', v_existing.weighment_id,
+      'created', false
+    );
+  END IF;
+
+  SELECT e.id
+  INTO v_candidate_id
+  FROM public.automatic_entries e
+  JOIN public.centers c ON c.id = e.center_id
+  WHERE c.factory_id = v_factory_id
+    AND e.vehicle_number = p_vehicle_number
+    AND e.type <> 'void'::entry_type
+  ORDER BY e.id DESC
+  LIMIT 1;
+
+  v_is_out := v_candidate_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1
+    FROM public.automatic_weighments w
+    WHERE w.in_entry_id = v_candidate_id OR w.out_entry_id = v_candidate_id
+  );
+
+  INSERT INTO public.automatic_entries (center_id, vehicle_number, weight, images, idempotency_key, type)
+  VALUES (
+    p_center_id,
+    p_vehicle_number,
+    p_weight,
+    p_images,
+    p_idempotency_key,
+    CASE WHEN v_is_out THEN 'out'::entry_type ELSE 'in'::entry_type END
+  )
+  RETURNING id INTO v_entry_id;
+
+  IF v_is_out THEN
+    -- trg_automatic_weighments_auto_populate computes gross/tare/type and syncs entry types
+    INSERT INTO public.automatic_weighments (in_entry_id, out_entry_id)
+    VALUES (v_candidate_id, v_entry_id)
+    RETURNING id INTO v_weighment_id;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'entry_id', v_entry_id,
+    'type', (SELECT e.type FROM public.automatic_entries e WHERE e.id = v_entry_id),
+    'weighment_id', v_weighment_id,
+    'created', true
+  );
+END;
+$$;
+
+-- Atomically record a manual weighment: in entry, out entry, and their pairing.
+-- trg_manual_weighments_auto_populate computes gross/tare/type and syncs entry types.
+CREATE OR REPLACE FUNCTION create_manual_weighment(
+  p_factory_id int,
+  p_creator_id int,
+  p_vehicle_number text,
+  p_in_center_id int,
+  p_out_center_id int,
+  p_in_weight numeric,
+  p_out_weight numeric,
+  p_in_images text[],
+  p_out_images text[]
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+  v_center_count int;
+  v_in_entry_id int;
+  v_out_entry_id int;
+  v_weighment_id int;
+BEGIN
+  SELECT count(*) INTO v_center_count
+  FROM public.centers c
+  WHERE c.id IN (p_in_center_id, p_out_center_id) AND c.factory_id = p_factory_id;
+
+  IF v_center_count < 1 OR (p_in_center_id <> p_out_center_id AND v_center_count < 2) THEN
+    RAISE EXCEPTION 'Center not found';
+  END IF;
+
+  INSERT INTO public.manual_entries (center_id, creator_id, vehicle_number, weight, images)
+  VALUES (p_in_center_id, p_creator_id, p_vehicle_number, p_in_weight, p_in_images)
+  RETURNING id INTO v_in_entry_id;
+
+  INSERT INTO public.manual_entries (center_id, creator_id, vehicle_number, weight, images)
+  VALUES (p_out_center_id, p_creator_id, p_vehicle_number, p_out_weight, p_out_images)
+  RETURNING id INTO v_out_entry_id;
+
+  INSERT INTO public.manual_weighments (in_entry_id, out_entry_id)
+  VALUES (v_in_entry_id, v_out_entry_id)
+  RETURNING id INTO v_weighment_id;
+
+  RETURN jsonb_build_object(
+    'weighment_id', v_weighment_id,
+    'in_entry_id', v_in_entry_id,
+    'out_entry_id', v_out_entry_id
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[]) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[]) TO service_role;
+
+-- Record one manual reading. Pairs it as an out entry (creating the manual weighment) when the
+-- plate's latest non-void manual entry in the factory is unlinked, otherwise records an in entry.
+CREATE OR REPLACE FUNCTION create_manual_entry(
+  p_factory_id int,
+  p_creator_id int,
+  p_center_id int,
+  p_vehicle_number text,
+  p_weight numeric,
+  p_images text[]
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+  v_candidate_id int;
+  v_is_out boolean;
+  v_entry_id int;
+  v_weighment_id int;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.centers c WHERE c.id = p_center_id AND c.factory_id = p_factory_id
+  ) THEN
+    RAISE EXCEPTION 'Center not found';
+  END IF;
+
+  -- Serialize pairing per (factory_id, vehicle_number) across concurrent transactions
+  PERFORM pg_advisory_xact_lock(p_factory_id, hashtext('manual:' || p_vehicle_number));
+
+  SELECT e.id
+  INTO v_candidate_id
+  FROM public.manual_entries e
+  JOIN public.centers c ON c.id = e.center_id
+  WHERE c.factory_id = p_factory_id
+    AND e.vehicle_number = p_vehicle_number
+    AND e.type <> 'void'::entry_type
+  ORDER BY e.id DESC
+  LIMIT 1;
+
+  v_is_out := v_candidate_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1
+    FROM public.manual_weighments w
+    WHERE w.in_entry_id = v_candidate_id OR w.out_entry_id = v_candidate_id
+  );
+
+  INSERT INTO public.manual_entries (center_id, creator_id, vehicle_number, weight, images, type)
+  VALUES (
+    p_center_id,
+    p_creator_id,
+    p_vehicle_number,
+    p_weight,
+    p_images,
+    CASE WHEN v_is_out THEN 'out'::entry_type ELSE 'in'::entry_type END
+  )
+  RETURNING id INTO v_entry_id;
+
+  IF v_is_out THEN
+    -- trg_manual_weighments_auto_populate computes gross/tare/type and syncs entry types
+    INSERT INTO public.manual_weighments (in_entry_id, out_entry_id)
+    VALUES (v_candidate_id, v_entry_id)
+    RETURNING id INTO v_weighment_id;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'entry_id', v_entry_id,
+    'type', (SELECT e.type FROM public.manual_entries e WHERE e.id = v_entry_id),
+    'weighment_id', v_weighment_id
+  );
+END;
+$$;
+
+-- Compute dashboard entry counts and weighment totals for a factory and time range in one query
+CREATE OR REPLACE FUNCTION get_dashboard_stats(
+  p_factory_id int,
+  p_from timestamptz,
+  p_to timestamptz
+)
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = public
+AS $$
+  SELECT jsonb_build_object(
+    'automatic', jsonb_build_object(
+      'inEntries', ae.in_entries,
+      'outEntries', ae.out_entries,
+      'inbound', aw.inbound,
+      'outbound', aw.outbound
+    ),
+    'manual', jsonb_build_object(
+      'inEntries', me.in_entries,
+      'outEntries', me.out_entries,
+      'inbound', mw.inbound,
+      'outbound', mw.outbound
+    )
+  )
+  FROM (
+    SELECT
+      COUNT(*) FILTER (WHERE e.type = 'in'::entry_type) AS in_entries,
+      COUNT(*) FILTER (WHERE e.type = 'out'::entry_type) AS out_entries
+    FROM public.automatic_entries e
+    JOIN public.centers c ON c.id = e.center_id
+    WHERE c.factory_id = p_factory_id
+      AND e.created_at >= p_from
+      AND e.created_at <= p_to
+      AND e.type IN ('in'::entry_type, 'out'::entry_type)
+  ) ae,
+  (
+    SELECT
+      COUNT(*) FILTER (WHERE w.type = 'inbound'::weighment_type) AS inbound,
+      COUNT(*) FILTER (WHERE w.type = 'outbound'::weighment_type) AS outbound
+    FROM public.automatic_weighments w
+    JOIN public.automatic_entries ie ON ie.id = w.in_entry_id
+    JOIN public.centers ic ON ic.id = ie.center_id
+    WHERE ic.factory_id = p_factory_id
+      AND w.created_at >= p_from
+      AND w.created_at <= p_to
+  ) aw,
+  (
+    SELECT
+      COUNT(*) FILTER (WHERE e.type = 'in'::entry_type) AS in_entries,
+      COUNT(*) FILTER (WHERE e.type = 'out'::entry_type) AS out_entries
+    FROM public.manual_entries e
+    JOIN public.centers c ON c.id = e.center_id
+    WHERE c.factory_id = p_factory_id
+      AND e.created_at >= p_from
+      AND e.created_at <= p_to
+      AND e.type IN ('in'::entry_type, 'out'::entry_type)
+  ) me,
+  (
+    SELECT
+      COUNT(*) FILTER (WHERE w.type = 'inbound'::weighment_type) AS inbound,
+      COUNT(*) FILTER (WHERE w.type = 'outbound'::weighment_type) AS outbound
+    FROM public.manual_weighments w
+    JOIN public.manual_entries ie ON ie.id = w.in_entry_id
+    JOIN public.centers ic ON ic.id = ie.center_id
+    WHERE ic.factory_id = p_factory_id
+      AND w.created_at >= p_from
+      AND w.created_at <= p_to
+  ) mw;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_dashboard_stats(int, timestamptz, timestamptz) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_dashboard_stats(int, timestamptz, timestamptz) TO service_role;
+
+REVOKE ALL ON FUNCTION public.reset_table_sequence(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.reset_table_sequence(text) TO service_role;
+
+REVOKE ALL ON FUNCTION public.reset_all_sequences() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.reset_all_sequences() TO service_role;
+
+REVOKE ALL ON FUNCTION public.set_created_at_from_uuidv7() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.trigger_set_timestamp() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.trigger_invalidate_sessions() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.trigger_weighments_auto_populate() FROM PUBLIC, anon, authenticated;
+
+REVOKE ALL ON FUNCTION public.create_manual_entry(int, int, int, text, numeric, text[]) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.create_manual_entry(int, int, int, text, numeric, text[]) TO service_role;
+
+REVOKE ALL ON FUNCTION public.create_automatic_entry(int, text, numeric, text[], uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.create_automatic_entry(int, text, numeric, text[], uuid) TO service_role;
+
+REVOKE ALL ON FUNCTION public.correct_automatic_weighment_plate(int, int, text, role_enum) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.correct_automatic_weighment_plate(int, int, text, role_enum) TO service_role;
+
+REVOKE ALL ON FUNCTION public.correct_automatic_entry_plate(int, int, text, role_enum) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.correct_automatic_entry_plate(int, int, text, role_enum) TO service_role;
+
+REVOKE ALL ON FUNCTION public.void_automatic_entry(int, int) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.void_automatic_entry(int, int) TO service_role;
+
+REVOKE ALL ON FUNCTION public.void_manual_entry(int, int) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.void_manual_entry(int, int) TO service_role;
+
+REVOKE ALL ON FUNCTION public.void_automatic_weighment(int, int) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.void_automatic_weighment(int, int) TO service_role;
+
+REVOKE ALL ON FUNCTION public.void_manual_weighment(int, int) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.void_manual_weighment(int, int) TO service_role;
+

@@ -95,7 +95,7 @@ export function ImageUploadField({
                   <img
                     src={preview.url}
                     alt={`${label} ${idx + 1}`}
-                    className="h-full w-full object-cover"
+                    className="size-full object-cover"
                   />
                   <Button
                     type="button"

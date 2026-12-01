@@ -548,6 +548,7 @@ const sampleAutomaticEntry = {
   linked_entry_updated_at: isoNow,
   linked_entry_vehicle_number: "MH12AB1028",
   linked_entry_weight: MAX_WEIGHT,
+  linked_entry_center_id: 2,
   linked_entry_center_name: "South Gate",
   images: [],
   created_at: isoNow,

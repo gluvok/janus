@@ -11,6 +11,7 @@
     "fmt": "oxfmt",
     "type-check": "tsc --noEmit",
     "test": "node --experimental-strip-types scripts/test-validation.ts",
+    "schema:build": "node --experimental-strip-types scripts/build-schema.ts",
     "seed": "node scripts/seed.ts",
     "test-seed": "node scripts/test-seed/index.ts"
   },

@@ -86,8 +86,6 @@ export default function Home() {
         </div>
       </div>
 
-      <ActivitySummary />
-
       {/* Core Operational Module Cards (Responsive Grid Layout) */}
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {visibleDashboardItems.map((section: NavItem) => {
@@ -135,6 +133,8 @@ export default function Home() {
           );
         })}
       </div>
+
+      <ActivitySummary />
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useMemo, useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import {
+  DataTableBulkActionsBar,
   DataTableContent,
   DataTablePagination,
   DataTableToolbar,
@@ -10,12 +11,7 @@ import {
   useDataTable,
   endpointFetcher,
 } from "@/components/data-table";
-import {
-  Delete02Icon,
-  SecurityCheckIcon,
-  UserAdd01Icon,
-  Cancel01Icon,
-} from "@hugeicons/core-free-icons";
+import { Delete02Icon, SecurityCheckIcon, UserAdd01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { getColumns, type UsersTableMeta } from "./columns";
 import { CreateUserDialog, EditUserDialog } from "./staff-user-dialog";
@@ -125,38 +121,28 @@ export function UsersDataTable() {
       />
 
       {/* Floating Bulk Action Bar */}
-      {canManage && dataTable.selectedCount > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/80 bg-muted/40 px-3 py-1.5 text-xs">
-          <span className="font-medium text-muted-foreground">
-            {dataTable.selectedCount} user{dataTable.selectedCount > 1 ? "s" : ""} selected
-          </span>
-          <div className="flex items-center gap-1.5">
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={() => dataTable.setRowSelection({})}
-              className="h-6 gap-1 px-2 text-2xs text-muted-foreground hover:text-foreground"
-            >
-              <HugeiconsIcon icon={Cancel01Icon} className="size-3" />
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              size="xs"
-              disabled={deletableSelectedUsers.length === 0}
-              onClick={handleBatchDelete}
-              title={
-                deletableSelectedUsers.length === 0
-                  ? "You cannot delete your own account or another administrator"
-                  : undefined
-              }
-              className="h-6 gap-1.5 text-2xs"
-            >
-              <HugeiconsIcon icon={Delete02Icon} className="size-3.5" />
-              <span>Delete Selected</span>
-            </Button>
-          </div>
-        </div>
+      {canManage && (
+        <DataTableBulkActionsBar
+          selectedCount={dataTable.selectedCount}
+          entityLabel="user"
+          onClearSelection={() => dataTable.setRowSelection({})}
+        >
+          <Button
+            variant="destructive"
+            size="xs"
+            disabled={deletableSelectedUsers.length === 0}
+            onClick={handleBatchDelete}
+            title={
+              deletableSelectedUsers.length === 0
+                ? "You cannot delete your own account or another administrator"
+                : undefined
+            }
+            className="h-6 gap-1.5 text-2xs"
+          >
+            <HugeiconsIcon icon={Delete02Icon} className="size-3.5" />
+            <span>Delete Selected</span>
+          </Button>
+        </DataTableBulkActionsBar>
       )}
 
       {/* Table Content Surface */}

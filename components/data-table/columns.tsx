@@ -209,17 +209,17 @@ export function createCopyActionsColumn<TData extends RowData>(
     id: "actions",
     header: () => <span className="sr-only">Actions</span>,
     cell: ({ row, table }) => {
-      const actionProps = getActionProps({ row, table });
+      const { renderDetails, ...copyProps } = getActionProps({ row, table });
       return (
         <div className="flex items-center justify-end gap-0.5">
           <RowDetailsButton
-            title={actionProps.detailsTitle}
-            renderDetails={actionProps.renderDetails}
-            onPrint={actionProps.onDownloadPdf}
-            isPrinting={actionProps.isDownloadingPdf}
-            printUnavailable={actionProps.disableDownloadPdf}
+            title={copyProps.detailsTitle}
+            renderDetails={renderDetails}
+            onPrint={copyProps.onDownloadPdf}
+            isPrinting={copyProps.isDownloadingPdf}
+            printUnavailable={copyProps.disableDownloadPdf}
           />
-          <CopyRowAction {...actionProps} />
+          <CopyRowAction {...copyProps} />
         </div>
       );
     },

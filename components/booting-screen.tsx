@@ -82,7 +82,7 @@ export function BootingScreen({
     <SsrUserContext.Provider value={initialUser}>
       <SsrFactoryContext.Provider value={initialFactory}>
         {pathname === "/login" ? (
-          <main className="h-full w-full">{children}</main>
+          <main className="size-full">{children}</main>
         ) : (
           <SidebarProvider defaultOpen={defaultOpen} className="h-full">
             <AppSidebar />
