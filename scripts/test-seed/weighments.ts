@@ -10,6 +10,7 @@ export interface SeededWeighmentRow {
   id: number;
   in_entry_id: number;
   out_entry_id: number;
+  type: "inbound" | "outbound" | "void";
 }
 
 async function insertWeighmentBatch(

@@ -128,6 +128,7 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
   const [voidWeighment, setVoidWeighment] = useState<Weighment | null>(null);
   const [isVoidOpen, setIsVoidOpen] = useState(false);
   const [changelogRecord, setChangelogRecord] = useState<ChangelogRecord | null>(null);
+  const [isChangelogOpen, setIsChangelogOpen] = useState(false);
   const [voidUnavailable, setVoidUnavailable] = useState<VoidUnavailableState>({
     open: false,
     reason: "permission",
@@ -206,12 +207,14 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
       onCorrectPlate: canEditPlate ? handleCorrectPlateAction : undefined,
       canVoid,
       onVoid: handleVoidAction,
-      onViewChangelog: (weighment) =>
+      onViewChangelog: (weighment) => {
         setChangelogRecord({
           kind: "weighment",
           id: weighment.id,
           changes: weighment.changelogs,
-        }),
+        });
+        setIsChangelogOpen(true);
+      },
     }),
     [
       canCorrectWeighmentPlate,
@@ -394,7 +397,11 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
         onSuccess={dataTable.refresh}
       />
 
-      <ChangelogDialog record={changelogRecord} onClose={() => setChangelogRecord(null)} />
+      <ChangelogDialog
+        open={isChangelogOpen}
+        record={changelogRecord}
+        onClose={() => setIsChangelogOpen(false)}
+      />
 
       <VoidUnavailableDialog
         open={voidUnavailable.open}

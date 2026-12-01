@@ -71,8 +71,10 @@ function Balance({ title, left, right }: { title: string; left: Side; right: Sid
         </div>
       </div>
       <div aria-hidden="true" className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-muted">
-        {left.value > 0 && <span className="bg-primary" style={{ width: `${leftShare}%` }} />}
-        {right.value > 0 && <span className="flex-1 bg-terracotta" />}
+        {left.value > 0 && (
+          <span className="min-w-1.5 bg-primary" style={{ width: `${leftShare}%` }} />
+        )}
+        {right.value > 0 && <span className="min-w-1.5 flex-1 bg-terracotta" />}
       </div>
       <div className="flex justify-between gap-4 text-2xs text-muted-foreground">
         <span>{left.detail}</span>
@@ -134,7 +136,7 @@ export function ActivitySummary() {
       <div className="overflow-hidden rounded-xl border border-border/75 bg-card">
         {isLoading ? (
           <div
-            className="flex h-72 items-center justify-center lg:h-36"
+            className="flex h-[309px] items-center justify-center lg:h-[154px]"
             role="status"
             aria-live="polite"
           >

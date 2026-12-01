@@ -22,7 +22,7 @@ function requireUserId(userMap: Map<string, number>, username: string): number {
   return id;
 }
 
-/** The weighments and unpaired entries of one factory, picked out by its centers. */
+/** The changeable weighments and unpaired entries of one factory, picked out by its centers. */
 function forFactory<T extends { id: number; center_id: number }>(
   centerIds: number[],
   group: EntryGroup<T>,
@@ -31,7 +31,10 @@ function forFactory<T extends { id: number; center_id: number }>(
   const inCenters = (entry: T) => centerIds.includes(entry.center_id);
   const inEntryIds = new Set(group.pairedInEntries.filter(inCenters).map((entry) => entry.id));
   return {
-    weighmentIds: weighments.filter((w) => inEntryIds.has(w.in_entry_id)).map((w) => w.id),
+    // Pairs seeded with equal weights are created void, and a void record can't be changed.
+    weighmentIds: weighments
+      .filter((w) => inEntryIds.has(w.in_entry_id) && w.type !== "void")
+      .map((w) => w.id),
     standaloneIds: group.standaloneEntries.filter(inCenters).map((entry) => entry.id),
   };
 }
@@ -57,7 +60,7 @@ export async function seedChangelogs({
       admin: requireUserId(ctx.userMap, "admin1"),
       manager: requireUserId(ctx.userMap, "manager1"),
       operator: requireUserId(ctx.userMap, "operator1"),
-      plates: ["MH12ZZ9001", "MH12ZZ9002", "MH12ZZ9003"],
+      plates: ["MH12ZZ9001", "MH12ZZ9002"],
     },
     {
       id: ctx.secondaryFactoryId,
@@ -65,7 +68,7 @@ export async function seedChangelogs({
       admin: requireUserId(ctx.userMap, "admin2"),
       manager: requireUserId(ctx.userMap, "manager2"),
       operator: requireUserId(ctx.userMap, "operatorApex1"),
-      plates: ["KA05ZZ9001", "KA05ZZ9002", "KA05ZZ9003"],
+      plates: ["KA05ZZ9001", "KA05ZZ9002"],
     },
   ];
 
@@ -105,7 +108,8 @@ export async function seedChangelogs({
         args: {
           ...base,
           p_entry_id: auto.standaloneIds[0],
-          p_vehicle_number: factory.plates[2],
+          // Unique per entry: a repeated plate would pair it with an earlier run's entry.
+          p_vehicle_number: `MH12ZZ${String(auto.standaloneIds[0]).padStart(4, "0")}`,
           p_role: "manager",
           p_actor_id: factory.manager,
           p_reason: "Plate was covered in mud, read from the photo",

@@ -103,18 +103,20 @@ export interface ChangelogRecord {
 }
 
 export interface ChangelogDialogProps {
+  open: boolean;
+  /** Stays set while the dialog closes, so its title and list don't empty mid-animation. */
   record: ChangelogRecord | null;
   onClose: () => void;
 }
 
 /** Lists every void and plate correction recorded for one entry or weighment. */
-export function ChangelogDialog({ record, onClose }: ChangelogDialogProps) {
+export function ChangelogDialog({ open, record, onClose }: ChangelogDialogProps) {
   const recordLabel = record
     ? `${record.kind === "entry" ? "Entry" : "Weighment"} #${record.id}`
     : "";
 
   return (
-    <Dialog open={record !== null} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <div className="flex items-center gap-2.5">

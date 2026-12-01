@@ -117,6 +117,7 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
   const [voidEntry, setVoidEntry] = useState<EntryRow | null>(null);
   const [isVoidOpen, setIsVoidOpen] = useState(false);
   const [changelogRecord, setChangelogRecord] = useState<ChangelogRecord | null>(null);
+  const [isChangelogOpen, setIsChangelogOpen] = useState(false);
   const [voidUnavailable, setVoidUnavailable] = useState<VoidUnavailableState>({
     open: false,
     reason: "permission",
@@ -206,8 +207,10 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
       onCorrectPlate: canEditPlate ? handleCorrectPlateAction : undefined,
       canVoid,
       onVoid: handleVoidAction,
-      onViewChangelog: (entry) =>
-        setChangelogRecord({ kind: "entry", id: entry.id, changes: entry.changelogs }),
+      onViewChangelog: (entry) => {
+        setChangelogRecord({ kind: "entry", id: entry.id, changes: entry.changelogs });
+        setIsChangelogOpen(true);
+      },
     }),
     [
       canCorrectEntryPlate,
@@ -328,7 +331,11 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
         onSuccess={dataTable.refresh}
       />
 
-      <ChangelogDialog record={changelogRecord} onClose={() => setChangelogRecord(null)} />
+      <ChangelogDialog
+        open={isChangelogOpen}
+        record={changelogRecord}
+        onClose={() => setIsChangelogOpen(false)}
+      />
 
       <VoidUnavailableDialog
         open={voidUnavailable.open}
