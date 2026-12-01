@@ -1,7 +1,10 @@
 "use client";
 
 import type * as React from "react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import {
   Dialog,
   DialogContent,
@@ -12,13 +15,17 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Field, FieldDescription, FieldError } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
-import { DialogIconBadge, FormErrorBanner, FormRequiredNotice } from "@/components/form-primitives";
-import { RequiredFieldLabel } from "@/components/required-field-label";
-import { getErrorMessage } from "@/lib/utils";
+import {
+  CharacterCount,
+  DialogIconBadge,
+  FormField,
+  FormRequiredNotice,
+  FormRootError,
+  setFormServerError,
+} from "@/components/form-primitives";
 import {
   CHANGE_REASON_MAX_LENGTH,
   changeReasonSchema,
@@ -33,13 +40,23 @@ import {
   InformationCircleIcon,
 } from "@hugeicons/core-free-icons";
 
+function createCorrectPlateFormSchema(currentPlate: string | null) {
+  return z.strictObject({
+    vehicle_number: correctPlateSchema.refine((plate) => plate !== currentPlate, {
+      error: "New vehicle number must be different from the current plate.",
+    }),
+    reason: changeReasonSchema,
+  });
+}
+
+type CorrectPlateForm = z.infer<ReturnType<typeof createCorrectPlateFormSchema>>;
+
 export interface CorrectPlateDialogShellProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   recordKey: number | null;
   currentPlate: string | null;
   description: string;
-  inputId: string;
   userRole?: UserRole | null;
   onSubmitPlate: (newPlate: string, reason: string) => Promise<void>;
   children?: React.ReactNode;
@@ -54,76 +71,48 @@ export function CorrectPlateDialogShell({
   recordKey,
   currentPlate,
   description,
-  inputId,
   userRole,
   onSubmitPlate,
   children,
 }: CorrectPlateDialogShellProps) {
-  const [vehicleNumber, setVehicleNumber] = useState("");
-  const [validationError, setValidationError] = useState<string | null>(null);
-  const [reason, setReason] = useState("");
-  const [reasonError, setReasonError] = useState<string | null>(null);
-  const [submitError, setSubmitError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const {
+    control,
+    handleSubmit,
+    reset,
+    setError,
+    formState: { isSubmitting },
+  } = useForm<CorrectPlateForm>({
+    resolver: zodResolver(createCorrectPlateFormSchema(currentPlate)),
+    mode: "onSubmit",
+    reValidateMode: "onChange",
+    defaultValues: { vehicle_number: currentPlate ?? "", reason: "" },
+  });
 
   useEffect(() => {
-    if (!open || recordKey === null || currentPlate === null) return;
-
-    setVehicleNumber(currentPlate);
-    setValidationError(null);
-    setReason("");
-    setReasonError(null);
-    setSubmitError(null);
-  }, [open, recordKey, currentPlate]);
+    if (open && recordKey !== null && currentPlate !== null) {
+      reset({ vehicle_number: currentPlate, reason: "" });
+    }
+  }, [open, recordKey, currentPlate, reset]);
 
   const isOnceOnly = userRole === "operator" || userRole === "manager";
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (recordKey === null || currentPlate === null) return;
-
-    setValidationError(null);
-    setReasonError(null);
-    setSubmitError(null);
-
-    const parsed = correctPlateSchema.safeParse(vehicleNumber);
-    if (!parsed.success) {
-      setValidationError(parsed.error.issues[0]?.message ?? "Invalid vehicle number.");
-      return;
-    }
-
-    if (parsed.data === currentPlate) {
-      setValidationError("New vehicle number must be different from the current plate.");
-      return;
-    }
-
-    const parsedReason = changeReasonSchema.safeParse(reason);
-    if (!parsedReason.success) {
-      setReasonError(parsedReason.error.issues[0]?.message ?? "Reason is required.");
-      return;
-    }
-
-    setIsSubmitting(true);
+  const onSubmit = async (values: CorrectPlateForm) => {
     try {
-      await onSubmitPlate(parsed.data, parsedReason.data);
+      await onSubmitPlate(values.vehicle_number, values.reason);
       onOpenChange(false);
     } catch (err: unknown) {
-      const msg = getErrorMessage(err, "Failed to update vehicle plate.");
-      setSubmitError(msg);
       toast.add({
         type: "error",
         title: "Plate correction failed",
-        description: msg,
+        description: setFormServerError(setError, err, "Failed to update vehicle plate."),
       });
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl">
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
           <DialogHeader>
             <div className="flex items-center gap-2.5">
               <DialogIconBadge icon={Edit01Icon} />
@@ -148,49 +137,41 @@ export function CorrectPlateDialogShell({
           )}
 
           <FormRequiredNotice />
-          <Field data-invalid={!!validationError || undefined}>
-            <RequiredFieldLabel htmlFor={inputId}>New Vehicle Number</RequiredFieldLabel>
-            <Input
-              id={inputId}
-              value={vehicleNumber}
-              onChange={(e) => {
-                setVehicleNumber(e.target.value);
-                if (validationError) setValidationError(null);
-              }}
-              placeholder="e.g. MH12AB1234"
-              disabled={isSubmitting}
-              aria-invalid={!!validationError || undefined}
-              className="font-mono uppercase"
-              autoComplete="off"
-            />
-            {validationError && <FieldError errors={[{ message: validationError }]} />}
-          </Field>
+          <FormField control={control} name="vehicle_number" label="New Vehicle Number">
+            {(field) => (
+              <Input
+                {...field}
+                placeholder="e.g. MH12AB1234"
+                disabled={isSubmitting}
+                className="font-mono uppercase"
+                autoComplete="off"
+              />
+            )}
+          </FormField>
 
-          <Field data-invalid={!!reasonError || undefined}>
-            <RequiredFieldLabel htmlFor={`${inputId}-reason`}>Reason</RequiredFieldLabel>
-            <Textarea
-              id={`${inputId}-reason`}
-              rows={3}
-              value={reason}
-              onChange={(e) => {
-                setReason(e.target.value);
-                if (reasonError) setReasonError(null);
-              }}
-              placeholder="e.g. Camera misread the last digit."
-              disabled={isSubmitting}
-              aria-invalid={!!reasonError || undefined}
-              className="text-xs"
-            />
-            {reasonError && <FieldError errors={[{ message: reasonError }]} />}
-            <FieldDescription className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
-              <span>Saved to the changelog with your name.</span>
-              <span className="font-mono tabular-nums">
-                {reason.length}/{CHANGE_REASON_MAX_LENGTH}
+          <FormField
+            control={control}
+            name="reason"
+            label="Reason"
+            description={
+              <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+                <span>Saved to the changelog with your name.</span>
+                <CharacterCount control={control} name="reason" max={CHANGE_REASON_MAX_LENGTH} />
               </span>
-            </FieldDescription>
-          </Field>
+            }
+          >
+            {(field) => (
+              <Textarea
+                {...field}
+                rows={3}
+                placeholder="e.g. Camera misread the last digit."
+                disabled={isSubmitting}
+                className="text-xs"
+              />
+            )}
+          </FormField>
 
-          <FormErrorBanner error={submitError} />
+          <FormRootError control={control} />
 
           <DialogFooter className="gap-2 sm:gap-2">
             <Button

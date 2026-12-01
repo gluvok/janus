@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import axios from "axios";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { http } from "@/lib/http";
 import { toast } from "@/components/ui/toast";
-import { getErrorMessage } from "@/lib/utils";
+import { setFormServerError } from "@/components/form-primitives";
 import { UserAdd01Icon, UserEdit01Icon } from "@hugeicons/core-free-icons";
 import { UserDialogShell, UserFormFields } from "./dialog-primitives";
 import {
@@ -32,59 +32,36 @@ const INITIAL_CREATE_VALUES: CreateUserInput = {
 };
 
 export function CreateUserDialog({ open, onOpenChange, onSuccess }: CreateUserDialogProps) {
-  const [formError, setFormError] = useState<string | null>(null);
-
-  const {
-    handleSubmit,
-    setValue,
-    watch,
-    reset,
-    formState: { isDirty, isSubmitting, errors },
-  } = useForm<CreateUserInput>({
+  const form = useForm<CreateUserInput>({
     resolver: zodResolver(createUserSchema),
     mode: "onSubmit",
     reValidateMode: "onChange",
     defaultValues: INITIAL_CREATE_VALUES,
   });
-
-  const name = watch("name");
-  const role = watch("role");
-  const username = watch("username");
-  const password = watch("password");
+  const { reset, setError } = form;
 
   useEffect(() => {
-    if (open) {
-      reset(INITIAL_CREATE_VALUES);
-      setFormError(null);
-    }
+    if (open) reset(INITIAL_CREATE_VALUES);
   }, [open, reset]);
 
   const onSubmit = async (values: CreateUserInput) => {
-    setFormError(null);
-    const payload: CreateUserInput = {
-      ...values,
-      password: values.password.trim(),
-    };
-
     try {
-      await axios.post("/api/users", payload);
+      await http.post("/api/users", values);
       useFilterOptionsStore.getState().invalidateUsers();
 
       toast.add({
         type: "success",
         title: "User created",
-        description: `Account "${payload.username}" has been created successfully.`,
+        description: `Account "${values.username}" has been created successfully.`,
       });
 
       onSuccess();
       onOpenChange(false);
     } catch (err: unknown) {
-      const msg = getErrorMessage(err, "An unexpected error occurred.");
-      setFormError(msg);
       toast.add({
         type: "error",
         title: "Failed to create user",
-        description: msg,
+        description: setFormServerError(setError, err, "An unexpected error occurred."),
       });
     }
   };
@@ -96,31 +73,11 @@ export function CreateUserDialog({ open, onOpenChange, onSuccess }: CreateUserDi
       title="Add New Staff User"
       description="Provision a new system operator or staff account."
       headerIcon={UserAdd01Icon}
-      formError={formError}
-      isDirty={isDirty}
-      isSubmitting={isSubmitting}
-      onSubmit={handleSubmit(onSubmit)}
+      form={form}
+      onSubmit={onSubmit}
       submitLabel="Create User"
     >
-      <UserFormFields
-        name={name}
-        setName={(val) => setValue("name", val, { shouldValidate: true, shouldDirty: true })}
-        nameError={errors.name?.message}
-        role={role}
-        setRole={(val) => setValue("role", val, { shouldValidate: true, shouldDirty: true })}
-        roleError={errors.role?.message}
-        username={username}
-        setUsername={(val) =>
-          setValue("username", val, { shouldValidate: true, shouldDirty: true })
-        }
-        usernameError={errors.username?.message}
-        password={password}
-        setPassword={(val) =>
-          setValue("password", val, { shouldValidate: true, shouldDirty: true })
-        }
-        passwordError={errors.password?.message}
-        isPasswordRequired={true}
-      />
+      <UserFormFields isPasswordRequired />
     </UserDialogShell>
   );
 }
@@ -145,46 +102,25 @@ function getEditInitialValues(user: User): UpdateUserInput {
 export function EditUserDialog({ open, onOpenChange, user, onSuccess }: EditUserDialogProps) {
   const currentUser = useUserStore((s) => s.user);
   const isEditingSelf = currentUser?.id === user.id;
-  const [formError, setFormError] = useState<string | null>(null);
 
-  const {
-    handleSubmit,
-    setValue,
-    watch,
-    reset,
-    formState: { isDirty, isSubmitting, errors },
-  } = useForm<UpdateUserInput>({
+  const form = useForm<UpdateUserInput>({
     resolver: zodResolver(updateUserSchema),
     mode: "onSubmit",
     reValidateMode: "onChange",
     defaultValues: getEditInitialValues(user),
   });
-
-  const name = watch("name");
-  const role = watch("role");
-  const username = watch("username");
-  const password = watch("password");
+  const { reset, setError } = form;
 
   useEffect(() => {
-    if (open) {
-      reset(getEditInitialValues(user));
-      setFormError(null);
-    }
+    if (open) reset(getEditInitialValues(user));
   }, [open, user, reset]);
 
-  const onSubmit = async (values: UpdateUserInput) => {
-    setFormError(null);
-    const trimmedPassword = values.password?.trim();
-    const payload: UpdateUserInput = {
-      id: user.id,
-      name: values.name,
-      role: values.role,
-      username: values.username,
-      ...(trimmedPassword ? { password: trimmedPassword } : {}),
-    };
+  const onSubmit = async ({ password, ...values }: UpdateUserInput) => {
+    // The schema has already trimmed the password; an empty one means "keep the current".
+    const payload: UpdateUserInput = { ...values, ...(password ? { password } : {}) };
 
     try {
-      const res = await axios.patch<{ data?: User }>("/api/users", payload);
+      const res = await http.patch<{ data?: User }>("/api/users", payload);
       useFilterOptionsStore.getState().invalidateUsers();
       if (isEditingSelf && res.data?.data) {
         useUserStore.getState().setUser(res.data.data);
@@ -199,12 +135,10 @@ export function EditUserDialog({ open, onOpenChange, user, onSuccess }: EditUser
       onSuccess();
       onOpenChange(false);
     } catch (err: unknown) {
-      const msg = getErrorMessage(err, "An unexpected error occurred.");
-      setFormError(msg);
       toast.add({
         type: "error",
         title: "Failed to update user",
-        description: msg,
+        description: setFormServerError(setError, err, "An unexpected error occurred."),
       });
     }
   };
@@ -216,32 +150,11 @@ export function EditUserDialog({ open, onOpenChange, user, onSuccess }: EditUser
       title="Edit Staff User"
       description="Modify account credentials and system role."
       headerIcon={UserEdit01Icon}
-      formError={formError}
-      isDirty={isDirty}
-      isSubmitting={isSubmitting}
-      onSubmit={handleSubmit(onSubmit)}
+      form={form}
+      onSubmit={onSubmit}
       submitLabel="Save Changes"
     >
-      <UserFormFields
-        name={name}
-        setName={(val) => setValue("name", val, { shouldValidate: true, shouldDirty: true })}
-        nameError={errors.name?.message}
-        role={role}
-        setRole={(val) => setValue("role", val, { shouldValidate: true, shouldDirty: true })}
-        roleError={errors.role?.message}
-        roleDisabled={isEditingSelf}
-        username={username}
-        setUsername={(val) =>
-          setValue("username", val, { shouldValidate: true, shouldDirty: true })
-        }
-        usernameError={errors.username?.message}
-        password={password}
-        setPassword={(val) =>
-          setValue("password", val, { shouldValidate: true, shouldDirty: true })
-        }
-        passwordError={errors.password?.message}
-        isPasswordRequired={false}
-      />
+      <UserFormFields isPasswordRequired={false} roleDisabled={isEditingSelf} />
     </UserDialogShell>
   );
 }

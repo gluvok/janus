@@ -1,12 +1,27 @@
 "use client";
 
 import * as React from "react";
+import {
+  useController,
+  useFormState,
+  useWatch,
+  type Control,
+  type ControllerRenderProps,
+  type FieldPath,
+  type FieldValues,
+  type UseFormSetError,
+} from "react-hook-form";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Field, FieldDescription, FieldError } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { FormDirtyIndicator } from "@/components/form-dirty-indicator";
+import { RequiredFieldLabel } from "@/components/required-field-label";
+import { getErrorMessage } from "@/lib/utils";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AlertCircleIcon, Cancel01Icon, FloppyDiskIcon } from "@hugeicons/core-free-icons";
+
+type IconProp = React.ComponentProps<typeof HugeiconsIcon>["icon"];
 
 export function FormRequiredNotice() {
   return (
@@ -26,11 +41,104 @@ export function FormErrorBanner({ error }: { error: string | null }) {
   );
 }
 
+/**
+ * Stores a failed request's message as the form's own error. react-hook-form clears it on
+ * the next submit, so forms don't keep a separate piece of state for it.
+ */
+export function setFormServerError<T extends FieldValues>(
+  setError: UseFormSetError<T>,
+  err: unknown,
+  fallback: string,
+): string {
+  const message = getErrorMessage(err, fallback);
+  setError("root.serverError", { type: "server", message });
+  return message;
+}
+
+/** Banner for the error set by `setFormServerError`. Omit `control` inside a FormProvider. */
+export function FormRootError<T extends FieldValues>({ control }: { control?: Control<T> }) {
+  const { errors } = useFormState({ control });
+  return <FormErrorBanner error={errors.root?.serverError?.message ?? null} />;
+}
+
+/** Props to spread onto the control a `FormField` wraps. */
+export type FormFieldControlProps<
+  T extends FieldValues,
+  N extends FieldPath<T>,
+> = ControllerRenderProps<T, N> & {
+  id: string;
+  "aria-invalid": boolean;
+  "aria-describedby": string | undefined;
+};
+
+export interface FormFieldProps<T extends FieldValues, N extends FieldPath<T>> {
+  /** Omit inside a FormProvider. */
+  control?: Control<T>;
+  name: N;
+  label: React.ReactNode;
+  icon?: IconProp;
+  required?: boolean;
+  description?: React.ReactNode;
+  children: (field: FormFieldControlProps<T, N>) => React.ReactNode;
+}
+
+/**
+ * One labelled form field wired to react-hook-form: label, control, error and description.
+ * The control receives the field's ref, so a failed submit focuses the first invalid one.
+ */
+export function FormField<T extends FieldValues, N extends FieldPath<T>>({
+  control,
+  name,
+  label,
+  icon,
+  required = true,
+  description,
+  children,
+}: FormFieldProps<T, N>) {
+  const { field, fieldState } = useController({ control, name });
+  const id = React.useId();
+  const errorId = `${id}-error`;
+
+  return (
+    <Field data-invalid={fieldState.invalid}>
+      <RequiredFieldLabel htmlFor={id} icon={icon} required={required}>
+        {label}
+      </RequiredFieldLabel>
+      {children({
+        ...field,
+        id,
+        "aria-invalid": fieldState.invalid,
+        "aria-describedby": fieldState.error ? errorId : undefined,
+      })}
+      {fieldState.error && <FieldError id={errorId} errors={[fieldState.error]} />}
+      {description && <FieldDescription>{description}</FieldDescription>}
+    </Field>
+  );
+}
+
+/** "12/500" counter for a text field. Subscribes on its own so typing re-renders only this. */
+export function CharacterCount<T extends FieldValues>({
+  control,
+  name,
+  max,
+}: {
+  control?: Control<T>;
+  name: FieldPath<T>;
+  max: number;
+}) {
+  const value: unknown = useWatch({ control, name });
+  return (
+    <span className="font-mono tabular-nums">
+      {typeof value === "string" ? value.length : 0}/{max}
+    </span>
+  );
+}
+
 export function DialogIconBadge({
   icon,
   variant = "primary",
 }: {
-  icon: Parameters<typeof HugeiconsIcon>[0]["icon"];
+  icon: IconProp;
   variant?: "primary" | "destructive";
 }) {
   return (
@@ -46,19 +154,21 @@ export function DialogIconBadge({
   );
 }
 
-export interface DialogActionFooterProps {
-  isDirty: boolean;
-  isSubmitting: boolean;
+export interface DialogActionFooterProps<T extends FieldValues> {
+  /** Omit inside a FormProvider. */
+  control?: Control<T>;
   onCancel: () => void;
   submitLabel: string;
 }
 
-export function DialogActionFooter({
-  isDirty,
-  isSubmitting,
+/** Cancel and save buttons for a dialog form; save stays off until something has changed. */
+export function DialogActionFooter<T extends FieldValues>({
+  control,
   onCancel,
   submitLabel,
-}: DialogActionFooterProps) {
+}: DialogActionFooterProps<T>) {
+  const { isDirty, isSubmitting } = useFormState({ control });
+
   return (
     <DialogFooter className="flex flex-row items-center justify-between sm:justify-between w-full gap-2 pt-3.5 border-t border-border/40">
       <FormDirtyIndicator isDirty={isDirty} className="mr-auto" />

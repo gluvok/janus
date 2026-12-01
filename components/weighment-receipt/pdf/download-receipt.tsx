@@ -1,5 +1,5 @@
 import * as React from "react";
-import axios from "axios";
+import { http } from "@/lib/http";
 import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/utils";
 import { useFactoryStore } from "@/stores/use-factory-store";
@@ -7,7 +7,6 @@ import type { EntityMode } from "@/stores/use-mode-store";
 import type { Factory } from "@/app/settings/types";
 import { automaticWeighmentSchema, manualWeighmentSchema } from "@/app/weighments/types";
 import { automaticEntrySchema, manualEntrySchema } from "@/app/entries/types";
-import { generateReceiptPdf } from "./generate-pdf";
 import { WeighmentReceiptView, EntryReceiptView } from "../views/receipt-view";
 import type { WeighmentReceiptData, EntryReceiptData } from "../types";
 
@@ -58,7 +57,7 @@ function parsePrintableRecord<T>(
 }
 
 async function fetchRecordsById(endpoint: string, ids: number[]): Promise<Map<number, unknown>> {
-  const response = await axios.get<{ data: unknown[]; totalCount: number }>(endpoint, {
+  const response = await http.get<{ data: unknown[]; totalCount: number }>(endpoint, {
     params: { id: ids.join(","), pageSize: ids.length },
   });
 
@@ -134,6 +133,7 @@ async function executeReceiptPdfDownload<T extends ReceiptRecordIdentity>({
 
       const verified = parsePrintableRecord(rawRecord, parseRecord, entityLabel, record.id);
       const factory = getFactoryOrThrow();
+      const { generateReceiptPdf } = await import("./generate-pdf");
       await generateReceiptPdf(renderReceipt(verified, factory), buildFileName(verified));
     },
   });
@@ -202,6 +202,7 @@ export async function downloadWeighmentsBatchReceipt({
       });
 
       const factory = getFactoryOrThrow();
+      const { generateReceiptPdf } = await import("./generate-pdf");
       await generateReceiptPdf(
         <>
           {verifiedItems.map((w) => (

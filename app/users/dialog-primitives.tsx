@@ -1,6 +1,13 @@
 "use client";
 
-import * as React from "react";
+import type * as React from "react";
+import {
+  FormProvider,
+  useFormContext,
+  type FieldValues,
+  type SubmitHandler,
+  type UseFormReturn,
+} from "react-hook-form";
 import {
   Dialog,
   DialogContent,
@@ -8,7 +15,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldError } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -28,10 +34,10 @@ import {
 import {
   DialogActionFooter,
   DialogIconBadge,
-  FormErrorBanner,
+  FormField,
   FormRequiredNotice,
+  FormRootError,
 } from "@/components/form-primitives";
-import { RequiredFieldLabel } from "@/components/required-field-label";
 import { FullNameField, PasswordField, UsernameField } from "@/components/user-fields";
 import { type UserRole } from "./types";
 
@@ -41,33 +47,30 @@ export const ROLE_OPTIONS = [
   { value: "operator", label: "Operator", icon: HeadsetIcon },
 ];
 
-interface UserDialogShellProps {
+interface UserDialogShellProps<T extends FieldValues> {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   description: string;
   headerIcon: typeof UserIcon;
-  formError: string | null;
-  isDirty: boolean;
-  isSubmitting: boolean;
-  onSubmit: () => void;
+  form: UseFormReturn<T>;
+  onSubmit: SubmitHandler<T>;
   submitLabel: string;
   children: React.ReactNode;
 }
 
-export function UserDialogShell({
+/** Dialog frame for the staff user forms. Provides the form to the fields inside it. */
+export function UserDialogShell<T extends FieldValues>({
   open,
   onOpenChange,
   title,
   description,
   headerIcon,
-  formError,
-  isDirty,
-  isSubmitting,
+  form,
   onSubmit,
   submitLabel,
   children,
-}: UserDialogShellProps) {
+}: UserDialogShellProps<T>) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg pb-3">
@@ -79,198 +82,111 @@ export function UserDialogShell({
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (isDirty && !isSubmitting) {
-              onSubmit();
-            }
-          }}
-          className="flex flex-col gap-4 pt-1 pb-0"
-        >
-          <FormErrorBanner error={formError} />
-          <FormRequiredNotice />
+        <FormProvider {...form}>
+          <form
+            noValidate
+            onSubmit={form.handleSubmit(onSubmit)}
+            className="flex flex-col gap-4 pt-1 pb-0"
+          >
+            <FormRootError />
+            <FormRequiredNotice />
 
-          {children}
+            {children}
 
-          <DialogActionFooter
-            isDirty={isDirty}
-            isSubmitting={isSubmitting}
-            onCancel={() => onOpenChange(false)}
-            submitLabel={submitLabel}
-          />
-        </form>
+            <DialogActionFooter onCancel={() => onOpenChange(false)} submitLabel={submitLabel} />
+          </form>
+        </FormProvider>
       </DialogContent>
     </Dialog>
   );
 }
 
-interface CredentialsFieldsProps {
-  username: string;
-  setUsername: (val: string) => void;
-  usernameError?: string;
-  password: string;
-  setPassword: (val: string) => void;
-  passwordError?: string;
-  isPasswordRequired: boolean;
-  usernamePlaceholder: string;
-  usernameDescription: string;
-}
+function SystemRoleSelect({ disabled = false }: { disabled?: boolean }) {
+  const { control } = useFormContext<{ role: UserRole }>();
 
-export function CredentialsFields({
-  username,
-  setUsername,
-  usernameError,
-  password,
-  setPassword,
-  passwordError,
-  isPasswordRequired,
-  usernamePlaceholder,
-  usernameDescription,
-}: CredentialsFieldsProps) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <UsernameField
-        value={username}
-        onChange={setUsername}
-        error={usernameError}
-        placeholder={usernamePlaceholder}
-        description={usernameDescription}
-        isRequired={true}
-      />
-      <PasswordField
-        value={password}
-        onChange={setPassword}
-        error={passwordError}
-        isRequired={isPasswordRequired}
-      />
-    </div>
+    <FormField
+      control={control}
+      name="role"
+      label="System Role"
+      icon={SecurityCheckIcon}
+      description="Permission tier for system access."
+    >
+      {({ value, onChange, onBlur, ref, ...trigger }) => {
+        const selected = ROLE_OPTIONS.find((option) => option.value === value) ?? ROLE_OPTIONS[0];
+        return (
+          <Select
+            items={ROLE_OPTIONS}
+            value={value}
+            disabled={disabled}
+            onValueChange={(next) => {
+              if (next) onChange(next);
+            }}
+          >
+            <SelectTrigger
+              {...trigger}
+              ref={ref}
+              onBlur={onBlur}
+              disabled={disabled}
+              className="h-8 w-full text-xs"
+            >
+              <SelectValue>
+                {() => (
+                  <span className="flex items-center gap-1.5 truncate">
+                    <HugeiconsIcon
+                      icon={selected.icon}
+                      className="size-3.5 shrink-0 text-muted-foreground"
+                    />
+                    <span className="truncate">{selected.label}</span>
+                  </span>
+                )}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {ROLE_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value} className="text-xs">
+                    <HugeiconsIcon
+                      icon={option.icon}
+                      className="size-3.5 shrink-0 text-muted-foreground"
+                    />
+                    <span>{option.label}</span>
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        );
+      }}
+    </FormField>
   );
 }
 
-interface SystemRoleSelectProps {
-  value: UserRole;
-  onChange: (role: UserRole) => void;
-  error?: string;
-  disabled?: boolean;
-}
-
-export function SystemRoleSelect({
-  value,
-  onChange,
-  error,
-  disabled = false,
-}: SystemRoleSelectProps) {
-  const selectedOpt = ROLE_OPTIONS.find((o) => o.value === value) ?? ROLE_OPTIONS[0];
-
-  return (
-    <Field data-invalid={Boolean(error)}>
-      <RequiredFieldLabel htmlFor="user-role" icon={SecurityCheckIcon}>
-        System Role
-      </RequiredFieldLabel>
-      <Select
-        items={ROLE_OPTIONS}
-        value={value}
-        disabled={disabled}
-        onValueChange={(val) => {
-          if (!disabled && val) onChange(val as UserRole);
-        }}
-      >
-        <SelectTrigger id="user-role" className="h-8 w-full text-xs">
-          <SelectValue>
-            {() => (
-              <span className="flex items-center gap-1.5 truncate">
-                <HugeiconsIcon
-                  icon={selectedOpt.icon}
-                  className="size-3.5 shrink-0 text-muted-foreground"
-                />
-                <span className="truncate">{selectedOpt.label}</span>
-              </span>
-            )}
-          </SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          <SelectGroup>
-            {ROLE_OPTIONS.map((opt) => (
-              <SelectItem key={opt.value} value={opt.value} className="text-xs">
-                <HugeiconsIcon
-                  icon={opt.icon}
-                  className="size-3.5 shrink-0 text-muted-foreground"
-                />
-                <span>{opt.label}</span>
-              </SelectItem>
-            ))}
-          </SelectGroup>
-        </SelectContent>
-      </Select>
-      {error && <FieldError errors={[{ message: error }]} />}
-      <FieldDescription>Permission tier for system access.</FieldDescription>
-    </Field>
-  );
-}
-
-export interface UserFormFieldsProps {
-  name: string;
-  setName: (val: string) => void;
-  nameError?: string;
-  role: UserRole;
-  setRole: (val: UserRole) => void;
-  roleError?: string;
-  roleDisabled?: boolean;
-  username: string;
-  setUsername: (val: string) => void;
-  usernameError?: string;
-  password?: string;
-  setPassword: (val: string) => void;
-  passwordError?: string;
-  isPasswordRequired: boolean;
-}
-
+/** Name, role, username and password fields shared by the create and edit dialogs. */
 export function UserFormFields({
-  name,
-  setName,
-  nameError,
-  role,
-  setRole,
-  roleError,
-  roleDisabled = false,
-  username,
-  setUsername,
-  usernameError,
-  password,
-  setPassword,
-  passwordError,
   isPasswordRequired,
-}: UserFormFieldsProps) {
+  roleDisabled = false,
+}: {
+  isPasswordRequired: boolean;
+  roleDisabled?: boolean;
+}) {
   return (
     <>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <FullNameField
-          value={name}
-          onChange={setName}
           placeholder="e.g. Alex Morgan"
           description="Operator name displayed in audit trails."
-          error={nameError}
         />
-        <SystemRoleSelect
-          value={role}
-          onChange={setRole}
-          error={roleError}
-          disabled={roleDisabled}
-        />
+        <SystemRoleSelect disabled={roleDisabled} />
       </div>
 
-      <CredentialsFields
-        username={username}
-        setUsername={setUsername}
-        usernameError={usernameError}
-        password={password ?? ""}
-        setPassword={setPassword}
-        passwordError={passwordError}
-        isPasswordRequired={isPasswordRequired}
-        usernamePlaceholder="e.g. alex_operator"
-        usernameDescription="Unique lowercase login handle."
-      />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <UsernameField
+          placeholder="e.g. alex_operator"
+          description="Unique lowercase login handle."
+        />
+        <PasswordField required={isPasswordRequired} />
+      </div>
     </>
   );
 }

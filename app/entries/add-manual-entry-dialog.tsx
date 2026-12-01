@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import axios from "axios";
+import { http } from "@/lib/http";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "@/components/ui/toast";
@@ -19,14 +19,14 @@ import { CenterCombobox } from "@/components/center-combobox";
 import {
   DialogActionFooter,
   DialogIconBadge,
-  FormErrorBanner,
+  FormRootError,
   FormRequiredNotice,
+  setFormServerError,
 } from "@/components/form-primitives";
 import { ImageUploadField } from "@/components/image-upload-field";
 import { RequiredFieldLabel } from "@/components/required-field-label";
 import { toFormData } from "@/lib/form-data";
 import { appIcons } from "@/lib/icons";
-import { getErrorMessage } from "@/lib/utils";
 import { createManualEntrySchema, type CreateManualEntryInput, type EntryType } from "./types";
 
 export interface AddManualEntryDialogProps {
@@ -49,14 +49,13 @@ export function AddManualEntryDialog({
   centerOptions,
   onSuccess,
 }: AddManualEntryDialogProps) {
-  const [serverError, setServerError] = React.useState<string | null>(null);
-
   const {
     register,
     control,
     handleSubmit,
     reset,
-    formState: { errors, isDirty, isSubmitting },
+    setError,
+    formState: { errors, isSubmitting },
   } = useForm<CreateManualEntryInput>({
     resolver: zodResolver(createManualEntrySchema),
     mode: "onSubmit",
@@ -65,16 +64,12 @@ export function AddManualEntryDialog({
   });
 
   React.useEffect(() => {
-    if (open) {
-      setServerError(null);
-      reset(INITIAL_VALUES);
-    }
+    if (open) reset(INITIAL_VALUES);
   }, [open, reset]);
 
   const onSubmit = async (values: CreateManualEntryInput) => {
-    setServerError(null);
     try {
-      const { data: response } = await axios.post<{
+      const { data: response } = await http.post<{
         data: { entry_id: number; type: EntryType; weighment_id: number | null };
       }>("/api/entries/manual", toFormData(values));
       const { entry_id, weighment_id } = response.data;
@@ -88,8 +83,7 @@ export function AddManualEntryDialog({
       onOpenChange(false);
       onSuccess();
     } catch (err: unknown) {
-      const message = getErrorMessage(err, "Failed to add manual entry.");
-      setServerError(message);
+      const message = setFormServerError(setError, err, "Failed to add manual entry.");
       toast.add({ type: "error", title: "Failed to add manual entry", description: message });
     }
   };
@@ -108,8 +102,8 @@ export function AddManualEntryDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-          <FormErrorBanner error={serverError} />
+        <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+          <FormRootError control={control} />
           <FormRequiredNotice />
 
           <FieldGroup className="gap-3">
@@ -188,9 +182,8 @@ export function AddManualEntryDialog({
           </FieldGroup>
 
           <DialogActionFooter
+            control={control}
             onCancel={() => onOpenChange(false)}
-            isSubmitting={isSubmitting}
-            isDirty={isDirty}
             submitLabel="Add Entry"
           />
         </form>

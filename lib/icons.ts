@@ -1,5 +1,5 @@
 import {
-  Briefcase01Icon,
+  BookOpen01Icon,
   Building01Icon,
   ContainerTruck01Icon,
   CustomerSupportIcon,
@@ -25,7 +25,7 @@ export const appIcons = {
   users: UserIcon,
   settings: Settings01Icon,
   support: CustomerSupportIcon,
-  services: Briefcase01Icon,
+  guidebook: BookOpen01Icon,
   allFilter: Layers01Icon,
   search: Search01Icon,
 } as const;

@@ -1,6 +1,6 @@
 "use client";
 
-import axios from "axios";
+import { http } from "@/lib/http";
 import { toast } from "@/components/ui/toast";
 import { CorrectPlateDialogShell } from "@/components/correct-plate-dialog";
 import { formatDateTime } from "@/lib/utils";
@@ -24,7 +24,7 @@ export function CorrectPlateDialog({
 }: CorrectPlateDialogProps) {
   const handleSubmitPlate = async (newPlate: string, reason: string) => {
     if (!weighment) return;
-    await axios.patch("/api/weighments/automatic", {
+    await http.patch("/api/weighments/automatic", {
       id: weighment.id,
       vehicle_number: newPlate,
       reason,
@@ -44,7 +44,6 @@ export function CorrectPlateDialog({
       recordKey={weighment?.id ?? null}
       currentPlate={weighment?.vehicle_number ?? null}
       description={`Saving changes the vehicle registration number on weighment #${weighment?.id} and on both of its linked entries below.`}
-      inputId="correct-plate-input"
       userRole={userRole}
       onSubmitPlate={handleSubmitPlate}
     >

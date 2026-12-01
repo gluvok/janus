@@ -1,6 +1,6 @@
 "use client";
 
-import axios from "axios";
+import { http } from "@/lib/http";
 import { toast } from "@/components/ui/toast";
 import { CorrectPlateDialogShell } from "@/components/correct-plate-dialog";
 import type { UserRole } from "@/app/users/types";
@@ -32,7 +32,7 @@ export function CorrectEntryPlateDialog({
 
   const handleSubmitPlate = async (newPlate: string, reason: string) => {
     if (!entry) return;
-    const { data: response } = await axios.patch<{ data: { weighment_ids: number[] } }>(
+    const { data: response } = await http.patch<{ data: { weighment_ids: number[] } }>(
       "/api/entries/automatic",
       {
         id: entry.id,
@@ -59,7 +59,6 @@ export function CorrectEntryPlateDialog({
       recordKey={entry?.id ?? null}
       currentPlate={entry?.vehicle_number ?? null}
       description={description}
-      inputId="correct-entry-plate-input"
       userRole={userRole}
       onSubmitPlate={handleSubmitPlate}
     >

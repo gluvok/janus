@@ -1,118 +1,98 @@
 "use client";
 
+import { useFormContext } from "react-hook-form";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { Field, FieldDescription, FieldError } from "@/components/ui/field";
-import { RequiredFieldLabel } from "@/components/required-field-label";
+import { FormField } from "@/components/form-primitives";
 import { Key01Icon, TextFontIcon, UserIcon } from "@hugeicons/core-free-icons";
 
-export interface FullNameFieldProps {
-  value: string;
-  onChange: (val: string) => void;
-  placeholder: string;
-  description: string;
-  error?: string;
+/** The fields these components bind to. They read the form from the nearest FormProvider. */
+interface IdentityFormValues {
+  name: string;
+  username: string;
+  password?: string;
 }
 
 export function FullNameField({
-  value,
-  onChange,
   placeholder,
   description,
-  error,
-}: FullNameFieldProps) {
+}: {
+  placeholder: string;
+  description: string;
+}) {
+  const { control } = useFormContext<IdentityFormValues>();
   return (
-    <Field data-invalid={Boolean(error)}>
-      <RequiredFieldLabel htmlFor="user-name" icon={UserIcon}>
-        Full Name
-      </RequiredFieldLabel>
-      <Input
-        id="user-name"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        aria-invalid={Boolean(error)}
-        className="h-8 text-xs"
-      />
-      {error && <FieldError errors={[{ message: error }]} />}
-      <FieldDescription>{description}</FieldDescription>
-    </Field>
+    <FormField
+      control={control}
+      name="name"
+      label="Full Name"
+      icon={UserIcon}
+      description={description}
+    >
+      {(field) => <Input {...field} placeholder={placeholder} className="h-8 text-xs" />}
+    </FormField>
   );
-}
-
-export interface UsernameFieldProps {
-  value: string;
-  onChange: (val: string) => void;
-  error?: string;
-  placeholder?: string;
-  description?: string;
-  isRequired?: boolean;
 }
 
 export function UsernameField({
-  value,
-  onChange,
-  error,
   placeholder = "e.g. jdoe",
   description = "Unique user identifier.",
-  isRequired = true,
-}: UsernameFieldProps) {
+}: {
+  placeholder?: string;
+  description?: string;
+}) {
+  const { control } = useFormContext<IdentityFormValues>();
   return (
-    <Field data-invalid={Boolean(error)}>
-      <RequiredFieldLabel htmlFor="user-username" icon={TextFontIcon} required={isRequired}>
-        Username
-      </RequiredFieldLabel>
-      <Input
-        id="user-username"
-        value={value}
-        onChange={(e) => onChange(e.target.value.toLowerCase())}
-        placeholder={placeholder}
-        aria-invalid={Boolean(error)}
-        className="h-8 font-mono text-xs"
-        autoComplete="off"
-      />
-      {error && <FieldError errors={[{ message: error }]} />}
-      <FieldDescription>{description}</FieldDescription>
-    </Field>
+    <FormField
+      control={control}
+      name="username"
+      label="Username"
+      icon={TextFontIcon}
+      description={description}
+    >
+      {(field) => (
+        <Input
+          {...field}
+          onChange={(e) => field.onChange(e.target.value.toLowerCase())}
+          placeholder={placeholder}
+          className="h-8 font-mono text-xs"
+          autoComplete="off"
+        />
+      )}
+    </FormField>
   );
 }
 
-export interface PasswordFieldProps {
-  value: string;
-  onChange: (val: string) => void;
-  error?: string;
-  isRequired?: boolean;
-  placeholder?: string;
-  description?: string;
-}
-
 export function PasswordField({
-  value,
-  onChange,
-  error,
-  isRequired = true,
+  required = true,
   placeholder,
   description,
-}: PasswordFieldProps) {
-  const defaultPlaceholder = isRequired ? "At least 6 characters" : "Leave blank to keep current";
-  const defaultDescription = isRequired ? "Minimum 6 characters." : "Account password.";
-
+}: {
+  required?: boolean;
+  placeholder?: string;
+  description?: string;
+}) {
+  const { control } = useFormContext<IdentityFormValues>();
   return (
-    <Field data-invalid={Boolean(error)}>
-      <RequiredFieldLabel htmlFor="user-password" icon={Key01Icon} required={isRequired}>
-        {isRequired ? "Password" : "New Password (Optional)"}
-      </RequiredFieldLabel>
-      <PasswordInput
-        id="user-password"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder ?? defaultPlaceholder}
-        aria-invalid={Boolean(error)}
-        className="h-8 text-xs"
-        autoComplete="new-password"
-      />
-      {error && <FieldError errors={[{ message: error }]} />}
-      <FieldDescription>{description ?? defaultDescription}</FieldDescription>
-    </Field>
+    <FormField
+      control={control}
+      name="password"
+      label={required ? "Password" : "New Password (Optional)"}
+      icon={Key01Icon}
+      required={required}
+      description={description ?? (required ? "Minimum 6 characters." : "Account password.")}
+    >
+      {(field) => (
+        <PasswordInput
+          {...field}
+          value={field.value ?? ""}
+          placeholder={
+            placeholder ?? (required ? "At least 6 characters" : "Leave blank to keep current")
+          }
+          className="h-8 text-xs"
+          autoComplete="new-password"
+        />
+      )}
+    </FormField>
   );
 }

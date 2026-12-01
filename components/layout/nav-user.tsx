@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import axios from "axios";
+import { http } from "@/lib/http";
 import { useUserStore } from "@/stores/use-user-store";
 import { useFactoryStore } from "@/stores/use-factory-store";
 import {
@@ -70,7 +70,7 @@ export function NavUser({ user, onOpenAccount }: NavUserProps) {
     });
 
     try {
-      await axios.post("/api/auth/logout");
+      await http.post("/api/auth/logout");
       useUserStore.getState().setUser(null);
       useFactoryStore.getState().setFactory(null);
 

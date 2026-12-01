@@ -18,9 +18,18 @@ import { NavGroup } from "./nav-group";
 import { NavUser, type UserProps } from "./nav-user";
 import { SettingsDialog } from "@/components/settings-dialog";
 import { AccountDialog } from "@/components/account-dialog";
+import { GuidebookDialog } from "@/components/guidebook-dialog";
+import { SupportDialog } from "@/components/support-dialog";
 import { operationsNavItems, managementNavItems, systemNavItems } from "@/lib/navigation";
 import { useUserStore } from "@/stores/use-user-store";
 import { canAccessRoute } from "@/lib/rbac";
+
+const SYSTEM_DIALOGS = ["#settings", "#guidebook", "#support"] as const;
+type SystemDialog = (typeof SYSTEM_DIALOGS)[number];
+
+function isSystemDialog(url: string): url is SystemDialog {
+  return (SYSTEM_DIALOGS as readonly string[]).includes(url);
+}
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/);
@@ -33,9 +42,13 @@ function getInitials(name: string): string {
 export function AppSidebar() {
   const accountUser = useUserStore((state) => state.user);
   const setAccountUser = useUserStore((state) => state.setUser);
-  const [isSettingsOpen, setIsSettingsOpen] = React.useState(false);
+  const [openDialog, setOpenDialog] = React.useState<SystemDialog | null>(null);
   const [isAccountOpen, setIsAccountOpen] = React.useState(false);
   const { isMobile, setOpenMobile } = useSidebar();
+
+  const closeDialog = (open: boolean) => {
+    if (!open) setOpenDialog(null);
+  };
 
   const userProps: UserProps | null = React.useMemo(() => {
     if (!accountUser) return null;
@@ -88,10 +101,7 @@ export function AppSidebar() {
             label="System"
             items={systemNavItems}
             onItemClick={(item) => {
-              if (isMobile) setOpenMobile(false);
-              if (item.url === "#settings" || item.title === "Settings") {
-                setIsSettingsOpen(true);
-              }
+              if (isSystemDialog(item.url)) setOpenDialog(item.url);
             }}
             className="mt-auto"
           />
@@ -104,7 +114,9 @@ export function AppSidebar() {
         <SidebarRail />
       </Sidebar>
 
-      <SettingsDialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen} />
+      <SettingsDialog open={openDialog === "#settings"} onOpenChange={closeDialog} />
+      <GuidebookDialog open={openDialog === "#guidebook"} onOpenChange={closeDialog} />
+      <SupportDialog open={openDialog === "#support"} onOpenChange={closeDialog} />
       {accountUser && (
         <AccountDialog
           open={isAccountOpen}

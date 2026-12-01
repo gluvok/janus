@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import axios from "axios";
+import { http } from "@/lib/http";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -12,13 +12,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
-import { getErrorMessage } from "@/lib/utils";
 import { Factory01Icon } from "@hugeicons/core-free-icons";
 import {
   DialogActionFooter,
   DialogIconBadge,
-  FormErrorBanner,
   FormRequiredNotice,
+  FormRootError,
+  setFormServerError,
 } from "@/components/form-primitives";
 import {
   type Factory,
@@ -48,15 +48,8 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
   const currentUser = useUserStore((state) => state.user);
   const isAdmin = hasRoleAccess(currentUser?.role, RBAC_MATRIX.factories.update);
   const [factory, setFactory] = useState<Factory | null>(storeFactory);
-  const [serverError, setServerError] = useState<string | null>(null);
 
-  const {
-    handleSubmit,
-    setValue,
-    watch,
-    reset,
-    formState: { isDirty, isSubmitting, errors },
-  } = useForm<FactoryFormInput>({
+  const { control, handleSubmit, reset, setError } = useForm<FactoryFormInput>({
     resolver: zodResolver(factoryFormSchema),
     mode: "onSubmit",
     reValidateMode: "onChange",
@@ -68,41 +61,35 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
         },
   });
 
-  const name = watch("name");
-  const receiptImagesPerRow = watch("receipt_images_per_row");
-
+  // Each time the dialog opens, start from the saved factory (fetching it if not loaded yet).
   useEffect(() => {
-    if (open) {
-      setServerError(null);
-      const current = useFactoryStore.getState().factory;
-      if (current) {
-        setFactory(current);
-        reset(getFactoryFormValues(current));
-      } else {
-        axios
-          .get<FactoryApiResponse>("/api/factories")
-          .then((res) => {
-            const data = res.data.data;
-            setFactory(data);
-            useFactoryStore.getState().setFactory(data);
-            reset(getFactoryFormValues(data));
-          })
-          .catch((err: unknown) => {
-            setServerError(getErrorMessage(err, "Failed to load factory preferences."));
-          });
-      }
+    if (!open) return;
+    const current = useFactoryStore.getState().factory;
+    if (current) {
+      setFactory(current);
+      reset(getFactoryFormValues(current));
+      return;
     }
-  }, [open, reset]);
+    http
+      .get<FactoryApiResponse>("/api/factories")
+      .then((res) => {
+        const data = res.data.data;
+        setFactory(data);
+        useFactoryStore.getState().setFactory(data);
+        reset(getFactoryFormValues(data));
+      })
+      .catch((err: unknown) => {
+        setFormServerError(setError, err, "Failed to load factory preferences.");
+      });
+  }, [open, reset, setError]);
 
   const onSubmit = async (values: FactoryFormInput) => {
     if (!isAdmin) return;
-    setServerError(null);
     try {
-      const response = await axios.patch<FactoryApiResponse>("/api/factories", values);
+      const response = await http.patch<FactoryApiResponse>("/api/factories", values);
       const updated = response.data.data;
       setFactory(updated);
       useFactoryStore.getState().setFactory(updated);
-      reset(getFactoryFormValues(updated));
 
       toast.add({
         type: "success",
@@ -112,12 +99,10 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
 
       onOpenChange(false);
     } catch (err: unknown) {
-      const message = getErrorMessage(err, "Failed to update factory settings.");
-      setServerError(message);
       toast.add({
         type: "error",
         title: "Save Failed",
-        description: message,
+        description: setFormServerError(setError, err, "Failed to update factory settings."),
       });
     }
   };
@@ -133,10 +118,14 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
           <DialogDescription>Facility identity and receipt layout.</DialogDescription>
         </DialogHeader>
 
-        <FormErrorBanner error={serverError} />
+        <FormRootError control={control} />
 
         <div className="relative">
-          <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 pt-1 pb-0">
+          <form
+            noValidate
+            onSubmit={handleSubmit(onSubmit)}
+            className="flex flex-col gap-4 pt-1 pb-0"
+          >
             {isAdmin ? (
               <FormRequiredNotice />
             ) : (
@@ -146,29 +135,12 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
             )}
 
             {factory ? (
-              <FactoryForm
-                factory={factory}
-                name={name}
-                onNameChange={(val) =>
-                  setValue("name", val, { shouldValidate: true, shouldDirty: true })
-                }
-                nameError={errors.name?.message}
-                receiptImagesPerRow={receiptImagesPerRow}
-                onReceiptImagesPerRowChange={(val) =>
-                  setValue("receipt_images_per_row", val, {
-                    shouldValidate: true,
-                    shouldDirty: true,
-                  })
-                }
-                receiptImagesError={errors.receipt_images_per_row?.message}
-                readOnly={!isAdmin}
-              />
+              <FactoryForm factory={factory} control={control} readOnly={!isAdmin} />
             ) : null}
 
             {isAdmin && (
               <DialogActionFooter
-                isDirty={isDirty}
-                isSubmitting={isSubmitting}
+                control={control}
                 onCancel={() => onOpenChange(false)}
                 submitLabel="Save Changes"
               />

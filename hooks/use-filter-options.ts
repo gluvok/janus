@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import { http } from "@/lib/http";
 import { useFilterOptionsStore, type FilterOption } from "@/stores/use-filter-options-store";
 
 type OptionKind = "centers" | "users";
@@ -13,7 +13,7 @@ function loadOptions(kind: OptionKind): Promise<void> {
   const pending = pendingLoads.get(kind);
   if (pending) return pending;
 
-  const load = axios
+  const load = http
     .get<{ data: FilterOption[] }>(`/api/${kind}?all=true&sort=name.asc`)
     .then((res) => {
       const options = res.data.data ?? [];

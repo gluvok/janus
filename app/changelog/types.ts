@@ -9,27 +9,25 @@ export const changelogActionSchema = z.enum(CHANGELOG_ACTIONS);
 export const CHANGELOG_ENTRY_TYPES = ["in", "out"] as const;
 export const changelogEntryTypeSchema = z.enum(CHANGELOG_ENTRY_TYPES);
 
-export const changelogSchema = z
-  .object({
-    id: z.int32().positive(),
-    factory_id: z.int32().positive(),
-    entry_id: z.int32().positive(),
-    weighment_id: z.int32().positive().nullable(),
-    action: changelogActionSchema,
-    entry_type: changelogEntryTypeSchema,
-    vehicle_number: z.string().min(1),
-    old_vehicle_number: z.string().nullable(),
-    new_vehicle_number: z.string().nullable(),
-    reason: z.string().min(1),
-    center_id: z.int32().positive(),
-    center_name: z.string().min(1),
-    actor_id: z.int32().positive(),
-    actor_name: z.string().min(1),
-    actor_username: z.string().min(1),
-    actor_role: userRoleEnum,
-    created_at: z.string(),
-  })
-  .strict();
+export const changelogSchema = z.strictObject({
+  id: z.int32().positive(),
+  factory_id: z.int32().positive(),
+  entry_id: z.int32().positive(),
+  weighment_id: z.int32().positive().nullable(),
+  action: changelogActionSchema,
+  entry_type: changelogEntryTypeSchema,
+  vehicle_number: z.string().min(1),
+  old_vehicle_number: z.string().nullable(),
+  new_vehicle_number: z.string().nullable(),
+  reason: z.string().min(1),
+  center_id: z.int32().positive(),
+  center_name: z.string().min(1),
+  actor_id: z.int32().positive(),
+  actor_name: z.string().min(1),
+  actor_username: z.string().min(1),
+  actor_role: userRoleEnum,
+  created_at: z.string(),
+});
 
 export type Changelog = z.infer<typeof changelogSchema>;
 

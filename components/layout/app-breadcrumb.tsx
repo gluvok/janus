@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { InkStroke } from "@/components/ink";
 import { getRouteTitle } from "@/lib/navigation";
 import type { EntityMode, ModeEntity } from "@/stores/use-mode-store";
 
@@ -35,5 +36,10 @@ export function AppBreadcrumb() {
   const modeRoute = parseModeRoute(pathname);
   const title = modeRoute ? modeRoute.title : getRouteTitle(pathname);
 
-  return <span className="truncate text-sm font-medium">{title}</span>;
+  return (
+    <span className="flex min-w-0 flex-col">
+      <span className="truncate text-sm font-medium">{title}</span>
+      <InkStroke className="-mt-0.5 h-1.5 w-9" />
+    </span>
+  );
 }

@@ -11,13 +11,11 @@ import { getPlateEditPolicy } from "@/lib/rbac";
 import { supabase } from "@/lib/supabase";
 import { changeReasonSchema, correctPlateSchema } from "@/lib/validation/helpers";
 
-const correctPlateBodySchema = z
-  .object({
-    id: z.int32().positive({ error: "Record ID must be a positive 32-bit integer." }),
-    vehicle_number: correctPlateSchema,
-    reason: changeReasonSchema,
-  })
-  .strict();
+const correctPlateBodySchema = z.strictObject({
+  id: z.int32().positive({ error: "Record ID must be a positive 32-bit integer." }),
+  vehicle_number: correctPlateSchema,
+  reason: changeReasonSchema,
+});
 
 export type AutomaticPlateCorrectionTarget = "entries" | "weighments";
 

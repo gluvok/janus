@@ -1,6 +1,6 @@
 "use client";
 
-import axios from "axios";
+import { http } from "@/lib/http";
 import { Delete02Icon } from "@hugeicons/core-free-icons";
 import { toast } from "@/components/ui/toast";
 import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
@@ -23,7 +23,7 @@ export function SingleUserDeleteDialog({
   if (!user) return null;
 
   const handleConfirm = async () => {
-    await axios.delete("/api/users", { data: { ids: [user.id] } });
+    await http.delete("/api/users", { data: { ids: [user.id] } });
     useFilterOptionsStore.getState().invalidateUsers();
 
     toast.add({
@@ -74,7 +74,7 @@ export function BatchUsersDeleteDialog({
 
   const handleConfirm = async () => {
     const payload = { ids: users.map((u) => u.id) };
-    await axios.delete("/api/users", { data: payload });
+    await http.delete("/api/users", { data: payload });
     useFilterOptionsStore.getState().invalidateUsers();
 
     toast.add({

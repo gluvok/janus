@@ -32,11 +32,9 @@ const baseEntryFields = {
   updated_at: z.string(),
 };
 
-export const automaticEntrySchema = z
-  .object({
-    ...baseEntryFields,
-  })
-  .strict();
+export const automaticEntrySchema = z.strictObject({
+  ...baseEntryFields,
+});
 
 export type AutomaticEntry = z.infer<typeof automaticEntrySchema>;
 
@@ -64,15 +62,13 @@ export const AUTOMATIC_ENTRY_SELECT_PROJECTION = `
   updated_at
 ` as const;
 
-export const manualEntrySchema = z
-  .object({
-    ...baseEntryFields,
-    creator_id: z.int32().positive(),
-    creator_name: z.string().min(1),
-    creator_username: z.string().min(1),
-    creator_role: userRoleEnum,
-  })
-  .strict();
+export const manualEntrySchema = z.strictObject({
+  ...baseEntryFields,
+  creator_id: z.int32().positive(),
+  creator_name: z.string().min(1),
+  creator_username: z.string().min(1),
+  creator_role: userRoleEnum,
+});
 
 export type ManualEntry = z.infer<typeof manualEntrySchema>;
 
@@ -104,28 +100,24 @@ export const MANUAL_ENTRY_SELECT_PROJECTION = `
   updated_at
 ` as const;
 
-export const createManualEntrySchema = z
-  .object({
-    vehicle_number: correctPlateSchema,
-    center_id: z.int32().positive({ error: "Select a center." }),
-    weight: z
-      .number({ error: "Enter the weight." })
-      .positive({
-        error: "Weight must be greater than 0.",
-      })
-      .max(MAX_WEIGHT, {
-        error: "Weight must not exceed 99,999,999.99.",
-      }),
-    images: imageFilesSchema,
-  })
-  .strict();
+export const createManualEntrySchema = z.strictObject({
+  vehicle_number: correctPlateSchema,
+  center_id: z.int32().positive({ error: "Select a center." }),
+  weight: z
+    .number({ error: "Enter the weight." })
+    .positive({
+      error: "Weight must be greater than 0.",
+    })
+    .max(MAX_WEIGHT, {
+      error: "Weight must not exceed 99,999,999.99.",
+    }),
+  images: imageFilesSchema,
+});
 
 export type CreateManualEntryInput = z.infer<typeof createManualEntrySchema>;
 
-export const voidRecordSchema = z
-  .object({
-    id: z.int32().positive({ error: "Record ID must be a positive integer" }),
-    reason: changeReasonSchema,
-  })
-  .strict();
+export const voidRecordSchema = z.strictObject({
+  id: z.int32().positive({ error: "Record ID must be a positive integer" }),
+  reason: changeReasonSchema,
+});
 export type VoidRecordInput = z.infer<typeof voidRecordSchema>;

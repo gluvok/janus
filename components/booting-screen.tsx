@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import axios from "axios";
+import { useEffect } from "react";
+import { useRouter, usePathname } from "next/navigation";
+import { setUnauthorizedHandler } from "@/lib/http";
 import { SsrUserContext, useUserStore } from "@/stores/use-user-store";
 import { SsrFactoryContext, useFactoryStore } from "@/stores/use-factory-store";
 import { toast } from "@/components/ui/toast";
@@ -27,7 +27,6 @@ export function BootingScreen({
 }: BootingScreenProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   // 1. Sync SSR User & Factory into stores after mount without render-phase setState
   useEffect(() => {
@@ -35,47 +34,27 @@ export function BootingScreen({
     useFactoryStore.setState({ factory: initialFactory, isInitialized: true });
   }, [initialUser, initialFactory]);
 
-  // 2. Network 401 interceptor for automatic session expiration handling
-  const currentPathRef = useRef(pathname);
-  const currentSearchRef = useRef(searchParams);
-
+  // 2. An expired session sends the user to the login page, keeping where they were.
   useEffect(() => {
-    currentPathRef.current = pathname;
-    currentSearchRef.current = searchParams;
-  }, [pathname, searchParams]);
+    setUnauthorizedHandler(() => {
+      const { pathname: path, search } = window.location;
+      if (path.startsWith("/login")) return;
 
-  useEffect(() => {
-    const interceptorId = axios.interceptors.response.use(
-      (response) => response,
-      (error) => {
-        if (
-          axios.isAxiosError(error) &&
-          error.response?.status === 401 &&
-          !currentPathRef.current.startsWith("/login")
-        ) {
-          toast.add({
-            type: "error",
-            title: "Session Expired",
-            description: "Your session has expired. Please log in again.",
-          });
+      toast.add({
+        type: "error",
+        title: "Session Expired",
+        description: "Your session has expired. Please log in again.",
+      });
 
-          const currentQuery = currentSearchRef.current.toString();
-          const target = currentQuery
-            ? `${currentPathRef.current}?${currentQuery}`
-            : currentPathRef.current;
-          const nextParam = target && target !== "/" ? `?next=${encodeURIComponent(target)}` : "";
+      const target = `${path}${search}`;
+      const nextParam = target !== "/" ? `?next=${encodeURIComponent(target)}` : "";
 
-          useUserStore.getState().setUser(null);
-          useFactoryStore.getState().setFactory(null);
-          router.replace(`/login${nextParam}`);
-        }
-        return Promise.reject(error);
-      },
-    );
+      useUserStore.getState().setUser(null);
+      useFactoryStore.getState().setFactory(null);
+      router.replace(`/login${nextParam}`);
+    });
 
-    return () => {
-      axios.interceptors.response.eject(interceptorId);
-    };
+    return () => setUnauthorizedHandler(null);
   }, [router]);
 
   return (

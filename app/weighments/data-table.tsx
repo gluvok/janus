@@ -124,7 +124,9 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
     reason: "permission",
     recordLabel: "",
   });
+  // The record stays set while the dialog closes, so its title keeps the number.
   const [voidWeighment, setVoidWeighment] = useState<Weighment | null>(null);
+  const [isVoidOpen, setIsVoidOpen] = useState(false);
   const [changelogTarget, setChangelogTarget] = useState<ChangelogTarget | null>(null);
   const [voidUnavailable, setVoidUnavailable] = useState<VoidUnavailableState>({
     open: false,
@@ -151,6 +153,7 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
         return;
       }
       setVoidWeighment(weighment);
+      setIsVoidOpen(true);
     },
     [canVoid],
   );
@@ -381,10 +384,8 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
       />
 
       <VoidRecordDialog
-        open={!!voidWeighment}
-        onOpenChange={(open) => {
-          if (!open) setVoidWeighment(null);
-        }}
+        open={isVoidOpen}
+        onOpenChange={setIsVoidOpen}
         recordLabel={`Weighment #${voidWeighment?.id ?? ""}`}
         description={`This will mark weighment #${voidWeighment?.id ?? ""} (${voidWeighment?.vehicle_number ?? ""}) and both linked entries (#${voidWeighment?.in_entry_id ?? ""} and #${voidWeighment?.out_entry_id ?? ""}) as void.`}
         endpoint={`/api/weighments/${mode}/void`}

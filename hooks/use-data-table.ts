@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import axios from "axios";
+import { http } from "@/lib/http";
 import {
   useTable,
   type ColumnVisibilityState,
@@ -37,7 +37,7 @@ export function endpointFetcher<TData>(endpoint: string) {
   return async (
     params: Record<string, unknown>,
   ): Promise<{ data: TData[]; totalCount: number }> => {
-    const res = await axios.get<{ data: TData[]; totalCount: number }>(endpoint, { params });
+    const res = await http.get<{ data: TData[]; totalCount: number }>(endpoint, { params });
     return res.data;
   };
 }

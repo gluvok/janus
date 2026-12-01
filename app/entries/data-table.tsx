@@ -113,7 +113,9 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
     reason: "permission",
     recordLabel: "",
   });
+  // The record stays set while the dialog closes, so its title keeps the number.
   const [voidEntry, setVoidEntry] = useState<EntryRow | null>(null);
+  const [isVoidOpen, setIsVoidOpen] = useState(false);
   const [changelogTarget, setChangelogTarget] = useState<ChangelogTarget | null>(null);
   const [voidUnavailable, setVoidUnavailable] = useState<VoidUnavailableState>({
     open: false,
@@ -154,6 +156,7 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
         return;
       }
       setVoidEntry(entry);
+      setIsVoidOpen(true);
     },
     [canVoid],
   );
@@ -314,10 +317,8 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
       />
 
       <VoidRecordDialog
-        open={!!voidEntry}
-        onOpenChange={(open) => {
-          if (!open) setVoidEntry(null);
-        }}
+        open={isVoidOpen}
+        onOpenChange={setIsVoidOpen}
         recordLabel={`Entry #${voidEntry?.id ?? ""}`}
         description={`This will mark entry #${voidEntry?.id ?? ""} (${voidEntry?.vehicle_number ?? ""}) as void so it cannot be paired into a weighment.`}
         endpoint={`/api/entries/${mode}/void`}

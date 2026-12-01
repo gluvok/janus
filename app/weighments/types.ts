@@ -32,15 +32,13 @@ const baseWeighmentFields = {
   updated_at: z.string(),
 };
 
-export const automaticWeighmentSchema = z
-  .object({
-    ...baseWeighmentFields,
-    in_entry_created_at: z.string(),
-    in_entry_updated_at: z.string(),
-    out_entry_created_at: z.string(),
-    out_entry_updated_at: z.string(),
-  })
-  .strict();
+export const automaticWeighmentSchema = z.strictObject({
+  ...baseWeighmentFields,
+  in_entry_created_at: z.string(),
+  in_entry_updated_at: z.string(),
+  out_entry_created_at: z.string(),
+  out_entry_updated_at: z.string(),
+});
 
 export type AutomaticWeighment = z.infer<typeof automaticWeighmentSchema>;
 
@@ -71,19 +69,17 @@ export const AUTOMATIC_WEIGHMENT_SELECT_PROJECTION = `
   updated_at
 ` as const;
 
-export const manualWeighmentSchema = z
-  .object({
-    ...baseWeighmentFields,
-    in_creator_id: z.int32().positive(),
-    in_creator_name: z.string().min(1),
-    in_creator_username: z.string().min(1),
-    in_creator_role: userRoleEnum,
-    out_creator_id: z.int32().positive(),
-    out_creator_name: z.string().min(1),
-    out_creator_username: z.string().min(1),
-    out_creator_role: userRoleEnum,
-  })
-  .strict();
+export const manualWeighmentSchema = z.strictObject({
+  ...baseWeighmentFields,
+  in_creator_id: z.int32().positive(),
+  in_creator_name: z.string().min(1),
+  in_creator_username: z.string().min(1),
+  in_creator_role: userRoleEnum,
+  out_creator_id: z.int32().positive(),
+  out_creator_name: z.string().min(1),
+  out_creator_username: z.string().min(1),
+  out_creator_role: userRoleEnum,
+});
 
 export type ManualWeighment = z.infer<typeof manualWeighmentSchema>;
 
@@ -119,7 +115,7 @@ export const MANUAL_WEIGHMENT_SELECT_PROJECTION = `
 ` as const;
 
 export const createManualWeighmentSchema = z
-  .object({
+  .strictObject({
     vehicle_number: correctPlateSchema,
     in_center_id: z.int32().positive({ error: "Select the in center." }),
     out_center_id: z.int32().positive({ error: "Select the out center." }),
@@ -142,7 +138,6 @@ export const createManualWeighmentSchema = z
     in_images: imageFilesSchema,
     out_images: imageFilesSchema,
   })
-  .strict()
   .refine((v) => v.in_weight !== v.out_weight, {
     error: "In and out weights must differ.",
     path: ["out_weight"],

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import axios from "axios";
+import { useEffect } from "react";
+import { http } from "@/lib/http";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -14,13 +14,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldError } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
-import { DialogIconBadge, FormErrorBanner, FormRequiredNotice } from "@/components/form-primitives";
-import { RequiredFieldLabel } from "@/components/required-field-label";
-import { getErrorMessage } from "@/lib/utils";
+import {
+  CharacterCount,
+  DialogIconBadge,
+  FormField,
+  FormRequiredNotice,
+  FormRootError,
+  setFormServerError,
+} from "@/components/form-primitives";
 import { CHANGE_REASON_MAX_LENGTH, changeReasonSchema } from "@/lib/validation/helpers";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -100,7 +104,7 @@ export function VoidUnavailableDialog({
   );
 }
 
-const voidReasonFormSchema = z.object({ reason: changeReasonSchema });
+const voidReasonFormSchema = z.strictObject({ reason: changeReasonSchema });
 type VoidReasonForm = z.infer<typeof voidReasonFormSchema>;
 
 export interface VoidRecordDialogProps {
@@ -127,13 +131,12 @@ export function VoidRecordDialog({
   successDescription,
   onSuccess,
 }: VoidRecordDialogProps) {
-  const [serverError, setServerError] = useState<string | null>(null);
   const {
-    register,
+    control,
     handleSubmit,
     reset,
-    watch,
-    formState: { errors, isSubmitting },
+    setError,
+    formState: { isSubmitting },
   } = useForm<VoidReasonForm>({
     resolver: zodResolver(voidReasonFormSchema),
     mode: "onSubmit",
@@ -142,17 +145,13 @@ export function VoidRecordDialog({
   });
 
   useEffect(() => {
-    if (open) {
-      reset({ reason: "" });
-      setServerError(null);
-    }
+    if (open) reset({ reason: "" });
   }, [open, reset]);
 
   const onSubmit = async ({ reason }: VoidReasonForm) => {
     if (recordId === null) return;
-    setServerError(null);
     try {
-      await axios.post(endpoint, { id: recordId, reason });
+      await http.post(endpoint, { id: recordId, reason });
       toast.add({
         type: "success",
         title: `${recordLabel} marked as void`,
@@ -161,16 +160,18 @@ export function VoidRecordDialog({
       onSuccess();
       onOpenChange(false);
     } catch (err: unknown) {
-      const message = getErrorMessage(err, "Failed to mark record as void.");
-      setServerError(message);
-      toast.add({ type: "error", title: "Void action failed", description: message });
+      toast.add({
+        type: "error",
+        title: "Void action failed",
+        description: setFormServerError(setError, err, "Failed to mark record as void."),
+      });
     }
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md pb-3">
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
+        <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
           <DialogHeader>
             <div className="flex items-center gap-2.5">
               <DialogIconBadge icon={CircleMinusIcon} variant="destructive" />
@@ -188,27 +189,29 @@ export function VoidRecordDialog({
           </div>
 
           <FormRequiredNotice />
-          <Field data-invalid={Boolean(errors.reason)}>
-            <RequiredFieldLabel htmlFor="void-reason">Reason</RequiredFieldLabel>
-            <Textarea
-              id="void-reason"
-              rows={3}
-              placeholder="e.g. Duplicate reading of the same truck."
-              disabled={isSubmitting}
-              {...register("reason")}
-              aria-invalid={Boolean(errors.reason)}
-              className="text-xs"
-            />
-            {errors.reason?.message && <FieldError errors={[{ message: errors.reason.message }]} />}
-            <FieldDescription className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
-              <span>Saved to the changelog with your name.</span>
-              <span className="font-mono tabular-nums">
-                {watch("reason").length}/{CHANGE_REASON_MAX_LENGTH}
+          <FormField
+            control={control}
+            name="reason"
+            label="Reason"
+            description={
+              <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+                <span>Saved to the changelog with your name.</span>
+                <CharacterCount control={control} name="reason" max={CHANGE_REASON_MAX_LENGTH} />
               </span>
-            </FieldDescription>
-          </Field>
+            }
+          >
+            {(field) => (
+              <Textarea
+                {...field}
+                rows={3}
+                placeholder="e.g. Duplicate reading of the same truck."
+                disabled={isSubmitting}
+                className="text-xs"
+              />
+            )}
+          </FormField>
 
-          <FormErrorBanner error={serverError} />
+          <FormRootError control={control} />
 
           <DialogFooter className="gap-2 sm:gap-2 pt-2">
             <Button

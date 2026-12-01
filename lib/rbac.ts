@@ -53,8 +53,8 @@ export const RBAC_MATRIX = {
     "/changelog": ["admin", "manager", "operator"] as readonly UserRole[],
     "/centers": ["admin", "manager", "operator"] as readonly UserRole[],
     "/users": ["admin", "manager", "operator"] as readonly UserRole[],
-    "/support": ["admin", "manager", "operator"] as readonly UserRole[],
-    "/services": ["admin", "manager", "operator"] as readonly UserRole[],
+    "#support": ["admin", "manager", "operator"] as readonly UserRole[],
+    "#guidebook": ["admin", "manager", "operator"] as readonly UserRole[],
     "#settings": ["admin", "manager", "operator"] as readonly UserRole[],
   },
 } as const;

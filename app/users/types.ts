@@ -36,57 +36,47 @@ export const currentPasswordSchema = z
   .optional()
   .or(z.literal(""));
 
-export const loginSchema = z
-  .object({
-    username: usernameSchema,
-    password: passwordSchema,
-  })
-  .strict();
+export const loginSchema = z.strictObject({
+  username: usernameSchema,
+  password: passwordSchema,
+});
 export type LoginInput = z.infer<typeof loginSchema>;
 
-export const userSchema = z
-  .object({
-    id: z.int32().positive({ error: "User ID must be a positive integer" }),
-    username: usernameSchema,
-    name: nameSchema,
-    role: userRoleEnum,
-    factory_id: z.int32().positive({ error: "Factory ID must be a positive integer" }),
-    created_at: z.string(),
-    updated_at: z.string(),
-  })
-  .strict();
+export const userSchema = z.strictObject({
+  id: z.int32().positive({ error: "User ID must be a positive integer" }),
+  username: usernameSchema,
+  name: nameSchema,
+  role: userRoleEnum,
+  factory_id: z.int32().positive({ error: "Factory ID must be a positive integer" }),
+  created_at: z.string(),
+  updated_at: z.string(),
+});
 
 export type User = z.infer<typeof userSchema>;
 
-export const createUserSchema = z
-  .object({
-    name: nameSchema,
-    role: userRoleEnum,
-    username: usernameSchema,
-    password: passwordSchema,
-  })
-  .strict();
+export const createUserSchema = z.strictObject({
+  name: nameSchema,
+  role: userRoleEnum,
+  username: usernameSchema,
+  password: passwordSchema,
+});
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 
-export const updateUserSchema = z
-  .object({
-    id: z.int32().positive({ error: "Invalid user ID" }),
-    name: nameSchema,
-    role: userRoleEnum,
-    username: usernameSchema,
-    password: optionalPasswordSchema,
-  })
-  .strict();
+export const updateUserSchema = z.strictObject({
+  id: z.int32().positive({ error: "Invalid user ID" }),
+  name: nameSchema,
+  role: userRoleEnum,
+  username: usernameSchema,
+  password: optionalPasswordSchema,
+});
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
 
-export const updateMeSchema = z
-  .object({
-    name: nameSchema,
-    username: usernameSchema,
-    currentPassword: currentPasswordSchema,
-    password: optionalPasswordSchema,
-  })
-  .strict();
+export const updateMeSchema = z.strictObject({
+  name: nameSchema,
+  username: usernameSchema,
+  currentPassword: currentPasswordSchema,
+  password: optionalPasswordSchema,
+});
 export type UpdateMeInput = z.infer<typeof updateMeSchema>;
 
 /**
@@ -120,9 +110,7 @@ export function createUpdateMeSchema(currentUsername: string) {
   });
 }
 
-export const deleteUserSchema = z
-  .object({
-    ids: z.array(z.int32().positive()).min(1, { error: "At least one user ID is required" }),
-  })
-  .strict();
+export const deleteUserSchema = z.strictObject({
+  ids: z.array(z.int32().positive()).min(1, { error: "At least one user ID is required" }),
+});
 export type DeleteUserInput = z.infer<typeof deleteUserSchema>;

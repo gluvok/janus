@@ -53,16 +53,16 @@ export const systemNavItems: NavItem[] = [
     description: "Platform preferences, system defaults, and configurations.",
   },
   {
-    title: "Support",
-    url: "/support",
-    icon: appIcons.support,
-    description: "Technical assistance and helpdesk.",
+    title: "Guidebook",
+    url: "#guidebook",
+    icon: appIcons.guidebook,
+    description: "How to use Mesto, one topic at a time.",
   },
   {
-    title: "Services",
-    url: "/services",
-    icon: appIcons.services,
-    description: "System services and external integrations.",
+    title: "Support",
+    url: "#support",
+    icon: appIcons.support,
+    description: "Send a message to the Mesto team.",
   },
 ];
 

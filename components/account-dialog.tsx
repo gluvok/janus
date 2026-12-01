@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import axios from "axios";
-import { useForm } from "react-hook-form";
+import { http } from "@/lib/http";
+import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Dialog,
@@ -12,18 +12,19 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { PasswordInput } from "@/components/ui/password-input";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import {
   DialogActionFooter,
   DialogIconBadge,
-  FormErrorBanner,
+  FormField,
   FormRequiredNotice,
+  FormRootError,
+  setFormServerError,
 } from "@/components/form-primitives";
 import { FullNameField, UsernameField, PasswordField } from "@/components/user-fields";
 import { RoleBadge } from "@/components/role-badge";
 import { toast } from "@/components/ui/toast";
-import { cn, formatDateTime, getErrorMessage } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Calendar01Icon, Clock01Icon, Key01Icon, UserCircleIcon } from "@hugeicons/core-free-icons";
 import { createUpdateMeSchema, type UpdateMeInput, type User } from "@/app/users/types";
@@ -51,53 +52,36 @@ function getInitialAccountValues(user: User): UpdateMeInput {
 export function AccountDialog({ open, onOpenChange, user, onUserUpdated }: AccountDialogProps) {
   const [currentUser, setCurrentUser] = useState<User>(user);
   const [isFetchingProfile, setIsFetchingProfile] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
 
-  const {
-    handleSubmit,
-    setValue,
-    clearErrors,
-    watch,
-    reset,
-    formState: { isDirty, isSubmitting, errors },
-  } = useForm<UpdateMeInput>({
+  const form = useForm<UpdateMeInput>({
     resolver: zodResolver(createUpdateMeSchema(currentUser.username)),
     mode: "onSubmit",
     reValidateMode: "onChange",
     defaultValues: getInitialAccountValues(currentUser),
   });
-
-  const name = watch("name");
-  const username = watch("username");
-  const currentPassword = watch("currentPassword");
-  const password = watch("password");
+  const { control, handleSubmit, reset, setError } = form;
 
   useEffect(() => {
-    if (open) {
-      setFormError(null);
-      setIsFetchingProfile(true);
-      axios
-        .get<{ data: { user: User; factory: Factory } }>("/api/users/me")
-        .then((res) => {
-          const freshUser = res.data.data.user;
-          const freshFactory = res.data.data.factory;
-          setCurrentUser(freshUser);
-          reset(getInitialAccountValues(freshUser));
-          useUserStore.getState().setUser(freshUser);
-          useFactoryStore.getState().setFactory(freshFactory);
-        })
-        .catch((err: unknown) => {
-          setFormError(getErrorMessage(err, "Failed to load latest profile."));
-        })
-        .finally(() => {
-          setIsFetchingProfile(false);
-        });
-    }
-  }, [open, reset]);
+    if (!open) return;
+    setIsFetchingProfile(true);
+    http
+      .get<{ data: { user: User; factory: Factory } }>("/api/users/me")
+      .then((res) => {
+        const { user: freshUser, factory: freshFactory } = res.data.data;
+        setCurrentUser(freshUser);
+        reset(getInitialAccountValues(freshUser));
+        useUserStore.getState().setUser(freshUser);
+        useFactoryStore.getState().setFactory(freshFactory);
+      })
+      .catch((err: unknown) => {
+        setFormServerError(setError, err, "Failed to load latest profile.");
+      })
+      .finally(() => {
+        setIsFetchingProfile(false);
+      });
+  }, [open, reset, setError]);
 
   const onSubmit = async (values: UpdateMeInput) => {
-    setFormError(null);
-
     const trimmedPassword = values.password?.trim();
     const trimmedCurrentPassword = values.currentPassword?.trim();
     const isCredentialChange = values.username !== currentUser.username || Boolean(trimmedPassword);
@@ -112,7 +96,7 @@ export function AccountDialog({ open, onOpenChange, user, onUserUpdated }: Accou
     };
 
     try {
-      const res = await axios.patch<{ data: User }>("/api/users/me", payload);
+      const res = await http.patch<{ data: User }>("/api/users/me", payload);
       useFilterOptionsStore.getState().invalidateUsers();
       const updatedUser = res.data.data;
 
@@ -128,12 +112,10 @@ export function AccountDialog({ open, onOpenChange, user, onUserUpdated }: Accou
 
       onOpenChange(false);
     } catch (err: unknown) {
-      const msg = getErrorMessage(err, "Failed to update profile.");
-      setFormError(msg);
       toast.add({
         type: "error",
         title: "Update failed",
-        description: msg,
+        description: setFormServerError(setError, err, "Failed to update profile."),
       });
     }
   };
@@ -183,81 +165,47 @@ export function AccountDialog({ open, onOpenChange, user, onUserUpdated }: Accou
               </div>
             </div>
 
-            <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-              <FormRequiredNotice />
-              <FormErrorBanner error={formError} />
+            <FormProvider {...form}>
+              <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+                <FormRequiredNotice />
+                <FormRootError />
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <FullNameField
-                  value={name}
-                  onChange={(val) =>
-                    setValue("name", val, { shouldValidate: true, shouldDirty: true })
-                  }
-                  placeholder="e.g. Alex Morgan"
-                  description="Your display name."
-                  error={errors.name?.message}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <FullNameField placeholder="e.g. Alex Morgan" description="Your display name." />
+                  <UsernameField placeholder="e.g. admin1" description="Lowercase handle." />
+                </div>
+
+                <PasswordField
+                  required={false}
+                  placeholder="Leave blank to keep current"
+                  description="Needs your current password below."
                 />
 
-                <UsernameField
-                  value={username}
-                  onChange={(val) =>
-                    setValue("username", val, { shouldValidate: true, shouldDirty: true })
-                  }
-                  placeholder="e.g. admin1"
-                  description="Lowercase handle."
-                  error={errors.username?.message}
-                  isRequired={true}
+                <FormField
+                  control={control}
+                  name="currentPassword"
+                  label="Current Password (Optional)"
+                  icon={Key01Icon}
+                  required={false}
+                  description="Only needed when changing your username or password."
+                >
+                  {(field) => (
+                    <PasswordInput
+                      {...field}
+                      value={field.value ?? ""}
+                      placeholder="Enter current password to confirm"
+                      className="h-8 text-xs"
+                      autoComplete="current-password"
+                    />
+                  )}
+                </FormField>
+
+                <DialogActionFooter
+                  onCancel={() => onOpenChange(false)}
+                  submitLabel="Save Changes"
                 />
-              </div>
-
-              <PasswordField
-                value={password || ""}
-                onChange={(val) =>
-                  setValue("password", val, { shouldValidate: true, shouldDirty: true })
-                }
-                error={errors.password?.message}
-                isRequired={false}
-                placeholder="Leave blank to keep current"
-                description="Needs your current password below."
-              />
-
-              <Field data-invalid={Boolean(errors.currentPassword)}>
-                <FieldLabel htmlFor="account-current-password">
-                  <HugeiconsIcon icon={Key01Icon} className="size-3.5 text-muted-foreground" />
-                  <span>Current Password (Optional)</span>
-                </FieldLabel>
-                <PasswordInput
-                  id="account-current-password"
-                  value={currentPassword || ""}
-                  onChange={(e) => {
-                    setValue("currentPassword", e.target.value, {
-                      shouldValidate: true,
-                      shouldDirty: true,
-                    });
-                    if (errors.currentPassword) {
-                      clearErrors("currentPassword");
-                    }
-                  }}
-                  placeholder="Enter current password to confirm"
-                  aria-invalid={Boolean(errors.currentPassword)}
-                  className="h-8 text-xs"
-                  autoComplete="current-password"
-                />
-                {errors.currentPassword?.message && (
-                  <FieldError errors={[{ message: errors.currentPassword.message }]} />
-                )}
-                <FieldDescription>
-                  Only needed when changing your username or password.
-                </FieldDescription>
-              </Field>
-
-              <DialogActionFooter
-                isDirty={isDirty}
-                isSubmitting={isSubmitting}
-                onCancel={() => onOpenChange(false)}
-                submitLabel="Save Changes"
-              />
-            </form>
+              </form>
+            </FormProvider>
           </div>
         </div>
       </DialogContent>

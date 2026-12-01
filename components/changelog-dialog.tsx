@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import axios from "axios";
+import { http } from "@/lib/http";
 import {
   Dialog,
   DialogContent,
@@ -98,7 +98,7 @@ export function ChangelogDialog({ mode, target, onClose }: ChangelogDialogProps)
     let active = true;
     setChanges(null);
     setError(null);
-    axios
+    http
       .get<{ data: Changelog[]; totalCount: number }>(`/api/changelogs/${mode}`, {
         params: {
           entry_id: target.kind === "entry" ? target.id : target.entryIds.join(","),

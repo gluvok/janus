@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import axios from "axios";
+import { http } from "@/lib/http";
 import { Controller, useForm, type FieldError as FormFieldError } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "@/components/ui/toast";
@@ -19,14 +19,15 @@ import { CenterCombobox } from "@/components/center-combobox";
 import {
   DialogActionFooter,
   DialogIconBadge,
-  FormErrorBanner,
+  FormRootError,
   FormRequiredNotice,
+  setFormServerError,
 } from "@/components/form-primitives";
 import { ImageUploadField } from "@/components/image-upload-field";
 import { RequiredFieldLabel } from "@/components/required-field-label";
 import { toFormData } from "@/lib/form-data";
 import { appIcons } from "@/lib/icons";
-import { cn, getErrorMessage } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDownRight01Icon, ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 import { createManualWeighmentSchema, type CreateManualWeighmentInput } from "./types";
@@ -58,14 +59,13 @@ export function AddManualWeighmentDialog({
   centerOptions,
   onSuccess,
 }: AddManualWeighmentDialogProps) {
-  const [serverError, setServerError] = React.useState<string | null>(null);
-
   const {
     register,
     control,
     handleSubmit,
     reset,
-    formState: { errors, isDirty, isSubmitting },
+    setError,
+    formState: { errors, isSubmitting },
   } = useForm<CreateManualWeighmentInput>({
     resolver: zodResolver(createManualWeighmentSchema),
     mode: "onSubmit",
@@ -74,16 +74,12 @@ export function AddManualWeighmentDialog({
   });
 
   React.useEffect(() => {
-    if (open) {
-      setServerError(null);
-      reset(INITIAL_VALUES);
-    }
+    if (open) reset(INITIAL_VALUES);
   }, [open, reset]);
 
   const onSubmit = async (values: CreateManualWeighmentInput) => {
-    setServerError(null);
     try {
-      const { data: response } = await axios.post<{ data: { weighment_id: number } }>(
+      const { data: response } = await http.post<{ data: { weighment_id: number } }>(
         "/api/weighments/manual",
         toFormData(values),
       );
@@ -95,8 +91,7 @@ export function AddManualWeighmentDialog({
       onOpenChange(false);
       onSuccess();
     } catch (err: unknown) {
-      const message = getErrorMessage(err, "Failed to add manual weighment.");
-      setServerError(message);
+      const message = setFormServerError(setError, err, "Failed to add manual weighment.");
       toast.add({ type: "error", title: "Failed to add manual weighment", description: message });
     }
   };
@@ -213,8 +208,8 @@ export function AddManualWeighmentDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-          <FormErrorBanner error={serverError} />
+        <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+          <FormRootError control={control} />
 
           <div className="flex flex-col gap-2 rounded-lg border border-border/75 bg-muted/30 p-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
             <Field data-invalid={Boolean(errors.vehicle_number)} className="sm:max-w-xs">
@@ -240,9 +235,8 @@ export function AddManualWeighmentDialog({
           </div>
 
           <DialogActionFooter
+            control={control}
             onCancel={() => onOpenChange(false)}
-            isSubmitting={isSubmitting}
-            isDirty={isDirty}
             submitLabel="Add Weighment"
           />
         </form>

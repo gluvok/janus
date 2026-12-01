@@ -8,7 +8,7 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import axios from "axios";
+import { http } from "@/lib/http";
 import { cn, getErrorMessage, sanitizeRedirectPath } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -44,7 +44,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
   const onSubmit = async (values: LoginInput) => {
     try {
       setIsRedirecting(true);
-      const res = await axios.post("/api/auth/login", {
+      const res = await http.post("/api/auth/login", {
         username: values.username,
         password: values.password,
       });

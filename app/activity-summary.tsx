@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import axios from "axios";
+import { http } from "@/lib/http";
 import { endOfDay, format, isSameDay, startOfDay } from "date-fns";
 import type { DateRange } from "react-day-picker";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -90,7 +90,7 @@ export function ActivitySummary() {
     let cancelled = false;
     setIsLoading(true);
     setError(null);
-    axios
+    http
       .get<{ data: DashboardStats }>("/api/dashboard", {
         params: { from: from.toISOString(), to: to.toISOString() },
       })
