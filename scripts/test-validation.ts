@@ -944,6 +944,17 @@ assert.ok(
 assert.ok(
   !postAutomaticEntrySchema.safeParse({ vehicle_number: null, weight: 25000, extra: 1 }).success,
 );
+assert.equal(
+  postAutomaticEntrySchema.parse({ weight: 25000, images: [jpeg(500_000)] }).images.length,
+  1,
+);
+assert.ok(
+  !postAutomaticEntrySchema.safeParse({ weight: 25000, images: [jpeg(MAX_IMAGE_BYTES + 1)] })
+    .success,
+);
+assert.ok(
+  !postAutomaticEntrySchema.safeParse({ weight: 25000, images: ["entries/1.jpg"] }).success,
+);
 
 // createManualEntrySchema: plate normalized, center and positive weight required
 const manualEntry = { vehicle_number: "ka 01 zz 1111", center_id: 1, weight: 30000, images: [] };

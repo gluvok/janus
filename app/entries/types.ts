@@ -3,7 +3,7 @@ import { userRoleEnum } from "../users/types.ts";
 import { MAX_WEIGHT, weighmentTypeSchema } from "../weighments/types.ts";
 import { recordChangeSchema } from "../changelog/types.ts";
 import { changeReasonSchema, correctPlateSchema } from "../../lib/validation/helpers.ts";
-import { imageFilesSchema, MAX_IMAGES_PER_READING } from "../../lib/validation/images.ts";
+import { imageFilesSchema } from "../../lib/validation/images.ts";
 
 export const NO_PLATE_DETECTED = "NO_PLATE_DETECTED" as const;
 
@@ -128,12 +128,7 @@ export const postAutomaticEntrySchema = z.strictObject({
     .optional()
     .transform((value) => value ?? NO_PLATE_DETECTED),
   weight: z.number().positive().max(MAX_WEIGHT),
-  images: z
-    .array(z.string().trim().min(1, { error: "Image URL or path must not be empty." }))
-    .max(MAX_IMAGES_PER_READING, {
-      error: `Up to ${MAX_IMAGES_PER_READING} photos per reading.`,
-    })
-    .default([]),
+  images: imageFilesSchema.default([]),
 });
 
 export type PostAutomaticEntryInput = z.infer<typeof postAutomaticEntrySchema>;

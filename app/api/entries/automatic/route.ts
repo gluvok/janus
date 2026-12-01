@@ -9,12 +9,13 @@ import {
 import {
   handleApiRoute,
   handleDeviceApiRoute,
-  parseJsonBody,
+  parseFormData,
   ServiceError,
   validationErrorResponse,
   type ApiContext,
 } from "@/lib/api-handler";
 import { handleAutomaticPlateCorrection } from "@/lib/api-plate-correction";
+import { getFormFiles, removeEntryImages, uploadEntryImages } from "@/lib/entry-images";
 import { supabase } from "@/lib/supabase";
 import {
   AUTOMATIC_ENTRY_SELECT_PROJECTION,
@@ -75,22 +76,28 @@ export const POST = handleDeviceApiRoute(async (request: Request, center) => {
     return validationErrorResponse(idempotencyKey.error);
   }
 
-  const body = await parseJsonBody(request);
-  const validation = postAutomaticEntrySchema.safeParse(body);
+  const formData = await parseFormData(request);
+  const validation = postAutomaticEntrySchema.safeParse({
+    vehicle_number: formData.get("vehicle_number") ?? undefined,
+    weight: Number(formData.get("weight")),
+    images: getFormFiles(formData, "images"),
+  });
   if (!validation.success) {
     return validationErrorResponse(validation.error);
   }
 
   const { vehicle_number, weight, images } = validation.data;
+  const imageUrls = await uploadEntryImages(center.factory_id, images);
   const { data, error } = await supabase.rpc("create_automatic_entry", {
     p_center_id: center.id,
     p_vehicle_number: vehicle_number,
     p_weight: weight,
-    p_images: images,
+    p_images: imageUrls,
     p_idempotency_key: idempotencyKey.data,
   });
 
   if (error) {
+    await removeEntryImages(imageUrls);
     if (error.message.includes("Idempotency key conflict")) {
       throw new ServiceError("Idempotency key conflict.", StatusCodes.CONFLICT);
     }
@@ -104,6 +111,9 @@ export const POST = handleDeviceApiRoute(async (request: Request, center) => {
     weighment_id: number | null;
     created: boolean;
   };
+  if (!created) {
+    await removeEntryImages(imageUrls); // a replay keeps the photos stored with the first request
+  }
 
   return NextResponse.json(
     {
