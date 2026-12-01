@@ -575,6 +575,7 @@ const sampleAutomaticEntry = {
   changelogs: [],
   created_at: isoNow,
   updated_at: isoNow,
+  weighment: null,
 };
 assert.ok(automaticEntrySchema.safeParse(sampleAutomaticEntry).success);
 assert.ok(
@@ -714,6 +715,20 @@ const sampleManualWeighment = {
   updated_at: isoNow,
 };
 assert.ok(manualWeighmentSchema.safeParse(sampleManualWeighment).success);
+
+// Entries embed their weighment: null when unlinked, otherwise their own mode's weighment row
+assert.ok(
+  automaticEntrySchema.safeParse({ ...sampleAutomaticEntry, weighment: sampleAutomaticWeighment })
+    .success,
+);
+assert.ok(
+  !automaticEntrySchema.safeParse({ ...sampleAutomaticEntry, weighment: sampleManualWeighment })
+    .success,
+);
+assert.ok(
+  manualEntrySchema.safeParse({ ...sampleManualEntry, weighment: sampleManualWeighment }).success,
+);
+assert.ok(!manualEntrySchema.safeParse({ ...sampleManualEntry, weighment: { id: 1 } }).success);
 assert.ok(
   !manualWeighmentSchema.safeParse({ ...sampleManualWeighment, in_creator_id: INT32_OVERFLOW })
     .success,

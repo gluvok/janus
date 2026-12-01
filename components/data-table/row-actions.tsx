@@ -167,52 +167,50 @@ export function RowDetailsDialog({
   }
 
   return (
-    <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="gap-3 sm:max-w-xl md:max-w-2xl" initialFocus={titleRef}>
-          <DialogHeader>
-            <DialogTitle
-              ref={titleRef}
-              tabIndex={-1}
-              className="pr-8 text-xs font-medium text-muted-foreground outline-none"
-            >
-              {title}
-            </DialogTitle>
-            <DialogDescription className="sr-only">Details for {title}.</DialogDescription>
-          </DialogHeader>
-          {showPrintNote && (
-            <p className="rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-2xs text-muted-foreground">
-              {title} is marked as void, so its slip can&apos;t be printed.
-            </p>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="gap-3 sm:max-w-xl md:max-w-2xl" initialFocus={titleRef}>
+        <DialogHeader>
+          <DialogTitle
+            ref={titleRef}
+            tabIndex={-1}
+            className="pr-8 text-xs font-medium text-muted-foreground outline-none"
+          >
+            {title}
+          </DialogTitle>
+          <DialogDescription className="sr-only">Details for {title}.</DialogDescription>
+        </DialogHeader>
+        {showPrintNote && (
+          <p className="rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-2xs text-muted-foreground">
+            {title} is marked as void, so its slip can&apos;t be printed.
+          </p>
+        )}
+        {open &&
+          renderDetails(
+            onPrint ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={printUnavailable ? () => setShowPrintNote(true) : onPrint}
+                disabled={isPrinting}
+                aria-disabled={printUnavailable || undefined}
+                className={cn("h-8 gap-1.5 text-xs", printUnavailable && "text-muted-foreground")}
+              >
+                <HugeiconsIcon
+                  icon={isPrinting ? Loading03Icon : PrinterIcon}
+                  className={cn(
+                    "size-3.5",
+                    !printUnavailable && "text-primary",
+                    isPrinting && "animate-spin",
+                  )}
+                  data-icon="inline-start"
+                />
+                <span>{isPrinting ? "Preparing…" : "Print PDF"}</span>
+              </Button>
+            ) : undefined,
           )}
-          {open &&
-            renderDetails(
-              onPrint ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={printUnavailable ? () => setShowPrintNote(true) : onPrint}
-                  disabled={isPrinting}
-                  aria-disabled={printUnavailable || undefined}
-                  className={cn("h-8 gap-1.5 text-xs", printUnavailable && "text-muted-foreground")}
-                >
-                  <HugeiconsIcon
-                    icon={isPrinting ? Loading03Icon : PrinterIcon}
-                    className={cn(
-                      "size-3.5",
-                      !printUnavailable && "text-primary",
-                      isPrinting && "animate-spin",
-                    )}
-                    data-icon="inline-start"
-                  />
-                  <span>{isPrinting ? "Preparing…" : "Print PDF"}</span>
-                </Button>
-              ) : undefined,
-            )}
-        </DialogContent>
-      </Dialog>
-    </>
+      </DialogContent>
+    </Dialog>
   );
 }
 

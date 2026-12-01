@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { userRoleEnum } from "../users/types.ts";
-import { MAX_WEIGHT, weighmentTypeSchema } from "../weighments/types.ts";
+import {
+  automaticWeighmentSchema,
+  manualWeighmentSchema,
+  MAX_WEIGHT,
+  weighmentTypeSchema,
+} from "../weighments/types.ts";
 import { recordChangeSchema } from "../changelog/types.ts";
 import { changeReasonSchema, correctPlateSchema } from "../../lib/validation/helpers.ts";
 import { imageFilesSchema } from "../../lib/validation/images.ts";
@@ -38,6 +43,7 @@ const baseEntryFields = {
 
 export const automaticEntrySchema = z.strictObject({
   ...baseEntryFields,
+  weighment: automaticWeighmentSchema.nullable(),
 });
 
 export type AutomaticEntry = z.infer<typeof automaticEntrySchema>;
@@ -64,7 +70,8 @@ export const AUTOMATIC_ENTRY_SELECT_PROJECTION = `
   images,
   changelogs,
   created_at,
-  updated_at
+  updated_at,
+  weighment
 ` as const;
 
 export const manualEntrySchema = z.strictObject({
@@ -73,6 +80,7 @@ export const manualEntrySchema = z.strictObject({
   creator_name: z.string().min(1),
   creator_username: z.string().min(1),
   creator_role: userRoleEnum,
+  weighment: manualWeighmentSchema.nullable(),
 });
 
 export type ManualEntry = z.infer<typeof manualEntrySchema>;
@@ -103,7 +111,8 @@ export const MANUAL_ENTRY_SELECT_PROJECTION = `
   images,
   changelogs,
   created_at,
-  updated_at
+  updated_at,
+  weighment
 ` as const;
 
 export const createManualEntrySchema = z.strictObject({

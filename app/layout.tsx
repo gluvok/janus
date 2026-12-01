@@ -53,6 +53,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         manrope.variable,
         "scroll-smooth",
       )}
+      data-scroll-behavior="smooth"
     >
       <head />
       <body>

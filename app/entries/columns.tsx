@@ -27,6 +27,7 @@ import {
 import { EmptyPhotosPill, type PhotoItem } from "@/components/photos-dialog";
 import type { EntityMode } from "@/stores/use-mode-store";
 import type { AutomaticEntry, ManualEntry } from "./types";
+import type { Weighment } from "@/app/weighments/types";
 import { EntryDetails } from "./entry-details";
 
 export type EntryRow = AutomaticEntry | ManualEntry;
@@ -46,7 +47,7 @@ export interface EntriesTableMeta {
   canVoid?: boolean;
   onVoid?: (entry: EntryRow) => void;
   onViewChangelog?: (entry: EntryRow) => void;
-  onViewWeighment?: (weighmentId: number) => void;
+  onViewWeighment?: (weighment: Weighment) => void;
 }
 
 const helper = createColumnHelper<DataTableFeatures, EntryRow>();
@@ -95,8 +96,8 @@ const leadingSharedColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
       <DataTableColumnHeader column={column} title="Weighment" icon={ContainerTruck01Icon} />
     ),
     cell: ({ row, table }) => {
-      const weighmentId = row.original.weighment_id;
-      if (weighmentId === null) {
+      const weighment = row.original.weighment;
+      if (weighment === null) {
         return <span className="text-2xs text-muted-foreground">Unlinked</span>;
       }
       const meta = table.options.meta as EntriesTableMeta | undefined;
@@ -105,11 +106,11 @@ const leadingSharedColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
           type="button"
           variant="outline"
           size="xs"
-          onClick={() => meta?.onViewWeighment?.(weighmentId)}
+          onClick={() => meta?.onViewWeighment?.(weighment)}
           className="h-5 rounded-full px-2 py-0 font-mono text-2xs font-normal hover:border-primary/40 hover:bg-primary/5 hover:text-primary transition-colors cursor-pointer"
-          title={`View weighment #${weighmentId}`}
+          title={`View weighment #${weighment.id}`}
         >
-          #{weighmentId}
+          #{weighment.id}
         </Button>
       );
     },

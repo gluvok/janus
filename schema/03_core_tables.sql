@@ -23,7 +23,6 @@ CREATE TABLE centers (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT uq_centers_factory_name UNIQUE (factory_id, name),
-  CONSTRAINT uq_centers_id_factory UNIQUE (id, factory_id),
   CONSTRAINT chk_centers_name CHECK (length(trim(name)) BETWEEN 3 AND 50),
   CONSTRAINT chk_centers_api_key CHECK (api_key ~ '^[a-f0-9]{64}$')
 );
@@ -39,7 +38,6 @@ CREATE TABLE users (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   deleted_at TIMESTAMPTZ,
-  CONSTRAINT uq_users_id_factory UNIQUE (id, factory_id),
   CONSTRAINT chk_users_username CHECK (length(trim(username)) BETWEEN 3 AND 50),
   CONSTRAINT chk_users_name CHECK (length(trim(name)) BETWEEN 3 AND 50)
 );
@@ -56,7 +54,6 @@ CREATE TABLE sessions (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_sessions_user_id ON sessions (user_id);
-CREATE INDEX idx_sessions_expires_at ON sessions (expires_at);
 
 -- Support requests (free-text messages from staff, reviewed in a future admin dashboard)
 CREATE TABLE support_requests (

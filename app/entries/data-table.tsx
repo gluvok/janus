@@ -23,7 +23,6 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { PhotosDialog, type PhotoItem } from "@/components/photos-dialog";
 import { ChangelogDialog, type ChangelogRecord } from "@/components/changelog-dialog";
 import {
@@ -41,7 +40,6 @@ import {
   type PlateEditUnavailableReason,
 } from "@/lib/rbac";
 import { useWeighmentPdfDownload } from "@/hooks/use-weighment-pdf-download";
-import { http } from "@/lib/http";
 import { useFilterOptions } from "@/hooks/use-filter-options";
 import { formatCenterOptions, formatUserOptions } from "@/lib/table-filter-helpers";
 import type { EntityMode } from "@/stores/use-mode-store";
@@ -80,12 +78,6 @@ interface PlateEditUnavailableState {
   open: boolean;
   reason: PlateEditUnavailableReason;
   recordLabel: string;
-}
-
-interface LinkedWeighmentState {
-  id: number;
-  weighment: Weighment | null;
-  failed: boolean;
 }
 
 export interface EntriesDataTableProps {
@@ -138,30 +130,10 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
 
   const { downloadEntryReceipt, downloadingId } = useWeighmentPdfDownload();
 
-  // The entry row only carries a summary of its weighment, so the full record is fetched.
-  const [linkedWeighment, setLinkedWeighment] = useState<LinkedWeighmentState>({
-    id: 0,
-    weighment: null,
-    failed: false,
-  });
+  // The record stays set while the dialog closes, so its title keeps the number.
+  const [linkedWeighment, setLinkedWeighment] = useState<Weighment | null>(null);
   const [isLinkedWeighmentOpen, setIsLinkedWeighmentOpen] = useState(false);
   const weighmentPdf = useWeighmentPdfDownload();
-
-  const handleViewWeighment = useCallback(
-    async (id: number) => {
-      setLinkedWeighment({ id, weighment: null, failed: false });
-      setIsLinkedWeighmentOpen(true);
-      const weighment = await http
-        .get<{ data: Weighment[] }>(`/api/weighments/${mode}`, { params: { id, pageSize: 1 } })
-        .then((response) => response.data.data[0] ?? null)
-        .catch(() => null);
-      // Ignore the answer if another weighment was opened meanwhile.
-      setLinkedWeighment((prev) =>
-        prev.id === id ? { id, weighment, failed: weighment === null } : prev,
-      );
-    },
-    [mode],
-  );
 
   const handleVoidAction = useCallback(
     (entry: EntryRow) => {
@@ -247,7 +219,10 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
         setChangelogRecord({ kind: "entry", id: entry.id, changes: entry.changelogs });
         setIsChangelogOpen(true);
       },
-      onViewWeighment: handleViewWeighment,
+      onViewWeighment: (weighment) => {
+        setLinkedWeighment(weighment);
+        setIsLinkedWeighmentOpen(true);
+      },
     }),
     [
       canCorrectEntryPlate,
@@ -256,7 +231,6 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
       downloadEntryReceipt,
       downloadingId,
       handleCorrectPlateAction,
-      handleViewWeighment,
       handleVoidAction,
       mode,
     ],
@@ -375,35 +349,19 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
         onClose={() => setIsChangelogOpen(false)}
       />
 
-      <RowDetailsDialog
-        open={isLinkedWeighmentOpen}
-        onOpenChange={setIsLinkedWeighmentOpen}
-        title={`Weighment #${linkedWeighment.id}`}
-        renderDetails={(printAction) =>
-          linkedWeighment.weighment ? (
-            <WeighmentDetails
-              printAction={printAction}
-              weighment={linkedWeighment.weighment}
-              mode={mode}
-            />
-          ) : linkedWeighment.failed ? (
-            <p className="py-6 text-center text-xs text-muted-foreground">
-              Weighment #{linkedWeighment.id} could not be loaded.
-            </p>
-          ) : (
-            <div className="flex justify-center py-10">
-              <Spinner className="text-muted-foreground" />
-            </div>
-          )
-        }
-        onPrint={
-          linkedWeighment.weighment
-            ? () => weighmentPdf.downloadReceipt(linkedWeighment.weighment!, mode)
-            : undefined
-        }
-        isPrinting={weighmentPdf.downloadingId === linkedWeighment.id}
-        printUnavailable={linkedWeighment.weighment?.type === "void"}
-      />
+      {linkedWeighment && (
+        <RowDetailsDialog
+          open={isLinkedWeighmentOpen}
+          onOpenChange={setIsLinkedWeighmentOpen}
+          title={`Weighment #${linkedWeighment.id}`}
+          renderDetails={(printAction) => (
+            <WeighmentDetails printAction={printAction} weighment={linkedWeighment} mode={mode} />
+          )}
+          onPrint={() => weighmentPdf.downloadReceipt(linkedWeighment, mode)}
+          isPrinting={weighmentPdf.downloadingId === linkedWeighment.id}
+          printUnavailable={linkedWeighment.type === "void"}
+        />
+      )}
 
       <VoidUnavailableDialog
         open={voidUnavailable.open}

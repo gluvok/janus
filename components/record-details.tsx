@@ -1,6 +1,7 @@
 import * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Edit01Icon } from "@hugeicons/core-free-icons";
+import { usePhotoZoom } from "@/components/photo-zoom";
 import { cn, formatDateTime } from "@/lib/utils";
 
 type IconType = React.ComponentProps<typeof HugeiconsIcon>["icon"];
@@ -116,8 +117,13 @@ export interface DetailPhoto {
   direction?: "in" | "out";
 }
 
-/** Thumbnails that open the full photo in a new tab; tagged In/Out when relevant. */
+/**
+ * Thumbnails that zoom on hover and open the full photo in a new tab; tagged In/Out when
+ * relevant.
+ */
 export function PhotoStrip({ photos }: { photos: DetailPhoto[] }) {
+  const zoom = usePhotoZoom();
+
   if (photos.length === 0) {
     return <p className="text-2xs text-muted-foreground">No photos were captured.</p>;
   }
@@ -130,6 +136,7 @@ export function PhotoStrip({ photos }: { photos: DetailPhoto[] }) {
             href={photo.url}
             target="_blank"
             rel="noreferrer"
+            {...zoom.bind(photo.url)}
             className="group relative block aspect-square overflow-hidden rounded-md border border-border/75 bg-muted/30 outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <img
@@ -153,6 +160,7 @@ export function PhotoStrip({ photos }: { photos: DetailPhoto[] }) {
           </a>
         </li>
       ))}
+      {zoom.overlay}
     </ul>
   );
 }

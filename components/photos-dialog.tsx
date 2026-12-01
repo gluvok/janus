@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { DialogIconBadge } from "@/components/form-primitives";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Image01Icon } from "@hugeicons/core-free-icons";
+import { usePhotoZoom } from "@/components/photo-zoom";
 import { cn } from "@/lib/utils";
 
 export interface PhotoItem {
@@ -59,6 +60,7 @@ export function PhotosDialog({
   const [api, setApi] = React.useState<CarouselApi>();
   const [current, setCurrent] = React.useState(1);
   const [count, setCount] = React.useState(0);
+  const zoom = usePhotoZoom();
 
   React.useEffect(() => {
     if (!api) return;
@@ -138,12 +140,13 @@ export function PhotosDialog({
                 <CarouselContent>
                   {images.map((item, idx) => (
                     <CarouselItem key={`${item.url}-${idx}`}>
-                      <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-lg border border-border/75 bg-muted/30">
+                      <div className="flex aspect-video w-full items-center justify-center">
                         <img
                           src={item.url}
                           alt={`${entityLabel} #${weighmentId} ${vehicleNumber} photo ${idx + 1} of ${images.length}`}
-                          className="h-full w-full object-contain"
+                          className="max-h-full max-w-full rounded-lg border border-border/75"
                           loading="lazy"
+                          {...zoom.bind(item.url)}
                         />
                       </div>
                     </CarouselItem>
@@ -156,6 +159,7 @@ export function PhotosDialog({
                   </>
                 )}
               </Carousel>
+              {zoom.overlay}
             </div>
 
             {images.length > 1 && (
