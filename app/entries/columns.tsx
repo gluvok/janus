@@ -46,6 +46,7 @@ export interface EntriesTableMeta {
   canVoid?: boolean;
   onVoid?: (entry: EntryRow) => void;
   onViewChangelog?: (entry: EntryRow) => void;
+  onViewWeighment?: (weighmentId: number) => void;
 }
 
 const helper = createColumnHelper<DataTableFeatures, EntryRow>();
@@ -93,14 +94,25 @@ const leadingSharedColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Weighment" icon={ContainerTruck01Icon} />
     ),
-    cell: ({ row }) =>
-      row.original.weighment_id !== null ? (
-        <Badge variant="outline" className="font-mono text-2xs font-normal">
-          #{row.original.weighment_id}
-        </Badge>
-      ) : (
-        <span className="text-2xs text-muted-foreground">Unlinked</span>
-      ),
+    cell: ({ row, table }) => {
+      const weighmentId = row.original.weighment_id;
+      if (weighmentId === null) {
+        return <span className="text-2xs text-muted-foreground">Unlinked</span>;
+      }
+      const meta = table.options.meta as EntriesTableMeta | undefined;
+      return (
+        <Button
+          type="button"
+          variant="outline"
+          size="xs"
+          onClick={() => meta?.onViewWeighment?.(weighmentId)}
+          className="h-5 rounded-full px-2 py-0 font-mono text-2xs font-normal hover:border-primary/40 hover:bg-primary/5 hover:text-primary transition-colors cursor-pointer"
+          title={`View weighment #${weighmentId}`}
+        >
+          #{weighmentId}
+        </Button>
+      );
+    },
     meta: { title: "Weighment", icon: ContainerTruck01Icon },
   }),
   helper.accessor((row) => row.center_name, {

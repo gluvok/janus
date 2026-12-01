@@ -127,33 +127,48 @@ export interface RowDetailsButtonProps {
 }
 
 /** Eye button that opens a read-only details dialog for the row. */
-export function RowDetailsButton({
-  title,
-  renderDetails,
-  onPrint,
-  isPrinting = false,
-  printUnavailable = false,
-}: RowDetailsButtonProps) {
+export function RowDetailsButton(props: RowDetailsButtonProps) {
   const [open, setOpen] = React.useState(false);
-  const [showPrintNote, setShowPrintNote] = React.useState(false);
-  const titleRef = React.useRef<HTMLHeadingElement>(null);
 
   return (
     <>
       <Button
         variant="ghost"
         size="icon-xs"
-        onClick={() => {
-          setShowPrintNote(false);
-          setOpen(true);
-        }}
+        onClick={() => setOpen(true)}
         className="size-7 text-muted-foreground hover:text-foreground"
         title="View details"
       >
         <HugeiconsIcon icon={ViewIcon} className="size-3.5" />
         <span className="sr-only">View details</span>
       </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
+      <RowDetailsDialog open={open} onOpenChange={setOpen} {...props} />
+    </>
+  );
+}
+
+/** Read-only details dialog for a record, opened by `RowDetailsButton` or controlled directly. */
+export function RowDetailsDialog({
+  open,
+  onOpenChange,
+  title,
+  renderDetails,
+  onPrint,
+  isPrinting = false,
+  printUnavailable = false,
+}: RowDetailsButtonProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const [showPrintNote, setShowPrintNote] = React.useState(false);
+  const [wasOpen, setWasOpen] = React.useState(open);
+  const titleRef = React.useRef<HTMLHeadingElement>(null);
+
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setShowPrintNote(false);
+  }
+
+  return (
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="gap-3 sm:max-w-xl md:max-w-2xl" initialFocus={titleRef}>
           <DialogHeader>
             <DialogTitle
