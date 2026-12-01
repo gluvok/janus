@@ -22,11 +22,12 @@ export function CorrectPlateDialog({
   userRole,
   onSuccess,
 }: CorrectPlateDialogProps) {
-  const handleSubmitPlate = async (newPlate: string) => {
+  const handleSubmitPlate = async (newPlate: string, reason: string) => {
     if (!weighment) return;
     await axios.patch("/api/weighments/automatic", {
       id: weighment.id,
       vehicle_number: newPlate,
+      reason,
     });
     toast.add({
       type: "success",

@@ -14,7 +14,7 @@ export interface DataTableSearchInputProps {
 
 export function DataTableSearchInput({ value, onChange, placeholder }: DataTableSearchInputProps) {
   return (
-    <div className="relative w-full lg:w-60">
+    <div className="relative w-full">
       <HugeiconsIcon
         icon={Search01Icon}
         className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"

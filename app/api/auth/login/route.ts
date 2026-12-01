@@ -6,6 +6,12 @@ import { loginSchema } from "@/app/users/types";
 import { createSession, getSessionCookieOptions } from "@/lib/auth";
 import { parseJsonBody, validationErrorResponse } from "@/lib/api-handler";
 
+const INVALID_CREDENTIALS = "Invalid username or password.";
+
+// Verified against when the username doesn't exist, so a missing user costs the same time
+// as a wrong password and the response can't be used to find valid usernames.
+let dummyPasswordHash: Promise<string> | undefined;
+
 export async function POST(request: Request) {
   try {
     const validation = loginSchema.safeParse(await parseJsonBody(request));
@@ -32,8 +38,10 @@ export async function POST(request: Request) {
     }
 
     if (!user) {
+      dummyPasswordHash ??= argon2.hash("mesto-no-such-user");
+      await argon2.verify(await dummyPasswordHash, password);
       return NextResponse.json(
-        { error: "Invalid username." },
+        { error: INVALID_CREDENTIALS },
         { status: StatusCodes.UNAUTHORIZED },
       );
     }
@@ -42,7 +50,7 @@ export async function POST(request: Request) {
     const isValidPassword = await argon2.verify(password_hash, password);
     if (!isValidPassword) {
       return NextResponse.json(
-        { error: "Invalid password." },
+        { error: INVALID_CREDENTIALS },
         { status: StatusCodes.UNAUTHORIZED },
       );
     }

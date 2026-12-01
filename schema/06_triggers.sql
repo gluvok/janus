@@ -113,20 +113,21 @@ BEGIN
                  ELSE 'void'::weighment_type
                END;
 
-  -- Sync paired entry types
+  -- Sync paired entry types, writing only the rows whose type actually changes
   IF NEW.type = 'void'::weighment_type THEN
     EXECUTE format(
-      'UPDATE public.%I SET type = ''void''::entry_type WHERE id IN ($1, $2)',
+      'UPDATE public.%I SET type = ''void''::entry_type
+        WHERE id IN ($1, $2) AND type <> ''void''::entry_type',
       entry_table
     ) USING NEW.in_entry_id, NEW.out_entry_id;
   ELSE
     EXECUTE format(
-      'UPDATE public.%I SET type = ''in''::entry_type WHERE id = $1',
+      'UPDATE public.%I SET type = ''in''::entry_type WHERE id = $1 AND type <> ''in''::entry_type',
       entry_table
     ) USING NEW.in_entry_id;
 
     EXECUTE format(
-      'UPDATE public.%I SET type = ''out''::entry_type WHERE id = $1',
+      'UPDATE public.%I SET type = ''out''::entry_type WHERE id = $1 AND type <> ''out''::entry_type',
       entry_table
     ) USING NEW.out_entry_id;
   END IF;

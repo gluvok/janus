@@ -11,11 +11,9 @@ BEGIN
   SELECT pg_get_serial_sequence(p_table, 'id') INTO seq_name;
   IF seq_name IS NOT NULL THEN
     EXECUTE format('SELECT COALESCE(MAX(id), 0) FROM %I', p_table) INTO max_id;
-    IF max_id = 0 THEN
-      EXECUTE format('ALTER SEQUENCE %s RESTART WITH 1', seq_name);
-    ELSE
-      PERFORM setval(seq_name, max_id, true);
-    END IF;
+    -- setval, unlike ALTER SEQUENCE, needs no ownership, so service_role can run this.
+    -- is_called = false on an empty table makes the next id 1.
+    PERFORM setval(seq_name, GREATEST(max_id, 1), max_id > 0);
   END IF;
 END;
 $$;
@@ -30,10 +28,13 @@ BEGIN
   PERFORM reset_table_sequence('centers');
   PERFORM reset_table_sequence('users');
   PERFORM reset_table_sequence('sessions');
+  PERFORM reset_table_sequence('support_requests');
   PERFORM reset_table_sequence('automatic_entries');
   PERFORM reset_table_sequence('manual_entries');
   PERFORM reset_table_sequence('automatic_weighments');
   PERFORM reset_table_sequence('manual_weighments');
+  PERFORM reset_table_sequence('automatic_changelogs');
+  PERFORM reset_table_sequence('manual_changelogs');
 END;
 $$;
 
@@ -42,7 +43,9 @@ CREATE OR REPLACE FUNCTION correct_automatic_weighment_plate(
   p_weighment_id int,
   p_factory_id int,
   p_vehicle_number text,
-  p_role role_enum
+  p_role role_enum,
+  p_actor_id int,
+  p_reason text
 )
 RETURNS void
 LANGUAGE plpgsql
@@ -95,6 +98,13 @@ BEGIN
     END IF;
   END IF;
 
+  INSERT INTO public.automatic_changelogs
+    (entry_id, weighment_id, action, entry_type, old_vehicle_number, new_vehicle_number, reason, actor_id)
+  SELECT e.id, p_weighment_id, 'plate_correction', e.type, e.vehicle_number, p_vehicle_number, p_reason, p_actor_id
+  FROM public.automatic_entries e
+  WHERE e.id IN (v_weighment.in_entry_id, v_weighment.out_entry_id)
+    AND e.vehicle_number <> p_vehicle_number;
+
   UPDATE public.automatic_entries
   SET vehicle_number = p_vehicle_number
   WHERE id IN (v_weighment.in_entry_id, v_weighment.out_entry_id);
@@ -112,7 +122,9 @@ CREATE OR REPLACE FUNCTION correct_automatic_entry_plate(
   p_entry_id int,
   p_factory_id int,
   p_vehicle_number text,
-  p_role role_enum
+  p_role role_enum,
+  p_actor_id int,
+  p_reason text
 )
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -133,7 +145,7 @@ BEGIN
     RAISE EXCEPTION 'Forbidden';
   END IF;
 
-  SELECT e.id, e.type, e.created_at, e.updated_at
+  SELECT e.id, e.type, e.vehicle_number, e.created_at, e.updated_at
   INTO v_entry
   FROM public.automatic_entries e
   JOIN public.centers c ON c.id = e.center_id
@@ -158,7 +170,13 @@ BEGIN
   FROM public.automatic_weighments w
   WHERE w.in_entry_id = p_entry_id OR w.out_entry_id = p_entry_id;
 
-  IF FOUND THEN
+  -- v_weighment.id stays NULL when the entry is unlinked
+  INSERT INTO public.automatic_changelogs
+    (entry_id, weighment_id, action, entry_type, old_vehicle_number, new_vehicle_number, reason, actor_id)
+  VALUES
+    (p_entry_id, v_weighment.id, 'plate_correction', v_entry.type, v_entry.vehicle_number, p_vehicle_number, p_reason, p_actor_id);
+
+  IF v_weighment.id IS NOT NULL THEN
     DELETE FROM public.automatic_weighments WHERE id = v_weighment.id;
 
     UPDATE public.automatic_entries
@@ -232,7 +250,9 @@ $$;
 -- Atomically mark an unlinked automatic entry as void
 CREATE OR REPLACE FUNCTION void_automatic_entry(
   p_entry_id int,
-  p_factory_id int
+  p_factory_id int,
+  p_actor_id int,
+  p_reason text
 )
 RETURNS void
 LANGUAGE plpgsql
@@ -268,13 +288,18 @@ BEGIN
   UPDATE public.automatic_entries
   SET type = 'void'::entry_type
   WHERE id = p_entry_id;
+
+  INSERT INTO public.automatic_changelogs (entry_id, action, entry_type, reason, actor_id)
+  VALUES (p_entry_id, 'void', v_entry.type, p_reason, p_actor_id);
 END;
 $$;
 
 -- Atomically mark an unlinked manual entry as void
 CREATE OR REPLACE FUNCTION void_manual_entry(
   p_entry_id int,
-  p_factory_id int
+  p_factory_id int,
+  p_actor_id int,
+  p_reason text
 )
 RETURNS void
 LANGUAGE plpgsql
@@ -310,13 +335,18 @@ BEGIN
   UPDATE public.manual_entries
   SET type = 'void'::entry_type
   WHERE id = p_entry_id;
+
+  INSERT INTO public.manual_changelogs (entry_id, action, entry_type, reason, actor_id)
+  VALUES (p_entry_id, 'void', v_entry.type, p_reason, p_actor_id);
 END;
 $$;
 
 -- Atomically mark an automatic weighment and both paired entries as void
 CREATE OR REPLACE FUNCTION void_automatic_weighment(
   p_weighment_id int,
-  p_factory_id int
+  p_factory_id int,
+  p_actor_id int,
+  p_reason text
 )
 RETURNS void
 LANGUAGE plpgsql
@@ -346,6 +376,12 @@ BEGIN
   SET type = 'void'::weighment_type
   WHERE id = p_weighment_id;
 
+  -- Log before the update so entry_type records each entry's type before the void
+  INSERT INTO public.automatic_changelogs (entry_id, weighment_id, action, entry_type, reason, actor_id)
+  SELECT e.id, p_weighment_id, 'void', e.type, p_reason, p_actor_id
+  FROM public.automatic_entries e
+  WHERE e.id IN (v_weighment.in_entry_id, v_weighment.out_entry_id);
+
   UPDATE public.automatic_entries
   SET type = 'void'::entry_type
   WHERE id IN (v_weighment.in_entry_id, v_weighment.out_entry_id);
@@ -355,7 +391,9 @@ $$;
 -- Atomically mark a manual weighment and both paired entries as void
 CREATE OR REPLACE FUNCTION void_manual_weighment(
   p_weighment_id int,
-  p_factory_id int
+  p_factory_id int,
+  p_actor_id int,
+  p_reason text
 )
 RETURNS void
 LANGUAGE plpgsql
@@ -384,6 +422,12 @@ BEGIN
   UPDATE public.manual_weighments
   SET type = 'void'::weighment_type
   WHERE id = p_weighment_id;
+
+  -- Log before the update so entry_type records each entry's type before the void
+  INSERT INTO public.manual_changelogs (entry_id, weighment_id, action, entry_type, reason, actor_id)
+  SELECT e.id, p_weighment_id, 'void', e.type, p_reason, p_actor_id
+  FROM public.manual_entries e
+  WHERE e.id IN (v_weighment.in_entry_id, v_weighment.out_entry_id);
 
   UPDATE public.manual_entries
   SET type = 'void'::entry_type
@@ -723,21 +767,21 @@ GRANT EXECUTE ON FUNCTION public.create_manual_entry(int, int, int, text, numeri
 REVOKE ALL ON FUNCTION public.create_automatic_entry(int, text, numeric, text[], uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.create_automatic_entry(int, text, numeric, text[], uuid) TO service_role;
 
-REVOKE ALL ON FUNCTION public.correct_automatic_weighment_plate(int, int, text, role_enum) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.correct_automatic_weighment_plate(int, int, text, role_enum) TO service_role;
+REVOKE ALL ON FUNCTION public.correct_automatic_weighment_plate(int, int, text, role_enum, int, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.correct_automatic_weighment_plate(int, int, text, role_enum, int, text) TO service_role;
 
-REVOKE ALL ON FUNCTION public.correct_automatic_entry_plate(int, int, text, role_enum) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.correct_automatic_entry_plate(int, int, text, role_enum) TO service_role;
+REVOKE ALL ON FUNCTION public.correct_automatic_entry_plate(int, int, text, role_enum, int, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.correct_automatic_entry_plate(int, int, text, role_enum, int, text) TO service_role;
 
-REVOKE ALL ON FUNCTION public.void_automatic_entry(int, int) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.void_automatic_entry(int, int) TO service_role;
+REVOKE ALL ON FUNCTION public.void_automatic_entry(int, int, int, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.void_automatic_entry(int, int, int, text) TO service_role;
 
-REVOKE ALL ON FUNCTION public.void_manual_entry(int, int) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.void_manual_entry(int, int) TO service_role;
+REVOKE ALL ON FUNCTION public.void_manual_entry(int, int, int, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.void_manual_entry(int, int, int, text) TO service_role;
 
-REVOKE ALL ON FUNCTION public.void_automatic_weighment(int, int) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.void_automatic_weighment(int, int) TO service_role;
+REVOKE ALL ON FUNCTION public.void_automatic_weighment(int, int, int, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.void_automatic_weighment(int, int, int, text) TO service_role;
 
-REVOKE ALL ON FUNCTION public.void_manual_weighment(int, int) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.void_manual_weighment(int, int) TO service_role;
+REVOKE ALL ON FUNCTION public.void_manual_weighment(int, int, int, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.void_manual_weighment(int, int, int, text) TO service_role;
 

@@ -2,6 +2,10 @@
 -- 5. Views
 -- ----------------------------------------------------------------------------
 
+-- Entry views: an entry is either the in entry (wi) or the out entry (wo) of its weighment, and
+-- lo/li are the partner entry in each case. Every LEFT JOIN is a plain equality on a unique key,
+-- so the planner drops the ones a query doesn't read (notably the row count behind each page).
+
 -- Security invoker view exposing automatic entries with center, weighment, and paired entry details
 CREATE OR REPLACE VIEW automatic_entries_view WITH (security_invoker = true) AS
 SELECT
@@ -12,35 +16,28 @@ SELECT
   e.vehicle_number,
   e.weight,
   e.type,
-  w.id AS weighment_id,
-  w.type AS weighment_type,
-  CASE
-    WHEN w.in_entry_id = e.id THEN w.out_entry_id
-    WHEN w.out_entry_id = e.id THEN w.in_entry_id
-    ELSE NULL
-  END AS linked_entry_id,
-  w.created_at AS weighment_created_at,
-  w.updated_at AS weighment_updated_at,
-  le.created_at AS linked_entry_created_at,
-  le.updated_at AS linked_entry_updated_at,
-  le.vehicle_number AS linked_entry_vehicle_number,
-  le.weight AS linked_entry_weight,
-  lc.id AS linked_entry_center_id,
-  lc.name AS linked_entry_center_name,
+  COALESCE(wi.id, wo.id) AS weighment_id,
+  COALESCE(wi.type, wo.type) AS weighment_type,
+  COALESCE(wi.out_entry_id, wo.in_entry_id) AS linked_entry_id,
+  COALESCE(wi.created_at, wo.created_at) AS weighment_created_at,
+  COALESCE(wi.updated_at, wo.updated_at) AS weighment_updated_at,
+  COALESCE(lo.created_at, li.created_at) AS linked_entry_created_at,
+  COALESCE(lo.updated_at, li.updated_at) AS linked_entry_updated_at,
+  COALESCE(lo.vehicle_number, li.vehicle_number) AS linked_entry_vehicle_number,
+  COALESCE(lo.weight, li.weight) AS linked_entry_weight,
+  COALESCE(lco.id, lci.id) AS linked_entry_center_id,
+  COALESCE(lco.name, lci.name) AS linked_entry_center_name,
   e.images,
   e.created_at,
   e.updated_at
 FROM public.automatic_entries e
 JOIN public.centers c ON c.id = e.center_id
-LEFT JOIN public.automatic_weighments w
-  ON w.in_entry_id = e.id OR w.out_entry_id = e.id
-LEFT JOIN public.automatic_entries le
-  ON le.id = CASE
-    WHEN w.in_entry_id = e.id THEN w.out_entry_id
-    WHEN w.out_entry_id = e.id THEN w.in_entry_id
-    ELSE NULL
-  END
-LEFT JOIN public.centers lc ON lc.id = le.center_id;
+LEFT JOIN public.automatic_weighments wi ON wi.in_entry_id = e.id
+LEFT JOIN public.automatic_weighments wo ON wo.out_entry_id = e.id
+LEFT JOIN public.automatic_entries lo ON lo.id = wi.out_entry_id
+LEFT JOIN public.automatic_entries li ON li.id = wo.in_entry_id
+LEFT JOIN public.centers lco ON lco.id = lo.center_id
+LEFT JOIN public.centers lci ON lci.id = li.center_id;
 
 -- Security invoker view exposing manual entries with center, creator, weighment, and paired entry details
 CREATE OR REPLACE VIEW manual_entries_view WITH (security_invoker = true) AS
@@ -56,36 +53,29 @@ SELECT
   e.vehicle_number,
   e.weight,
   e.type,
-  w.id AS weighment_id,
-  w.type AS weighment_type,
-  CASE
-    WHEN w.in_entry_id = e.id THEN w.out_entry_id
-    WHEN w.out_entry_id = e.id THEN w.in_entry_id
-    ELSE NULL
-  END AS linked_entry_id,
-  w.created_at AS weighment_created_at,
-  w.updated_at AS weighment_updated_at,
-  le.created_at AS linked_entry_created_at,
-  le.updated_at AS linked_entry_updated_at,
-  le.vehicle_number AS linked_entry_vehicle_number,
-  le.weight AS linked_entry_weight,
-  lc.id AS linked_entry_center_id,
-  lc.name AS linked_entry_center_name,
+  COALESCE(wi.id, wo.id) AS weighment_id,
+  COALESCE(wi.type, wo.type) AS weighment_type,
+  COALESCE(wi.out_entry_id, wo.in_entry_id) AS linked_entry_id,
+  COALESCE(wi.created_at, wo.created_at) AS weighment_created_at,
+  COALESCE(wi.updated_at, wo.updated_at) AS weighment_updated_at,
+  COALESCE(lo.created_at, li.created_at) AS linked_entry_created_at,
+  COALESCE(lo.updated_at, li.updated_at) AS linked_entry_updated_at,
+  COALESCE(lo.vehicle_number, li.vehicle_number) AS linked_entry_vehicle_number,
+  COALESCE(lo.weight, li.weight) AS linked_entry_weight,
+  COALESCE(lco.id, lci.id) AS linked_entry_center_id,
+  COALESCE(lco.name, lci.name) AS linked_entry_center_name,
   e.images,
   e.created_at,
   e.updated_at
 FROM public.manual_entries e
 JOIN public.centers c ON c.id = e.center_id
 JOIN public.users u ON u.id = e.creator_id
-LEFT JOIN public.manual_weighments w
-  ON w.in_entry_id = e.id OR w.out_entry_id = e.id
-LEFT JOIN public.manual_entries le
-  ON le.id = CASE
-    WHEN w.in_entry_id = e.id THEN w.out_entry_id
-    WHEN w.out_entry_id = e.id THEN w.in_entry_id
-    ELSE NULL
-  END
-LEFT JOIN public.centers lc ON lc.id = le.center_id;
+LEFT JOIN public.manual_weighments wi ON wi.in_entry_id = e.id
+LEFT JOIN public.manual_weighments wo ON wo.out_entry_id = e.id
+LEFT JOIN public.manual_entries lo ON lo.id = wi.out_entry_id
+LEFT JOIN public.manual_entries li ON li.id = wo.in_entry_id
+LEFT JOIN public.centers lco ON lco.id = lo.center_id
+LEFT JOIN public.centers lci ON lci.id = li.center_id;
 
 -- Security invoker view joining paired automatic weighments with in/out entries & centers
 CREATE OR REPLACE VIEW automatic_weighments_view WITH (security_invoker = true) AS
@@ -159,3 +149,52 @@ JOIN public.manual_entries oe ON oe.id = w.out_entry_id
 JOIN public.centers oc ON oc.id = oe.center_id
 JOIN public.users ou ON ou.id = oe.creator_id;
 
+-- Security invoker view exposing automatic changelogs with entry, center, and actor details
+CREATE OR REPLACE VIEW automatic_changelogs_view WITH (security_invoker = true) AS
+SELECT
+  l.id,
+  c.factory_id,
+  l.entry_id,
+  l.weighment_id,
+  l.action,
+  l.entry_type,
+  e.vehicle_number,
+  l.old_vehicle_number,
+  l.new_vehicle_number,
+  l.reason,
+  e.center_id,
+  c.name AS center_name,
+  l.actor_id,
+  u.name AS actor_name,
+  u.username AS actor_username,
+  u.role AS actor_role,
+  l.created_at
+FROM public.automatic_changelogs l
+JOIN public.automatic_entries e ON e.id = l.entry_id
+JOIN public.centers c ON c.id = e.center_id
+JOIN public.users u ON u.id = l.actor_id;
+
+-- Security invoker view exposing manual changelogs with entry, center, and actor details
+CREATE OR REPLACE VIEW manual_changelogs_view WITH (security_invoker = true) AS
+SELECT
+  l.id,
+  c.factory_id,
+  l.entry_id,
+  l.weighment_id,
+  l.action,
+  l.entry_type,
+  e.vehicle_number,
+  l.old_vehicle_number,
+  l.new_vehicle_number,
+  l.reason,
+  e.center_id,
+  c.name AS center_name,
+  l.actor_id,
+  u.name AS actor_name,
+  u.username AS actor_username,
+  u.role AS actor_role,
+  l.created_at
+FROM public.manual_changelogs l
+JOIN public.manual_entries e ON e.id = l.entry_id
+JOIN public.centers c ON c.id = e.center_id
+JOIN public.users u ON u.id = l.actor_id;

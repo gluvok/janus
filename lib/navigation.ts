@@ -22,6 +22,12 @@ export const operationsNavItems: NavItem[] = [
     icon: appIcons.entries,
     description: "Raw scale readings, vehicle plates, and transit camera captures.",
   },
+  {
+    title: "Changelog",
+    url: "/changelog",
+    icon: appIcons.changelog,
+    description: "Voids and plate corrections, with who made them and why.",
+  },
 ];
 
 export const managementNavItems: NavItem[] = [
@@ -73,6 +79,8 @@ const routeTitleMap: Record<string, string> = allNavItems.reduce(
     "/weighments/manual": "Manual Weighments",
     "/entries/automatic": "Automatic Entries",
     "/entries/manual": "Manual Entries",
+    "/changelog/automatic": "Automatic Changelog",
+    "/changelog/manual": "Manual Changelog",
   } as Record<string, string>,
 );
 

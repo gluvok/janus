@@ -59,6 +59,7 @@ export interface WeighmentsTableMeta {
   onCorrectPlate?: (weighment: Weighment) => void;
   canVoid?: boolean;
   onVoid?: (weighment: Weighment) => void;
+  onViewChangelog?: (weighment: Weighment) => void;
 }
 
 type ColumnIcon = Parameters<typeof HugeiconsIcon>[0]["icon"];
@@ -356,6 +357,7 @@ const weighmentsActionsColumn = createCopyActionsColumn<Weighment>(helper, ({ ro
     onVoid: meta?.onVoid ? () => meta.onVoid!(row.original) : undefined,
     voidLabel: "Mark as Void",
     voidDisabled,
+    onViewChangelog: meta?.onViewChangelog ? () => meta.onViewChangelog!(row.original) : undefined,
   };
 });
 

@@ -14,6 +14,9 @@ import crypto from "node:crypto";
 import { z } from "zod";
 import {
   apiKeySchema,
+  CHANGE_REASON_MAX_LENGTH,
+  CHANGE_REASON_MIN_LENGTH,
+  changeReasonSchema,
   correctPlateSchema,
   isValidIndianPlate,
   normalizeVehicleNumber,
@@ -49,6 +52,7 @@ import {
   voidRecordSchema,
 } from "../app/entries/types.ts";
 import { imageFilesSchema, MAX_IMAGE_BYTES } from "../lib/validation/images.ts";
+import { changelogSchema } from "../app/changelog/types.ts";
 import {
   automaticWeighmentSchema,
   createManualWeighmentSchema,
@@ -528,8 +532,8 @@ assert.ok(
 );
 assert.ok(deleteUserSchema.safeParse({ ids: [INT32_MAX] }).success);
 assert.ok(!deleteUserSchema.safeParse({ ids: [INT32_OVERFLOW] }).success);
-assert.ok(!voidRecordSchema.safeParse({ id: INT32_OVERFLOW }).success);
-assert.ok(voidRecordSchema.safeParse({ id: INT32_MAX }).success);
+assert.ok(!voidRecordSchema.safeParse({ id: INT32_OVERFLOW, reason: "Duplicate reading" }).success);
+assert.ok(voidRecordSchema.safeParse({ id: INT32_MAX, reason: "Duplicate reading" }).success);
 
 const sampleAutomaticEntry = {
   id: INT32_MAX,
@@ -703,11 +707,49 @@ assert.equal(weighmentTypeSchema.parse("outbound"), "outbound");
 assert.equal(weighmentTypeSchema.parse("void"), "void");
 assert.ok(!weighmentTypeSchema.safeParse("in").success);
 
-assert.deepEqual(voidRecordSchema.parse({ id: 42 }), { id: 42 });
-assert.ok(!voidRecordSchema.safeParse({ id: 0 }).success);
-assert.ok(!voidRecordSchema.safeParse({ id: -5 }).success);
-assert.ok(!voidRecordSchema.safeParse({ id: "42" }).success);
-assert.ok(!voidRecordSchema.safeParse({ id: 42, extra: true }).success);
+const voidReason = "Duplicate reading";
+assert.deepEqual(voidRecordSchema.parse({ id: 42, reason: `  ${voidReason}  ` }), {
+  id: 42,
+  reason: voidReason,
+});
+assert.ok(!voidRecordSchema.safeParse({ id: 0, reason: voidReason }).success);
+assert.ok(!voidRecordSchema.safeParse({ id: -5, reason: voidReason }).success);
+assert.ok(!voidRecordSchema.safeParse({ id: "42", reason: voidReason }).success);
+assert.ok(!voidRecordSchema.safeParse({ id: 42, reason: voidReason, extra: true }).success);
+
+// changeReasonSchema: mandatory, trimmed, 5-500 characters
+assert.ok(!voidRecordSchema.safeParse({ id: 42 }).success);
+assert.ok(!changeReasonSchema.safeParse(null).success);
+assert.ok(!changeReasonSchema.safeParse("").success);
+assert.ok(!changeReasonSchema.safeParse("  abc   ").success);
+assert.ok(!changeReasonSchema.safeParse("👍👍a").success);
+assert.ok(changeReasonSchema.safeParse("a".repeat(CHANGE_REASON_MIN_LENGTH)).success);
+assert.ok(changeReasonSchema.safeParse("a".repeat(CHANGE_REASON_MAX_LENGTH)).success);
+assert.ok(!changeReasonSchema.safeParse("a".repeat(CHANGE_REASON_MAX_LENGTH + 1)).success);
+
+const sampleChangelog = {
+  id: 1,
+  factory_id: 1,
+  entry_id: 7,
+  weighment_id: null,
+  action: "plate_correction" as const,
+  entry_type: "in" as const,
+  vehicle_number: "MH12AB1029",
+  old_vehicle_number: "MH12AB1028",
+  new_vehicle_number: "MH12AB1029",
+  reason: "Camera misread the last digit",
+  center_id: 1,
+  center_name: "North Gate",
+  actor_id: 2,
+  actor_name: "Manager One",
+  actor_username: "manager1",
+  actor_role: "manager" as const,
+  created_at: "2026-11-30T10:00:00.000Z",
+};
+assert.ok(changelogSchema.safeParse(sampleChangelog).success);
+assert.ok(!changelogSchema.safeParse({ ...sampleChangelog, action: "delete" }).success);
+// A voided entry can't be changed again, so "void" is never the type before a change.
+assert.ok(!changelogSchema.safeParse({ ...sampleChangelog, entry_type: "void" }).success);
 
 // Password trimming and max-length consistency
 assert.deepEqual(loginSchema.parse({ username: "admin1", password: "  secret123  " }), {

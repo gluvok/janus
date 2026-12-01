@@ -30,13 +30,14 @@ export function CorrectEntryPlateDialog({
     ? `Update the vehicle registration number for Entry #${entry?.id} only. Paired Entry #${entry?.linked_entry_id} keeps its plate.`
     : `Update the vehicle registration number for unlinked automatic Entry #${entry?.id}. It will be paired automatically if an unlinked entry with the new plate exists.`;
 
-  const handleSubmitPlate = async (newPlate: string) => {
+  const handleSubmitPlate = async (newPlate: string, reason: string) => {
     if (!entry) return;
     const { data: response } = await axios.patch<{ data: { weighment_ids: number[] } }>(
       "/api/entries/automatic",
       {
         id: entry.id,
         vehicle_number: newPlate,
+        reason,
       },
     );
     const weighmentIds = response.data.weighment_ids;

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { userRoleEnum } from "../users/types.ts";
 import { MAX_WEIGHT, weighmentTypeSchema } from "../weighments/types.ts";
-import { correctPlateSchema } from "../../lib/validation/helpers.ts";
+import { changeReasonSchema, correctPlateSchema } from "../../lib/validation/helpers.ts";
 import { imageFilesSchema } from "../../lib/validation/images.ts";
 
 export const ENTRY_TYPES = ["in", "out", "void"] as const;
@@ -125,6 +125,7 @@ export type CreateManualEntryInput = z.infer<typeof createManualEntrySchema>;
 export const voidRecordSchema = z
   .object({
     id: z.int32().positive({ error: "Record ID must be a positive integer" }),
+    reason: changeReasonSchema,
   })
   .strict();
 export type VoidRecordInput = z.infer<typeof voidRecordSchema>;

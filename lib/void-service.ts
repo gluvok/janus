@@ -36,10 +36,12 @@ export async function handleVoidRecord(
     return validationErrorResponse(validation.error);
   }
 
-  const { id } = validation.data;
+  const { id, reason } = validation.data;
   const { error } = await supabase.rpc(options.rpcName, {
     [options.idParamName]: id,
     p_factory_id: context.factory.id,
+    p_actor_id: context.user.id,
+    p_reason: reason,
   });
 
   if (error) {

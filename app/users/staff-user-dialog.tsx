@@ -16,6 +16,7 @@ import {
   type User,
 } from "./types";
 import { useUserStore } from "@/stores/use-user-store";
+import { useFilterOptionsStore } from "@/stores/use-filter-options-store";
 
 export interface CreateUserDialogProps {
   open: boolean;
@@ -67,6 +68,7 @@ export function CreateUserDialog({ open, onOpenChange, onSuccess }: CreateUserDi
 
     try {
       await axios.post("/api/users", payload);
+      useFilterOptionsStore.getState().invalidateUsers();
 
       toast.add({
         type: "success",
@@ -183,6 +185,7 @@ export function EditUserDialog({ open, onOpenChange, user, onSuccess }: EditUser
 
     try {
       const res = await axios.patch<{ data?: User }>("/api/users", payload);
+      useFilterOptionsStore.getState().invalidateUsers();
       if (isEditingSelf && res.data?.data) {
         useUserStore.getState().setUser(res.data.data);
       }

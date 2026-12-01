@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import axios from "axios";
+import { useCallback, useMemo, useState } from "react";
 import {
   DataTableContent,
   EDITED_ROW_CLASS,
@@ -24,8 +23,9 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
 import { PhotosDialog, type PhotoItem } from "@/components/photos-dialog";
-import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
+import { ChangelogDialog, type ChangelogTarget } from "@/components/changelog-dialog";
 import {
+  VoidRecordDialog,
   VoidUnavailableDialog,
   type VoidUnavailableReason,
 } from "@/components/void-record-dialogs";
@@ -38,13 +38,9 @@ import {
   RBAC_MATRIX,
   type PlateEditUnavailableReason,
 } from "@/lib/rbac";
-import { toast } from "@/components/ui/toast";
 import { useWeighmentPdfDownload } from "@/hooks/use-weighment-pdf-download";
-import {
-  fetchFilterOptions,
-  formatCenterOptions,
-  formatUserOptions,
-} from "@/lib/table-filter-helpers";
+import { useFilterOptions } from "@/hooks/use-filter-options";
+import { formatCenterOptions, formatUserOptions } from "@/lib/table-filter-helpers";
 import type { EntityMode } from "@/stores/use-mode-store";
 import { useUserStore } from "@/stores/use-user-store";
 import { getEntryColumns, type EntriesTableMeta, type EntryRow } from "./columns";
@@ -86,11 +82,14 @@ export interface EntriesDataTableProps {
 }
 
 export function EntriesDataTable({ mode }: EntriesDataTableProps) {
-  const [centerOptions, setCenterOptions] = useState<FacetedFilterOption[]>(() =>
-    formatCenterOptions([], "Centers"),
+  const filterOptions = useFilterOptions({ includeUsers: mode === "manual" });
+  const centerOptions = useMemo(
+    () => formatCenterOptions(filterOptions.centers, "Centers"),
+    [filterOptions.centers],
   );
-  const [creatorOptions, setCreatorOptions] = useState<FacetedFilterOption[]>(() =>
-    formatUserOptions([], "Creators"),
+  const creatorOptions = useMemo(
+    () => formatUserOptions(filterOptions.users, "Creators"),
+    [filterOptions.users],
   );
 
   const [photosDialogState, setPhotosDialogState] = useState<PhotosDialogState>({
@@ -115,30 +114,13 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
     recordLabel: "",
   });
   const [voidEntry, setVoidEntry] = useState<EntryRow | null>(null);
+  const [changelogTarget, setChangelogTarget] = useState<ChangelogTarget | null>(null);
   const [voidUnavailable, setVoidUnavailable] = useState<VoidUnavailableState>({
     open: false,
     reason: "permission",
     recordLabel: "",
     weighmentId: null,
   });
-
-  useEffect(() => {
-    let active = true;
-    fetchFilterOptions(mode)
-      .then(({ centers, users }) => {
-        if (!active) return;
-        setCenterOptions(formatCenterOptions(centers, "Centers"));
-        if (mode === "manual") {
-          setCreatorOptions(formatUserOptions(users, "Creators"));
-        }
-      })
-      .catch(() => {
-        // Non-fatal if filter options fail to load
-      });
-    return () => {
-      active = false;
-    };
-  }, [mode]);
 
   const { downloadEntryReceipt, downloadingId } = useWeighmentPdfDownload();
 
@@ -221,6 +203,7 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
       onCorrectPlate: canEditPlate ? handleCorrectPlateAction : undefined,
       canVoid,
       onVoid: handleVoidAction,
+      onViewChangelog: (entry) => setChangelogTarget({ kind: "entry", id: entry.id }),
     }),
     [
       canCorrectEntryPlate,
@@ -280,6 +263,7 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
         instance={dataTable}
         searchPlaceholder={searchPlaceholder}
         filterConfigs={filterConfigs}
+        filtersLoading={filterOptions.loading}
         actions={
           canAddManual ? (
             <Button
@@ -329,29 +313,23 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
         entityLabel="Entry"
       />
 
-      <ConfirmActionDialog
+      <VoidRecordDialog
         open={!!voidEntry}
         onOpenChange={(open) => {
           if (!open) setVoidEntry(null);
         }}
-        title={`Mark Entry #${voidEntry?.id ?? ""} as Void`}
+        recordLabel={`Entry #${voidEntry?.id ?? ""}`}
         description={`This will mark entry #${voidEntry?.id ?? ""} (${voidEntry?.vehicle_number ?? ""}) as void so it cannot be paired into a weighment.`}
-        icon={CircleMinusIcon}
-        confirmLabel="Mark as Void"
-        warningNotice="Voiding is permanent and cannot be undone."
-        errorTitle="Unable to Mark as Void"
-        errorToastTitle="Void action failed"
-        errorFallback="Failed to mark record as void."
-        onConfirm={async () => {
-          if (!voidEntry) return;
-          await axios.post(`/api/entries/${mode}/void`, { id: voidEntry.id });
-          toast.add({
-            type: "success",
-            title: "Entry marked as void",
-            description: `Entry #${voidEntry.id} was marked as void.`,
-          });
-          dataTable.refresh();
-        }}
+        endpoint={`/api/entries/${mode}/void`}
+        recordId={voidEntry?.id ?? null}
+        successDescription={`Entry #${voidEntry?.id ?? ""} was marked as void.`}
+        onSuccess={dataTable.refresh}
+      />
+
+      <ChangelogDialog
+        mode={mode}
+        target={changelogTarget}
+        onClose={() => setChangelogTarget(null)}
       />
 
       <VoidUnavailableDialog

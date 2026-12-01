@@ -45,6 +45,7 @@ export interface EntriesTableMeta {
   onCorrectPlate?: (entry: EntryRow) => void;
   canVoid?: boolean;
   onVoid?: (entry: EntryRow) => void;
+  onViewChangelog?: (entry: EntryRow) => void;
 }
 
 const helper = createColumnHelper<DataTableFeatures, EntryRow>();
@@ -231,6 +232,9 @@ const trailingSharedColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
       onVoid: meta?.onVoid ? () => meta.onVoid?.(row.original) : undefined,
       voidLabel: "Mark as Void",
       voidDisabled,
+      onViewChangelog: meta?.onViewChangelog
+        ? () => meta.onViewChangelog?.(row.original)
+        : undefined,
     };
   }),
 ];

@@ -9,12 +9,13 @@ import {
 } from "@/lib/api-handler";
 import { getPlateEditPolicy } from "@/lib/rbac";
 import { supabase } from "@/lib/supabase";
-import { correctPlateSchema } from "@/lib/validation/helpers";
+import { changeReasonSchema, correctPlateSchema } from "@/lib/validation/helpers";
 
 const correctPlateBodySchema = z
   .object({
     id: z.int32().positive({ error: "Record ID must be a positive 32-bit integer." }),
     vehicle_number: correctPlateSchema,
+    reason: changeReasonSchema,
   })
   .strict();
 
@@ -66,12 +67,14 @@ export async function handleAutomaticPlateCorrection(
   }
 
   const config = TARGET_CONFIG[target];
-  const { id, vehicle_number } = validation.data;
+  const { id, vehicle_number, reason } = validation.data;
   const { data, error } = await supabase.rpc(config.rpcName, {
     [config.idParamName]: id,
     p_factory_id: context.factory.id,
     p_vehicle_number: vehicle_number,
     p_role: context.user.role,
+    p_actor_id: context.user.id,
+    p_reason: reason,
   });
 
   if (error) {

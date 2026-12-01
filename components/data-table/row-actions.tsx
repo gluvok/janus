@@ -32,6 +32,7 @@ import {
   MoreHorizontalIcon,
   PrinterIcon,
   Tick02Icon,
+  TransactionHistoryIcon,
   ViewIcon,
 } from "@hugeicons/core-free-icons";
 
@@ -213,6 +214,7 @@ export interface CopyRowActionProps {
   onVoid?: () => void;
   voidLabel?: string;
   voidDisabled?: boolean;
+  onViewChangelog?: () => void;
 }
 
 const UNAVAILABLE_ITEM_CLASS =
@@ -231,6 +233,7 @@ export function CopyRowAction({
   onVoid,
   voidLabel = "Mark as Void",
   voidDisabled = false,
+  onViewChangelog,
 }: CopyRowActionProps) {
   const [printInfoOpen, setPrintInfoOpen] = React.useState(false);
 
@@ -282,8 +285,20 @@ export function CopyRowAction({
     </DropdownMenuItem>
   );
 
+  const changelogItem = onViewChangelog && (
+    <DropdownMenuItem
+      key="changelog"
+      onClick={onViewChangelog}
+      className="gap-2 text-xs cursor-pointer"
+    >
+      <HugeiconsIcon icon={TransactionHistoryIcon} className="size-3.5 text-muted-foreground" />
+      <span>View Changelog</span>
+    </DropdownMenuItem>
+  );
+
   const items = [
     { node: printItem, unavailable: disableDownloadPdf },
+    { node: changelogItem, unavailable: false },
     { node: editItem, unavailable: disableEdit },
     { node: voidItem, unavailable: voidDisabled },
   ].filter((item) => Boolean(item.node));

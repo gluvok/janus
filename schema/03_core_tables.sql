@@ -13,8 +13,6 @@ CREATE TABLE factories (
   CONSTRAINT chk_factories_name CHECK (length(trim(name)) BETWEEN 3 AND 50),
   CONSTRAINT chk_factories_api_key CHECK (length(trim(api_key)) >= 16)
 );
-CREATE INDEX idx_factories_name ON factories (name);
-CREATE INDEX idx_factories_created_at ON factories (created_at DESC);
 
 -- Centers table
 CREATE TABLE centers (
@@ -29,9 +27,6 @@ CREATE TABLE centers (
   CONSTRAINT chk_centers_name CHECK (length(trim(name)) BETWEEN 3 AND 50),
   CONSTRAINT chk_centers_api_key CHECK (api_key ~ '^[a-f0-9]{64}$')
 );
-CREATE INDEX idx_centers_factory_id ON centers (factory_id);
-CREATE INDEX idx_centers_name ON centers (name);
-CREATE INDEX idx_centers_created_at ON centers (created_at DESC);
 
 -- Users table
 CREATE TABLE users (
@@ -49,8 +44,6 @@ CREATE TABLE users (
   CONSTRAINT chk_users_name CHECK (length(trim(name)) BETWEEN 3 AND 50)
 );
 CREATE INDEX idx_users_factory_id ON users (factory_id);
-CREATE INDEX idx_users_role ON users (role);
-CREATE INDEX idx_users_created_at ON users (created_at DESC);
 CREATE INDEX idx_users_search_trgm ON users USING gin (name gin_trgm_ops, username gin_trgm_ops);
 
 -- Sessions table

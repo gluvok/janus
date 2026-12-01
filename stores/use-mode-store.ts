@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 
 export type EntityMode = "automatic" | "manual";
-export type ModeEntity = "entries" | "weighments";
+export type ModeEntity = "entries" | "weighments" | "changelog";
 
 interface ModeStoreState {
   modes: Record<ModeEntity, EntityMode>;
@@ -15,6 +15,7 @@ export const useModeStore = create<ModeStoreState>()(
       modes: {
         entries: "automatic",
         weighments: "automatic",
+        changelog: "automatic",
       },
       setMode: (entity, mode) =>
         set((state) => ({
@@ -36,6 +37,11 @@ export const useModeStore = create<ModeStoreState>()(
             },
       ),
       partialize: (state) => ({ modes: state.modes }),
+      // Deep-merge so a mode key added later keeps its default for already-persisted stores.
+      merge: (persisted, current) => ({
+        ...current,
+        modes: { ...current.modes, ...(persisted as Partial<ModeStoreState> | undefined)?.modes },
+      }),
     },
   ),
 );

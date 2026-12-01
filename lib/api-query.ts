@@ -16,19 +16,20 @@ export * from "./api-query-params";
 
 export function applySorting<
   TQuery extends {
-    order(col: string, opts: { ascending: boolean }): TQuery;
+    order(col: string, opts: { ascending: boolean; nullsFirst?: boolean }): TQuery;
   },
 >(query: TQuery, sortRules: readonly SortRule<string>[]): TQuery {
   let updated = query;
   for (const rule of sortRules) {
-    updated = updated.order(rule.col, { ascending: rule.ascending });
+    // Empty values sort last in both directions (PostgREST puts them first when descending).
+    updated = updated.order(rule.col, { ascending: rule.ascending, nullsFirst: false });
   }
   return updated;
 }
 
 export function applySortingAndPagination<
   TQuery extends {
-    order(col: string, opts: { ascending: boolean }): TQuery;
+    order(col: string, opts: { ascending: boolean; nullsFirst?: boolean }): TQuery;
     range(from: number, to: number): TQuery;
   },
 >(query: TQuery, sortRules: readonly SortRule<string>[], pagination: PaginationParams): TQuery {
@@ -46,6 +47,8 @@ const TABLE_FACTORY_COLUMNS: Record<string, string> = {
   manual_entries_view: "factory_id",
   automatic_weighments_view: "factory_id",
   manual_weighments_view: "factory_id",
+  automatic_changelogs_view: "factory_id",
+  manual_changelogs_view: "factory_id",
 };
 
 const MAX_INT4 = 2_147_483_647;

@@ -76,7 +76,6 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
       id: context.user.id,
       name,
       username,
-      role: context.user.role,
       ...(trimmedNewPassword ? { password: trimmedNewPassword } : {}),
     },
     context.factory.id,

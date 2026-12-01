@@ -4,6 +4,8 @@
  */
 
 export const TABLES_IN_CLEAR_ORDER = [
+  "manual_changelogs",
+  "automatic_changelogs",
   "manual_weighments",
   "automatic_weighments",
   "manual_entries",

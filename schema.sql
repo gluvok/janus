@@ -7,6 +7,8 @@
 -- 0. Safe Idempotent Cleanup (Reverse Dependency Order)
 -- Safe to execute on both fresh (empty) and existing databases.
 -- ----------------------------------------------------------------------------
+DROP VIEW IF EXISTS public.manual_changelogs_view CASCADE;
+DROP VIEW IF EXISTS public.automatic_changelogs_view CASCADE;
 DROP VIEW IF EXISTS public.manual_weighments_view CASCADE;
 DROP VIEW IF EXISTS public.automatic_weighments_view CASCADE;
 DROP VIEW IF EXISTS public.manual_entries_view CASCADE;
@@ -14,6 +16,8 @@ DROP VIEW IF EXISTS public.automatic_entries_view CASCADE;
 DROP VIEW IF EXISTS public.weighments_view CASCADE;
 DROP VIEW IF EXISTS public.entries_view CASCADE;
 
+DROP TABLE IF EXISTS public.manual_changelogs CASCADE;
+DROP TABLE IF EXISTS public.automatic_changelogs CASCADE;
 DROP TABLE IF EXISTS public.manual_weighments CASCADE;
 DROP TABLE IF EXISTS public.automatic_weighments CASCADE;
 DROP TABLE IF EXISTS public.manual_entries CASCADE;
@@ -27,15 +31,21 @@ DROP TABLE IF EXISTS public.centers CASCADE;
 DROP TABLE IF EXISTS public.factories CASCADE;
 
 DROP FUNCTION IF EXISTS public.correct_automatic_weighment_plate(int, int, text, role_enum) CASCADE;
+DROP FUNCTION IF EXISTS public.correct_automatic_weighment_plate(int, int, text, role_enum, int, text) CASCADE;
 DROP FUNCTION IF EXISTS public.create_automatic_entry(int, text, numeric, text[], uuid) CASCADE;
 DROP FUNCTION IF EXISTS public.correct_automatic_entry_plate(int, int, text, role_enum) CASCADE;
+DROP FUNCTION IF EXISTS public.correct_automatic_entry_plate(int, int, text, role_enum, int, text) CASCADE;
 DROP FUNCTION IF EXISTS public.create_manual_weighment(int, int, text, int, int, numeric, numeric) CASCADE;
 DROP FUNCTION IF EXISTS public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[]) CASCADE;
 DROP FUNCTION IF EXISTS public.create_manual_entry(int, int, int, text, numeric, text[]) CASCADE;
 DROP FUNCTION IF EXISTS public.void_manual_weighment(int, int) CASCADE;
+DROP FUNCTION IF EXISTS public.void_manual_weighment(int, int, int, text) CASCADE;
 DROP FUNCTION IF EXISTS public.void_automatic_weighment(int, int) CASCADE;
+DROP FUNCTION IF EXISTS public.void_automatic_weighment(int, int, int, text) CASCADE;
 DROP FUNCTION IF EXISTS public.void_manual_entry(int, int) CASCADE;
+DROP FUNCTION IF EXISTS public.void_manual_entry(int, int, int, text) CASCADE;
 DROP FUNCTION IF EXISTS public.void_automatic_entry(int, int) CASCADE;
+DROP FUNCTION IF EXISTS public.void_automatic_entry(int, int, int, text) CASCADE;
 DROP FUNCTION IF EXISTS public.get_dashboard_stats(int, timestamptz, timestamptz) CASCADE;
 DROP FUNCTION IF EXISTS public.set_created_at_from_uuidv7() CASCADE;
 DROP FUNCTION IF EXISTS public.trigger_set_timestamp() CASCADE;
@@ -44,6 +54,7 @@ DROP FUNCTION IF EXISTS public.trigger_weighments_auto_populate() CASCADE;
 DROP FUNCTION IF EXISTS public.reset_all_sequences() CASCADE;
 DROP FUNCTION IF EXISTS public.reset_table_sequence(text) CASCADE;
 
+DROP TYPE IF EXISTS public.changelog_action CASCADE;
 DROP TYPE IF EXISTS public.entry_type CASCADE;
 DROP TYPE IF EXISTS public.weighment_type CASCADE;
 DROP TYPE IF EXISTS public.role_enum CASCADE;
@@ -59,7 +70,7 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;
 CREATE TYPE role_enum      AS ENUM ('admin', 'manager', 'operator');
 CREATE TYPE weighment_type AS ENUM ('inbound', 'outbound', 'void');
 CREATE TYPE entry_type AS ENUM ('in', 'out', 'void');
-
+CREATE TYPE changelog_action AS ENUM ('void', 'plate_correction');
 -- ----------------------------------------------------------------------------
 -- 3. Core Tables: Factories, Centers, Users, Sessions
 -- ----------------------------------------------------------------------------
@@ -75,8 +86,6 @@ CREATE TABLE factories (
   CONSTRAINT chk_factories_name CHECK (length(trim(name)) BETWEEN 3 AND 50),
   CONSTRAINT chk_factories_api_key CHECK (length(trim(api_key)) >= 16)
 );
-CREATE INDEX idx_factories_name ON factories (name);
-CREATE INDEX idx_factories_created_at ON factories (created_at DESC);
 
 -- Centers table
 CREATE TABLE centers (
@@ -91,9 +100,6 @@ CREATE TABLE centers (
   CONSTRAINT chk_centers_name CHECK (length(trim(name)) BETWEEN 3 AND 50),
   CONSTRAINT chk_centers_api_key CHECK (api_key ~ '^[a-f0-9]{64}$')
 );
-CREATE INDEX idx_centers_factory_id ON centers (factory_id);
-CREATE INDEX idx_centers_name ON centers (name);
-CREATE INDEX idx_centers_created_at ON centers (created_at DESC);
 
 -- Users table
 CREATE TABLE users (
@@ -111,8 +117,6 @@ CREATE TABLE users (
   CONSTRAINT chk_users_name CHECK (length(trim(name)) BETWEEN 3 AND 50)
 );
 CREATE INDEX idx_users_factory_id ON users (factory_id);
-CREATE INDEX idx_users_role ON users (role);
-CREATE INDEX idx_users_created_at ON users (created_at DESC);
 CREATE INDEX idx_users_search_trgm ON users USING gin (name gin_trgm_ops, username gin_trgm_ops);
 
 -- Sessions table
@@ -155,8 +159,8 @@ CREATE TABLE automatic_entries (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT chk_automatic_entries_vehicle CHECK (length(trim(vehicle_number)) BETWEEN 8 AND 11)
 );
-CREATE INDEX idx_automatic_entries_center_id ON automatic_entries (center_id);
-CREATE INDEX idx_automatic_entries_vehicle_number ON automatic_entries (vehicle_number);
+CREATE INDEX idx_automatic_entries_center_created ON automatic_entries (center_id, created_at DESC);
+CREATE INDEX idx_automatic_entries_vehicle_latest ON automatic_entries (vehicle_number, id DESC);
 CREATE INDEX idx_automatic_entries_type ON automatic_entries (type);
 CREATE INDEX idx_automatic_entries_created_at ON automatic_entries (created_at DESC);
 CREATE INDEX idx_automatic_entries_vehicle_trgm ON automatic_entries USING gin (vehicle_number gin_trgm_ops);
@@ -203,9 +207,9 @@ CREATE TABLE manual_entries (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT chk_manual_entries_vehicle CHECK (length(trim(vehicle_number)) BETWEEN 8 AND 11)
 );
-CREATE INDEX idx_manual_entries_center_id ON manual_entries (center_id);
+CREATE INDEX idx_manual_entries_center_created ON manual_entries (center_id, created_at DESC);
 CREATE INDEX idx_manual_entries_creator_id ON manual_entries (creator_id);
-CREATE INDEX idx_manual_entries_vehicle_number ON manual_entries (vehicle_number);
+CREATE INDEX idx_manual_entries_vehicle_latest ON manual_entries (vehicle_number, id DESC);
 CREATE INDEX idx_manual_entries_type ON manual_entries (type);
 CREATE INDEX idx_manual_entries_created_at ON manual_entries (created_at DESC);
 CREATE INDEX idx_manual_entries_vehicle_trgm ON manual_entries USING gin (vehicle_number gin_trgm_ops);
@@ -227,8 +231,6 @@ CREATE TABLE automatic_weighments (
   CONSTRAINT chk_automatic_weighments_gross_tare CHECK (gross >= tare)
 );
 CREATE INDEX idx_automatic_weighments_created_at ON automatic_weighments (created_at DESC);
-CREATE INDEX idx_automatic_weighments_in_entry ON automatic_weighments (in_entry_id);
-CREATE INDEX idx_automatic_weighments_out_entry ON automatic_weighments (out_entry_id);
 CREATE INDEX idx_automatic_weighments_gross ON automatic_weighments (gross);
 CREATE INDEX idx_automatic_weighments_tare  ON automatic_weighments (tare);
 CREATE INDEX idx_automatic_weighments_net   ON automatic_weighments (net);
@@ -251,16 +253,63 @@ CREATE TABLE manual_weighments (
   CONSTRAINT chk_manual_weighments_gross_tare CHECK (gross >= tare)
 );
 CREATE INDEX idx_manual_weighments_created_at ON manual_weighments (created_at DESC);
-CREATE INDEX idx_manual_weighments_in_entry ON manual_weighments (in_entry_id);
-CREATE INDEX idx_manual_weighments_out_entry ON manual_weighments (out_entry_id);
 CREATE INDEX idx_manual_weighments_gross ON manual_weighments (gross);
 CREATE INDEX idx_manual_weighments_tare  ON manual_weighments (tare);
 CREATE INDEX idx_manual_weighments_net   ON manual_weighments (net);
 CREATE INDEX idx_manual_weighments_type  ON manual_weighments (type);
 
+-- Automatic changelogs: one row per entry affected by a void or plate correction.
+-- weighment_id has no foreign key because re-matching deletes and recreates weighments.
+CREATE TABLE automatic_changelogs (
+  id SERIAL PRIMARY KEY,
+  entry_id INT NOT NULL REFERENCES automatic_entries(id) ON DELETE RESTRICT,
+  weighment_id INT,
+  action changelog_action NOT NULL,
+  entry_type entry_type NOT NULL,
+  old_vehicle_number TEXT,
+  new_vehicle_number TEXT,
+  reason TEXT NOT NULL,
+  actor_id INT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT chk_automatic_changelogs_reason CHECK (length(trim(reason)) BETWEEN 5 AND 500),
+  CONSTRAINT chk_automatic_changelogs_plates CHECK (
+    (action = 'plate_correction') = (old_vehicle_number IS NOT NULL AND new_vehicle_number IS NOT NULL)
+    AND (old_vehicle_number IS NULL) = (new_vehicle_number IS NULL)
+  )
+);
+CREATE INDEX idx_automatic_changelogs_entry_id ON automatic_changelogs (entry_id);
+CREATE INDEX idx_automatic_changelogs_actor_id ON automatic_changelogs (actor_id);
+CREATE INDEX idx_automatic_changelogs_created_at ON automatic_changelogs (created_at DESC);
+
+-- Manual changelogs: one row per entry affected by a void or plate correction.
+-- weighment_id has no foreign key because re-matching deletes and recreates weighments.
+CREATE TABLE manual_changelogs (
+  id SERIAL PRIMARY KEY,
+  entry_id INT NOT NULL REFERENCES manual_entries(id) ON DELETE RESTRICT,
+  weighment_id INT,
+  action changelog_action NOT NULL,
+  entry_type entry_type NOT NULL,
+  old_vehicle_number TEXT,
+  new_vehicle_number TEXT,
+  reason TEXT NOT NULL,
+  actor_id INT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT chk_manual_changelogs_reason CHECK (length(trim(reason)) BETWEEN 5 AND 500),
+  CONSTRAINT chk_manual_changelogs_plates CHECK (
+    (action = 'plate_correction') = (old_vehicle_number IS NOT NULL AND new_vehicle_number IS NOT NULL)
+    AND (old_vehicle_number IS NULL) = (new_vehicle_number IS NULL)
+  )
+);
+CREATE INDEX idx_manual_changelogs_entry_id ON manual_changelogs (entry_id);
+CREATE INDEX idx_manual_changelogs_actor_id ON manual_changelogs (actor_id);
+CREATE INDEX idx_manual_changelogs_created_at ON manual_changelogs (created_at DESC);
 -- ----------------------------------------------------------------------------
 -- 5. Views
 -- ----------------------------------------------------------------------------
+
+-- Entry views: an entry is either the in entry (wi) or the out entry (wo) of its weighment, and
+-- lo/li are the partner entry in each case. Every LEFT JOIN is a plain equality on a unique key,
+-- so the planner drops the ones a query doesn't read (notably the row count behind each page).
 
 -- Security invoker view exposing automatic entries with center, weighment, and paired entry details
 CREATE OR REPLACE VIEW automatic_entries_view WITH (security_invoker = true) AS
@@ -272,35 +321,28 @@ SELECT
   e.vehicle_number,
   e.weight,
   e.type,
-  w.id AS weighment_id,
-  w.type AS weighment_type,
-  CASE
-    WHEN w.in_entry_id = e.id THEN w.out_entry_id
-    WHEN w.out_entry_id = e.id THEN w.in_entry_id
-    ELSE NULL
-  END AS linked_entry_id,
-  w.created_at AS weighment_created_at,
-  w.updated_at AS weighment_updated_at,
-  le.created_at AS linked_entry_created_at,
-  le.updated_at AS linked_entry_updated_at,
-  le.vehicle_number AS linked_entry_vehicle_number,
-  le.weight AS linked_entry_weight,
-  lc.id AS linked_entry_center_id,
-  lc.name AS linked_entry_center_name,
+  COALESCE(wi.id, wo.id) AS weighment_id,
+  COALESCE(wi.type, wo.type) AS weighment_type,
+  COALESCE(wi.out_entry_id, wo.in_entry_id) AS linked_entry_id,
+  COALESCE(wi.created_at, wo.created_at) AS weighment_created_at,
+  COALESCE(wi.updated_at, wo.updated_at) AS weighment_updated_at,
+  COALESCE(lo.created_at, li.created_at) AS linked_entry_created_at,
+  COALESCE(lo.updated_at, li.updated_at) AS linked_entry_updated_at,
+  COALESCE(lo.vehicle_number, li.vehicle_number) AS linked_entry_vehicle_number,
+  COALESCE(lo.weight, li.weight) AS linked_entry_weight,
+  COALESCE(lco.id, lci.id) AS linked_entry_center_id,
+  COALESCE(lco.name, lci.name) AS linked_entry_center_name,
   e.images,
   e.created_at,
   e.updated_at
 FROM public.automatic_entries e
 JOIN public.centers c ON c.id = e.center_id
-LEFT JOIN public.automatic_weighments w
-  ON w.in_entry_id = e.id OR w.out_entry_id = e.id
-LEFT JOIN public.automatic_entries le
-  ON le.id = CASE
-    WHEN w.in_entry_id = e.id THEN w.out_entry_id
-    WHEN w.out_entry_id = e.id THEN w.in_entry_id
-    ELSE NULL
-  END
-LEFT JOIN public.centers lc ON lc.id = le.center_id;
+LEFT JOIN public.automatic_weighments wi ON wi.in_entry_id = e.id
+LEFT JOIN public.automatic_weighments wo ON wo.out_entry_id = e.id
+LEFT JOIN public.automatic_entries lo ON lo.id = wi.out_entry_id
+LEFT JOIN public.automatic_entries li ON li.id = wo.in_entry_id
+LEFT JOIN public.centers lco ON lco.id = lo.center_id
+LEFT JOIN public.centers lci ON lci.id = li.center_id;
 
 -- Security invoker view exposing manual entries with center, creator, weighment, and paired entry details
 CREATE OR REPLACE VIEW manual_entries_view WITH (security_invoker = true) AS
@@ -316,36 +358,29 @@ SELECT
   e.vehicle_number,
   e.weight,
   e.type,
-  w.id AS weighment_id,
-  w.type AS weighment_type,
-  CASE
-    WHEN w.in_entry_id = e.id THEN w.out_entry_id
-    WHEN w.out_entry_id = e.id THEN w.in_entry_id
-    ELSE NULL
-  END AS linked_entry_id,
-  w.created_at AS weighment_created_at,
-  w.updated_at AS weighment_updated_at,
-  le.created_at AS linked_entry_created_at,
-  le.updated_at AS linked_entry_updated_at,
-  le.vehicle_number AS linked_entry_vehicle_number,
-  le.weight AS linked_entry_weight,
-  lc.id AS linked_entry_center_id,
-  lc.name AS linked_entry_center_name,
+  COALESCE(wi.id, wo.id) AS weighment_id,
+  COALESCE(wi.type, wo.type) AS weighment_type,
+  COALESCE(wi.out_entry_id, wo.in_entry_id) AS linked_entry_id,
+  COALESCE(wi.created_at, wo.created_at) AS weighment_created_at,
+  COALESCE(wi.updated_at, wo.updated_at) AS weighment_updated_at,
+  COALESCE(lo.created_at, li.created_at) AS linked_entry_created_at,
+  COALESCE(lo.updated_at, li.updated_at) AS linked_entry_updated_at,
+  COALESCE(lo.vehicle_number, li.vehicle_number) AS linked_entry_vehicle_number,
+  COALESCE(lo.weight, li.weight) AS linked_entry_weight,
+  COALESCE(lco.id, lci.id) AS linked_entry_center_id,
+  COALESCE(lco.name, lci.name) AS linked_entry_center_name,
   e.images,
   e.created_at,
   e.updated_at
 FROM public.manual_entries e
 JOIN public.centers c ON c.id = e.center_id
 JOIN public.users u ON u.id = e.creator_id
-LEFT JOIN public.manual_weighments w
-  ON w.in_entry_id = e.id OR w.out_entry_id = e.id
-LEFT JOIN public.manual_entries le
-  ON le.id = CASE
-    WHEN w.in_entry_id = e.id THEN w.out_entry_id
-    WHEN w.out_entry_id = e.id THEN w.in_entry_id
-    ELSE NULL
-  END
-LEFT JOIN public.centers lc ON lc.id = le.center_id;
+LEFT JOIN public.manual_weighments wi ON wi.in_entry_id = e.id
+LEFT JOIN public.manual_weighments wo ON wo.out_entry_id = e.id
+LEFT JOIN public.manual_entries lo ON lo.id = wi.out_entry_id
+LEFT JOIN public.manual_entries li ON li.id = wo.in_entry_id
+LEFT JOIN public.centers lco ON lco.id = lo.center_id
+LEFT JOIN public.centers lci ON lci.id = li.center_id;
 
 -- Security invoker view joining paired automatic weighments with in/out entries & centers
 CREATE OR REPLACE VIEW automatic_weighments_view WITH (security_invoker = true) AS
@@ -419,6 +454,55 @@ JOIN public.manual_entries oe ON oe.id = w.out_entry_id
 JOIN public.centers oc ON oc.id = oe.center_id
 JOIN public.users ou ON ou.id = oe.creator_id;
 
+-- Security invoker view exposing automatic changelogs with entry, center, and actor details
+CREATE OR REPLACE VIEW automatic_changelogs_view WITH (security_invoker = true) AS
+SELECT
+  l.id,
+  c.factory_id,
+  l.entry_id,
+  l.weighment_id,
+  l.action,
+  l.entry_type,
+  e.vehicle_number,
+  l.old_vehicle_number,
+  l.new_vehicle_number,
+  l.reason,
+  e.center_id,
+  c.name AS center_name,
+  l.actor_id,
+  u.name AS actor_name,
+  u.username AS actor_username,
+  u.role AS actor_role,
+  l.created_at
+FROM public.automatic_changelogs l
+JOIN public.automatic_entries e ON e.id = l.entry_id
+JOIN public.centers c ON c.id = e.center_id
+JOIN public.users u ON u.id = l.actor_id;
+
+-- Security invoker view exposing manual changelogs with entry, center, and actor details
+CREATE OR REPLACE VIEW manual_changelogs_view WITH (security_invoker = true) AS
+SELECT
+  l.id,
+  c.factory_id,
+  l.entry_id,
+  l.weighment_id,
+  l.action,
+  l.entry_type,
+  e.vehicle_number,
+  l.old_vehicle_number,
+  l.new_vehicle_number,
+  l.reason,
+  e.center_id,
+  c.name AS center_name,
+  l.actor_id,
+  u.name AS actor_name,
+  u.username AS actor_username,
+  u.role AS actor_role,
+  l.created_at
+FROM public.manual_changelogs l
+JOIN public.manual_entries e ON e.id = l.entry_id
+JOIN public.centers c ON c.id = e.center_id
+JOIN public.users u ON u.id = l.actor_id;
 -- ----------------------------------------------------------------------------
 -- 6. Triggers & Stored Procedures
 -- ----------------------------------------------------------------------------
@@ -534,20 +618,21 @@ BEGIN
                  ELSE 'void'::weighment_type
                END;
 
-  -- Sync paired entry types
+  -- Sync paired entry types, writing only the rows whose type actually changes
   IF NEW.type = 'void'::weighment_type THEN
     EXECUTE format(
-      'UPDATE public.%I SET type = ''void''::entry_type WHERE id IN ($1, $2)',
+      'UPDATE public.%I SET type = ''void''::entry_type
+        WHERE id IN ($1, $2) AND type <> ''void''::entry_type',
       entry_table
     ) USING NEW.in_entry_id, NEW.out_entry_id;
   ELSE
     EXECUTE format(
-      'UPDATE public.%I SET type = ''in''::entry_type WHERE id = $1',
+      'UPDATE public.%I SET type = ''in''::entry_type WHERE id = $1 AND type <> ''in''::entry_type',
       entry_table
     ) USING NEW.in_entry_id;
 
     EXECUTE format(
-      'UPDATE public.%I SET type = ''out''::entry_type WHERE id = $1',
+      'UPDATE public.%I SET type = ''out''::entry_type WHERE id = $1 AND type <> ''out''::entry_type',
       entry_table
     ) USING NEW.out_entry_id;
   END IF;
@@ -577,11 +662,9 @@ BEGIN
   SELECT pg_get_serial_sequence(p_table, 'id') INTO seq_name;
   IF seq_name IS NOT NULL THEN
     EXECUTE format('SELECT COALESCE(MAX(id), 0) FROM %I', p_table) INTO max_id;
-    IF max_id = 0 THEN
-      EXECUTE format('ALTER SEQUENCE %s RESTART WITH 1', seq_name);
-    ELSE
-      PERFORM setval(seq_name, max_id, true);
-    END IF;
+    -- setval, unlike ALTER SEQUENCE, needs no ownership, so service_role can run this.
+    -- is_called = false on an empty table makes the next id 1.
+    PERFORM setval(seq_name, GREATEST(max_id, 1), max_id > 0);
   END IF;
 END;
 $$;
@@ -596,10 +679,13 @@ BEGIN
   PERFORM reset_table_sequence('centers');
   PERFORM reset_table_sequence('users');
   PERFORM reset_table_sequence('sessions');
+  PERFORM reset_table_sequence('support_requests');
   PERFORM reset_table_sequence('automatic_entries');
   PERFORM reset_table_sequence('manual_entries');
   PERFORM reset_table_sequence('automatic_weighments');
   PERFORM reset_table_sequence('manual_weighments');
+  PERFORM reset_table_sequence('automatic_changelogs');
+  PERFORM reset_table_sequence('manual_changelogs');
 END;
 $$;
 
@@ -608,7 +694,9 @@ CREATE OR REPLACE FUNCTION correct_automatic_weighment_plate(
   p_weighment_id int,
   p_factory_id int,
   p_vehicle_number text,
-  p_role role_enum
+  p_role role_enum,
+  p_actor_id int,
+  p_reason text
 )
 RETURNS void
 LANGUAGE plpgsql
@@ -661,6 +749,13 @@ BEGIN
     END IF;
   END IF;
 
+  INSERT INTO public.automatic_changelogs
+    (entry_id, weighment_id, action, entry_type, old_vehicle_number, new_vehicle_number, reason, actor_id)
+  SELECT e.id, p_weighment_id, 'plate_correction', e.type, e.vehicle_number, p_vehicle_number, p_reason, p_actor_id
+  FROM public.automatic_entries e
+  WHERE e.id IN (v_weighment.in_entry_id, v_weighment.out_entry_id)
+    AND e.vehicle_number <> p_vehicle_number;
+
   UPDATE public.automatic_entries
   SET vehicle_number = p_vehicle_number
   WHERE id IN (v_weighment.in_entry_id, v_weighment.out_entry_id);
@@ -678,7 +773,9 @@ CREATE OR REPLACE FUNCTION correct_automatic_entry_plate(
   p_entry_id int,
   p_factory_id int,
   p_vehicle_number text,
-  p_role role_enum
+  p_role role_enum,
+  p_actor_id int,
+  p_reason text
 )
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -699,7 +796,7 @@ BEGIN
     RAISE EXCEPTION 'Forbidden';
   END IF;
 
-  SELECT e.id, e.type, e.created_at, e.updated_at
+  SELECT e.id, e.type, e.vehicle_number, e.created_at, e.updated_at
   INTO v_entry
   FROM public.automatic_entries e
   JOIN public.centers c ON c.id = e.center_id
@@ -724,7 +821,13 @@ BEGIN
   FROM public.automatic_weighments w
   WHERE w.in_entry_id = p_entry_id OR w.out_entry_id = p_entry_id;
 
-  IF FOUND THEN
+  -- v_weighment.id stays NULL when the entry is unlinked
+  INSERT INTO public.automatic_changelogs
+    (entry_id, weighment_id, action, entry_type, old_vehicle_number, new_vehicle_number, reason, actor_id)
+  VALUES
+    (p_entry_id, v_weighment.id, 'plate_correction', v_entry.type, v_entry.vehicle_number, p_vehicle_number, p_reason, p_actor_id);
+
+  IF v_weighment.id IS NOT NULL THEN
     DELETE FROM public.automatic_weighments WHERE id = v_weighment.id;
 
     UPDATE public.automatic_entries
@@ -798,7 +901,9 @@ $$;
 -- Atomically mark an unlinked automatic entry as void
 CREATE OR REPLACE FUNCTION void_automatic_entry(
   p_entry_id int,
-  p_factory_id int
+  p_factory_id int,
+  p_actor_id int,
+  p_reason text
 )
 RETURNS void
 LANGUAGE plpgsql
@@ -834,13 +939,18 @@ BEGIN
   UPDATE public.automatic_entries
   SET type = 'void'::entry_type
   WHERE id = p_entry_id;
+
+  INSERT INTO public.automatic_changelogs (entry_id, action, entry_type, reason, actor_id)
+  VALUES (p_entry_id, 'void', v_entry.type, p_reason, p_actor_id);
 END;
 $$;
 
 -- Atomically mark an unlinked manual entry as void
 CREATE OR REPLACE FUNCTION void_manual_entry(
   p_entry_id int,
-  p_factory_id int
+  p_factory_id int,
+  p_actor_id int,
+  p_reason text
 )
 RETURNS void
 LANGUAGE plpgsql
@@ -876,13 +986,18 @@ BEGIN
   UPDATE public.manual_entries
   SET type = 'void'::entry_type
   WHERE id = p_entry_id;
+
+  INSERT INTO public.manual_changelogs (entry_id, action, entry_type, reason, actor_id)
+  VALUES (p_entry_id, 'void', v_entry.type, p_reason, p_actor_id);
 END;
 $$;
 
 -- Atomically mark an automatic weighment and both paired entries as void
 CREATE OR REPLACE FUNCTION void_automatic_weighment(
   p_weighment_id int,
-  p_factory_id int
+  p_factory_id int,
+  p_actor_id int,
+  p_reason text
 )
 RETURNS void
 LANGUAGE plpgsql
@@ -912,6 +1027,12 @@ BEGIN
   SET type = 'void'::weighment_type
   WHERE id = p_weighment_id;
 
+  -- Log before the update so entry_type records each entry's type before the void
+  INSERT INTO public.automatic_changelogs (entry_id, weighment_id, action, entry_type, reason, actor_id)
+  SELECT e.id, p_weighment_id, 'void', e.type, p_reason, p_actor_id
+  FROM public.automatic_entries e
+  WHERE e.id IN (v_weighment.in_entry_id, v_weighment.out_entry_id);
+
   UPDATE public.automatic_entries
   SET type = 'void'::entry_type
   WHERE id IN (v_weighment.in_entry_id, v_weighment.out_entry_id);
@@ -921,7 +1042,9 @@ $$;
 -- Atomically mark a manual weighment and both paired entries as void
 CREATE OR REPLACE FUNCTION void_manual_weighment(
   p_weighment_id int,
-  p_factory_id int
+  p_factory_id int,
+  p_actor_id int,
+  p_reason text
 )
 RETURNS void
 LANGUAGE plpgsql
@@ -950,6 +1073,12 @@ BEGIN
   UPDATE public.manual_weighments
   SET type = 'void'::weighment_type
   WHERE id = p_weighment_id;
+
+  -- Log before the update so entry_type records each entry's type before the void
+  INSERT INTO public.manual_changelogs (entry_id, weighment_id, action, entry_type, reason, actor_id)
+  SELECT e.id, p_weighment_id, 'void', e.type, p_reason, p_actor_id
+  FROM public.manual_entries e
+  WHERE e.id IN (v_weighment.in_entry_id, v_weighment.out_entry_id);
 
   UPDATE public.manual_entries
   SET type = 'void'::entry_type
@@ -1289,23 +1418,23 @@ GRANT EXECUTE ON FUNCTION public.create_manual_entry(int, int, int, text, numeri
 REVOKE ALL ON FUNCTION public.create_automatic_entry(int, text, numeric, text[], uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.create_automatic_entry(int, text, numeric, text[], uuid) TO service_role;
 
-REVOKE ALL ON FUNCTION public.correct_automatic_weighment_plate(int, int, text, role_enum) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.correct_automatic_weighment_plate(int, int, text, role_enum) TO service_role;
+REVOKE ALL ON FUNCTION public.correct_automatic_weighment_plate(int, int, text, role_enum, int, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.correct_automatic_weighment_plate(int, int, text, role_enum, int, text) TO service_role;
 
-REVOKE ALL ON FUNCTION public.correct_automatic_entry_plate(int, int, text, role_enum) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.correct_automatic_entry_plate(int, int, text, role_enum) TO service_role;
+REVOKE ALL ON FUNCTION public.correct_automatic_entry_plate(int, int, text, role_enum, int, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.correct_automatic_entry_plate(int, int, text, role_enum, int, text) TO service_role;
 
-REVOKE ALL ON FUNCTION public.void_automatic_entry(int, int) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.void_automatic_entry(int, int) TO service_role;
+REVOKE ALL ON FUNCTION public.void_automatic_entry(int, int, int, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.void_automatic_entry(int, int, int, text) TO service_role;
 
-REVOKE ALL ON FUNCTION public.void_manual_entry(int, int) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.void_manual_entry(int, int) TO service_role;
+REVOKE ALL ON FUNCTION public.void_manual_entry(int, int, int, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.void_manual_entry(int, int, int, text) TO service_role;
 
-REVOKE ALL ON FUNCTION public.void_automatic_weighment(int, int) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.void_automatic_weighment(int, int) TO service_role;
+REVOKE ALL ON FUNCTION public.void_automatic_weighment(int, int, int, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.void_automatic_weighment(int, int, int, text) TO service_role;
 
-REVOKE ALL ON FUNCTION public.void_manual_weighment(int, int) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.void_manual_weighment(int, int) TO service_role;
+REVOKE ALL ON FUNCTION public.void_manual_weighment(int, int, int, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.void_manual_weighment(int, int, int, text) TO service_role;
 
 -- ----------------------------------------------------------------------------
 -- 7. Row Level Security (Deny-All for anon/authenticated; server uses service_role)
@@ -1319,6 +1448,8 @@ ALTER TABLE public.automatic_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.manual_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.automatic_weighments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.manual_weighments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.automatic_changelogs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.manual_changelogs ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated;

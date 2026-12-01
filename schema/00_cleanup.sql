@@ -5,6 +5,8 @@
 -- 0. Safe Idempotent Cleanup (Reverse Dependency Order)
 -- Safe to execute on both fresh (empty) and existing databases.
 -- ----------------------------------------------------------------------------
+DROP VIEW IF EXISTS public.manual_changelogs_view CASCADE;
+DROP VIEW IF EXISTS public.automatic_changelogs_view CASCADE;
 DROP VIEW IF EXISTS public.manual_weighments_view CASCADE;
 DROP VIEW IF EXISTS public.automatic_weighments_view CASCADE;
 DROP VIEW IF EXISTS public.manual_entries_view CASCADE;
@@ -12,6 +14,8 @@ DROP VIEW IF EXISTS public.automatic_entries_view CASCADE;
 DROP VIEW IF EXISTS public.weighments_view CASCADE;
 DROP VIEW IF EXISTS public.entries_view CASCADE;
 
+DROP TABLE IF EXISTS public.manual_changelogs CASCADE;
+DROP TABLE IF EXISTS public.automatic_changelogs CASCADE;
 DROP TABLE IF EXISTS public.manual_weighments CASCADE;
 DROP TABLE IF EXISTS public.automatic_weighments CASCADE;
 DROP TABLE IF EXISTS public.manual_entries CASCADE;
@@ -25,15 +29,21 @@ DROP TABLE IF EXISTS public.centers CASCADE;
 DROP TABLE IF EXISTS public.factories CASCADE;
 
 DROP FUNCTION IF EXISTS public.correct_automatic_weighment_plate(int, int, text, role_enum) CASCADE;
+DROP FUNCTION IF EXISTS public.correct_automatic_weighment_plate(int, int, text, role_enum, int, text) CASCADE;
 DROP FUNCTION IF EXISTS public.create_automatic_entry(int, text, numeric, text[], uuid) CASCADE;
 DROP FUNCTION IF EXISTS public.correct_automatic_entry_plate(int, int, text, role_enum) CASCADE;
+DROP FUNCTION IF EXISTS public.correct_automatic_entry_plate(int, int, text, role_enum, int, text) CASCADE;
 DROP FUNCTION IF EXISTS public.create_manual_weighment(int, int, text, int, int, numeric, numeric) CASCADE;
 DROP FUNCTION IF EXISTS public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[]) CASCADE;
 DROP FUNCTION IF EXISTS public.create_manual_entry(int, int, int, text, numeric, text[]) CASCADE;
 DROP FUNCTION IF EXISTS public.void_manual_weighment(int, int) CASCADE;
+DROP FUNCTION IF EXISTS public.void_manual_weighment(int, int, int, text) CASCADE;
 DROP FUNCTION IF EXISTS public.void_automatic_weighment(int, int) CASCADE;
+DROP FUNCTION IF EXISTS public.void_automatic_weighment(int, int, int, text) CASCADE;
 DROP FUNCTION IF EXISTS public.void_manual_entry(int, int) CASCADE;
+DROP FUNCTION IF EXISTS public.void_manual_entry(int, int, int, text) CASCADE;
 DROP FUNCTION IF EXISTS public.void_automatic_entry(int, int) CASCADE;
+DROP FUNCTION IF EXISTS public.void_automatic_entry(int, int, int, text) CASCADE;
 DROP FUNCTION IF EXISTS public.get_dashboard_stats(int, timestamptz, timestamptz) CASCADE;
 DROP FUNCTION IF EXISTS public.set_created_at_from_uuidv7() CASCADE;
 DROP FUNCTION IF EXISTS public.trigger_set_timestamp() CASCADE;
@@ -42,6 +52,7 @@ DROP FUNCTION IF EXISTS public.trigger_weighments_auto_populate() CASCADE;
 DROP FUNCTION IF EXISTS public.reset_all_sequences() CASCADE;
 DROP FUNCTION IF EXISTS public.reset_table_sequence(text) CASCADE;
 
+DROP TYPE IF EXISTS public.changelog_action CASCADE;
 DROP TYPE IF EXISTS public.entry_type CASCADE;
 DROP TYPE IF EXISTS public.weighment_type CASCADE;
 DROP TYPE IF EXISTS public.role_enum CASCADE;

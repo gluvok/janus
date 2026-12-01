@@ -7,6 +7,7 @@ import type { EntityMode, ModeEntity } from "@/stores/use-mode-store";
 const MODE_ENTITY_TITLES: Record<ModeEntity, string> = {
   entries: "Entries",
   weighments: "Weighments",
+  changelog: "Changelog",
 };
 
 export function parseModeRoute(pathname: string | null | undefined): {
@@ -17,7 +18,7 @@ export function parseModeRoute(pathname: string | null | undefined): {
   if (!pathname) return null;
   const segments = pathname.split("/").filter(Boolean);
   const first = segments[0];
-  if (first !== "entries" && first !== "weighments") {
+  if (first !== "entries" && first !== "weighments" && first !== "changelog") {
     return null;
   }
   const second = segments[1];

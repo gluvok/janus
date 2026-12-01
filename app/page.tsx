@@ -35,6 +35,11 @@ const MODULE_CONFIGS: Record<string, ModuleConfig> = {
     accentClass: "text-success bg-success/10 border-success/25",
     actionLabel: "View entries",
   },
+  Changelog: {
+    category: "Audit",
+    accentClass: "text-warning bg-warning/10 border-warning/25",
+    actionLabel: "View changelog",
+  },
   Centers: {
     category: "Facilities",
     accentClass: "text-info bg-info/10 border-info/25",

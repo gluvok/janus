@@ -12,13 +12,18 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Field, FieldError } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { DialogIconBadge, FormErrorBanner, FormRequiredNotice } from "@/components/form-primitives";
 import { RequiredFieldLabel } from "@/components/required-field-label";
 import { getErrorMessage } from "@/lib/utils";
-import { correctPlateSchema } from "@/lib/validation/helpers";
+import {
+  CHANGE_REASON_MAX_LENGTH,
+  changeReasonSchema,
+  correctPlateSchema,
+} from "@/lib/validation/helpers";
 import type { UserRole } from "@/app/users/types";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -36,7 +41,7 @@ export interface CorrectPlateDialogShellProps {
   description: string;
   inputId: string;
   userRole?: UserRole | null;
-  onSubmitPlate: (newPlate: string) => Promise<void>;
+  onSubmitPlate: (newPlate: string, reason: string) => Promise<void>;
   children?: React.ReactNode;
 }
 
@@ -56,6 +61,8 @@ export function CorrectPlateDialogShell({
 }: CorrectPlateDialogShellProps) {
   const [vehicleNumber, setVehicleNumber] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
+  const [reasonError, setReasonError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -64,6 +71,8 @@ export function CorrectPlateDialogShell({
 
     setVehicleNumber(currentPlate);
     setValidationError(null);
+    setReason("");
+    setReasonError(null);
     setSubmitError(null);
   }, [open, recordKey, currentPlate]);
 
@@ -74,6 +83,7 @@ export function CorrectPlateDialogShell({
     if (recordKey === null || currentPlate === null) return;
 
     setValidationError(null);
+    setReasonError(null);
     setSubmitError(null);
 
     const parsed = correctPlateSchema.safeParse(vehicleNumber);
@@ -87,9 +97,15 @@ export function CorrectPlateDialogShell({
       return;
     }
 
+    const parsedReason = changeReasonSchema.safeParse(reason);
+    if (!parsedReason.success) {
+      setReasonError(parsedReason.error.issues[0]?.message ?? "Reason is required.");
+      return;
+    }
+
     setIsSubmitting(true);
     try {
-      await onSubmitPlate(parsed.data);
+      await onSubmitPlate(parsed.data, parsedReason.data);
       onOpenChange(false);
     } catch (err: unknown) {
       const msg = getErrorMessage(err, "Failed to update vehicle plate.");
@@ -148,6 +164,30 @@ export function CorrectPlateDialogShell({
               autoComplete="off"
             />
             {validationError && <FieldError errors={[{ message: validationError }]} />}
+          </Field>
+
+          <Field data-invalid={!!reasonError || undefined}>
+            <RequiredFieldLabel htmlFor={`${inputId}-reason`}>Reason</RequiredFieldLabel>
+            <Textarea
+              id={`${inputId}-reason`}
+              rows={3}
+              value={reason}
+              onChange={(e) => {
+                setReason(e.target.value);
+                if (reasonError) setReasonError(null);
+              }}
+              placeholder="e.g. Camera misread the last digit."
+              disabled={isSubmitting}
+              aria-invalid={!!reasonError || undefined}
+              className="text-xs"
+            />
+            {reasonError && <FieldError errors={[{ message: reasonError }]} />}
+            <FieldDescription className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+              <span>Saved to the changelog with your name.</span>
+              <span className="font-mono tabular-nums">
+                {reason.length}/{CHANGE_REASON_MAX_LENGTH}
+              </span>
+            </FieldDescription>
           </Field>
 
           <FormErrorBanner error={submitError} />

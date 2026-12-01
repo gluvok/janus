@@ -24,6 +24,7 @@ import { RequiredFieldLabel } from "@/components/required-field-label";
 import { Building01Icon } from "@hugeicons/core-free-icons";
 import { updateCenterSchema, type UpdateCenterInput, type Center } from "@/app/centers/types";
 import { getErrorMessage } from "@/lib/utils";
+import { useFilterOptionsStore } from "@/stores/use-filter-options-store";
 
 export interface CenterEditDialogProps {
   open: boolean;
@@ -65,6 +66,7 @@ export function CenterEditDialog({ open, onOpenChange, center, onSuccess }: Cent
     setServerError(null);
     try {
       await axios.patch("/api/centers", values);
+      useFilterOptionsStore.getState().invalidateCenters();
       toast.add({
         type: "success",
         title: "Center updated",

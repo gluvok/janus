@@ -76,9 +76,15 @@ export async function createUserAccount(data: CreateUserInput, factoryId: number
 
 /**
  * Updates an existing user account and mirrors DB session invalidation in LRU cache.
+ * Omit `role` to leave it untouched: self-updates must never write a role, because the
+ * caller's own role comes from a session cache that can lag behind a demotion.
  */
-export async function updateUserAccount(data: UpdateUserInput, factoryId: number, actorId: number) {
-  const { id, username, name, role, password } = data;
+export async function updateUserAccount(
+  data: Omit<UpdateUserInput, "role"> & { role?: UpdateUserInput["role"] },
+  factoryId: number,
+  actorId: number,
+) {
+  const { id, username, name, password } = data;
 
   const { data: existing, error: fetchError } = await supabase
     .from("users")
@@ -104,11 +110,12 @@ export async function updateUserAccount(data: UpdateUserInput, factoryId: number
     );
   }
 
+  const role = data.role ?? existing.role;
   const trimmedPassword = password?.trim();
   const updates: Record<string, unknown> = {
     username,
     name,
-    role,
+    ...(data.role ? { role: data.role } : {}),
   };
 
   if (trimmedPassword) {
@@ -182,7 +189,7 @@ export async function deleteUserAccounts(targetIds: number[], factoryId: number)
   if (deleteErr) {
     if (deleteErr.code === "23503") {
       throw new ServiceError(
-        "Cannot delete user account(s) because linked operational records (weighments or entries) exist.",
+        "Cannot delete user account(s) because linked records (weighments, entries or changelog) exist.",
         StatusCodes.CONFLICT,
       );
     }

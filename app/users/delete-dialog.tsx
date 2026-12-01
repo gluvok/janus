@@ -5,6 +5,7 @@ import { Delete02Icon } from "@hugeicons/core-free-icons";
 import { toast } from "@/components/ui/toast";
 import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
 import { type User } from "./types";
+import { useFilterOptionsStore } from "@/stores/use-filter-options-store";
 
 export interface SingleUserDeleteDialogProps {
   open: boolean;
@@ -23,6 +24,7 @@ export function SingleUserDeleteDialog({
 
   const handleConfirm = async () => {
     await axios.delete("/api/users", { data: { ids: [user.id] } });
+    useFilterOptionsStore.getState().invalidateUsers();
 
     toast.add({
       type: "success",
@@ -73,6 +75,7 @@ export function BatchUsersDeleteDialog({
   const handleConfirm = async () => {
     const payload = { ids: users.map((u) => u.id) };
     await axios.delete("/api/users", { data: payload });
+    useFilterOptionsStore.getState().invalidateUsers();
 
     toast.add({
       type: "success",

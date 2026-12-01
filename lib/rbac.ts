@@ -50,6 +50,7 @@ export const RBAC_MATRIX = {
     "/": ["admin", "manager", "operator"] as readonly UserRole[],
     "/weighments": ["admin", "manager", "operator"] as readonly UserRole[],
     "/entries": ["admin", "manager", "operator"] as readonly UserRole[],
+    "/changelog": ["admin", "manager", "operator"] as readonly UserRole[],
     "/centers": ["admin", "manager", "operator"] as readonly UserRole[],
     "/users": ["admin", "manager", "operator"] as readonly UserRole[],
     "/support": ["admin", "manager", "operator"] as readonly UserRole[],

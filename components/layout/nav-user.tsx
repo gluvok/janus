@@ -47,7 +47,7 @@ export function UserAvatarInfo({ user }: { user: UserProps }) {
       </Avatar>
       <div className="grid flex-1 leading-tight">
         <span className="truncate font-semibold">{user.name}</span>
-        <span className="truncate text-xs text-muted-foreground">@{user.username}</span>
+        <span className="truncate text-xs text-current/60">@{user.username}</span>
       </div>
     </>
   );

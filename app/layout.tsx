@@ -51,7 +51,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         geistSans.variable,
         geistMono.variable,
         manrope.variable,
-        "smooth-scroll",
+        "scroll-smooth",
       )}
     >
       <head />

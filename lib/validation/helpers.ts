@@ -78,3 +78,18 @@ export const correctPlateSchema = vehicleNumberSchema.refine(
   (v) => v.length >= 8 && v.length <= 11,
   { error: "Vehicle number must be between 8 and 11 characters." },
 );
+
+export const CHANGE_REASON_MIN_LENGTH = 5;
+export const CHANGE_REASON_MAX_LENGTH = 500;
+
+/** Mandatory reason for voiding a record or correcting a plate; stored in the changelog. */
+export const changeReasonSchema = z
+  .string({ error: "Reason is required." })
+  .trim()
+  // Counts characters the way the database CHECK does, not UTF-16 units.
+  .refine((reason) => Array.from(reason).length >= CHANGE_REASON_MIN_LENGTH, {
+    error: `Reason must be at least ${CHANGE_REASON_MIN_LENGTH} characters.`,
+  })
+  .max(CHANGE_REASON_MAX_LENGTH, {
+    error: `Reason must be at most ${CHANGE_REASON_MAX_LENGTH} characters.`,
+  });

@@ -128,7 +128,7 @@ export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeP
               variant="outline"
               id="date-picker-range"
               className={cn(
-                "h-7 w-full sm:w-auto max-w-full justify-start gap-1 px-2 text-2xs font-normal",
+                "h-8 w-full sm:w-auto max-w-full justify-start gap-1 px-2.5 text-2xs font-normal",
                 !date?.from && "text-muted-foreground",
               )}
             >
@@ -153,7 +153,7 @@ export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeP
             </Button>
           }
         />
-        <PopoverContent className="w-auto max-w-full sm:max-w-none p-0" align="end">
+        <PopoverContent className="w-auto max-w-full sm:max-w-none p-0" align="start">
           <div
             className={cn(
               "flex divide-border",

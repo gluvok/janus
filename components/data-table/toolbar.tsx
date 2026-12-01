@@ -11,6 +11,7 @@ import { DataTableClearButton } from "./clear-button";
 import { DataTableCriteriaBar } from "./criteria-bar";
 import { DatePickerWithRange } from "./date-range-picker";
 import type { UseDataTableReturn } from "@/hooks/use-data-table";
+import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 
 export interface DataTableFilterConfig {
@@ -26,6 +27,8 @@ export interface DataTableToolbarProps<TData extends RowData> {
   actions?: React.ReactNode;
   loading?: boolean;
   filterConfigs?: DataTableFilterConfig[];
+  /** True while the options behind `filterConfigs` are still being fetched. */
+  filtersLoading?: boolean;
 }
 
 export function DataTableToolbar<TData extends RowData>({
@@ -34,6 +37,7 @@ export function DataTableToolbar<TData extends RowData>({
   actions,
   loading: customLoading,
   filterConfigs = [],
+  filtersLoading = false,
 }: DataTableToolbarProps<TData>) {
   const {
     table,
@@ -42,6 +46,7 @@ export function DataTableToolbar<TData extends RowData>({
     dateRange,
     setDateRange,
     loading: instanceLoading,
+    hasHydrated,
     refresh,
     tableState,
     setFilter,
@@ -57,13 +62,12 @@ export function DataTableToolbar<TData extends RowData>({
   const loading = customLoading ?? instanceLoading;
   const filters = tableState.filters;
 
+  const filtersReady = hasHydrated && !filtersLoading;
+
   return (
-    <div className="flex flex-col gap-2.5 shrink-0">
-      {/* Phones: search / date + refresh + columns / full-width action.
-          Tablets: search + action / date + refresh + columns.
-          Desktop (lg): everything on one line. */}
+    <div className="flex shrink-0 flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="w-full sm:order-1 sm:w-auto sm:min-w-48 sm:flex-1 lg:order-0 lg:flex-none">
+        <div className="w-full sm:w-auto sm:max-w-md sm:min-w-56 sm:flex-1">
           <DataTableSearchInput
             placeholder={searchPlaceholder}
             value={search}
@@ -71,46 +75,42 @@ export function DataTableToolbar<TData extends RowData>({
           />
         </div>
 
-        <div className="min-w-0 flex-1 sm:order-4 sm:flex-initial lg:order-0">
-          <DatePickerWithRange date={dateRange} onDateChange={setDateRange} />
-        </div>
-
-        <div
-          className={cn(
-            "flex shrink-0 items-center gap-2 sm:order-5 sm:ml-auto lg:order-last",
-            actions && "lg:ml-0",
-          )}
-        >
-          <DataTableRefreshButton onClick={refresh} loading={loading} />
-          <DataTableViewOptions table={table} />
-        </div>
-
-        {actions && (
-          <>
-            <div className="w-full sm:order-2 sm:w-auto lg:order-0 lg:ml-auto [&>button]:w-full sm:[&>button]:w-auto">
+        <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
+          {actions && (
+            <div className="flex-1 sm:flex-none [&>button]:w-full sm:[&>button]:w-auto">
               {actions}
             </div>
-            <div aria-hidden="true" className="hidden h-0 basis-full sm:order-3 sm:max-lg:block" />
-          </>
-        )}
+          )}
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <DataTableRefreshButton onClick={refresh} loading={loading} />
+            <DataTableViewOptions table={table} />
+          </div>
+        </div>
       </div>
 
-      {(filterConfigs.length > 0 || hasActiveFilters || hasActiveSorts) && (
-        <div className="flex flex-wrap items-center gap-2">
-          {filterConfigs.length > 0 && (
-            <div className="grid w-full grid-cols-2 gap-2 sm:contents">
-              {filterConfigs.map((config) => (
-                <DataTableFacetedFilter
-                  key={config.key}
-                  title={config.title}
-                  icon={config.categoryIcon}
-                  options={config.options}
-                  value={filters[config.key] ?? "all"}
-                  onValueChange={(val: string) => setFilter(config.key, val)}
-                />
-              ))}
+      <div className="relative">
+        {/* Until saved filters and their options are known, the row keeps its real size but
+            stays hidden under a spinner, so a saved choice never flashes as "All ..." and
+            nothing below shifts. */}
+        <div
+          inert={!filtersReady}
+          className={cn("flex flex-wrap items-center gap-2", !filtersReady && "invisible")}
+        >
+          <div className="grid w-full grid-cols-2 gap-2 sm:contents">
+            <div className="col-span-2 sm:col-auto">
+              <DatePickerWithRange date={dateRange} onDateChange={setDateRange} />
             </div>
-          )}
+            {filterConfigs.map((config) => (
+              <DataTableFacetedFilter
+                key={config.key}
+                title={config.title}
+                icon={config.categoryIcon}
+                options={config.options}
+                value={filters[config.key] ?? "all"}
+                onValueChange={(val: string) => setFilter(config.key, val)}
+              />
+            ))}
+          </div>
 
           {hasActiveFilters && <DataTableClearButton label="Clear all" onClick={resetAllFilters} />}
 
@@ -122,7 +122,17 @@ export function DataTableToolbar<TData extends RowData>({
             onResetSorts={resetSorting}
           />
         </div>
-      )}
+
+        {!filtersReady && (
+          <div
+            role="status"
+            aria-label="Loading filters"
+            className="absolute inset-0 flex items-center justify-center rounded-md border border-dashed border-border bg-muted/40"
+          >
+            <Spinner className="size-3.5 text-primary" />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

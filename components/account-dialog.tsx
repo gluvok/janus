@@ -30,6 +30,7 @@ import { createUpdateMeSchema, type UpdateMeInput, type User } from "@/app/users
 import { type Factory } from "@/app/settings/types";
 import { useUserStore } from "@/stores/use-user-store";
 import { useFactoryStore } from "@/stores/use-factory-store";
+import { useFilterOptionsStore } from "@/stores/use-filter-options-store";
 
 interface AccountDialogProps {
   open: boolean;
@@ -112,6 +113,7 @@ export function AccountDialog({ open, onOpenChange, user, onUserUpdated }: Accou
 
     try {
       const res = await axios.patch<{ data: User }>("/api/users/me", payload);
+      useFilterOptionsStore.getState().invalidateUsers();
       const updatedUser = res.data.data;
 
       setCurrentUser(updatedUser);

@@ -10,6 +10,8 @@ ALTER TABLE public.automatic_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.manual_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.automatic_weighments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.manual_weighments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.automatic_changelogs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.manual_changelogs ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated;
