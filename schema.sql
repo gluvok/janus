@@ -571,7 +571,8 @@ SELECT
   u.name AS actor_name,
   u.username AS actor_username,
   u.role AS actor_role,
-  l.created_at
+  l.created_at,
+  e.vehicle_number
 FROM public.automatic_changelogs l
 JOIN public.automatic_entries e ON e.id = l.entry_id
 JOIN public.centers c ON c.id = e.center_id

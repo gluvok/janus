@@ -9,6 +9,9 @@ const NO_OPTIONS: FilterOption[] = [];
 /** Requests under way, so components mounting together share one fetch. */
 const pendingLoads = new Map<OptionKind, Promise<void>>();
 
+/** Lists already fetched since this page loaded; a list restored from session storage is not. */
+const freshKinds = new Set<OptionKind>();
+
 function loadOptions(kind: OptionKind): Promise<void> {
   const pending = pendingLoads.get(kind);
   if (pending) return pending;
@@ -20,6 +23,7 @@ function loadOptions(kind: OptionKind): Promise<void> {
       const cache = useFilterOptionsStore.getState();
       if (kind === "centers") cache.setCenters(options);
       else cache.setUsers(options);
+      freshKinds.add(kind);
     })
     .finally(() => pendingLoads.delete(kind));
   pendingLoads.set(kind, load);
@@ -30,6 +34,8 @@ function loadOptions(kind: OptionKind): Promise<void> {
  * Center (and optionally user) lists for table filters, read from the shared cache and
  * fetched when missing. `loading` stays true until every requested list has arrived, so a
  * table can hold its filter row back instead of flashing "All centers" over a saved choice.
+ * A list restored from session storage shows at once and is refreshed quietly, once per
+ * page load.
  */
 export function useFilterOptions({ includeUsers }: { includeUsers: boolean }): {
   centers: FilterOption[];
@@ -45,11 +51,13 @@ export function useFilterOptions({ includeUsers }: { includeUsers: boolean }): {
 
   useEffect(() => {
     if (needsCenters) loadOptions("centers").catch(() => setFailed(true));
+    else if (!freshKinds.has("centers")) loadOptions("centers").catch(() => {});
   }, [needsCenters]);
 
   useEffect(() => {
     if (needsUsers) loadOptions("users").catch(() => setFailed(true));
-  }, [needsUsers]);
+    else if (includeUsers && !freshKinds.has("users")) loadOptions("users").catch(() => {});
+  }, [needsUsers, includeUsers]);
 
   return {
     centers: centers ?? NO_OPTIONS,

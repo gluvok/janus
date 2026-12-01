@@ -8,6 +8,13 @@ import {
   type AuthenticatedCenter,
 } from "@/lib/auth";
 import { hasRoleAccess } from "@/lib/rbac";
+import {
+  RateLimitError,
+  deviceLimiter,
+  enforceRateLimit,
+  readLimiter,
+  writeLimiter,
+} from "@/lib/rate-limit";
 import type { User, UserRole } from "@/app/users/types";
 import type { Factory } from "@/app/settings/types";
 
@@ -53,6 +60,9 @@ export function validationErrorResponse(error: z.ZodError): NextResponse {
 }
 
 function toErrorResponse(err: unknown): NextResponse {
+  if (err instanceof RateLimitError) {
+    return rateLimitResponse(err);
+  }
   const isKnown = err instanceof AuthError || err instanceof ServiceError;
   if (isKnown && err.statusCode < StatusCodes.INTERNAL_SERVER_ERROR) {
     return NextResponse.json({ error: err.message }, { status: err.statusCode });
@@ -64,10 +74,22 @@ function toErrorResponse(err: unknown): NextResponse {
   );
 }
 
+/** 429 with the same `{ error }` body as other errors, plus Retry-After in seconds. */
+export function rateLimitResponse(err: RateLimitError): NextResponse {
+  return NextResponse.json(
+    { error: err.message },
+    {
+      status: err.statusCode,
+      headers: { "Retry-After": String(err.retryAfterSeconds) },
+    },
+  );
+}
+
 /**
  * Standardized higher-order wrapper for API route handlers.
  * Verifies the caller's session cookie server-side, injects verified ApiContext,
- * and ensures 500 errors never leak internal stack or database details.
+ * applies the per-user read or write rate limit, and ensures 500 errors never leak
+ * internal stack or database details.
  */
 export function handleApiRoute(
   handler: (request: Request, context: ApiContext) => Promise<NextResponse>,
@@ -75,6 +97,8 @@ export function handleApiRoute(
   return async (request: Request) => {
     try {
       const session = await getAuthSession(request);
+      const limiter = request.method === "GET" ? readLimiter : writeLimiter;
+      await enforceRateLimit(limiter, session.user.id);
       return await handler(request, { user: session.user, factory: session.factory });
     } catch (err: unknown) {
       return toErrorResponse(err);
@@ -84,7 +108,8 @@ export function handleApiRoute(
 
 /**
  * Wrapper for hardware (device) routes: authenticates the center via its `x-api-key`
- * header instead of a session cookie, with the same error envelope as handleApiRoute.
+ * header instead of a session cookie, limits each center's request rate, and uses the same
+ * error envelope as handleApiRoute.
  */
 export function handleDeviceApiRoute(
   handler: (request: Request, center: AuthenticatedCenter) => Promise<NextResponse>,
@@ -92,6 +117,7 @@ export function handleDeviceApiRoute(
   return async (request: Request) => {
     try {
       const center = await authenticateCenter(request);
+      await enforceRateLimit(deviceLimiter, center.id);
       return await handler(request, center);
     } catch (err: unknown) {
       return toErrorResponse(err);

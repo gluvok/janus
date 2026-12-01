@@ -8,9 +8,11 @@ import {
   type ApiContext,
 } from "@/lib/api-handler";
 import { supabase } from "@/lib/supabase";
+import { enforceRateLimit, supportLimiter } from "@/lib/rate-limit";
 import { createSupportRequestSchema } from "@/app/support/types";
 
 export const POST = handleApiRoute(async (request: Request, context: ApiContext) => {
+  await enforceRateLimit(supportLimiter, context.user.id);
   const body = await parseJsonBody(request);
   const validation = createSupportRequestSchema.safeParse(body);
   if (!validation.success) {

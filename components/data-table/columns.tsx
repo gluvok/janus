@@ -94,6 +94,8 @@ export const DEFAULT_COLUMN_METADATA: Record<string, ColumnMetaConfig> = {
   entry_type: { label: "Entry Type", icon: Layers01Icon },
   reason: { label: "Reason", icon: NoteIcon },
   actor_name: { label: "Changed By", icon: UserEdit01Icon },
+  actor_id: { label: "Changed By ID", icon: UserEdit01Icon },
+  actor_role: { label: "Changed By Role", icon: SecurityCheckIcon },
   in_time: { label: "In Time", icon: ClockArrowDownIcon },
   out_time: { label: "Out Time", icon: ClockArrowUpIcon },
 };

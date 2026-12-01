@@ -37,6 +37,9 @@ export const useModeStore = create<ModeStoreState>()(
             },
       ),
       partialize: (state) => ({ modes: state.modes }),
+      // Loaded by BootingScreen before any page mounts, so the server and first client
+      // render agree.
+      skipHydration: true,
       // Deep-merge so a mode key added later keeps its default for already-persisted stores.
       merge: (persisted, current) => ({
         ...current,

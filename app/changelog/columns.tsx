@@ -10,6 +10,7 @@ import {
 } from "@/components/data-table";
 import { ChangelogActionBadge } from "@/components/changelog-dialog";
 import { EntryTypeBadge } from "@/components/weighment-type-badge";
+import { RoleBadge } from "@/components/role-badge";
 import { appIcons } from "@/lib/icons";
 import { formatDateTime } from "@/lib/utils";
 import {
@@ -17,6 +18,7 @@ import {
   Calendar01Icon,
   Layers01Icon,
   NoteIcon,
+  SecurityCheckIcon,
   TruckIcon,
   UserEdit01Icon,
 } from "@hugeicons/core-free-icons";
@@ -25,7 +27,10 @@ import type { Changelog } from "./types";
 
 const helper = createColumnHelper<DataTableFeatures, Changelog>();
 
-/** A plate before or after a correction; empty for voids, which don't change the plate. */
+/**
+ * A plate before or after a correction. Voids don't change the plate, so their rows show the
+ * entry's plate greyed out in both columns.
+ */
 function plateColumn(id: "old_vehicle_number" | "new_vehicle_number", title: string) {
   return helper.accessor((row) => row[id], {
     id,
@@ -34,7 +39,12 @@ function plateColumn(id: "old_vehicle_number" | "new_vehicle_number", title: str
     ),
     cell: ({ row }) =>
       row.original[id] === null ? (
-        <span className="text-2xs text-muted-foreground">No change</span>
+        <span
+          className="font-mono text-xs text-muted-foreground"
+          title="Not changed: voids keep the plate"
+        >
+          {row.original.vehicle_number}
+        </span>
       ) : (
         <span
           className={
@@ -110,6 +120,16 @@ export const changelogColumns: ColumnDef<DataTableFeatures, Changelog, any>[] = 
     ),
     meta: { title: "Center", icon: Building02Icon },
   }),
+  helper.accessor((row) => row.center_id, {
+    id: "center_id",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Center ID" icon={Building02Icon} />
+    ),
+    cell: ({ row }) => (
+      <span className="font-mono text-xs text-muted-foreground">#{row.original.center_id}</span>
+    ),
+    meta: { title: "Center ID", icon: Building02Icon },
+  }),
   helper.accessor((row) => row.reason, {
     id: "reason",
     header: ({ column }) => (
@@ -134,6 +154,24 @@ export const changelogColumns: ColumnDef<DataTableFeatures, Changelog, any>[] = 
       </div>
     ),
     meta: { title: "Changed By", icon: UserEdit01Icon },
+  }),
+  helper.accessor((row) => row.actor_id, {
+    id: "actor_id",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Changed By ID" icon={UserEdit01Icon} />
+    ),
+    cell: ({ row }) => (
+      <span className="font-mono text-xs text-muted-foreground">#{row.original.actor_id}</span>
+    ),
+    meta: { title: "Changed By ID", icon: UserEdit01Icon },
+  }),
+  helper.accessor((row) => row.actor_role, {
+    id: "actor_role",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Changed By Role" icon={SecurityCheckIcon} />
+    ),
+    cell: ({ row }) => <RoleBadge role={row.original.actor_role} />,
+    meta: { title: "Changed By Role", icon: SecurityCheckIcon },
   }),
   helper.accessor((row) => row.created_at, {
     id: "created_at",

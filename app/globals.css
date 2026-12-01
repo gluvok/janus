@@ -78,7 +78,7 @@
 :root {
   --background: #eceeea;
   --foreground: #161916;
-  --card: #fbfbf9;
+  --card: #f3f4f0;
   --card-foreground: #161916;
   --popover: #fbfbf9;
   --popover-foreground: #161916;
@@ -105,11 +105,11 @@
   --chart-4: #425d6d;
   --chart-5: #9c4a2d;
   --radius: 0.625rem;
-  --sidebar: #f4f5f1;
+  --sidebar: #e5e8e1;
   --sidebar-foreground: #161916;
   --sidebar-primary: #46663c;
   --sidebar-primary-foreground: #fbfbf9;
-  --sidebar-accent: #e1e6da;
+  --sidebar-accent: #d7ddd0;
   --sidebar-accent-foreground: #1f2d1c;
   --sidebar-border: #d0d5cc;
   --sidebar-ring: #46663c;

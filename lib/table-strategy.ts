@@ -80,6 +80,17 @@ export const manualWeighmentsStrategy = createTableStrategy({
   updated_at: false,
 });
 
+// Extra detail for changelogs: the IDs and role behind the Center and Changed By columns.
+const CHANGELOG_HIDDEN_COLUMNS = { center_id: false, actor_id: false, actor_role: false };
+
+export const automaticChangelogsStrategy = createTableStrategy(CHANGELOG_HIDDEN_COLUMNS, [
+  { id: "id", desc: true },
+]);
+
+export const manualChangelogsStrategy = createTableStrategy(CHANGELOG_HIDDEN_COLUMNS, [
+  { id: "id", desc: true },
+]);
+
 export const TABLE_STRATEGIES = {
   centers: centersStrategy,
   users: usersStrategy,
@@ -87,6 +98,8 @@ export const TABLE_STRATEGIES = {
   manual_entries: manualEntriesStrategy,
   automatic_weighments: automaticWeighmentsStrategy,
   manual_weighments: manualWeighmentsStrategy,
+  automatic_changelogs: automaticChangelogsStrategy,
+  manual_changelogs: manualChangelogsStrategy,
 } as const;
 
 export type TableId = keyof typeof TABLE_STRATEGIES;

@@ -1,10 +1,15 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
 import { setUnauthorizedHandler } from "@/lib/http";
 import { SsrUserContext, useUserStore } from "@/stores/use-user-store";
 import { SsrFactoryContext, useFactoryStore } from "@/stores/use-factory-store";
+import { useDataTableStore } from "@/stores/use-data-table-store";
+import { useModeStore } from "@/stores/use-mode-store";
+import { useFilterOptionsStore } from "@/stores/use-filter-options-store";
+import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
@@ -34,7 +39,31 @@ export function BootingScreen({
     useFactoryStore.setState({ factory: initialFactory, isInitialized: true });
   }, [initialUser, initialFactory]);
 
-  // 2. An expired session sends the user to the login page, keeping where they were.
+  // 2. Load everything saved in the browser (table state, automatic/manual, filter lists)
+  // before any page mounts, so nothing renders with defaults and then changes.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.all([
+      useDataTableStore.persist.rehydrate(),
+      useModeStore.persist.rehydrate(),
+      useFilterOptionsStore.persist.rehydrate(),
+    ]).then(() => {
+      if (cancelled) return;
+      // Lists cached under another factory's sign-in in this tab must not be shown.
+      const cached = useFilterOptionsStore.getState();
+      if (cached.factoryId !== null && cached.factoryId !== (initialFactory?.id ?? null)) {
+        useFilterOptionsStore.setState({ centers: null, users: null, factoryId: null });
+      }
+      setReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+    // Runs once: later factory changes are handled by the filter options store itself.
+  }, []);
+
+  // 3. An expired session sends the user to the login page, keeping where they were.
   useEffect(() => {
     setUnauthorizedHandler(() => {
       const { pathname: path, search } = window.location;
@@ -56,6 +85,38 @@ export function BootingScreen({
 
     return () => setUnauthorizedHandler(null);
   }, [router]);
+
+  if (!ready) {
+    return (
+      <div
+        className="flex h-screen w-screen flex-col items-center justify-center gap-5 bg-background px-4 select-none"
+        aria-live="polite"
+        aria-busy={true}
+      >
+        <div className="flex flex-col items-center gap-3">
+          <Image
+            src="/logo.png"
+            alt="Mesto Logo"
+            width={44}
+            height={44}
+            priority
+            className="size-11 rounded-lg object-contain drop-shadow-xs dark:bg-[#f4efe4]/90 dark:p-1"
+          />
+          <div className="flex flex-col items-center gap-0.5">
+            <span className="font-heading text-sm font-semibold tracking-tight text-foreground">
+              Mesto
+            </span>
+            <span className="text-2xs text-muted-foreground">Automations Platform</span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 rounded-full border border-border/75 bg-card/80 px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-2xs">
+          <Spinner className="size-3.5 text-primary" />
+          <span className="animate-pulse">Booting up...</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <SsrUserContext.Provider value={initialUser}>

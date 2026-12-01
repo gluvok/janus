@@ -4,7 +4,17 @@ import argon2 from "argon2";
 import { supabase } from "@/lib/supabase";
 import { loginSchema } from "@/app/users/types";
 import { createSession, getSessionCookieOptions } from "@/lib/auth";
-import { parseJsonBody, validationErrorResponse } from "@/lib/api-handler";
+import { parseJsonBody, rateLimitResponse, validationErrorResponse } from "@/lib/api-handler";
+import {
+  LOGIN_FAILURES_ALLOWED,
+  RateLimitError,
+  assertNotBlocked,
+  enforceRateLimit,
+  getClientIp,
+  loginAttemptLimiter,
+  loginFailureLimiter,
+  recordFailure,
+} from "@/lib/rate-limit";
 
 const INVALID_CREDENTIALS = "Invalid username or password.";
 
@@ -21,6 +31,13 @@ export async function POST(request: Request) {
     }
 
     const { username, password } = validation.data;
+
+    // Every attempt counts against the address; wrong passwords also count against the
+    // username from that address, and five of those lock it for 15 minutes.
+    const ip = getClientIp(request);
+    const failureKey = `${username.toLowerCase()}_${ip}`;
+    await enforceRateLimit(loginAttemptLimiter, ip);
+    await assertNotBlocked(loginFailureLimiter, failureKey, LOGIN_FAILURES_ALLOWED);
 
     const { data: user, error: userError } = await supabase
       .from("users")
@@ -40,6 +57,7 @@ export async function POST(request: Request) {
     if (!user) {
       dummyPasswordHash ??= argon2.hash("mesto-no-such-user");
       await argon2.verify(await dummyPasswordHash, password);
+      await recordFailure(loginFailureLimiter, failureKey);
       return NextResponse.json(
         { error: INVALID_CREDENTIALS },
         { status: StatusCodes.UNAUTHORIZED },
@@ -49,11 +67,14 @@ export async function POST(request: Request) {
     const { password_hash, ...publicUser } = user;
     const isValidPassword = await argon2.verify(password_hash, password);
     if (!isValidPassword) {
+      await recordFailure(loginFailureLimiter, failureKey);
       return NextResponse.json(
         { error: INVALID_CREDENTIALS },
         { status: StatusCodes.UNAUTHORIZED },
       );
     }
+
+    await loginFailureLimiter.delete(failureKey);
 
     const { token, expiresAt } = await createSession(user.id);
 
@@ -96,6 +117,9 @@ export async function POST(request: Request) {
 
     return response;
   } catch (err: unknown) {
+    if (err instanceof RateLimitError) {
+      return rateLimitResponse(err);
+    }
     console.error("[POST /api/auth/login] Unexpected error:", err);
     return NextResponse.json(
       { error: "Internal Server Error" },

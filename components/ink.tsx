@@ -22,7 +22,7 @@ export function InkStroke({ className }: { className?: string }) {
       aria-hidden="true"
       viewBox="0 0 200 14"
       preserveAspectRatio="none"
-      className={cn("h-2 w-24 text-foreground", className)}
+      className={cn("h-2 w-24 text-primary", className)}
     >
       <defs>
         <InkTexture id={id} scale={5} />
@@ -40,7 +40,7 @@ export function InkStroke({ className }: { className?: string }) {
 export function Enso({ className }: { className?: string }) {
   const id = React.useId();
   return (
-    <svg aria-hidden="true" viewBox="0 0 120 120" className={cn("text-foreground", className)}>
+    <svg aria-hidden="true" viewBox="0 0 120 120" className={cn("text-primary", className)}>
       <defs>
         <filter id={id} x="-10%" y="-10%" width="120%" height="120%">
           <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="11" />

@@ -799,6 +799,7 @@ const sampleChangelog = {
   actor_username: "manager1",
   actor_role: "manager" as const,
   created_at: "2026-11-30T10:00:00.000Z",
+  vehicle_number: "MH12AB1029",
 };
 assert.ok(changelogSchema.safeParse(sampleChangelog).success);
 assert.ok(!changelogSchema.safeParse({ ...sampleChangelog, action: "delete" }).success);

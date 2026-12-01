@@ -44,6 +44,7 @@ export function executeChangelogsQuery(
     searchColumns: [
       "old_vehicle_number",
       "new_vehicle_number",
+      "vehicle_number",
       "reason",
       "center_name",
       "actor_name",

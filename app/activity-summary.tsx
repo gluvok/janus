@@ -6,10 +6,26 @@ import { endOfDay, format, isSameDay, startOfDay } from "date-fns";
 import type { DateRange } from "react-day-picker";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AlertCircleIcon, RefreshIcon } from "@hugeicons/core-free-icons";
+import {
+  LabelList,
+  Pie,
+  PieChart,
+  RadialBar,
+  RadialBarChart,
+  type PieLabelRenderProps,
+} from "recharts";
 import { Button } from "@/components/ui/button";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@/components/ui/chart";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { DatePickerWithRange } from "@/components/data-table/date-range-picker";
-import { getErrorMessage } from "@/lib/utils";
+import { cn, getErrorMessage } from "@/lib/utils";
+import { appIcons } from "@/lib/icons";
 import type { DashboardStats, ModeStats } from "./dashboard-types";
 
 function todayRange(): DateRange {
@@ -26,63 +42,224 @@ function describeRange(range: DateRange): string {
   return `${format(from, "d MMM")} to ${format(to, "d MMM yyyy")}`;
 }
 
-const sum = (stats: DashboardStats, key: keyof ModeStats) =>
-  stats.automatic[key] + stats.manual[key];
+type SeriesKey = "inAutomatic" | "inManual" | "outAutomatic" | "outManual";
 
-/** "12 automatic, 3 manual", or just "12 automatic" when manual is zero. */
-function splitLine(stats: DashboardStats, key: keyof ModeStats): string {
-  const auto = stats.automatic[key];
-  const manual = stats.manual[key];
-  if (auto + manual === 0) return "None recorded";
-  if (manual === 0) return `${auto.toLocaleString()} automatic`;
-  if (auto === 0) return `${manual.toLocaleString()} manual`;
-  return `${auto.toLocaleString()} automatic, ${manual.toLocaleString()} manual`;
+interface Series {
+  key: SeriesKey;
+  /** Short name drawn on the chart itself. */
+  name: string;
+  value: number;
+  fill: string;
 }
 
-interface Side {
-  label: string;
-  value: number;
-  detail: string;
+// Green for what came in and warm tones for what went out; the lighter shade of each is manual.
+const SERIES_COLORS: Record<SeriesKey, string> = {
+  inAutomatic: "var(--primary)",
+  inManual: "var(--chart-2)",
+  outAutomatic: "var(--terracotta)",
+  outManual: "var(--warning)",
+};
+
+function buildSeries(
+  stats: DashboardStats,
+  inKey: keyof ModeStats,
+  outKey: keyof ModeStats,
+): Series[] {
+  const values: Array<[SeriesKey, string, number]> = [
+    ["inAutomatic", "In auto", stats.automatic[inKey]],
+    ["inManual", "In manual", stats.manual[inKey]],
+    ["outAutomatic", "Out auto", stats.automatic[outKey]],
+    ["outManual", "Out manual", stats.manual[outKey]],
+  ];
+  return values.map(([key, name, value]) => ({ key, name, value, fill: `var(--color-${key})` }));
+}
+
+function buildConfig(inLabel: string, outLabel: string): ChartConfig {
+  return {
+    inAutomatic: { label: `${inLabel}, automatic`, color: SERIES_COLORS.inAutomatic },
+    inManual: { label: `${inLabel}, manual`, color: SERIES_COLORS.inManual },
+    outAutomatic: { label: `${outLabel}, automatic`, color: SERIES_COLORS.outAutomatic },
+    outManual: { label: `${outLabel}, manual`, color: SERIES_COLORS.outManual },
+  };
+}
+
+const CHART_BOX = "size-52 shrink-0 lg:size-60";
+
+// Labels drawn on the chart use the page background color: light on the dark bars of the
+// light theme, dark on the light bars of the dark theme.
+const ON_CHART_LABEL = "fill-background text-[11px] font-medium";
+
+/** Slices smaller than this share are left unlabelled; the legend still lists them. */
+const MIN_LABELLED_SHARE = 0.08;
+
+const RADIAN = Math.PI / 180;
+
+/** Writes the series' short name at the middle of its pie slice. */
+function renderSliceLabel({
+  cx,
+  cy,
+  midAngle,
+  outerRadius,
+  percent,
+  payload,
+}: PieLabelRenderProps) {
+  if (percent === undefined || percent < MIN_LABELLED_SHARE) return null;
+  const radius = Number(outerRadius) * 0.62;
+  const angle = -(midAngle ?? 0) * RADIAN;
+  return (
+    <text
+      x={Number(cx) + radius * Math.cos(angle)}
+      y={Number(cy) + radius * Math.sin(angle)}
+      textAnchor="middle"
+      dominantBaseline="central"
+      className={ON_CHART_LABEL}
+    >
+      {(payload as Series).name}
+    </text>
+  );
 }
 
 /**
- * Two opposing counts weighed against each other: the bar splits in proportion, green for
- * what came in and terracotta for what went out.
+ * One chart with its heading, total and a legend that carries the exact counts and shares.
+ * The chart area and legend rows keep the same size with or without data, so nothing moves
+ * when the numbers arrive. `series` is null until the first load finishes.
  */
-function Balance({ title, left, right }: { title: string; left: Side; right: Side }) {
-  const total = left.value + right.value;
-  const leftShare = total === 0 ? 0 : (left.value / total) * 100;
+function ChartPanel({
+  title,
+  icon,
+  variant,
+  config,
+  series,
+  loading,
+}: {
+  title: string;
+  icon: React.ComponentProps<typeof HugeiconsIcon>["icon"];
+  variant: "radial" | "pie";
+  config: ChartConfig;
+  series: Series[] | null;
+  /** Fetching new numbers. The spinner overlays the chart, so nothing changes size. */
+  loading: boolean;
+}) {
+  const total = series?.reduce((acc, item) => acc + item.value, 0) ?? 0;
+  // Zero-value series would draw as empty tracks.
+  const drawn = series?.filter((item) => item.value > 0) ?? [];
+  const legendKeys = Object.keys(SERIES_COLORS) as SeriesKey[];
 
   return (
-    <div className="flex min-w-0 flex-col gap-2.5 px-4 py-4">
-      <h3 className="text-xs font-medium text-foreground">{title}</h3>
-      <div className="flex items-end justify-between gap-4">
-        <div className="flex min-w-0 flex-col">
-          <span className="text-xs text-muted-foreground">{left.label}</span>
-          <span className="font-heading text-3xl font-semibold tabular-nums tracking-tight text-primary">
-            {left.value.toLocaleString()}
-          </span>
-        </div>
-        <div className="flex min-w-0 flex-col items-end">
-          <span className="text-xs text-muted-foreground">{right.label}</span>
-          <span className="font-heading text-3xl font-semibold tabular-nums tracking-tight text-terracotta">
-            {right.value.toLocaleString()}
-          </span>
-        </div>
+    <div className="flex min-w-0 flex-col gap-4 p-5">
+      <div className="flex flex-col">
+        <h4 className="text-xs font-medium text-muted-foreground">{title}</h4>
+        <span className="font-heading text-3xl font-semibold tracking-tight text-foreground tabular-nums">
+          {series ? total.toLocaleString() : "–"}
+        </span>
       </div>
-      <div aria-hidden="true" className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-muted">
-        {left.value > 0 && (
-          <span className="min-w-1.5 bg-primary" style={{ width: `${leftShare}%` }} />
-        )}
-        {right.value > 0 && <span className="min-w-1.5 flex-1 bg-terracotta" />}
-      </div>
-      <div className="flex justify-between gap-4 text-2xs text-muted-foreground">
-        <span>{left.detail}</span>
-        <span className="text-right">{right.detail}</span>
+      <div className="grid grid-cols-1 items-center justify-items-center gap-5 sm:grid-cols-[auto_1fr] sm:justify-items-stretch">
+        <div className={cn(CHART_BOX, "relative")}>
+          <div className={cn("transition-opacity", loading && series && "opacity-40")}>
+            {!series ? (
+              <div className={cn(CHART_BOX, "p-2")}>
+                <Skeleton className="size-full rounded-full" />
+              </div>
+            ) : total === 0 ? (
+              <div
+                className={cn(
+                  CHART_BOX,
+                  "flex flex-col items-center justify-center gap-2 rounded-full border border-dashed border-border p-6 text-center",
+                )}
+              >
+                <HugeiconsIcon icon={icon} className="size-6 text-muted-foreground" />
+                <p className="text-xs font-medium text-foreground">
+                  No {title.toLowerCase()} in these dates
+                </p>
+                <p className="text-2xs text-muted-foreground">Pick other dates to see activity.</p>
+              </div>
+            ) : (
+              <ChartContainer config={config} className={CHART_BOX}>
+                {variant === "radial" ? (
+                  <RadialBarChart
+                    data={drawn}
+                    startAngle={90}
+                    endAngle={-270}
+                    innerRadius="38%"
+                    outerRadius="100%"
+                    barSize={18}
+                  >
+                    <ChartTooltip
+                      cursor={false}
+                      content={<ChartTooltipContent hideLabel nameKey="key" />}
+                    />
+                    <RadialBar
+                      dataKey="value"
+                      background={{ fill: "var(--muted)" }}
+                      cornerRadius={9}
+                    >
+                      <LabelList position="insideStart" dataKey="name" className={ON_CHART_LABEL} />
+                    </RadialBar>
+                  </RadialBarChart>
+                ) : (
+                  <PieChart>
+                    <ChartTooltip
+                      cursor={false}
+                      content={<ChartTooltipContent hideLabel nameKey="key" />}
+                    />
+                    <Pie
+                      data={drawn}
+                      dataKey="value"
+                      nameKey="key"
+                      stroke="0"
+                      startAngle={90}
+                      endAngle={-270}
+                      outerRadius="100%"
+                      labelLine={false}
+                      label={renderSliceLabel}
+                    />
+                  </PieChart>
+                )}
+              </ChartContainer>
+            )}
+          </div>
+          {loading && (
+            <div role="status" className="absolute inset-0 flex items-center justify-center">
+              <Spinner className="size-6 text-primary" />
+              <span className="sr-only">Loading {title.toLowerCase()}</span>
+            </div>
+          )}
+        </div>
+        <ul
+          className={cn(
+            "flex w-full min-w-0 flex-col divide-y divide-border/60 text-xs transition-opacity",
+            loading && series && "opacity-60",
+          )}
+        >
+          {legendKeys.map((key) => {
+            const value = series?.find((item) => item.key === key)?.value;
+            return (
+              <li key={key} className="flex items-center gap-2 py-2">
+                <span
+                  aria-hidden="true"
+                  className="size-2 shrink-0 rounded-xs"
+                  style={{ backgroundColor: SERIES_COLORS[key] }}
+                />
+                <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                  {config[key].label}
+                </span>
+                <span className="w-8 text-right text-muted-foreground tabular-nums">
+                  {value !== undefined && total > 0 ? `${Math.round((value / total) * 100)}%` : ""}
+                </span>
+                <span className="w-6 text-right font-medium text-foreground tabular-nums">
+                  {value?.toLocaleString() ?? "–"}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </div>
   );
 }
+
+const ENTRIES_CONFIG = buildConfig("In", "Out");
+const WEIGHMENTS_CONFIG = buildConfig("Inbound", "Outbound");
 
 /**
  * Vehicle movements across the weighbridges in the chosen days: entries in and out, and
@@ -122,9 +299,9 @@ export function ActivitySummary() {
   return (
     <section aria-labelledby="activity-heading" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="activity-heading" className="font-heading text-sm font-semibold text-foreground">
+        <h3 id="activity-heading" className="font-heading text-sm font-semibold text-foreground">
           {describeRange(range)}
-        </h2>
+        </h3>
         <div className="w-full sm:w-auto">
           <DatePickerWithRange
             date={range}
@@ -134,17 +311,8 @@ export function ActivitySummary() {
       </div>
 
       <div className="overflow-hidden rounded-xl border border-border/75 bg-card">
-        {isLoading ? (
-          <div
-            className="flex h-[309px] items-center justify-center lg:h-[154px]"
-            role="status"
-            aria-live="polite"
-          >
-            <Spinner className="size-6 text-primary" />
-            <span className="sr-only">Loading activity</span>
-          </div>
-        ) : error || !stats ? (
-          <div className="flex min-h-24 flex-col py-4 items-center justify-center gap-2 px-4 text-center">
+        {error ? (
+          <div className="flex min-h-60 flex-col py-4 items-center justify-center gap-2 px-4 text-center">
             <HugeiconsIcon icon={AlertCircleIcon} className="size-5 text-destructive" />
             <p className="text-xs text-destructive">{error}</p>
             <Button
@@ -158,32 +326,25 @@ export function ActivitySummary() {
             </Button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 divide-y divide-border/60 lg:grid-cols-2 lg:divide-x lg:divide-y-0">
-            <Balance
+          <div
+            aria-busy={isLoading}
+            className="grid grid-cols-1 divide-y divide-border/60 lg:grid-cols-2 lg:divide-x lg:divide-y-0"
+          >
+            <ChartPanel
               title="Entries"
-              left={{
-                label: "In",
-                value: sum(stats, "inEntries"),
-                detail: splitLine(stats, "inEntries"),
-              }}
-              right={{
-                label: "Out",
-                value: sum(stats, "outEntries"),
-                detail: splitLine(stats, "outEntries"),
-              }}
+              icon={appIcons.entries}
+              variant="radial"
+              config={ENTRIES_CONFIG}
+              series={stats && buildSeries(stats, "inEntries", "outEntries")}
+              loading={isLoading}
             />
-            <Balance
+            <ChartPanel
               title="Weighments"
-              left={{
-                label: "Inbound",
-                value: sum(stats, "inbound"),
-                detail: splitLine(stats, "inbound"),
-              }}
-              right={{
-                label: "Outbound",
-                value: sum(stats, "outbound"),
-                detail: splitLine(stats, "outbound"),
-              }}
+              icon={appIcons.weighments}
+              variant="pie"
+              config={WEIGHMENTS_CONFIG}
+              series={stats && buildSeries(stats, "inbound", "outbound")}
+              loading={isLoading}
             />
           </div>
         )}

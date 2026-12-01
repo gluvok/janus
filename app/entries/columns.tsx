@@ -97,8 +97,11 @@ const leadingSharedColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
     ),
     cell: ({ row, table }) => {
       const weighment = row.original.weighment;
-      if (weighment === null) {
+      if (row.original.weighment_id === null) {
         return <span className="text-2xs text-muted-foreground">Unlinked</span>;
+      }
+      if (!weighment) {
+        return <span className="font-mono text-2xs">#{row.original.weighment_id}</span>;
       }
       const meta = table.options.meta as EntriesTableMeta | undefined;
       return (

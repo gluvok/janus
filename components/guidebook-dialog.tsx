@@ -16,17 +16,29 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { HugeiconsIcon } from "@hugeicons/react";
+import {
+  CircleMinusIcon,
+  Edit01Icon,
+  PlusSignIcon,
+  PrinterIcon,
+  UserGroupIcon,
+} from "@hugeicons/core-free-icons";
 import { DialogIconBadge } from "@/components/form-primitives";
 import { InkStroke } from "@/components/ink";
 import { appIcons } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
 function Steps({ children }: { children: React.ReactNode }) {
-  return <ul className="flex list-disc flex-col gap-2 pl-4 marker:text-primary">{children}</ul>;
+  return (
+    <ul className="flex list-disc flex-col gap-2.5 pl-4 text-pretty marker:text-primary">
+      {children}
+    </ul>
+  );
 }
 
 function Term({ children }: { children: React.ReactNode }) {
-  return <span className="font-medium text-foreground">{children}</span>;
+  return <span className="font-semibold text-foreground">{children}</span>;
 }
 
 const ROLE_ROWS: Array<[action: string, admin: string, manager: string, operator: string]> = [
@@ -42,10 +54,16 @@ const ROLE_ROWS: Array<[action: string, admin: string, manager: string, operator
   ["Change factory settings", "Yes", "No", "No"],
 ];
 
-const SECTIONS: Array<{ id: string; title: string; content: React.ReactNode }> = [
+const SECTIONS: Array<{
+  id: string;
+  title: string;
+  icon: React.ComponentProps<typeof HugeiconsIcon>["icon"];
+  content: React.ReactNode;
+}> = [
   {
     id: "records",
     title: "Entries and weighments",
+    icon: appIcons.weighments,
     content: (
       <Steps>
         <li>
@@ -75,6 +93,7 @@ const SECTIONS: Array<{ id: string; title: string; content: React.ReactNode }> =
   {
     id: "finding",
     title: "Finding a record",
+    icon: appIcons.search,
     content: (
       <Steps>
         <li>
@@ -102,6 +121,7 @@ const SECTIONS: Array<{ id: string; title: string; content: React.ReactNode }> =
   {
     id: "manual",
     title: "Adding manual records",
+    icon: PlusSignIcon,
     content: (
       <Steps>
         <li>
@@ -124,6 +144,7 @@ const SECTIONS: Array<{ id: string; title: string; content: React.ReactNode }> =
   {
     id: "plate",
     title: "Correcting a plate",
+    icon: Edit01Icon,
     content: (
       <Steps>
         <li>
@@ -152,6 +173,7 @@ const SECTIONS: Array<{ id: string; title: string; content: React.ReactNode }> =
   {
     id: "void",
     title: "Voiding a record",
+    icon: CircleMinusIcon,
     content: (
       <Steps>
         <li>
@@ -170,6 +192,7 @@ const SECTIONS: Array<{ id: string; title: string; content: React.ReactNode }> =
   {
     id: "changelog",
     title: "The changelog",
+    icon: appIcons.changelog,
     content: (
       <Steps>
         <li>
@@ -190,6 +213,7 @@ const SECTIONS: Array<{ id: string; title: string; content: React.ReactNode }> =
   {
     id: "slips",
     title: "Printing slips",
+    icon: PrinterIcon,
     content: (
       <Steps>
         <li>
@@ -205,6 +229,7 @@ const SECTIONS: Array<{ id: string; title: string; content: React.ReactNode }> =
   {
     id: "roles",
     title: "What each role can do",
+    icon: UserGroupIcon,
     content: (
       <div className="overflow-x-auto rounded-lg border border-border/75">
         <Table className="text-xs">
@@ -277,12 +302,13 @@ export function GuidebookDialog({ open, onOpenChange }: GuidebookDialogProps) {
                   aria-current={isActive ? "true" : undefined}
                   onClick={() => setActiveId(section.id)}
                   className={cn(
-                    "shrink-0 cursor-pointer rounded-md px-2.5 py-1.5 text-left text-xs whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:whitespace-normal",
+                    "flex shrink-0 cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:whitespace-normal",
                     isActive
                       ? "bg-primary/10 font-semibold text-primary"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground",
                   )}
                 >
+                  <HugeiconsIcon icon={section.icon} className="size-3.5 shrink-0" />
                   {section.title}
                 </button>
               );
@@ -293,14 +319,17 @@ export function GuidebookDialog({ open, onOpenChange }: GuidebookDialogProps) {
             aria-labelledby="guidebook-topic"
             className="flex min-w-0 flex-1 flex-col gap-4 text-xs/relaxed text-muted-foreground sm:min-h-80"
           >
-            <div className="flex flex-col gap-1">
-              <h3
-                id="guidebook-topic"
-                className="font-heading text-base font-semibold tracking-tight text-foreground"
-              >
-                {active.title}
-              </h3>
-              <InkStroke className="w-16" />
+            <div className="flex items-center gap-3">
+              <DialogIconBadge icon={active.icon} />
+              <div className="flex flex-col gap-1">
+                <h3
+                  id="guidebook-topic"
+                  className="font-heading text-base/tight font-semibold tracking-tight text-balance text-foreground"
+                >
+                  {active.title}
+                </h3>
+                <InkStroke className="w-16" />
+              </div>
             </div>
             {active.content}
           </section>

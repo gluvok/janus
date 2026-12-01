@@ -26,6 +26,8 @@ export const changelogSchema = z.strictObject({
   actor_username: z.string().min(1),
   actor_role: userRoleEnum,
   created_at: z.string(),
+  /** The entry's plate. Voids store no old or new plate, so the table shows this instead. */
+  vehicle_number: z.string().min(1),
 });
 
 export type Changelog = z.infer<typeof changelogSchema>;
@@ -63,5 +65,6 @@ export const CHANGELOG_SELECT_PROJECTION = `
   actor_name,
   actor_username,
   actor_role,
-  created_at
+  created_at,
+  vehicle_number
 ` as const;
