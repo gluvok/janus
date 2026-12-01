@@ -16,26 +16,14 @@ import {
 } from "@/lib/api-handler";
 import { handleAutomaticPlateCorrection } from "@/lib/api-plate-correction";
 import { supabase } from "@/lib/supabase";
-import { correctPlateSchema } from "@/lib/validation/helpers";
-import { MAX_IMAGES_PER_READING } from "@/lib/validation/images";
 import {
   AUTOMATIC_ENTRY_SELECT_PROJECTION,
   ENTRY_TYPES,
   entryTypeSchema,
+  postAutomaticEntrySchema,
   type AutomaticEntry,
   type EntryType,
 } from "@/app/entries/types";
-
-const postAutomaticEntrySchema = z.strictObject({
-  vehicle_number: correctPlateSchema,
-  weight: z.number().positive().max(99_999_999.99),
-  images: z
-    .array(z.string().trim().min(1, { error: "Image URL or path must not be empty." }))
-    .max(MAX_IMAGES_PER_READING, {
-      error: `Up to ${MAX_IMAGES_PER_READING} photos per reading.`,
-    })
-    .default([]),
-});
 
 const idempotencyKeySchema = z.uuidv7({ error: "Idempotency-Key header must be a UUIDv7." });
 

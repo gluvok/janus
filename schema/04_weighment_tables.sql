@@ -6,14 +6,16 @@
 CREATE TABLE automatic_entries (
   id SERIAL PRIMARY KEY,
   center_id INT NOT NULL REFERENCES centers(id) ON DELETE RESTRICT,
-  vehicle_number TEXT NOT NULL,
+  vehicle_number TEXT NOT NULL DEFAULT 'NO_PLATE_DETECTED',
   weight DECIMAL(10, 2) NOT NULL CHECK (weight > 0),
   type entry_type NOT NULL DEFAULT 'in',
   images TEXT[] NOT NULL DEFAULT '{}',
   idempotency_key UUID UNIQUE NOT NULL,
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  CONSTRAINT chk_automatic_entries_vehicle CHECK (length(trim(vehicle_number)) BETWEEN 8 AND 11)
+  CONSTRAINT chk_automatic_entries_vehicle CHECK (
+    vehicle_number = 'NO_PLATE_DETECTED' OR length(trim(vehicle_number)) BETWEEN 8 AND 11
+  )
 );
 CREATE INDEX idx_automatic_entries_center_created ON automatic_entries (center_id, created_at DESC);
 CREATE INDEX idx_automatic_entries_vehicle_latest ON automatic_entries (vehicle_number, id DESC);

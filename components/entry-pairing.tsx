@@ -1,6 +1,11 @@
 import { EntryTypeBadge, WeighmentTypeBadge } from "@/components/weighment-type-badge";
 import { IdName, StatTile } from "@/components/record-details";
-import type { AutomaticEntry, EntryType, ManualEntry } from "@/app/entries/types";
+import {
+  NO_PLATE_DETECTED,
+  type AutomaticEntry,
+  type EntryType,
+  type ManualEntry,
+} from "@/app/entries/types";
 
 const formatKg = (value: number) => Number(value).toLocaleString();
 
@@ -57,7 +62,9 @@ export function EntryPairing({ entry }: { entry: AutomaticEntry | ManualEntry })
       <p className="rounded-lg border border-dashed border-border/75 bg-muted/20 p-3 text-2xs text-muted-foreground">
         {entry.type === "void"
           ? "This entry is void and can't be paired."
-          : "Not paired yet. It becomes part of a weighment when the vehicle's next reading arrives."}
+          : entry.vehicle_number === NO_PLATE_DETECTED
+            ? "Not paired yet. Assign a valid vehicle plate to allow weighment pairing."
+            : "Not paired yet. It becomes part of a weighment when the vehicle's next reading arrives."}
       </p>
     );
   }

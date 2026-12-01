@@ -104,6 +104,10 @@ BEGIN
     RAISE EXCEPTION 'Cannot pair voided entries into a weighment';
   END IF;
 
+  IF in_rec.vehicle_number = 'NO_PLATE_DETECTED' OR out_rec.vehicle_number = 'NO_PLATE_DETECTED' THEN
+    RAISE EXCEPTION 'Cannot pair NO_PLATE_DETECTED entries into a weighment';
+  END IF;
+
   -- Auto-compute gross, tare, type
   NEW.gross := GREATEST(in_rec.weight, out_rec.weight);
   NEW.tare  := LEAST(in_rec.weight, out_rec.weight);

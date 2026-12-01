@@ -49,6 +49,8 @@ import {
   createManualEntrySchema,
   entryTypeSchema,
   manualEntrySchema,
+  NO_PLATE_DETECTED,
+  postAutomaticEntrySchema,
   voidRecordSchema,
 } from "../app/entries/types.ts";
 import { imageFilesSchema, MAX_IMAGE_BYTES } from "../lib/validation/images.ts";
@@ -259,17 +261,26 @@ console.log(
   "  ✓ chk_factories_name, chk_centers_name, chk_users_username, chk_users_name verified via exported Zod schemas.",
 );
 
-function validateEntryVehicle(plate: string): boolean {
+function validateManualEntryVehicle(plate: string): boolean {
   return typeof plate === "string" && plate.trim().length >= 8 && plate.trim().length <= 11;
 }
 
-assert.ok(validateEntryVehicle("MH12AB1234")); // 10
-assert.ok(validateEntryVehicle("DL1A1234")); // 8
-assert.ok(validateEntryVehicle("HR26DQ5551A")); // 11
-assert.ok(!validateEntryVehicle("MH123")); // 5 < 8
-assert.ok(!validateEntryVehicle("MH12AB123456")); // 12 > 11
+function validateAutomaticEntryVehicle(plate: string): boolean {
+  return plate === NO_PLATE_DETECTED || validateManualEntryVehicle(plate);
+}
+
+assert.ok(validateManualEntryVehicle("MH12AB1234")); // 10
+assert.ok(validateManualEntryVehicle("DL1A1234")); // 8
+assert.ok(validateManualEntryVehicle("HR26DQ5551A")); // 11
+assert.ok(!validateManualEntryVehicle("MH123")); // 5 < 8
+assert.ok(!validateManualEntryVehicle("MH12AB123456")); // 12 > 11
+assert.ok(!validateManualEntryVehicle(NO_PLATE_DETECTED));
+assert.ok(validateAutomaticEntryVehicle("MH12AB1234"));
+assert.ok(validateAutomaticEntryVehicle(NO_PLATE_DETECTED));
+assert.ok(!validateAutomaticEntryVehicle("MH123"));
+assert.ok(!validateAutomaticEntryVehicle("MH12AB123456"));
 console.log(
-  "  ✓ chk_automatic_entries_vehicle & chk_manual_entries_vehicle (8 to 11 chars) verified.",
+  "  ✓ chk_automatic_entries_vehicle (NO_PLATE_DETECTED or 8-11 chars) & chk_manual_entries_vehicle (8-11 chars) verified.",
 );
 
 function validateEntryWeight(weight: number): boolean {
@@ -394,6 +405,7 @@ console.log("\n🛡️ [6/6] Testing Shared Zod v4 API & Form Schemas...");
 // correctPlateSchema: normalizes + enforces 8-11 length
 assert.equal(correctPlateSchema.parse("  mh-12 ab 1028 "), "MH12AB1028");
 assert.ok(!correctPlateSchema.safeParse("DL1A123").success); // 7 chars (< 8)
+assert.ok(!correctPlateSchema.safeParse(NO_PLATE_DETECTED).success);
 assert.ok(!correctPlateSchema.safeParse(null).success);
 
 // loginSchema & updateMeSchema & user schemas
@@ -559,6 +571,23 @@ const sampleAutomaticEntry = {
   updated_at: isoNow,
 };
 assert.ok(automaticEntrySchema.safeParse(sampleAutomaticEntry).success);
+assert.ok(
+  automaticEntrySchema.safeParse({
+    ...sampleAutomaticEntry,
+    vehicle_number: NO_PLATE_DETECTED,
+    weighment_id: null,
+    weighment_type: null,
+    linked_entry_id: null,
+    weighment_created_at: null,
+    weighment_updated_at: null,
+    linked_entry_created_at: null,
+    linked_entry_updated_at: null,
+    linked_entry_vehicle_number: null,
+    linked_entry_weight: null,
+    linked_entry_center_id: null,
+    linked_entry_center_name: null,
+  }).success,
+);
 assert.ok(!automaticEntrySchema.safeParse({ ...sampleAutomaticEntry, id: INT32_OVERFLOW }).success);
 assert.ok(
   !automaticEntrySchema.safeParse({ ...sampleAutomaticEntry, center_id: INT32_OVERFLOW }).success,
@@ -852,6 +881,41 @@ assert.ok(
     ...manualWeighment,
     out_images: [jpeg(MAX_IMAGE_BYTES + 1)],
   }).success,
+);
+
+// postAutomaticEntrySchema: valid plate normalized, null/omitted -> NO_PLATE_DETECTED, blanks/invalid fail
+assert.deepEqual(
+  postAutomaticEntrySchema.parse({ vehicle_number: " mh-12 ab 1028 ", weight: 25000 }),
+  { vehicle_number: "MH12AB1028", weight: 25000, images: [] },
+);
+assert.deepEqual(postAutomaticEntrySchema.parse({ vehicle_number: null, weight: 25000 }), {
+  vehicle_number: NO_PLATE_DETECTED,
+  weight: 25000,
+  images: [],
+});
+assert.deepEqual(postAutomaticEntrySchema.parse({ weight: 25000 }), {
+  vehicle_number: NO_PLATE_DETECTED,
+  weight: 25000,
+  images: [],
+});
+assert.deepEqual(postAutomaticEntrySchema.parse({ vehicle_number: undefined, weight: 25000 }), {
+  vehicle_number: NO_PLATE_DETECTED,
+  weight: 25000,
+  images: [],
+});
+assert.ok(!postAutomaticEntrySchema.safeParse({ vehicle_number: "", weight: 25000 }).success);
+assert.ok(!postAutomaticEntrySchema.safeParse({ vehicle_number: "   ", weight: 25000 }).success);
+assert.ok(
+  !postAutomaticEntrySchema.safeParse({ vehicle_number: NO_PLATE_DETECTED, weight: 25000 }).success,
+);
+assert.ok(
+  !postAutomaticEntrySchema.safeParse({ vehicle_number: "XX12AB1028", weight: 25000 }).success,
+);
+assert.ok(
+  !postAutomaticEntrySchema.safeParse({ vehicle_number: "DL1A123", weight: 25000 }).success,
+);
+assert.ok(
+  !postAutomaticEntrySchema.safeParse({ vehicle_number: null, weight: 25000, extra: 1 }).success,
 );
 
 // createManualEntrySchema: plate normalized, center and positive weight required

@@ -31,6 +31,7 @@ import {
   changeReasonSchema,
   correctPlateSchema,
 } from "@/lib/validation/helpers";
+import { NO_PLATE_DETECTED } from "@/app/entries/types";
 import type { UserRole } from "@/app/users/types";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -75,6 +76,8 @@ export function CorrectPlateDialogShell({
   onSubmitPlate,
   children,
 }: CorrectPlateDialogShellProps) {
+  const initialPlate = currentPlate && currentPlate !== NO_PLATE_DETECTED ? currentPlate : "";
+
   const {
     control,
     handleSubmit,
@@ -85,14 +88,14 @@ export function CorrectPlateDialogShell({
     resolver: zodResolver(createCorrectPlateFormSchema(currentPlate)),
     mode: "onSubmit",
     reValidateMode: "onChange",
-    defaultValues: { vehicle_number: currentPlate ?? "", reason: "" },
+    defaultValues: { vehicle_number: initialPlate, reason: "" },
   });
 
   useEffect(() => {
     if (open && recordKey !== null && currentPlate !== null) {
-      reset({ vehicle_number: currentPlate, reason: "" });
+      reset({ vehicle_number: initialPlate, reason: "" });
     }
-  }, [open, recordKey, currentPlate, reset]);
+  }, [open, recordKey, currentPlate, initialPlate, reset]);
 
   const isOnceOnly = userRole === "operator" || userRole === "manager";
 

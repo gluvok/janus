@@ -150,14 +150,16 @@ CREATE INDEX idx_support_requests_created_at ON support_requests (created_at DES
 CREATE TABLE automatic_entries (
   id SERIAL PRIMARY KEY,
   center_id INT NOT NULL REFERENCES centers(id) ON DELETE RESTRICT,
-  vehicle_number TEXT NOT NULL,
+  vehicle_number TEXT NOT NULL DEFAULT 'NO_PLATE_DETECTED',
   weight DECIMAL(10, 2) NOT NULL CHECK (weight > 0),
   type entry_type NOT NULL DEFAULT 'in',
   images TEXT[] NOT NULL DEFAULT '{}',
   idempotency_key UUID UNIQUE NOT NULL,
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  CONSTRAINT chk_automatic_entries_vehicle CHECK (length(trim(vehicle_number)) BETWEEN 8 AND 11)
+  CONSTRAINT chk_automatic_entries_vehicle CHECK (
+    vehicle_number = 'NO_PLATE_DETECTED' OR length(trim(vehicle_number)) BETWEEN 8 AND 11
+  )
 );
 CREATE INDEX idx_automatic_entries_center_created ON automatic_entries (center_id, created_at DESC);
 CREATE INDEX idx_automatic_entries_vehicle_latest ON automatic_entries (vehicle_number, id DESC);
@@ -609,6 +611,10 @@ BEGIN
     RAISE EXCEPTION 'Cannot pair voided entries into a weighment';
   END IF;
 
+  IF in_rec.vehicle_number = 'NO_PLATE_DETECTED' OR out_rec.vehicle_number = 'NO_PLATE_DETECTED' THEN
+    RAISE EXCEPTION 'Cannot pair NO_PLATE_DETECTED entries into a weighment';
+  END IF;
+
   -- Auto-compute gross, tare, type
   NEW.gross := GREATEST(in_rec.weight, out_rec.weight);
   NEW.tare  := LEAST(in_rec.weight, out_rec.weight);
@@ -710,6 +716,10 @@ BEGIN
     RAISE EXCEPTION 'Forbidden';
   END IF;
 
+  IF p_vehicle_number IS NULL OR p_vehicle_number = 'NO_PLATE_DETECTED' THEN
+    RAISE EXCEPTION 'Vehicle number cannot be NO_PLATE_DETECTED';
+  END IF;
+
   SELECT
     w.id,
     w.in_entry_id,
@@ -794,6 +804,10 @@ DECLARE
 BEGIN
   IF p_role NOT IN ('admin'::role_enum, 'manager'::role_enum, 'operator'::role_enum) THEN
     RAISE EXCEPTION 'Forbidden';
+  END IF;
+
+  IF p_vehicle_number IS NULL OR p_vehicle_number = 'NO_PLATE_DETECTED' THEN
+    RAISE EXCEPTION 'Vehicle number cannot be NO_PLATE_DETECTED';
   END IF;
 
   SELECT e.id, e.type, e.vehicle_number, e.created_at, e.updated_at
@@ -1102,6 +1116,7 @@ SECURITY INVOKER
 SET search_path = public
 AS $$
 DECLARE
+  v_vehicle_number text := COALESCE(p_vehicle_number, 'NO_PLATE_DETECTED');
   v_existing RECORD;
   v_factory_id int;
   v_candidate_id int;
@@ -1133,8 +1148,15 @@ BEGIN
     RAISE EXCEPTION 'Center not found';
   END IF;
 
-  -- Serialize pairing per (factory_id, vehicle_number) across concurrent transactions
-  PERFORM pg_advisory_xact_lock(v_factory_id, hashtext('automatic:' || p_vehicle_number));
+  IF v_vehicle_number = 'NO_PLATE_DETECTED' THEN
+    -- Serialize duplicate-key retries globally per idempotency key without blocking valid-plate matching
+    PERFORM pg_advisory_xact_lock(
+      hashtextextended('automatic_no_plate:' || p_idempotency_key::text, 0)
+    );
+  ELSE
+    -- Serialize pairing per (factory_id, vehicle_number) across concurrent transactions
+    PERFORM pg_advisory_xact_lock(v_factory_id, hashtext('automatic:' || v_vehicle_number));
+  END IF;
 
   -- Re-check idempotency key after acquiring lock in case a concurrent duplicate committed
   SELECT e.id, e.center_id, e.type, w.id AS weighment_id
@@ -1156,12 +1178,25 @@ BEGIN
     );
   END IF;
 
+  IF v_vehicle_number = 'NO_PLATE_DETECTED' THEN
+    INSERT INTO public.automatic_entries (center_id, vehicle_number, weight, images, idempotency_key, type)
+    VALUES (p_center_id, v_vehicle_number, p_weight, p_images, p_idempotency_key, 'in'::entry_type)
+    RETURNING id INTO v_entry_id;
+
+    RETURN jsonb_build_object(
+      'entry_id', v_entry_id,
+      'type', 'in'::entry_type,
+      'weighment_id', NULL,
+      'created', true
+    );
+  END IF;
+
   SELECT e.id
   INTO v_candidate_id
   FROM public.automatic_entries e
   JOIN public.centers c ON c.id = e.center_id
   WHERE c.factory_id = v_factory_id
-    AND e.vehicle_number = p_vehicle_number
+    AND e.vehicle_number = v_vehicle_number
     AND e.type <> 'void'::entry_type
   ORDER BY e.id DESC
   LIMIT 1;
@@ -1175,7 +1210,7 @@ BEGIN
   INSERT INTO public.automatic_entries (center_id, vehicle_number, weight, images, idempotency_key, type)
   VALUES (
     p_center_id,
-    p_vehicle_number,
+    v_vehicle_number,
     p_weight,
     p_images,
     p_idempotency_key,
