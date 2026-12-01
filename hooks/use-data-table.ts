@@ -186,6 +186,16 @@ export function useDataTable<TData extends RowData>({
       if (currentRequestId === requestIdRef.current) {
         setData(res.data ?? []);
         setTotalCount(res.totalCount ?? 0);
+        // Rows were removed since this page was chosen: step back to the last page.
+        const lastPageIndex = Math.max(
+          0,
+          Math.ceil((res.totalCount ?? 0) / pagination.pageSize) - 1,
+        );
+        if (pagination.pageIndex > lastPageIndex) {
+          useDataTableStore
+            .getState()
+            .setTablePagination(tableId, (prev) => ({ ...prev, pageIndex: lastPageIndex }));
+        }
       }
     } catch (err) {
       if (currentRequestId === requestIdRef.current) {
@@ -205,6 +215,7 @@ export function useDataTable<TData extends RowData>({
     toIso,
     filtersKey,
     extraParamsKey,
+    tableId,
   ]);
 
   useEffect(() => {

@@ -29,5 +29,3 @@ export const appIcons = {
   allFilter: Layers01Icon,
   search: Search01Icon,
 } as const;
-
-export type AppIconKey = keyof typeof appIcons;

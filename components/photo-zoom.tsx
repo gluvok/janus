@@ -1,64 +1,41 @@
 "use client";
 
 import * as React from "react";
-import { createPortal } from "react-dom";
-import { cn } from "@/lib/utils";
-
-const OPEN_DELAY_MS = 150;
+import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 /**
- * Hover zoom for photos: `bind(url)` goes on each photo, `overlay` is rendered once beside them.
- * Hovering with a mouse fades in the photo at full-screen size so a number plate can be read.
+ * Click-to-zoom for photos: call `open(url)` from a photo's click handler and render `dialog`
+ * once beside the photos. The photo fills the screen so a number plate can be read.
  */
 export function usePhotoZoom() {
-  // The last photo stays mounted while the overlay fades out.
+  // The last photo stays set while the dialog closes, so it fades out with the image.
   const [url, setUrl] = React.useState<string | null>(null);
-  const [open, setOpen] = React.useState(false);
-  const timer = React.useRef<number | undefined>(undefined);
+  const [isOpen, setIsOpen] = React.useState(false);
 
-  React.useEffect(() => () => window.clearTimeout(timer.current), []);
-
-  const close = () => {
-    window.clearTimeout(timer.current);
-    setOpen(false);
+  const open = (photoUrl: string) => {
+    setUrl(photoUrl);
+    setIsOpen(true);
   };
 
-  const bind = (photoUrl: string) => ({
-    onPointerEnter: (event: React.PointerEvent) => {
-      if (event.pointerType !== "mouse") return;
-      window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => {
-        setUrl(photoUrl);
-        setOpen(true);
-      }, OPEN_DELAY_MS);
-    },
-    onPointerLeave: close,
-    onPointerDown: close,
-  });
-
-  // Portalled to the body because dialogs are transformed, which would trap a fixed child.
-  const overlay =
-    url === null
-      ? null
-      : createPortal(
-          <div
-            aria-hidden
-            className={cn(
-              "pointer-events-none fixed inset-0 z-60 bg-black/70 p-6 transition-opacity duration-200 ease-out motion-reduce:transition-none starting:opacity-0",
-              open ? "opacity-100" : "opacity-0",
-            )}
+  const dialog = (
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogContent
+        showCloseButton={false}
+        className="h-dvh max-h-none max-w-none rounded-none bg-black/80 ring-0 sm:max-w-none"
+      >
+        <DialogTitle className="sr-only">Enlarged photo</DialogTitle>
+        {url && (
+          <DialogClose
+            render={
+              <button type="button" className="size-full min-h-0 cursor-zoom-out outline-none" />
+            }
           >
-            <img
-              src={url}
-              alt=""
-              className={cn(
-                "h-full w-full object-contain transition-transform duration-200 ease-out motion-reduce:transition-none starting:scale-95",
-                open ? "scale-100" : "scale-95",
-              )}
-            />
-          </div>,
-          document.body,
-        );
+            <img src={url} alt="Enlarged photo" className="size-full object-contain" />
+          </DialogClose>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
 
-  return { bind, overlay };
+  return { open, dialog };
 }

@@ -117,10 +117,7 @@ export interface DetailPhoto {
   direction?: "in" | "out";
 }
 
-/**
- * Thumbnails that zoom on hover and open the full photo in a new tab; tagged In/Out when
- * relevant.
- */
+/** Thumbnails that open the enlarged photo on click; tagged In/Out when relevant. */
 export function PhotoStrip({ photos }: { photos: DetailPhoto[] }) {
   const zoom = usePhotoZoom();
 
@@ -132,12 +129,10 @@ export function PhotoStrip({ photos }: { photos: DetailPhoto[] }) {
     <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
       {photos.map((photo, idx) => (
         <li key={`${photo.url}-${idx}`}>
-          <a
-            href={photo.url}
-            target="_blank"
-            rel="noreferrer"
-            {...zoom.bind(photo.url)}
-            className="group relative block aspect-square overflow-hidden rounded-md border border-border/75 bg-muted/30 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          <button
+            type="button"
+            onClick={() => zoom.open(photo.url)}
+            className="group relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-md border border-border/75 bg-muted/30 outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <img
               src={photo.url}
@@ -157,10 +152,10 @@ export function PhotoStrip({ photos }: { photos: DetailPhoto[] }) {
                 {photo.direction === "in" ? "In" : "Out"}
               </span>
             )}
-          </a>
+          </button>
         </li>
       ))}
-      {zoom.overlay}
+      {zoom.dialog}
     </ul>
   );
 }

@@ -777,6 +777,9 @@ assert.ok(!changeReasonSchema.safeParse("  abc   ").success);
 assert.ok(!changeReasonSchema.safeParse("👍👍a").success);
 assert.ok(changeReasonSchema.safeParse("a".repeat(CHANGE_REASON_MIN_LENGTH)).success);
 assert.ok(changeReasonSchema.safeParse("a".repeat(CHANGE_REASON_MAX_LENGTH)).success);
+// The maximum counts characters like the database does, so 500 emoji fit and 501 do not
+assert.ok(changeReasonSchema.safeParse("👍".repeat(CHANGE_REASON_MAX_LENGTH)).success);
+assert.ok(!changeReasonSchema.safeParse("👍".repeat(CHANGE_REASON_MAX_LENGTH + 1)).success);
 assert.ok(!changeReasonSchema.safeParse("a".repeat(CHANGE_REASON_MAX_LENGTH + 1)).success);
 
 const sampleChangelog = {

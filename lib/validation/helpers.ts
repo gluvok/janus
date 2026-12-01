@@ -43,8 +43,6 @@ export const STATE_CODES = [
   "WB",
 ] as const;
 
-export type StateCode = (typeof STATE_CODES)[number];
-
 export const apiKeySchema = z
   .string()
   .trim()
@@ -90,6 +88,6 @@ export const changeReasonSchema = z
   .refine((reason) => Array.from(reason).length >= CHANGE_REASON_MIN_LENGTH, {
     error: `Reason must be at least ${CHANGE_REASON_MIN_LENGTH} characters.`,
   })
-  .max(CHANGE_REASON_MAX_LENGTH, {
+  .refine((reason) => Array.from(reason).length <= CHANGE_REASON_MAX_LENGTH, {
     error: `Reason must be at most ${CHANGE_REASON_MAX_LENGTH} characters.`,
   });

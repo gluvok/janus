@@ -140,15 +140,18 @@ export function PhotosDialog({
                 <CarouselContent>
                   {images.map((item, idx) => (
                     <CarouselItem key={`${item.url}-${idx}`}>
-                      <div className="flex aspect-video w-full items-center justify-center">
+                      <button
+                        type="button"
+                        onClick={() => zoom.open(item.url)}
+                        className="flex aspect-video w-full cursor-zoom-in items-center justify-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
                         <img
                           src={item.url}
                           alt={`${entityLabel} #${weighmentId} ${vehicleNumber} photo ${idx + 1} of ${images.length}`}
                           className="max-h-full max-w-full rounded-lg border border-border/75"
                           loading="lazy"
-                          {...zoom.bind(item.url)}
                         />
-                      </div>
+                      </button>
                     </CarouselItem>
                   ))}
                 </CarouselContent>
@@ -159,7 +162,7 @@ export function PhotosDialog({
                   </>
                 )}
               </Carousel>
-              {zoom.overlay}
+              {zoom.dialog}
             </div>
 
             {images.length > 1 && (

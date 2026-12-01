@@ -8,7 +8,7 @@ import { SsrFactoryContext, useFactoryStore } from "@/stores/use-factory-store";
 import { toast } from "@/components/ui/toast";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
-import { AppSidebar, AppBreadcrumb, AppHeaderControls, AppModeSwitcher } from "@/components/layout";
+import { AppSidebar, AppBreadcrumb, AppModeSwitcher } from "@/components/layout";
 import type { User } from "@/app/users/types";
 import type { Factory } from "@/app/settings/types";
 
@@ -77,9 +77,6 @@ export function BootingScreen({
                 </div>
                 <div className="col-start-2 justify-self-center">
                   <AppModeSwitcher />
-                </div>
-                <div className="col-start-3 justify-self-end">
-                  <AppHeaderControls />
                 </div>
               </header>
               <div className="flex flex-1 flex-col gap-2.5 sm:gap-3.5 p-2.5 sm:p-4 md:px-6 md:py-4 min-w-0 min-h-0 overflow-hidden">

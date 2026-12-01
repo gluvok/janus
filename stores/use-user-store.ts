@@ -6,7 +6,6 @@ interface UserState {
   user: User | null;
   isInitialized: boolean;
   setUser: (user: User | null) => void;
-  setInitialized: (initialized: boolean) => void;
 }
 
 export const SsrUserContext = createContext<User | null | undefined>(undefined);
@@ -15,7 +14,6 @@ const useUserBaseStore = create<UserState>((set) => ({
   user: null,
   isInitialized: false,
   setUser: (user) => set({ user, isInitialized: true }),
-  setInitialized: (isInitialized) => set({ isInitialized }),
 }));
 
 function useUserStoreImpl(): UserState;

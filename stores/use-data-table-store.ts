@@ -30,7 +30,6 @@ export function getDefaultTableState(tableId: string): TableItemState {
 interface DataTableStoreState {
   tables: Record<string, TableItemState>;
 
-  getTableState: (tableId: string) => TableItemState;
   setTableSearch: (tableId: string, search: string) => void;
   setTableFilter: (tableId: string, key: string, value: string) => void;
   setTableDateRange: (
@@ -66,10 +65,8 @@ function updateTableState(
 
 export const useDataTableStore = create<DataTableStoreState>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       tables: {},
-
-      getTableState: (tableId) => get().tables[tableId] ?? getDefaultTableState(tableId),
 
       setTableSearch: (tableId, search) =>
         set((state) =>

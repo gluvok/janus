@@ -31,7 +31,7 @@ const MODE_CONFIG: Record<EntityMode, { label: string; className: string }> = {
 };
 
 export function ReceiptDirectionBadge({ type }: { type: WeighmentType }) {
-  const config = DIRECTION_CONFIG[type] ?? DIRECTION_CONFIG.void;
+  const config = DIRECTION_CONFIG[type];
   return (
     <span
       className={cn(
@@ -67,7 +67,6 @@ export function ReceiptBranding({
 }) {
   return (
     <div className={cn("flex items-center min-w-0", compact ? "gap-2" : "gap-3")}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/logo.png"
         alt="Mesto Logo"

@@ -12,7 +12,7 @@ export const usernameSchema = z
   .min(3, { error: "Username must be at least 3 characters" })
   .max(50, { error: "Username must not exceed 50 characters" })
   .regex(/^[a-z0-9_.-]+$/, {
-    error: "Username must contain only lowercase letters, numbers, hyphens, or underscores",
+    error: "Username must contain only lowercase letters, numbers, dots, hyphens, or underscores",
   });
 
 export const nameSchema = z
@@ -113,4 +113,3 @@ export function createUpdateMeSchema(currentUsername: string) {
 export const deleteUserSchema = z.strictObject({
   ids: z.array(z.int32().positive()).min(1, { error: "At least one user ID is required" }),
 });
-export type DeleteUserInput = z.infer<typeof deleteUserSchema>;

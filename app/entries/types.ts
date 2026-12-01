@@ -140,10 +140,7 @@ export const postAutomaticEntrySchema = z.strictObject({
   images: imageFilesSchema.default([]),
 });
 
-export type PostAutomaticEntryInput = z.infer<typeof postAutomaticEntrySchema>;
-
 export const voidRecordSchema = z.strictObject({
   id: z.int32().positive({ error: "Record ID must be a positive integer" }),
   reason: changeReasonSchema,
 });
-export type VoidRecordInput = z.infer<typeof voidRecordSchema>;

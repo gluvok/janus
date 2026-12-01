@@ -116,7 +116,7 @@ export function FormField<T extends FieldValues, N extends FieldPath<T>>({
   );
 }
 
-/** "12/500" counter for a text field. Subscribes on its own so typing re-renders only this. */
+/** "12/500" counter for a text field, counting characters as the schemas do. Subscribes on its own so typing re-renders only this. */
 export function CharacterCount<T extends FieldValues>({
   control,
   name,
@@ -129,7 +129,7 @@ export function CharacterCount<T extends FieldValues>({
   const value: unknown = useWatch({ control, name });
   return (
     <span className="font-mono tabular-nums">
-      {typeof value === "string" ? value.length : 0}/{max}
+      {typeof value === "string" ? Array.from(value).length : 0}/{max}
     </span>
   );
 }

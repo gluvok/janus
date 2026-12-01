@@ -110,10 +110,17 @@ export function SupportDialog({ open, onOpenChange }: SupportDialogProps) {
               <Textarea
                 {...field}
                 rows={6}
+                disabled={isSubmitting}
                 placeholder="e.g. Weighment #37 shows the wrong tare weight."
                 onKeyDown={(event) => {
-                  // Enter sends; Shift+Enter adds a line. Ignore Enter while an IME is composing.
-                  if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  // Enter sends; Shift+Enter adds a line. Ignore Enter while an IME is composing,
+                  // and a held key, which would otherwise send the message again and again.
+                  if (
+                    event.key === "Enter" &&
+                    !event.shiftKey &&
+                    !event.repeat &&
+                    !event.nativeEvent.isComposing
+                  ) {
                     event.preventDefault();
                     void handleSubmit(onSubmit)();
                   }

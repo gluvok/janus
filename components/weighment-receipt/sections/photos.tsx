@@ -50,7 +50,6 @@ export function ReceiptPhotos({
                 isSingleColumn ? "h-72" : "aspect-video",
               )}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={photo.url}
                 alt={`Scale photo ${photoNumber}`}

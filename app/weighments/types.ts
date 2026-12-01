@@ -149,5 +149,4 @@ export const createManualWeighmentSchema = z
 
 export type CreateManualWeighmentInput = z.infer<typeof createManualWeighmentSchema>;
 
-export type AnyWeighment = AutomaticWeighment | ManualWeighment;
-export type Weighment = AnyWeighment;
+export type Weighment = AutomaticWeighment | ManualWeighment;

@@ -17,7 +17,7 @@ const RECEIPT_ROLE_CONFIG: Record<UserRole, { label: string; className: string }
 };
 
 export function ReceiptRolePill({ role, className }: { role: UserRole; className?: string }) {
-  const config = RECEIPT_ROLE_CONFIG[role] ?? RECEIPT_ROLE_CONFIG.operator;
+  const config = RECEIPT_ROLE_CONFIG[role];
 
   return (
     <span

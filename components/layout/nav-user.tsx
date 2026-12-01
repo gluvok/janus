@@ -19,7 +19,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { toast } from "@/components/ui/toast";
 import { Spinner } from "@/components/ui/spinner";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -28,7 +28,6 @@ import { Logout01Icon, Sorting05Icon, UserCircleIcon } from "@hugeicons/core-fre
 export type UserProps = {
   name: string;
   username: string;
-  avatar?: string;
   initials: string;
 };
 
@@ -42,7 +41,6 @@ export function UserAvatarInfo({ user }: { user: UserProps }) {
   return (
     <>
       <Avatar>
-        {user.avatar && <AvatarImage src={user.avatar} alt={user.name} />}
         <AvatarFallback className="font-medium text-xs">{user.initials}</AvatarFallback>
       </Avatar>
       <div className="grid flex-1 leading-tight">

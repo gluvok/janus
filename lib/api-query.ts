@@ -52,6 +52,8 @@ const TABLE_FACTORY_COLUMNS: Record<string, string> = {
 };
 
 const MAX_INT4 = 2_147_483_647;
+/** PostgREST's "Requested range not satisfiable": the offset is past the last row. */
+const PAGE_PAST_END = "PGRST103";
 
 export const commaSeparatedIdsSchema = z
   .string()
@@ -249,6 +251,15 @@ export async function buildPaginatedEntityResult<TCol extends string, TData = un
   );
 
   const { data, count, error } = await query;
+  if (error?.code === PAGE_PAST_END) {
+    // Rows were removed, or the page came from saved table state. Answer with an empty page
+    // and the real total so the client can move to the last page.
+    const total = await buildBaseEntityQuery({ ...base, countExact: true }).range(0, 0);
+    if (total.error) {
+      throw new Error(total.error.message);
+    }
+    return formatPaginatedResponse<TData>([], total.count, pagination);
+  }
   if (error) {
     throw new Error(error.message);
   }
