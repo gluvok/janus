@@ -12,8 +12,8 @@ export default function Home() {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-1 sm:p-2">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 py-2 sm:py-4">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
         <header className="flex items-center gap-4">
           <Enso className="size-14 shrink-0 sm:size-16" />
           <div className="flex min-w-0 flex-col gap-1.5">

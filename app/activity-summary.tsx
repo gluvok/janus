@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/chart";
 import { Spinner } from "@/components/ui/spinner";
 import { DatePickerWithRange } from "@/components/data-table/date-range-picker";
-import { cn, getErrorMessage } from "@/lib/utils";
+import { cn, formatKg, getErrorMessage } from "@/lib/utils";
 import { appIcons } from "@/lib/icons";
 import type { DashboardStats, ModeStats } from "./dashboard-types";
 
@@ -48,6 +48,8 @@ interface Series {
   /** Short name drawn on the chart itself. */
   name: string;
   value: number;
+  /** Net weight in kg, for weighments only. */
+  net?: number;
   fill: string;
 }
 
@@ -63,14 +65,24 @@ function buildSeries(
   stats: DashboardStats,
   inKey: keyof ModeStats,
   outKey: keyof ModeStats,
+  inNetKey?: keyof ModeStats,
+  outNetKey?: keyof ModeStats,
 ): Series[] {
-  const values: Array<[SeriesKey, string, number]> = [
-    ["inAutomatic", "In auto", stats.automatic[inKey]],
-    ["inManual", "In manual", stats.manual[inKey]],
-    ["outAutomatic", "Out auto", stats.automatic[outKey]],
-    ["outManual", "Out manual", stats.manual[outKey]],
+  const values: Array<
+    [SeriesKey, string, ModeStats, keyof ModeStats, keyof ModeStats | undefined]
+  > = [
+    ["inAutomatic", "In auto", stats.automatic, inKey, inNetKey],
+    ["inManual", "In manual", stats.manual, inKey, inNetKey],
+    ["outAutomatic", "Out auto", stats.automatic, outKey, outNetKey],
+    ["outManual", "Out manual", stats.manual, outKey, outNetKey],
   ];
-  return values.map(([key, name, value]) => ({ key, name, value, fill: `var(--color-${key})` }));
+  return values.map(([key, name, mode, countKey, netKey]) => ({
+    key,
+    name,
+    value: mode[countKey],
+    net: netKey && mode[netKey],
+    fill: `var(--color-${key})`,
+  }));
 }
 
 function buildConfig(inLabel: string, outLabel: string): ChartConfig {
@@ -82,7 +94,7 @@ function buildConfig(inLabel: string, outLabel: string): ChartConfig {
   };
 }
 
-const CHART_BOX = "size-52 shrink-0 lg:size-60";
+const CHART_BOX = "size-56 shrink-0 lg:size-72";
 
 // Labels drawn on the chart use the page background color: light on the dark bars of the
 // light theme, dark on the light bars of the dark theme.
@@ -119,7 +131,8 @@ function renderSliceLabel({
 }
 
 /**
- * One chart with its heading, total and a legend that carries the exact counts and shares.
+ * One card: a chart with its heading, total and a legend that carries the exact counts and
+ * shares. Passing `netTotal` adds net weight to the heading, the legend and the tooltip.
  * The chart area and legend rows keep the same size with or without data, so nothing moves
  * when the numbers arrive. `series` is null until the first load finishes.
  */
@@ -129,6 +142,8 @@ function ChartPanel({
   variant,
   config,
   series,
+  total,
+  netTotal,
   loading,
 }: {
   title: string;
@@ -136,23 +151,38 @@ function ChartPanel({
   variant: "radial" | "pie";
   config: ChartConfig;
   series: Series[] | null;
+  /** Sum of the series, from the database. Null until the first load finishes. */
+  total: number | null;
+  /** Net weight in kg across the series. Leave out for a chart without weights. */
+  netTotal?: number | null;
   /** Fetching new numbers. The spinner overlays the chart, so nothing changes size. */
   loading: boolean;
 }) {
-  const total = series?.reduce((acc, item) => acc + item.value, 0) ?? 0;
+  const showNet = netTotal !== undefined;
   // Zero-value series would draw as empty tracks.
   const drawn = series?.filter((item) => item.value > 0) ?? [];
   const legendKeys = Object.keys(SERIES_COLORS) as SeriesKey[];
 
   return (
-    <div className="flex min-w-0 flex-col gap-4 p-5">
-      <div className="flex flex-col">
-        <h4 className="text-xs font-medium text-muted-foreground">{title}</h4>
-        <span className="font-heading text-3xl font-semibold tracking-tight text-foreground tabular-nums">
-          {series ? total.toLocaleString() : "–"}
-        </span>
+    <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+      <div className="flex items-end justify-between gap-4 border-b border-border bg-muted/60 px-4 py-3">
+        <div className="flex flex-col">
+          <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
+          <span className="font-heading text-3xl font-semibold tracking-tight text-foreground tabular-nums">
+            {total?.toLocaleString() ?? "–"}
+          </span>
+        </div>
+        {showNet && (
+          <div className="flex flex-col items-end">
+            <span className="text-xs font-medium text-muted-foreground">Net weight</span>
+            <span className="font-heading text-xl font-semibold tracking-tight text-foreground tabular-nums">
+              {netTotal == null ? "–" : formatKg(netTotal)}
+              <span className="ml-1 text-xs font-normal text-muted-foreground">kg</span>
+            </span>
+          </div>
+        )}
       </div>
-      <div className="grid grid-cols-1 items-center justify-items-center gap-5 sm:grid-cols-[auto_1fr] sm:justify-items-stretch">
+      <div className="grid flex-1 grid-cols-1 items-center justify-items-center gap-4 p-4 sm:grid-cols-[auto_1fr] sm:justify-items-stretch lg:grid-cols-1 lg:justify-items-center">
         <div className={cn(CHART_BOX, "relative")}>
           <div className={cn("transition-opacity", loading && series && "opacity-40")}>
             {!series ? null : total === 0 ? (
@@ -177,7 +207,7 @@ function ChartPanel({
                     endAngle={-270}
                     innerRadius="38%"
                     outerRadius="100%"
-                    barSize={18}
+                    barSize={22}
                   >
                     <ChartTooltip
                       cursor={false}
@@ -186,7 +216,7 @@ function ChartPanel({
                     <RadialBar
                       dataKey="value"
                       background={{ fill: "var(--muted)" }}
-                      cornerRadius={9}
+                      cornerRadius={11}
                     >
                       <LabelList position="insideStart" dataKey="name" className={ON_CHART_LABEL} />
                     </RadialBar>
@@ -195,7 +225,31 @@ function ChartPanel({
                   <PieChart>
                     <ChartTooltip
                       cursor={false}
-                      content={<ChartTooltipContent hideLabel nameKey="key" />}
+                      content={
+                        <ChartTooltipContent
+                          hideLabel
+                          nameKey="key"
+                          formatter={(_value, _name, item) => {
+                            const slice = item.payload as Series;
+                            return (
+                              <>
+                                <span
+                                  aria-hidden="true"
+                                  className="size-2.5 shrink-0 rounded-xs"
+                                  style={{ backgroundColor: SERIES_COLORS[slice.key] }}
+                                />
+                                <span className="flex-1 text-muted-foreground">
+                                  {config[slice.key].label}
+                                </span>
+                                <span className="pl-3 font-medium text-foreground tabular-nums">
+                                  {slice.value.toLocaleString()}
+                                  {slice.net !== undefined && ` · ${formatKg(slice.net)} kg`}
+                                </span>
+                              </>
+                            );
+                          }}
+                        />
+                      }
                     />
                     <Pie
                       data={drawn}
@@ -227,9 +281,10 @@ function ChartPanel({
           )}
         >
           {legendKeys.map((key) => {
-            const value = series?.find((item) => item.key === key)?.value;
+            const item = series?.find((entry) => entry.key === key);
+            const value = item?.value;
             return (
-              <li key={key} className="flex items-center gap-2 py-2">
+              <li key={key} className="flex items-center gap-2 py-2.5">
                 <span
                   aria-hidden="true"
                   className="size-2 shrink-0 rounded-xs"
@@ -238,12 +293,18 @@ function ChartPanel({
                 <span className="min-w-0 flex-1 truncate text-muted-foreground">
                   {config[key].label}
                 </span>
-                <span className="w-8 text-right text-muted-foreground tabular-nums">
-                  {value !== undefined && total > 0 ? `${Math.round((value / total) * 100)}%` : ""}
+                <span className="w-9 text-right text-muted-foreground tabular-nums">
+                  {value !== undefined && total ? `${Math.round((value / total) * 100)}%` : ""}
                 </span>
-                <span className="w-6 text-right font-medium text-foreground tabular-nums">
+                <span className="w-10 text-right font-medium text-foreground tabular-nums">
                   {value?.toLocaleString() ?? "–"}
                 </span>
+                {showNet && (
+                  <span className="w-24 text-right font-medium text-foreground tabular-nums">
+                    {item?.net === undefined ? "–" : formatKg(item.net)}
+                    <span className="ml-1 font-normal text-muted-foreground">kg</span>
+                  </span>
+                )}
               </li>
             );
           })}
@@ -305,45 +366,43 @@ export function ActivitySummary() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-border/75 bg-card">
-        {error ? (
-          <div className="flex min-h-60 flex-col py-4 items-center justify-center gap-2 px-4 text-center">
-            <HugeiconsIcon icon={AlertCircleIcon} className="size-5 text-destructive" />
-            <p className="text-xs text-destructive">{error}</p>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setReloadKey((key) => key + 1)}
-              className="h-8 gap-1.5 text-xs"
-            >
-              <HugeiconsIcon icon={RefreshIcon} className="size-3.5" data-icon="inline-start" />
-              Try again
-            </Button>
-          </div>
-        ) : (
-          <div
-            aria-busy={isLoading}
-            className="grid grid-cols-1 divide-y divide-border/60 lg:grid-cols-2 lg:divide-x lg:divide-y-0"
+      {error ? (
+        <div className="flex min-h-60 flex-col items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-4 text-center shadow-xs">
+          <HugeiconsIcon icon={AlertCircleIcon} className="size-5 text-destructive" />
+          <p className="text-xs text-destructive">{error}</p>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setReloadKey((key) => key + 1)}
+            className="h-8 gap-1.5 text-xs"
           >
-            <ChartPanel
-              title="Entries"
-              icon={appIcons.entries}
-              variant="radial"
-              config={ENTRIES_CONFIG}
-              series={stats && buildSeries(stats, "inEntries", "outEntries")}
-              loading={isLoading}
-            />
-            <ChartPanel
-              title="Weighments"
-              icon={appIcons.weighments}
-              variant="pie"
-              config={WEIGHMENTS_CONFIG}
-              series={stats && buildSeries(stats, "inbound", "outbound")}
-              loading={isLoading}
-            />
-          </div>
-        )}
-      </div>
+            <HugeiconsIcon icon={RefreshIcon} className="size-3.5" data-icon="inline-start" />
+            Try again
+          </Button>
+        </div>
+      ) : (
+        <div aria-busy={isLoading} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <ChartPanel
+            title="Entries"
+            icon={appIcons.entries}
+            variant="radial"
+            config={ENTRIES_CONFIG}
+            series={stats && buildSeries(stats, "inEntries", "outEntries")}
+            total={stats && stats.totals.entries}
+            loading={isLoading}
+          />
+          <ChartPanel
+            title="Weighments"
+            icon={appIcons.weighments}
+            variant="pie"
+            config={WEIGHMENTS_CONFIG}
+            series={stats && buildSeries(stats, "inbound", "outbound", "inboundNet", "outboundNet")}
+            total={stats && stats.totals.weighments}
+            netTotal={stats && stats.totals.net}
+            loading={isLoading}
+          />
+        </div>
+      )}
     </section>
   );
 }

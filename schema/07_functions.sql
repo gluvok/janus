@@ -734,7 +734,8 @@ BEGIN
 END;
 $$;
 
--- Compute dashboard entry counts and weighment totals for a factory and time range in one query
+-- Compute dashboard entry counts, weighment counts and net weight (kg) for a factory and time
+-- range in one query. Void entries and weighments are left out of every figure.
 CREATE OR REPLACE FUNCTION get_dashboard_stats(
   p_factory_id int,
   p_from timestamptz,
@@ -751,13 +752,22 @@ AS $$
       'inEntries', ae.in_entries,
       'outEntries', ae.out_entries,
       'inbound', aw.inbound,
-      'outbound', aw.outbound
+      'outbound', aw.outbound,
+      'inboundNet', aw.inbound_net,
+      'outboundNet', aw.outbound_net
     ),
     'manual', jsonb_build_object(
       'inEntries', me.in_entries,
       'outEntries', me.out_entries,
       'inbound', mw.inbound,
-      'outbound', mw.outbound
+      'outbound', mw.outbound,
+      'inboundNet', mw.inbound_net,
+      'outboundNet', mw.outbound_net
+    ),
+    'totals', jsonb_build_object(
+      'entries', ae.in_entries + ae.out_entries + me.in_entries + me.out_entries,
+      'weighments', aw.inbound + aw.outbound + mw.inbound + mw.outbound,
+      'net', aw.inbound_net + aw.outbound_net + mw.inbound_net + mw.outbound_net
     )
   )
   FROM (
@@ -774,7 +784,9 @@ AS $$
   (
     SELECT
       COUNT(*) FILTER (WHERE w.type = 'inbound'::weighment_type) AS inbound,
-      COUNT(*) FILTER (WHERE w.type = 'outbound'::weighment_type) AS outbound
+      COUNT(*) FILTER (WHERE w.type = 'outbound'::weighment_type) AS outbound,
+      COALESCE(SUM(w.net) FILTER (WHERE w.type = 'inbound'::weighment_type), 0) AS inbound_net,
+      COALESCE(SUM(w.net) FILTER (WHERE w.type = 'outbound'::weighment_type), 0) AS outbound_net
     FROM public.automatic_weighments w
     JOIN public.automatic_entries ie ON ie.id = w.in_entry_id
     JOIN public.centers ic ON ic.id = ie.center_id
@@ -796,7 +808,9 @@ AS $$
   (
     SELECT
       COUNT(*) FILTER (WHERE w.type = 'inbound'::weighment_type) AS inbound,
-      COUNT(*) FILTER (WHERE w.type = 'outbound'::weighment_type) AS outbound
+      COUNT(*) FILTER (WHERE w.type = 'outbound'::weighment_type) AS outbound,
+      COALESCE(SUM(w.net) FILTER (WHERE w.type = 'inbound'::weighment_type), 0) AS inbound_net,
+      COALESCE(SUM(w.net) FILTER (WHERE w.type = 'outbound'::weighment_type), 0) AS outbound_net
     FROM public.manual_weighments w
     JOIN public.manual_entries ie ON ie.id = w.in_entry_id
     JOIN public.centers ic ON ic.id = ie.center_id
