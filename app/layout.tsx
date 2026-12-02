@@ -5,6 +5,7 @@ import "./globals.css";
 import { cn } from "@/lib/utils";
 import { Toaster } from "@/components/ui/toast";
 import { BootingScreen } from "@/components/booting-screen";
+import { QueryProvider } from "@/components/query-provider";
 import { getServerSession } from "@/lib/auth";
 
 const manrope = Manrope({
@@ -57,13 +58,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     >
       <head />
       <body>
-        <BootingScreen
-          initialUser={session?.user ?? null}
-          initialFactory={session?.factory ?? null}
-          defaultOpen={defaultOpen}
-        >
-          {children}
-        </BootingScreen>
+        <QueryProvider>
+          <BootingScreen
+            initialUser={session?.user ?? null}
+            initialFactory={session?.factory ?? null}
+            defaultOpen={defaultOpen}
+          >
+            {children}
+          </BootingScreen>
+        </QueryProvider>
         <Toaster />
       </body>
     </html>

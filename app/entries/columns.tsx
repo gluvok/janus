@@ -30,6 +30,7 @@ import type { EntityMode } from "@/stores/use-mode-store";
 import type { AutomaticEntry, ManualEntry } from "./types";
 import type { Weighment } from "@/app/weighments/types";
 import { EntryDetails } from "./entry-details";
+import { formatKg } from "@/lib/utils";
 
 export type EntryRow = AutomaticEntry | ManualEntry;
 
@@ -41,14 +42,15 @@ export interface EntriesTableMeta {
     outCenter: { id: number; name: string } | null;
     images: PhotoItem[];
   }) => void;
-  onDownloadPdf?: (entry: EntryRow) => void;
-  isDownloadingPdf?: (id: number) => boolean;
+  onDownloadPdf: (entry: EntryRow) => void;
+  isDownloadingPdf: (id: number) => boolean;
+  /** Both are unset when the role may never correct plates in this mode. */
   canCorrectPlate?: (entry: EntryRow) => boolean;
   onCorrectPlate?: (entry: EntryRow) => void;
-  canVoid?: boolean;
-  onVoid?: (entry: EntryRow) => void;
-  onViewChangelog?: (entry: EntryRow) => void;
-  onViewWeighment?: (weighment: Weighment) => void;
+  canVoid: boolean;
+  onVoid: (entry: EntryRow) => void;
+  onViewChangelog: (entry: EntryRow) => void;
+  onViewWeighment: (weighment: Weighment) => void;
 }
 
 const helper = createColumnHelper<DataTableFeatures, EntryRow>();
@@ -83,9 +85,7 @@ const leadingSharedColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
     ),
     cell: ({ row }) => (
       <div className="flex items-baseline gap-1 font-mono text-xs">
-        <span className="font-bold text-foreground">
-          {Number(row.original.weight).toLocaleString()}
-        </span>
+        <span className="font-bold text-foreground">{formatKg(row.original.weight)}</span>
         <span className="text-2xs text-muted-foreground">kg</span>
       </div>
     ),
@@ -98,19 +98,16 @@ const leadingSharedColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
     ),
     cell: ({ row, table }) => {
       const weighment = row.original.weighment;
-      if (row.original.weighment_id === null) {
+      if (weighment === null) {
         return <span className="text-2xs text-muted-foreground">Unlinked</span>;
       }
-      if (!weighment) {
-        return <span className="font-mono text-2xs">#{row.original.weighment_id}</span>;
-      }
-      const meta = table.options.meta as EntriesTableMeta | undefined;
+      const meta = table.options.meta as EntriesTableMeta;
       return (
         <Button
           type="button"
           variant="outline"
           size="xs"
-          onClick={() => meta?.onViewWeighment?.(weighment)}
+          onClick={() => meta.onViewWeighment(weighment)}
           className="h-5 rounded-full px-2 py-0 font-mono text-2xs font-normal hover:border-primary/40 hover:bg-primary/5 hover:text-primary transition-colors cursor-pointer"
           title={`View weighment #${weighment.id}`}
         >
@@ -151,7 +148,7 @@ const photosColumn: ColumnDef<DataTableFeatures, EntryRow, any> = helper.display
     <DataTableColumnHeader column={column} title="Photos" icon={Image01Icon} />
   ),
   cell: ({ row, table }) => {
-    const images = row.original.images ?? [];
+    const images = row.original.images;
     const totalCount = images.length;
 
     if (totalCount === 0) {
@@ -159,7 +156,7 @@ const photosColumn: ColumnDef<DataTableFeatures, EntryRow, any> = helper.display
     }
 
     const photos: PhotoItem[] = images.map((url) => ({ url, direction: "in" }));
-    const meta = table.options.meta as EntriesTableMeta | undefined;
+    const meta = table.options.meta as EntriesTableMeta;
 
     return (
       <Button
@@ -167,7 +164,7 @@ const photosColumn: ColumnDef<DataTableFeatures, EntryRow, any> = helper.display
         variant="outline"
         size="xs"
         onClick={() =>
-          meta?.onViewPhotos({
+          meta.onViewPhotos({
             weighmentId: row.original.id,
             vehicleNumber: row.original.vehicle_number,
             inCenter: { id: row.original.center_id, name: row.original.center_name },
@@ -223,11 +220,12 @@ const trailingSharedColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
   createCreatedAtColumn(helper),
   createUpdatedAtColumn(helper),
   createCopyActionsColumn<EntryRow>(helper, ({ row, table }) => {
-    const meta = table.options.meta as EntriesTableMeta | undefined;
+    const meta = table.options.meta as EntriesTableMeta;
+    const { onCorrectPlate } = meta;
     const isVoided = row.original.type === "void";
     const isLinked = row.original.weighment_id !== null;
-    const voidDisabled = !meta?.canVoid || isLinked || isVoided;
-    const editDisabled = meta?.canCorrectPlate ? !meta.canCorrectPlate(row.original) : isVoided;
+    const voidDisabled = !meta.canVoid || isLinked || isVoided;
+    const editDisabled = meta.canCorrectPlate ? !meta.canCorrectPlate(row.original) : isVoided;
 
     return {
       detailsTitle: `Entry #${row.original.id}`,
@@ -241,19 +239,17 @@ const trailingSharedColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
       ),
       copyText: row.original.vehicle_number,
       copyLabel: "Copy Vehicle No.",
-      onDownloadPdf: meta?.onDownloadPdf ? () => meta.onDownloadPdf?.(row.original) : undefined,
-      isDownloadingPdf: meta?.isDownloadingPdf?.(row.original.id) ?? false,
+      onDownloadPdf: () => meta.onDownloadPdf(row.original),
+      isDownloadingPdf: meta.isDownloadingPdf(row.original.id),
       disableDownloadPdf: isVoided,
-      onEdit: meta?.onCorrectPlate ? () => meta.onCorrectPlate?.(row.original) : undefined,
+      onEdit: onCorrectPlate && (() => onCorrectPlate(row.original)),
       editLabel: "Correct Plate",
       disableEdit: editDisabled,
-      onVoid: meta?.onVoid ? () => meta.onVoid?.(row.original) : undefined,
+      onVoid: () => meta.onVoid(row.original),
       voidLabel: "Mark as Void",
       voidDisabled,
       onViewChangelog:
-        meta?.onViewChangelog && row.original.changelogs.length > 0
-          ? () => meta.onViewChangelog?.(row.original)
-          : undefined,
+        row.original.changelogs.length > 0 ? () => meta.onViewChangelog(row.original) : undefined,
     };
   }),
 ];

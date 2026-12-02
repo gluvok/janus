@@ -1,7 +1,7 @@
 import type { UserRole } from "../app/users/types.ts";
 
-export type PlateEditPolicy = "none" | "once" | "multiple";
-export type OperationalMode = "automatic" | "manual";
+type PlateEditPolicy = "none" | "once" | "multiple";
+type OperationalMode = "automatic" | "manual";
 
 export const RBAC_MATRIX = {
   // Every authenticated role can read everything; only writes are gated below.
@@ -96,7 +96,7 @@ export function getPlateEditPolicy(
   mode: OperationalMode,
 ): PlateEditPolicy {
   if (!role) return "none";
-  return RBAC_MATRIX[target].correctPlate[mode][role] ?? "none";
+  return RBAC_MATRIX[target].correctPlate[mode][role];
 }
 
 export function canCorrectPlate(
@@ -107,10 +107,7 @@ export function canCorrectPlate(
   return getPlateEditPolicy(role, target, mode) !== "none";
 }
 
-export function hasTimestampBeenEdited(
-  createdAt: string | null | undefined,
-  updatedAt: string | null | undefined,
-): boolean {
+function hasTimestampBeenEdited(createdAt?: string, updatedAt?: string): boolean {
   if (!createdAt || !updatedAt) return false;
   return Date.parse(createdAt) !== Date.parse(updatedAt);
 }
@@ -161,7 +158,7 @@ export type PlateEditUnavailableReason =
   | "voided"
   | "already-edited";
 
-export type PlateEditEvaluation =
+type PlateEditEvaluation =
   | { allowed: true; policy: Exclude<PlateEditPolicy, "none"> }
   | { allowed: false; reason: PlateEditUnavailableReason };
 
@@ -171,10 +168,10 @@ export function evaluateWeighmentPlateEdit(input: {
   type: "inbound" | "outbound" | "void";
   createdAt: string;
   updatedAt: string;
-  inEntryCreatedAt?: string | null;
-  inEntryUpdatedAt?: string | null;
-  outEntryCreatedAt?: string | null;
-  outEntryUpdatedAt?: string | null;
+  inEntryCreatedAt?: string;
+  inEntryUpdatedAt?: string;
+  outEntryCreatedAt?: string;
+  outEntryUpdatedAt?: string;
 }): PlateEditEvaluation {
   if (input.mode !== "automatic") {
     return { allowed: false, reason: "unsupported-mode" };

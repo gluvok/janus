@@ -46,7 +46,7 @@ export interface ColumnMetaConfig {
   icon: unknown;
 }
 
-export interface RowDetailsMeta {
+interface RowDetailsMeta {
   detailsTitle: string;
   detailsIcon?: RowDetailsButtonProps["icon"];
   detailsCompact?: boolean;

@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { http } from "@/lib/http";
 import {
   useTable,
@@ -26,16 +27,24 @@ import {
 export interface UseDataTableOptions<TData extends RowData> {
   tableId: string;
   columns: TableOptions<DataTableFeatures, TData>["columns"];
-  fetchData: (params: Record<string, unknown>) => Promise<{ data: TData[]; totalCount: number }>;
-  extraParams?: Record<string, unknown>;
+  fetchData: (
+    params: Record<string, unknown>,
+    signal: AbortSignal,
+  ) => Promise<{ data: TData[]; totalCount: number }>;
   meta?: TableMeta<DataTableFeatures, TData>;
 }
+
+const NO_ROWS: never[] = [];
 
 export function endpointFetcher<TData>(endpoint: string) {
   return async (
     params: Record<string, unknown>,
+    signal: AbortSignal,
   ): Promise<{ data: TData[]; totalCount: number }> => {
-    const res = await http.get<{ data: TData[]; totalCount: number }>(endpoint, { params });
+    const res = await http.get<{ data: TData[]; totalCount: number }>(endpoint, {
+      params,
+      signal,
+    });
     return res.data;
   };
 }
@@ -44,18 +53,11 @@ export function useDataTable<TData extends RowData>({
   tableId,
   columns,
   fetchData,
-  extraParams,
   meta,
 }: UseDataTableOptions<TData>) {
   const hasHydrated = useTableHydrated();
   const storedTableState = useDataTableStore((s) => s.tables[tableId]);
   const tableState = storedTableState ?? getDefaultTableState(tableId);
-
-  const [data, setData] = useState<TData[]>([]);
-  const [totalCount, setTotalCount] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const requestIdRef = useRef(0);
 
   const search = tableState.search;
   const fromIso = tableState.dateRange?.from;
@@ -73,9 +75,9 @@ export function useDataTable<TData extends RowData>({
   const pagination = tableState.pagination;
   const columnVisibility = tableState.columnVisibility;
 
-  // Serialized extraParams and filters string for dependency stability
-  const extraParamsKey = useMemo(() => JSON.stringify(extraParams ?? {}), [extraParams]);
-  const filtersKey = useMemo(() => JSON.stringify(tableState.filters ?? {}), [tableState.filters]);
+  // Serialized so the selection reset below depends on the filters' values, not the object's
+  // identity.
+  const filtersKey = useMemo(() => JSON.stringify(tableState.filters), [tableState.filters]);
 
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const selectionResetKey = `${pagination.pageIndex}\0${search}\0${filtersKey}\0${fromIso ?? ""}\0${toIso ?? ""}`;
@@ -137,80 +139,60 @@ export function useDataTable<TData extends RowData>({
   const resetAllFilters = useCallback(() => {
     useDataTableStore.getState().resetTableFilters(tableId);
   }, [tableId]);
-  const resetAllCriteria = useCallback(() => {
-    const { resetTableFilters, resetTableSorting } = useDataTableStore.getState();
-    resetTableFilters(tableId);
-    resetTableSorting(tableId);
-  }, [tableId]);
 
-  const fetchDataRef = useRef(fetchData);
+  // Typing resets the page at once but the search itself is debounced: wait for it, or a page
+  // past the first would fetch twice (old search, then new).
+  const isSearchSettled = search === debouncedSearch;
+
+  const queryParams: Record<string, unknown> = {
+    page: pagination.pageIndex + 1,
+    pageSize: pagination.pageSize,
+    sort:
+      sorting.length > 0
+        ? sorting.map((s) => `${s.id}.${s.desc ? "desc" : "asc"}`).join(",")
+        : "none",
+    ...(debouncedSearch && { search: debouncedSearch }),
+    ...(fromIso && { from: fromIso }),
+    ...(toIso && { to: toIso }),
+    ...tableState.filters,
+  };
+
+  // The key carries every parameter, so a response is only ever shown for the state that asked
+  // for it, and a request nobody is waiting for any more is aborted.
+  const query = useQuery({
+    queryKey: ["data-table", tableId, queryParams],
+    queryFn: ({ signal }) => fetchData(queryParams, signal),
+    enabled: hasHydrated && isSearchSettled,
+    // The last page's rows and count stay in place until the next page arrives.
+    placeholderData: keepPreviousData,
+  });
+
+  const data = query.data?.data ?? NO_ROWS;
+  const totalCount = query.data?.totalCount ?? 0;
+  const loading = query.isPending || query.isFetching;
+  const error =
+    query.error && !query.isFetching
+      ? getErrorMessage(query.error, "An unexpected error occurred.")
+      : null;
+
+  const { refetch } = query;
+  const refresh = useCallback(() => {
+    void refetch();
+  }, [refetch]);
+
+  // Rows were removed since this page was chosen: step back to the last page. Only a count
+  // that was just fetched for this page says so; one cached from an earlier visit may be old.
+  const isCountFresh = query.isSuccess && !query.isFetching && !query.isPlaceholderData;
+  const loadedCount = isCountFresh ? query.data.totalCount : undefined;
   useEffect(() => {
-    fetchDataRef.current = fetchData;
-  }, [fetchData]);
-
-  // Data fetching routine with sequence counter to prevent race conditions
-  const fetchTableData = useCallback(async () => {
-    const activeSearch = debouncedSearch;
-    const parsedFilters = JSON.parse(filtersKey) as Record<string, string>;
-    const parsedExtraParams = JSON.parse(extraParamsKey) as Record<string, unknown>;
-
-    const queryParams: Record<string, unknown> = {
-      page: pagination.pageIndex + 1,
-      pageSize: pagination.pageSize,
-      ...(sorting.length > 0
-        ? { sort: sorting.map((s) => `${s.id}.${s.desc ? "desc" : "asc"}`).join(",") }
-        : { sort: "none" }),
-      ...(activeSearch && { search: activeSearch }),
-      ...(fromIso && { from: fromIso }),
-      ...(toIso && { to: toIso }),
-      ...parsedFilters,
-      ...parsedExtraParams,
-    };
-
-    const currentRequestId = ++requestIdRef.current;
-    setLoading(true);
-    setError(null);
-
-    try {
-      const res = await fetchDataRef.current(queryParams);
-      if (currentRequestId === requestIdRef.current) {
-        setData(res.data ?? []);
-        setTotalCount(res.totalCount ?? 0);
-        // Rows were removed since this page was chosen: step back to the last page.
-        const lastPageIndex = Math.max(
-          0,
-          Math.ceil((res.totalCount ?? 0) / pagination.pageSize) - 1,
-        );
-        if (pagination.pageIndex > lastPageIndex) {
-          useDataTableStore
-            .getState()
-            .setTablePagination(tableId, (prev) => ({ ...prev, pageIndex: lastPageIndex }));
-        }
-      }
-    } catch (err) {
-      if (currentRequestId === requestIdRef.current) {
-        setError(getErrorMessage(err, "An unexpected error occurred."));
-      }
-    } finally {
-      if (currentRequestId === requestIdRef.current) {
-        setLoading(false);
-      }
+    if (loadedCount === undefined) return;
+    const lastPageIndex = Math.max(0, Math.ceil(loadedCount / pagination.pageSize) - 1);
+    if (pagination.pageIndex > lastPageIndex) {
+      useDataTableStore
+        .getState()
+        .setTablePagination(tableId, (prev) => ({ ...prev, pageIndex: lastPageIndex }));
     }
-  }, [
-    pagination.pageIndex,
-    pagination.pageSize,
-    sorting,
-    debouncedSearch,
-    fromIso,
-    toIso,
-    filtersKey,
-    extraParamsKey,
-    tableId,
-  ]);
-
-  useEffect(() => {
-    if (hasHydrated) fetchTableData();
-  }, [hasHydrated, fetchTableData]);
+  }, [loadedCount, pagination.pageIndex, pagination.pageSize, tableId]);
 
   const table = useTable({
     features,
@@ -245,11 +227,7 @@ export function useDataTable<TData extends RowData>({
   // On one sort or zero sort, never show sort chips (header arrow handles single sort)
   const hasActiveSorts = sorting.length > 1;
   const hasActiveFilters = Boolean(
-    dateRange?.from ||
-    Object.entries(tableState.filters).some(([k, v]) => {
-      if (extraParams && k in extraParams) return false;
-      return v !== "all" && v !== "";
-    }),
+    dateRange?.from || Object.values(tableState.filters).some((v) => v !== "all" && v !== ""),
   );
 
   const selectedRows = useMemo(() => {
@@ -260,35 +238,27 @@ export function useDataTable<TData extends RowData>({
   return {
     table,
     data,
-    totalCount,
     loading,
     error,
     hasHydrated,
     search,
     setSearch,
-    debouncedSearch,
     dateRange,
     setDateRange,
     sorting,
     setSorting,
     removeSort,
     resetSorting,
-    pagination,
-    setPagination,
-    columnVisibility,
-    setColumnVisibility,
-    rowSelection,
     setRowSelection,
     selectedRows,
     selectedCount,
     hasActiveSorts,
     hasActiveFilters,
-    resetAllCriteria,
     resetAllFilters,
     setFilter,
     filtersHidden: tableState.filtersHidden,
     setFiltersHidden,
-    refresh: fetchTableData,
+    refresh,
     tableState,
   };
 }

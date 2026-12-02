@@ -5,7 +5,7 @@ import { Delete02Icon } from "@hugeicons/core-free-icons";
 import { toast } from "@/components/ui/toast";
 import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
 import { type User } from "./types";
-import { useFilterOptionsStore } from "@/stores/use-filter-options-store";
+import { useInvalidateFilterOptions } from "@/hooks/use-filter-options";
 
 export interface SingleUserDeleteDialogProps {
   open: boolean;
@@ -20,11 +20,12 @@ export function SingleUserDeleteDialog({
   user,
   onSuccess,
 }: SingleUserDeleteDialogProps) {
+  const invalidateUsers = useInvalidateFilterOptions("users");
   if (!user) return null;
 
   const handleConfirm = async () => {
     await http.delete("/api/users", { data: { ids: [user.id] } });
-    useFilterOptionsStore.getState().invalidateUsers();
+    invalidateUsers();
 
     toast.add({
       type: "success",
@@ -68,6 +69,7 @@ export function BatchUsersDeleteDialog({
   users,
   onSuccess,
 }: BatchUsersDeleteDialogProps) {
+  const invalidateUsers = useInvalidateFilterOptions("users");
   if (users.length === 0) return null;
 
   const count = users.length;
@@ -75,7 +77,7 @@ export function BatchUsersDeleteDialog({
   const handleConfirm = async () => {
     const payload = { ids: users.map((u) => u.id) };
     await http.delete("/api/users", { data: payload });
-    useFilterOptionsStore.getState().invalidateUsers();
+    invalidateUsers();
 
     toast.add({
       type: "success",

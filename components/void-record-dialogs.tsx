@@ -57,7 +57,7 @@ const UNAVAILABLE_COPY: Record<
   linked: {
     title: "Entry Linked to Weighment",
     getDescription: (recordLabel, weighmentId) =>
-      `${recordLabel} is linked to Weighment #${weighmentId ?? ""} and cannot be voided individually. Mark the weighment as void instead to void both paired entries together.`,
+      `${recordLabel} is linked to Weighment #${weighmentId} and cannot be voided individually. Mark the weighment as void instead to void both paired entries together.`,
   },
   "already-void": {
     title: "Already Marked as Void",

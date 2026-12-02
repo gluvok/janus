@@ -23,7 +23,7 @@ import {
   FormRequiredNotice,
   setFormServerError,
 } from "@/components/form-primitives";
-import { ImageUploadField } from "@/components/image-upload-field";
+import { ImageUploadField, imagesErrorMessage } from "@/components/image-upload-field";
 import { RequiredFieldLabel } from "@/components/required-field-label";
 import { toFormData } from "@/lib/form-data";
 import { appIcons } from "@/lib/icons";
@@ -72,6 +72,8 @@ export function AddManualWeighmentDialog({
     reValidateMode: "onChange",
     defaultValues: INITIAL_VALUES,
   });
+  // In and out photos compress independently, so count the fields that are still busy.
+  const [compressingFields, setCompressingFields] = React.useState(0);
 
   React.useEffect(() => {
     if (open) reset(INITIAL_VALUES);
@@ -145,8 +147,11 @@ export function AddManualWeighmentDialog({
           label={label}
           value={field.value}
           onChange={field.onChange}
-          error={errors[name]?.message}
+          error={imagesErrorMessage(errors[name])}
           disabled={isSubmitting}
+          onCompressingChange={(isCompressing) =>
+            setCompressingFields((count) => count + (isCompressing ? 1 : -1))
+          }
         />
       )}
     />
@@ -238,6 +243,7 @@ export function AddManualWeighmentDialog({
             control={control}
             onCancel={() => onOpenChange(false)}
             submitLabel="Add Weighment"
+            submitDisabled={compressingFields > 0}
           />
         </form>
       </DialogContent>

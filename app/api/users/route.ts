@@ -3,6 +3,7 @@ import { StatusCodes } from "http-status-codes";
 import {
   executePaginatedEntityQuery,
   executeAllEntityQuery,
+  applyCommaSeparatedEnumFilter,
   type PaginatedEntityQueryOptions,
 } from "@/lib/api-query";
 import {
@@ -15,9 +16,9 @@ import {
 } from "@/lib/api-handler";
 import { tableReadLimiters, userWriteLimiter } from "@/lib/rate-limit";
 import { RBAC_MATRIX } from "@/lib/rbac";
-import { createSession, getSessionCookieOptions } from "@/lib/auth";
 import {
   USER_ROLES,
+  userRoleEnum,
   createUserSchema,
   updateUserSchema,
   deleteUserSchema,
@@ -26,7 +27,6 @@ import {
 import {
   ALLOWED_SORT_COLUMNS,
   USER_SELECT_PROJECTION,
-  rolesFilterSchema,
   createUserAccount,
   updateUserAccount,
   deleteUserAccounts,
@@ -46,16 +46,8 @@ export const GET = handleApiRoute(async (request: Request, context: ApiContext) 
     searchColumns: ["name", "username"],
     integerColumns: ["id"],
     enumColumns: [{ column: "role", values: USER_ROLES }],
-    applyCustomFilters: (query, params) => {
-      const roleParam = params.get("role")?.trim();
-      if (roleParam && roleParam !== "all") {
-        const parsed = rolesFilterSchema.safeParse(roleParam);
-        if (parsed.success && parsed.data.length > 0) {
-          return query.in("role", parsed.data);
-        }
-      }
-      return query;
-    },
+    applyCustomFilters: (query, params) =>
+      applyCommaSeparatedEnumFilter(query, params.get("role"), "role", userRoleEnum),
   };
 
   if (isAll) {
@@ -94,33 +86,17 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
     return validationErrorResponse(validation.error);
   }
 
-  if (validation.data.id === context.user.id && validation.data.role !== "admin") {
-    throw new ServiceError("You cannot demote your own admin role.", StatusCodes.BAD_REQUEST);
+  // Own-account changes go through /api/users/me, which asks for the current password.
+  if (validation.data.id === context.user.id) {
+    throw new ServiceError("Edit your own account from the account dialog.", StatusCodes.FORBIDDEN);
   }
 
-  const { user: updated, sessionsInvalidated } = await updateUserAccount(
-    validation.data,
-    context.factory.id,
-    context.user.id,
-  );
+  const updated = await updateUserAccount(validation.data, context.factory.id, context.user.id);
 
-  const isSelfSessionInvalidated = updated.id === context.user.id && sessionsInvalidated;
-  const freshSession = isSelfSessionInvalidated ? await createSession(updated.id) : null;
-
-  const response = NextResponse.json({
+  return NextResponse.json({
     data: updated,
-    ...(freshSession ? { session: { rotated: true, expiresAt: freshSession.expiresAt } } : {}),
     message: "Account updated successfully.",
   });
-
-  if (freshSession) {
-    response.cookies.set({
-      value: freshSession.token,
-      ...getSessionCookieOptions(freshSession.expiresAt),
-    });
-  }
-
-  return response;
 }, userWriteLimiter);
 
 export const DELETE = handleApiRoute(async (request: Request, context: ApiContext) => {

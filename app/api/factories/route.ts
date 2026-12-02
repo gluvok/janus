@@ -31,15 +31,11 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
     .update(parseResult.data)
     .eq("id", context.factory.id)
     .select("id, name, receipt_images_per_row, created_at, updated_at")
-    .maybeSingle();
+    .single();
 
   if (error) {
     console.error("[PATCH /api/factories] Update failed:", error);
     throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
-  }
-
-  if (!data) {
-    throw new ServiceError("Factory not found", StatusCodes.NOT_FOUND);
   }
 
   updateFactorySessionCache(context.factory.id, data);

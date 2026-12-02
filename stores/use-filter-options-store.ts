@@ -14,17 +14,13 @@ interface FilterOptionsState {
   factoryId: number | null;
   setCenters: (centers: FilterOption[]) => void;
   setUsers: (users: FilterOption[]) => void;
-  invalidateCenters: () => void;
-  invalidateUsers: () => void;
 }
 
 const currentFactoryId = () => useFactoryStore.getState().factory?.id ?? null;
 
 /**
- * Cache of the center and user lists behind the table filters, kept in session storage so a
- * reload shows the filters at once. They change only when a center is renamed or a user is
- * added, edited or removed, and those screens invalidate the list they touch. Each page load
- * also refreshes them in the background (see useFilterOptions).
+ * The center and user lists behind the table filters as last fetched, kept in session storage
+ * so a reload shows the filters at once while useFilterOptions fetches them again.
  */
 export const useFilterOptionsStore = create<FilterOptionsState>()(
   persist(
@@ -34,8 +30,6 @@ export const useFilterOptionsStore = create<FilterOptionsState>()(
       factoryId: null,
       setCenters: (centers) => set({ centers, factoryId: currentFactoryId() }),
       setUsers: (users) => set({ users, factoryId: currentFactoryId() }),
-      invalidateCenters: () => set({ centers: null }),
-      invalidateUsers: () => set({ users: null }),
     }),
     {
       name: "mesto_filter_options",

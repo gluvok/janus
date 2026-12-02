@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const STATE_CODES = [
+const STATE_CODES = [
   "AN",
   "AP",
   "AR",
@@ -49,7 +49,7 @@ export const apiKeySchema = z
   .length(64)
   .regex(/^[a-f0-9]{64}$/);
 
-export const INDIAN_PLATE_REGEX = /^([A-Z]{2})(\d{1,2})([A-Z]{0,3})(\d{1,4})$/i;
+const INDIAN_PLATE_REGEX = /^([A-Z]{2})(\d{1,2})([A-Z]{0,3})(\d{1,4})$/i;
 
 export function normalizeVehicleNumber(val: string): string {
   return val.replace(/[\s-]+/g, "").toUpperCase();

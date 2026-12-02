@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   executePaginatedEntityQuery,
-  commaSeparatedIdsSchema,
+  parseIdFilter,
   applyCommaSeparatedIdFilter,
   applyCommaSeparatedEnumFilter,
 } from "@/lib/api-query";
@@ -15,7 +15,7 @@ import {
 } from "@/app/weighments/types";
 import { USER_ROLES } from "@/app/users/types";
 
-export const ALLOWED_AUTOMATIC_WEIGHMENT_SORT_COLUMNS = [
+const ALLOWED_AUTOMATIC_WEIGHMENT_SORT_COLUMNS = [
   "id",
   "vehicle_number",
   "gross",
@@ -34,10 +34,9 @@ export const ALLOWED_AUTOMATIC_WEIGHMENT_SORT_COLUMNS = [
   "updated_at",
 ] as const;
 
-export type AutomaticWeighmentSortColumn =
-  (typeof ALLOWED_AUTOMATIC_WEIGHMENT_SORT_COLUMNS)[number];
+type AutomaticWeighmentSortColumn = (typeof ALLOWED_AUTOMATIC_WEIGHMENT_SORT_COLUMNS)[number];
 
-export const ALLOWED_MANUAL_WEIGHMENT_SORT_COLUMNS = [
+const ALLOWED_MANUAL_WEIGHMENT_SORT_COLUMNS = [
   ...ALLOWED_AUTOMATIC_WEIGHMENT_SORT_COLUMNS,
   "in_creator_id",
   "in_creator_name",
@@ -49,20 +48,18 @@ export const ALLOWED_MANUAL_WEIGHMENT_SORT_COLUMNS = [
   "out_creator_role",
 ] as const;
 
-export type ManualWeighmentSortColumn = (typeof ALLOWED_MANUAL_WEIGHMENT_SORT_COLUMNS)[number];
+type ManualWeighmentSortColumn = (typeof ALLOWED_MANUAL_WEIGHMENT_SORT_COLUMNS)[number];
 
-export function applyCommonWeighmentFilters(query: any, searchParams: URLSearchParams): any {
+function applyCommonWeighmentFilters(query: any, searchParams: URLSearchParams): any {
   let filtered = query;
   for (const column of ["id", "in_center_id", "out_center_id"]) {
     filtered = applyCommaSeparatedIdFilter(filtered, searchParams.get(column), column);
   }
 
   // `center_ids` matches a weighment whose in or out reading was at any of the centers.
-  const centerParam = searchParams.get("center_ids") || searchParams.get("center_id");
-  const centerIds =
-    centerParam && centerParam !== "all" ? commaSeparatedIdsSchema.safeParse(centerParam) : null;
-  if (centerIds?.success && centerIds.data.length > 0) {
-    const idList = `(${centerIds.data.join(",")})`;
+  const centerIds = parseIdFilter(searchParams.get("center_ids") || searchParams.get("center_id"));
+  if (centerIds !== null) {
+    const idList = `(${centerIds.join(",")})`;
     filtered = filtered.or(`in_center_id.in.${idList},out_center_id.in.${idList}`);
   }
 
@@ -74,7 +71,7 @@ export function applyCommonWeighmentFilters(query: any, searchParams: URLSearchP
   );
 }
 
-export function applyManualWeighmentFilters(query: any, searchParams: URLSearchParams): any {
+function applyManualWeighmentFilters(query: any, searchParams: URLSearchParams): any {
   let filtered = applyCommonWeighmentFilters(query, searchParams);
   for (const column of ["in_creator_id", "out_creator_id"]) {
     filtered = applyCommaSeparatedIdFilter(filtered, searchParams.get(column), column);

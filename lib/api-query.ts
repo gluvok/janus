@@ -12,9 +12,7 @@ import {
   type PaginatedResult,
 } from "./api-query-params";
 
-export * from "./api-query-params";
-
-export function applySorting<
+function applySorting<
   TQuery extends {
     order(col: string, opts: { ascending: boolean; nullsFirst?: boolean }): TQuery;
   },
@@ -27,7 +25,7 @@ export function applySorting<
   return updated;
 }
 
-export function applySortingAndPagination<
+function applySortingAndPagination<
   TQuery extends {
     order(col: string, opts: { ascending: boolean; nullsFirst?: boolean }): TQuery;
     range(from: number, to: number): TQuery;
@@ -39,23 +37,17 @@ export function applySortingAndPagination<
   );
 }
 
-const TABLE_FACTORY_COLUMNS: Record<string, string> = {
-  centers: "factory_id",
-  users: "factory_id",
-  factories: "id",
-  automatic_entries_view: "factory_id",
-  manual_entries_view: "factory_id",
-  automatic_weighments_view: "factory_id",
-  manual_weighments_view: "factory_id",
-  automatic_changelogs_view: "factory_id",
-  manual_changelogs_view: "factory_id",
-};
+/** Every table and view these queries may read; each one is filtered by the caller's factory. */
+type TenantTable =
+  | "centers"
+  | "users"
+  | `${"automatic" | "manual"}_${"entries" | "weighments" | "changelogs"}_view`;
 
 const MAX_INT4 = 2_147_483_647;
 /** PostgREST's "Requested range not satisfiable": the offset is past the last row. */
 const PAGE_PAST_END = "PGRST103";
 
-export const commaSeparatedIdsSchema = z
+const commaSeparatedIdsSchema = z
   .string()
   .transform((val) =>
     val
@@ -65,18 +57,24 @@ export const commaSeparatedIdsSchema = z
   )
   .pipe(z.array(z.int32().positive()));
 
+/**
+ * The ids an id filter asks for: null when no filter was sent, and an empty list, which
+ * matches no row, when one was sent but holds no usable id.
+ */
+export function parseIdFilter(paramValue: string | null | undefined): number[] | null {
+  const trimmed = paramValue?.trim();
+  if (!trimmed || trimmed === "all") return null;
+  const parsed = commaSeparatedIdsSchema.safeParse(trimmed);
+  return parsed.success ? parsed.data : [];
+}
+
 export function applyCommaSeparatedIdFilter(
   query: any,
   paramValue: string | null | undefined,
   column: string,
 ): any {
-  const trimmed = paramValue?.trim();
-  if (!trimmed || trimmed === "all") return query;
-  const parsed = commaSeparatedIdsSchema.safeParse(trimmed);
-  if (parsed.success && parsed.data.length > 0) {
-    return query.in(column, parsed.data);
-  }
-  return query;
+  const ids = parseIdFilter(paramValue);
+  return ids === null ? query : query.in(column, ids);
 }
 
 export function applyCommaSeparatedEnumFilter<T extends string>(
@@ -103,21 +101,19 @@ export function applyCommaSeparatedEnumFilter<T extends string>(
   return query;
 }
 
-export interface EnumColumnConfig {
+interface EnumColumnConfig {
   column: string;
   values: readonly string[];
 }
 
-export interface BaseEntityQueryConfig {
-  table: string;
+interface BaseEntityQueryConfig {
+  table: TenantTable;
   select?: string;
   searchColumns?: readonly string[];
-  textColumns?: readonly string[];
   integerColumns?: readonly string[];
   numericColumns?: readonly string[];
   enumColumns?: readonly EnumColumnConfig[];
   integerFilterColumns?: readonly string[];
-  extraOrConditions?: readonly string[];
   applyCustomFilters?: (query: any, searchParams: URLSearchParams) => any;
 }
 
@@ -129,16 +125,14 @@ export interface PaginatedEntityQueryOptions<TCol extends string> extends BaseEn
 }
 
 /** Base query for a table: tenant isolation, search, date range and custom filters. */
-export function buildBaseEntityQuery({
+function buildBaseEntityQuery({
   table,
   select = "*",
   searchColumns = [],
-  textColumns = [],
   integerColumns = [],
   numericColumns = [],
   enumColumns = [],
   integerFilterColumns = [],
-  extraOrConditions = [],
   applyCustomFilters,
   factoryId,
   searchParams,
@@ -152,27 +146,23 @@ export function buildBaseEntityQuery({
     ? supabase.from(table).select(select, { count: "exact" })
     : supabase.from(table).select(select);
 
-  const factoryColumn = TABLE_FACTORY_COLUMNS[table];
-  if (factoryColumn) {
-    query = query.eq(factoryColumn, factoryId);
-  }
+  query = query.eq("factory_id", factoryId);
 
   if (table === "users") {
     query = query.is("deleted_at", null);
   }
 
-  const rawSearch = searchParams.get("search")?.trim();
-  const search = rawSearch ? sanitizePostgrestSearch(rawSearch) : "";
+  const rawSearch = searchParams.get("search")?.trim() ?? "";
+  const search = sanitizePostgrestSearch(rawSearch);
   if (search) {
     const conditions: string[] = [];
 
-    const allTextCols = [...textColumns, ...searchColumns];
-    for (const col of allTextCols) {
+    for (const col of searchColumns) {
       conditions.push(`${col}.ilike.%${search}%`);
     }
 
     // Integer columns with EQ (raw digits bounded to PostgreSQL int4)
-    const parsedInt = /^\d+$/.test(rawSearch!) ? Number(rawSearch) : NaN;
+    const parsedInt = /^\d+$/.test(rawSearch) ? Number(rawSearch) : NaN;
     const isValidInt4 = Number.isInteger(parsedInt) && parsedInt >= 0 && parsedInt <= MAX_INT4;
     if (integerColumns.length > 0 && isValidInt4) {
       for (const col of integerColumns) {
@@ -181,7 +171,7 @@ export function buildBaseEntityQuery({
     }
 
     // Numeric columns with EQ (strict decimal number only)
-    if (numericColumns.length > 0 && /^-?\d+(\.\d+)?$/.test(rawSearch!)) {
+    if (numericColumns.length > 0 && /^-?\d+(\.\d+)?$/.test(rawSearch)) {
       const num = Number(rawSearch);
       if (Number.isFinite(num)) {
         for (const col of numericColumns) {
@@ -192,7 +182,7 @@ export function buildBaseEntityQuery({
 
     // Enum columns with IN (case-insensitive substring match against enum values)
     if (enumColumns.length > 0) {
-      const lowerSearch = rawSearch!.toLowerCase();
+      const lowerSearch = rawSearch.toLowerCase();
       for (const { column, values } of enumColumns) {
         const matches = values.filter((val) => val.toLowerCase().includes(lowerSearch));
         if (matches.length > 0) {
@@ -201,20 +191,9 @@ export function buildBaseEntityQuery({
       }
     }
 
-    if (extraOrConditions.length > 0) {
-      conditions.push(...extraOrConditions);
-    }
-
-    if (conditions.length === 1 && allTextCols.length === 1 && conditions[0].includes(".ilike.")) {
-      query = query.ilike(allTextCols[0], `%${search}%`);
-    } else if (
-      conditions.length === 1 &&
-      integerColumns.length === 1 &&
-      isValidInt4 &&
-      conditions[0] === `${integerColumns[0]}.eq.${parsedInt}`
-    ) {
-      query = query.eq(integerColumns[0], parsedInt);
-    } else if (conditions.length >= 1) {
+    if (conditions.length === 1 && searchColumns.length === 1) {
+      query = query.ilike(searchColumns[0], `%${search}%`);
+    } else if (conditions.length > 0) {
       query = query.or(conditions.join(","));
     }
   }
@@ -236,7 +215,7 @@ type EntityQueryArgs<TCol extends string> = Omit<PaginatedEntityQueryOptions<TCo
   searchParams: URLSearchParams;
 };
 
-export async function buildPaginatedEntityResult<TCol extends string, TData = unknown>({
+async function buildPaginatedEntityResult<TCol extends string, TData = unknown>({
   allowedSortColumns,
   defaultSort,
   ...base
@@ -264,10 +243,10 @@ export async function buildPaginatedEntityResult<TCol extends string, TData = un
     throw new Error(error.message);
   }
 
-  return formatPaginatedResponse<TData>(data as TData[] | null, count, pagination);
+  return formatPaginatedResponse<TData>(data as TData[], count, pagination);
 }
 
-export async function buildAllEntityResult<TCol extends string, TData = unknown>({
+async function buildAllEntityResult<TCol extends string, TData = unknown>({
   allowedSortColumns,
   defaultSort,
   ...base
@@ -283,7 +262,7 @@ export async function buildAllEntityResult<TCol extends string, TData = unknown>
     throw new Error(error.message);
   }
 
-  return { data: (data ?? []) as TData[] };
+  return { data: data as TData[] };
 }
 
 /**

@@ -31,7 +31,7 @@ export function FormRequiredNotice() {
   );
 }
 
-export function FormErrorBanner({ error }: { error: string | null }) {
+function FormErrorBanner({ error }: { error: string | null }) {
   if (!error) return null;
   return (
     <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-2.5 text-xs text-destructive">
@@ -62,10 +62,10 @@ export function FormRootError<T extends FieldValues>({ control }: { control?: Co
 }
 
 /** Props to spread onto the control a `FormField` wraps. */
-export type FormFieldControlProps<
-  T extends FieldValues,
-  N extends FieldPath<T>,
-> = ControllerRenderProps<T, N> & {
+type FormFieldControlProps<T extends FieldValues, N extends FieldPath<T>> = ControllerRenderProps<
+  T,
+  N
+> & {
   id: string;
   "aria-invalid": boolean;
   "aria-describedby": string | undefined;
@@ -159,6 +159,8 @@ export interface DialogActionFooterProps<T extends FieldValues> {
   control?: Control<T>;
   onCancel: () => void;
   submitLabel: string;
+  /** Holds save back while the form's values are still being prepared. */
+  submitDisabled?: boolean;
 }
 
 /** Cancel and save buttons for a dialog form; save stays off until something has changed. */
@@ -166,6 +168,7 @@ export function DialogActionFooter<T extends FieldValues>({
   control,
   onCancel,
   submitLabel,
+  submitDisabled = false,
 }: DialogActionFooterProps<T>) {
   const { isDirty, isSubmitting } = useFormState({ control });
 
@@ -191,7 +194,7 @@ export function DialogActionFooter<T extends FieldValues>({
         <Button
           type="submit"
           size="sm"
-          disabled={isSubmitting || !isDirty}
+          disabled={isSubmitting || !isDirty || submitDisabled}
           className="h-8 gap-1.5 text-xs"
         >
           {isSubmitting ? (

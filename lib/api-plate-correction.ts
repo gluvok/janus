@@ -17,7 +17,7 @@ const correctPlateBodySchema = z.strictObject({
   reason: changeReasonSchema,
 });
 
-export type AutomaticPlateCorrectionTarget = "entries" | "weighments";
+type AutomaticPlateCorrectionTarget = "entries" | "weighments";
 
 const TARGET_CONFIG: Record<
   AutomaticPlateCorrectionTarget,
@@ -84,6 +84,9 @@ export async function handleAutomaticPlateCorrection(
     }
     if (error.message.includes("Cannot correct plate on a voided")) {
       throw new ServiceError(config.voidedClientMessage, StatusCodes.CONFLICT);
+    }
+    if (error.message.includes("Plate is unchanged")) {
+      throw new ServiceError("The record already has this vehicle number.", StatusCodes.CONFLICT);
     }
     if (error.message.includes("Plate has already been edited once")) {
       throw new ServiceError(

@@ -31,7 +31,7 @@ import { createUpdateMeSchema, type UpdateMeInput, type User } from "@/app/users
 import { type Factory } from "@/app/settings/types";
 import { useUserStore } from "@/stores/use-user-store";
 import { useFactoryStore } from "@/stores/use-factory-store";
-import { useFilterOptionsStore } from "@/stores/use-filter-options-store";
+import { useInvalidateFilterOptions } from "@/hooks/use-filter-options";
 
 interface AccountDialogProps {
   open: boolean;
@@ -50,6 +50,7 @@ function getInitialAccountValues(user: User): UpdateMeInput {
 }
 
 export function AccountDialog({ open, onOpenChange, user, onUserUpdated }: AccountDialogProps) {
+  const invalidateUsers = useInvalidateFilterOptions("users");
   const [currentUser, setCurrentUser] = useState<User>(user);
   const [isFetchingProfile, setIsFetchingProfile] = useState(false);
 
@@ -82,22 +83,21 @@ export function AccountDialog({ open, onOpenChange, user, onUserUpdated }: Accou
   }, [open, reset, setError]);
 
   const onSubmit = async (values: UpdateMeInput) => {
-    const trimmedPassword = values.password?.trim();
-    const trimmedCurrentPassword = values.currentPassword?.trim();
-    const isCredentialChange = values.username !== currentUser.username || Boolean(trimmedPassword);
+    // The schema has already trimmed both passwords; an empty one is left out.
+    const isCredentialChange = values.username !== currentUser.username || Boolean(values.password);
 
     const payload: UpdateMeInput = {
       name: values.name,
       username: values.username,
-      ...(isCredentialChange && trimmedCurrentPassword
-        ? { currentPassword: trimmedCurrentPassword }
+      ...(isCredentialChange && values.currentPassword
+        ? { currentPassword: values.currentPassword }
         : {}),
-      ...(trimmedPassword ? { password: trimmedPassword } : {}),
+      ...(values.password ? { password: values.password } : {}),
     };
 
     try {
       const res = await http.patch<{ data: User }>("/api/users/me", payload);
-      useFilterOptionsStore.getState().invalidateUsers();
+      invalidateUsers();
       const updatedUser = res.data.data;
 
       setCurrentUser(updatedUser);

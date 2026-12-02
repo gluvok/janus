@@ -21,15 +21,15 @@ export const nameSchema = z
   .min(3, { error: "Name must be at least 3 characters" })
   .max(50, { error: "Name must not exceed 50 characters" });
 
-export const passwordSchema = z
+const passwordSchema = z
   .string()
   .trim()
   .min(6, { error: "Password must be at least 6 characters" })
   .max(128, { error: "Password must not exceed 128 characters" });
 
-export const optionalPasswordSchema = passwordSchema.optional().or(z.literal(""));
+const optionalPasswordSchema = passwordSchema.optional().or(z.literal(""));
 
-export const currentPasswordSchema = z
+const currentPasswordSchema = z
   .string()
   .trim()
   .max(128, { error: "Password must not exceed 128 characters" })
@@ -86,8 +86,8 @@ export type UpdateMeInput = z.infer<typeof updateMeSchema>;
  */
 export function createUpdateMeSchema(currentUsername: string) {
   return updateMeSchema.superRefine((value, ctx) => {
-    const hasNewPassword = Boolean(value.password?.trim());
-    const hasCurrentPassword = Boolean(value.currentPassword?.trim());
+    const hasNewPassword = Boolean(value.password);
+    const hasCurrentPassword = Boolean(value.currentPassword);
     const usernameChanged = value.username !== currentUsername;
 
     if ((hasNewPassword || usernameChanged) && !hasCurrentPassword) {

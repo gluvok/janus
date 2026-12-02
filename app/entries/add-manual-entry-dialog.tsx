@@ -23,7 +23,7 @@ import {
   FormRequiredNotice,
   setFormServerError,
 } from "@/components/form-primitives";
-import { ImageUploadField } from "@/components/image-upload-field";
+import { ImageUploadField, imagesErrorMessage } from "@/components/image-upload-field";
 import { RequiredFieldLabel } from "@/components/required-field-label";
 import { toFormData } from "@/lib/form-data";
 import { appIcons } from "@/lib/icons";
@@ -62,6 +62,7 @@ export function AddManualEntryDialog({
     reValidateMode: "onChange",
     defaultValues: INITIAL_VALUES,
   });
+  const [isCompressing, setIsCompressing] = React.useState(false);
 
   React.useEffect(() => {
     if (open) reset(INITIAL_VALUES);
@@ -174,8 +175,9 @@ export function AddManualEntryDialog({
                   label="Photos"
                   value={field.value}
                   onChange={field.onChange}
-                  error={errors.images?.message}
+                  error={imagesErrorMessage(errors.images)}
                   disabled={isSubmitting}
+                  onCompressingChange={setIsCompressing}
                 />
               )}
             />
@@ -185,6 +187,7 @@ export function AddManualEntryDialog({
             control={control}
             onCancel={() => onOpenChange(false)}
             submitLabel="Add Entry"
+            submitDisabled={isCompressing}
           />
         </form>
       </DialogContent>

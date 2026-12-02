@@ -32,7 +32,7 @@ export const GET = handleApiRoute(async (request, context) => {
     p_to: to,
   });
 
-  if (error || !data) {
+  if (error) {
     console.error("[GET /api/dashboard] Stats RPC failed:", error);
     throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
   }

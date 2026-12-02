@@ -16,20 +16,16 @@ export function getErrorMessage(err: unknown, fallback: string): string {
 }
 
 /** One date-time format for tables, cards and audit logs. */
-export function formatDateTime(isoString: string | null): string {
-  if (!isoString) return "—";
-  const date = new Date(isoString);
-  // format() throws on an invalid date; show the raw value instead.
-  if (Number.isNaN(date.getTime())) return isoString;
+export function formatDateTime(isoString: string): string {
   return new Intl.DateTimeFormat("en-US", {
     dateStyle: "medium",
     timeStyle: "short",
-  }).format(date);
+  }).format(new Date(isoString));
 }
 
 /** A weight in kilograms with thousands separators; the unit is shown separately. */
 export function formatKg(value: number): string {
-  return Number(value).toLocaleString();
+  return value.toLocaleString();
 }
 
 /** Up to two initials for an avatar: one from each of the first two words of a name. */
@@ -38,7 +34,7 @@ export function getInitials(name: string): string {
   if (parts.length >= 2) {
     return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
   }
-  return name.slice(0, 2).toUpperCase() || "OP";
+  return name.slice(0, 2).toUpperCase();
 }
 
 /**

@@ -15,7 +15,7 @@ import {
   type DataTableFeatures,
 } from "@/components/data-table";
 import { appIcons } from "@/lib/icons";
-import { formatDateTime, cn } from "@/lib/utils";
+import { formatDateTime, formatKg, cn } from "@/lib/utils";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   AtIcon,
@@ -53,13 +53,14 @@ export interface WeighmentsTableMeta {
     outCenter: { id: number; name: string } | null;
     images: PhotoItem[];
   }) => void;
-  onDownloadPdf?: (weighment: Weighment) => void;
-  downloadingId?: number | null;
+  onDownloadPdf: (weighment: Weighment) => void;
+  downloadingId: number | null;
+  /** Both are unset when the role may never correct plates in this mode. */
   canCorrectPlate?: (weighment: Weighment) => boolean;
   onCorrectPlate?: (weighment: Weighment) => void;
-  canVoid?: boolean;
-  onVoid?: (weighment: Weighment) => void;
-  onViewChangelog?: (weighment: Weighment) => void;
+  canVoid: boolean;
+  onVoid: (weighment: Weighment) => void;
+  onViewChangelog: (weighment: Weighment) => void;
 }
 
 type ColumnIcon = Parameters<typeof HugeiconsIcon>[0]["icon"];
@@ -78,7 +79,7 @@ function createWeightColumn(
     cell: ({ row }) => (
       <div className="flex items-baseline gap-1 font-mono text-xs">
         <span className={cn("text-foreground", isBold ? "font-bold" : "font-medium")}>
-          {Number(row.original[id]).toLocaleString()}
+          {formatKg(row.original[id])}
         </span>
         <span className="text-2xs text-muted-foreground">kg</span>
       </div>
@@ -254,8 +255,7 @@ const PHOTOS_COLUMN: ColumnDef<DataTableFeatures, Weighment, any> = helper.displ
     <DataTableColumnHeader column={column} title="Photos" icon={Image01Icon} />
   ),
   cell: ({ row, table }) => {
-    const inImages = row.original.in_images ?? [];
-    const outImages = row.original.out_images ?? [];
+    const { in_images: inImages, out_images: outImages } = row.original;
     const totalCount = inImages.length + outImages.length;
 
     if (totalCount === 0) {
@@ -267,14 +267,14 @@ const PHOTOS_COLUMN: ColumnDef<DataTableFeatures, Weighment, any> = helper.displ
       ...outImages.map((url) => ({ url, direction: "out" as const })),
     ];
 
-    const meta = table.options.meta as WeighmentsTableMeta | undefined;
+    const meta = table.options.meta as WeighmentsTableMeta;
     return (
       <Button
         type="button"
         variant="outline"
         size="xs"
         onClick={() =>
-          meta?.onViewPhotos({
+          meta.onViewPhotos({
             weighmentId: row.original.id,
             vehicleNumber: row.original.vehicle_number,
             inCenter: { id: row.original.in_center_id, name: row.original.in_center_name },
@@ -332,10 +332,11 @@ const BASE_POST_COLUMNS: ColumnDef<DataTableFeatures, Weighment, any>[] = [
 ];
 
 const weighmentsActionsColumn = createCopyActionsColumn<Weighment>(helper, ({ row, table }) => {
-  const meta = table.options.meta as WeighmentsTableMeta | undefined;
+  const meta = table.options.meta as WeighmentsTableMeta;
+  const { onCorrectPlate } = meta;
   const isVoided = row.original.type === "void";
-  const voidDisabled = !meta?.canVoid || isVoided;
-  const editDisabled = meta?.canCorrectPlate ? !meta.canCorrectPlate(row.original) : isVoided;
+  const voidDisabled = !meta.canVoid || isVoided;
+  const editDisabled = meta.canCorrectPlate ? !meta.canCorrectPlate(row.original) : isVoided;
 
   return {
     detailsTitle: `Weighment #${row.original.id}`,
@@ -349,19 +350,17 @@ const weighmentsActionsColumn = createCopyActionsColumn<Weighment>(helper, ({ ro
     ),
     copyText: row.original.vehicle_number,
     copyLabel: "Copy Vehicle No.",
-    onDownloadPdf: meta?.onDownloadPdf ? () => meta.onDownloadPdf!(row.original) : undefined,
-    isDownloadingPdf: meta?.downloadingId === row.original.id,
+    onDownloadPdf: () => meta.onDownloadPdf(row.original),
+    isDownloadingPdf: meta.downloadingId === row.original.id,
     disableDownloadPdf: isVoided,
-    onEdit: meta?.onCorrectPlate ? () => meta.onCorrectPlate!(row.original) : undefined,
+    onEdit: onCorrectPlate && (() => onCorrectPlate(row.original)),
     editLabel: "Correct Plate",
     disableEdit: editDisabled,
-    onVoid: meta?.onVoid ? () => meta.onVoid!(row.original) : undefined,
+    onVoid: () => meta.onVoid(row.original),
     voidLabel: "Mark as Void",
     voidDisabled,
     onViewChangelog:
-      meta?.onViewChangelog && row.original.changelogs.length > 0
-        ? () => meta.onViewChangelog!(row.original)
-        : undefined,
+      row.original.changelogs.length > 0 ? () => meta.onViewChangelog(row.original) : undefined,
   };
 });
 

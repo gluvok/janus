@@ -38,37 +38,24 @@ function getFactoryOrThrow(): Factory {
   return factory;
 }
 
-function parsePrintableRecord<T>(
+function parsePrintableRecord<T extends { type: string }>(
   rawRecord: unknown,
   parseRecord: (raw: unknown) => T,
   entityLabel: string,
   id: number,
 ): T {
   const verified = parseRecord(rawRecord);
-  if (
-    typeof verified === "object" &&
-    verified !== null &&
-    "type" in verified &&
-    verified.type === "void"
-  ) {
+  if (verified.type === "void") {
     throw new Error(`Cannot print receipt for voided ${entityLabel.toLowerCase()} #${id}.`);
   }
   return verified;
 }
 
 async function fetchRecordsById(endpoint: string, ids: number[]): Promise<Map<number, unknown>> {
-  const response = await http.get<{ data: unknown[]; totalCount: number }>(endpoint, {
+  const response = await http.get<{ data: { id: number }[] }>(endpoint, {
     params: { id: ids.join(","), pageSize: ids.length },
   });
-
-  const rawItems = Array.isArray(response.data?.data) ? response.data.data : [];
-  const byId = new Map<number, unknown>();
-  for (const item of rawItems) {
-    if (typeof item === "object" && item !== null && "id" in item && typeof item.id === "number") {
-      byId.set(item.id, item);
-    }
-  }
-  return byId;
+  return new Map(response.data.data.map((item) => [item.id, item]));
 }
 
 async function runPdfPrintJob({
@@ -105,7 +92,7 @@ async function runPdfPrintJob({
   }
 }
 
-async function executeReceiptPdfDownload<T extends ReceiptRecordIdentity>({
+async function executeReceiptPdfDownload<T extends ReceiptRecordIdentity & { type: string }>({
   endpoint,
   entityLabel,
   record,

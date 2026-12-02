@@ -138,28 +138,18 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
 
   const handleVoidAction = useCallback(
     (entry: EntryRow) => {
-      if (entry.type === "void") {
+      const reason: VoidUnavailableReason | null =
+        entry.type === "void"
+          ? "already-void"
+          : !canVoid
+            ? "permission"
+            : entry.weighment_id !== null
+              ? "linked"
+              : null;
+      if (reason) {
         setVoidUnavailable({
           open: true,
-          reason: "already-void",
-          recordLabel: `Entry #${entry.id}`,
-          weighmentId: entry.weighment_id,
-        });
-        return;
-      }
-      if (!canVoid) {
-        setVoidUnavailable({
-          open: true,
-          reason: "permission",
-          recordLabel: `Entry #${entry.id}`,
-          weighmentId: entry.weighment_id,
-        });
-        return;
-      }
-      if (entry.weighment_id !== null) {
-        setVoidUnavailable({
-          open: true,
-          reason: "linked",
+          reason,
           recordLabel: `Entry #${entry.id}`,
           weighmentId: entry.weighment_id,
         });
@@ -171,7 +161,7 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
     [canVoid],
   );
 
-  const canCorrectEntryPlate = useCallback(
+  const evaluatePlateEdit = useCallback(
     (entry: EntryRow) =>
       evaluateEntryPlateEdit({
         role: currentUser?.role,
@@ -180,20 +170,18 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
         weighmentType: entry.weighment_type,
         createdAt: entry.created_at,
         updatedAt: entry.updated_at,
-      }).allowed,
+      }),
     [currentUser?.role, mode],
+  );
+
+  const canCorrectEntryPlate = useCallback(
+    (entry: EntryRow) => evaluatePlateEdit(entry).allowed,
+    [evaluatePlateEdit],
   );
 
   const handleCorrectPlateAction = useCallback(
     (entry: EntryRow) => {
-      const evaluation = evaluateEntryPlateEdit({
-        role: currentUser?.role,
-        mode,
-        type: entry.type,
-        weighmentType: entry.weighment_type,
-        createdAt: entry.created_at,
-        updatedAt: entry.updated_at,
-      });
+      const evaluation = evaluatePlateEdit(entry);
       if (!evaluation.allowed) {
         setPlateEditUnavailable({
           open: true,
@@ -204,7 +192,7 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
       }
       setCorrectPlateEntry(entry as AutomaticEntry);
     },
-    [currentUser?.role, mode],
+    [evaluatePlateEdit],
   );
 
   const tableMeta: EntriesTableMeta = useMemo(
@@ -303,7 +291,6 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
         loading={dataTable.loading}
         error={dataTable.error}
         onRetry={dataTable.refresh}
-
         getRowClassName={(entry) => (isEntryChanged(entry) ? EDITED_ROW_CLASS : undefined)}
       />
 

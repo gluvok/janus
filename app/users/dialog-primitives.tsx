@@ -101,7 +101,7 @@ export function UserDialogShell<T extends FieldValues>({
   );
 }
 
-function SystemRoleSelect({ disabled = false }: { disabled?: boolean }) {
+function SystemRoleSelect() {
   const { control } = useFormContext<{ role: UserRole }>();
 
   return (
@@ -118,18 +118,11 @@ function SystemRoleSelect({ disabled = false }: { disabled?: boolean }) {
           <Select
             items={ROLE_OPTIONS}
             value={value}
-            disabled={disabled}
             onValueChange={(next) => {
               if (next) onChange(next);
             }}
           >
-            <SelectTrigger
-              {...trigger}
-              ref={ref}
-              onBlur={onBlur}
-              disabled={disabled}
-              className="h-8 w-full text-xs"
-            >
+            <SelectTrigger {...trigger} ref={ref} onBlur={onBlur} className="h-8 w-full text-xs">
               <SelectValue>
                 {() => (
                   <span className="flex items-center gap-1.5 truncate">
@@ -163,13 +156,7 @@ function SystemRoleSelect({ disabled = false }: { disabled?: boolean }) {
 }
 
 /** Name, role, username and password fields shared by the create and edit dialogs. */
-export function UserFormFields({
-  isPasswordRequired,
-  roleDisabled = false,
-}: {
-  isPasswordRequired: boolean;
-  roleDisabled?: boolean;
-}) {
+export function UserFormFields({ isPasswordRequired }: { isPasswordRequired: boolean }) {
   return (
     <>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -177,7 +164,7 @@ export function UserFormFields({
           placeholder="e.g. Alex Morgan"
           description="Operator name displayed in audit trails."
         />
-        <SystemRoleSelect disabled={roleDisabled} />
+        <SystemRoleSelect />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

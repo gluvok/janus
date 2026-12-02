@@ -31,7 +31,7 @@ const MODE_CONFIG: Record<EntityMode, { label: string; className: string }> = {
   },
 };
 
-export function ReceiptDirectionBadge({ type }: { type: WeighmentType }) {
+function ReceiptDirectionBadge({ type }: { type: WeighmentType }) {
   const config = DIRECTION_CONFIG[type];
   return (
     <span
@@ -45,7 +45,7 @@ export function ReceiptDirectionBadge({ type }: { type: WeighmentType }) {
   );
 }
 
-export function ReceiptModeBadge({ mode }: { mode: EntityMode }) {
+function ReceiptModeBadge({ mode }: { mode: EntityMode }) {
   const config = MODE_CONFIG[mode];
   return (
     <span
@@ -59,7 +59,7 @@ export function ReceiptModeBadge({ mode }: { mode: EntityMode }) {
   );
 }
 
-export function ReceiptBranding({
+function ReceiptBranding({
   factoryName,
   compact = false,
 }: {

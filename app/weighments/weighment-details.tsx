@@ -88,9 +88,6 @@ export function WeighmentDetails({
   printAction?: ReactNode;
 }) {
   const isManual = "in_creator_id" in weighment;
-  // The heavier reading is gross: for an outbound weighment the vehicle left heavier.
-  const inWeight = weighment.type === "outbound" ? weighment.tare : weighment.gross;
-  const outWeight = weighment.type === "outbound" ? weighment.gross : weighment.tare;
 
   return (
     <div className="flex flex-col gap-3">
@@ -114,7 +111,7 @@ export function WeighmentDetails({
         <ReadingCard
           direction="in"
           entryId={weighment.in_entry_id}
-          weight={inWeight}
+          weight={weighment.in_weight}
           center={{ id: weighment.in_center_id, name: weighment.in_center_name }}
           time={weighment.in_time}
           creator={
@@ -124,7 +121,7 @@ export function WeighmentDetails({
         <ReadingCard
           direction="out"
           entryId={weighment.out_entry_id}
-          weight={outWeight}
+          weight={weighment.out_weight}
           center={{ id: weighment.out_center_id, name: weighment.out_center_name }}
           time={weighment.out_time}
           creator={
@@ -139,8 +136,8 @@ export function WeighmentDetails({
         <DetailsSectionTitle>Photos</DetailsSectionTitle>
         <PhotoStrip
           photos={[
-            ...(weighment.in_images ?? []).map((url) => ({ url, direction: "in" as const })),
-            ...(weighment.out_images ?? []).map((url) => ({ url, direction: "out" as const })),
+            ...weighment.in_images.map((url) => ({ url, direction: "in" as const })),
+            ...weighment.out_images.map((url) => ({ url, direction: "out" as const })),
           ]}
         />
       </div>

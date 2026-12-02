@@ -137,18 +137,10 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
 
   const handleVoidAction = useCallback(
     (weighment: Weighment) => {
-      if (weighment.type === "void") {
+      if (weighment.type === "void" || !canVoid) {
         setVoidUnavailable({
           open: true,
-          reason: "already-void",
-          recordLabel: `Weighment #${weighment.id}`,
-        });
-        return;
-      }
-      if (!canVoid) {
-        setVoidUnavailable({
-          open: true,
-          reason: "permission",
+          reason: weighment.type === "void" ? "already-void" : "permission",
           recordLabel: `Weighment #${weighment.id}`,
         });
         return;
@@ -166,12 +158,13 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
       type: weighment.type,
       createdAt: weighment.created_at,
       updatedAt: weighment.updated_at,
-      inEntryCreatedAt: "in_entry_created_at" in weighment ? weighment.in_entry_created_at : null,
-      inEntryUpdatedAt: "in_entry_updated_at" in weighment ? weighment.in_entry_updated_at : null,
-      outEntryCreatedAt:
-        "out_entry_created_at" in weighment ? weighment.out_entry_created_at : null,
-      outEntryUpdatedAt:
-        "out_entry_updated_at" in weighment ? weighment.out_entry_updated_at : null,
+      // Only automatic weighments carry their entries' timestamps.
+      ...("in_entry_created_at" in weighment && {
+        inEntryCreatedAt: weighment.in_entry_created_at,
+        inEntryUpdatedAt: weighment.in_entry_updated_at,
+        outEntryCreatedAt: weighment.out_entry_created_at,
+        outEntryUpdatedAt: weighment.out_entry_updated_at,
+      }),
     }),
     [currentUser?.role, mode],
   );

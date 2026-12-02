@@ -2,6 +2,10 @@
 -- 5. Views
 -- ----------------------------------------------------------------------------
 
+-- in_weight and out_weight are each entry's own reading. gross and tare say which is heavier
+-- but not which came first once a weighment is void. They are the last columns so that
+-- CREATE OR REPLACE VIEW can add them in place.
+
 -- Security invoker view joining paired automatic weighments with in/out entries & centers
 CREATE OR REPLACE VIEW automatic_weighments_view WITH (security_invoker = true) AS
 SELECT
@@ -51,7 +55,9 @@ SELECT
     WHERE l.entry_id IN (w.in_entry_id, w.out_entry_id)
   ), '[]'::jsonb) AS changelogs,
   w.created_at,
-  w.updated_at
+  w.updated_at,
+  ie.weight AS in_weight,
+  oe.weight AS out_weight
 FROM public.automatic_weighments w
 JOIN public.automatic_entries ie ON ie.id = w.in_entry_id
 JOIN public.centers ic ON ic.id = ie.center_id
@@ -111,7 +117,9 @@ SELECT
     WHERE l.entry_id IN (w.in_entry_id, w.out_entry_id)
   ), '[]'::jsonb) AS changelogs,
   w.created_at,
-  w.updated_at
+  w.updated_at,
+  ie.weight AS in_weight,
+  oe.weight AS out_weight
 FROM public.manual_weighments w
 JOIN public.manual_entries ie ON ie.id = w.in_entry_id
 JOIN public.centers ic ON ic.id = ie.center_id

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { http } from "@/lib/http";
+import { getErrorMessage } from "@/lib/utils";
 import { useUserStore } from "@/stores/use-user-store";
 import { useFactoryStore } from "@/stores/use-factory-store";
 import {
@@ -37,7 +38,7 @@ export interface NavUserProps {
   onOpenAccount: () => void;
 }
 
-export function UserAvatarInfo({ user }: { user: UserProps }) {
+function UserAvatarInfo({ user }: { user: UserProps }) {
   return (
     <>
       <Avatar>
@@ -79,12 +80,16 @@ export function NavUser({ user, onOpenAccount }: NavUserProps) {
           type: "success",
         });
       }
-    } catch {
-      if (toastId) {
-        toast.close(toastId);
-      }
-    } finally {
       router.push("/login");
+    } catch (err: unknown) {
+      // Still signed in: going to /login would only bounce back here without a word.
+      if (toastId) toast.close(toastId);
+      toast.add({
+        type: "error",
+        title: "Couldn't sign you out",
+        description: getErrorMessage(err, "Please try again."),
+      });
+      setIsLoggingOut(false);
     }
   };
 

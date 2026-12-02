@@ -1,40 +1,40 @@
 "use client";
 
 import * as React from "react";
-import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import Lightbox from "yet-another-react-lightbox";
+import Zoom from "yet-another-react-lightbox/plugins/zoom";
+import "yet-another-react-lightbox/styles.css";
 
 /**
- * Click-to-zoom for photos: call `open(url)` from a photo's click handler and render `dialog`
- * once beside the photos. The photo fills the screen so a number plate can be read.
+ * Enlarged photos: pass the photos, call `open(index)` from a photo's click handler and render
+ * `dialog` once beside them. The wheel, a pinch or a double-click zooms in far enough to read a
+ * number plate; arrow keys or a swipe step through the photos.
  */
-export function usePhotoZoom() {
-  // The last photo stays set while the dialog closes, so it fades out with the image.
-  const [url, setUrl] = React.useState<string | null>(null);
+export function usePhotoZoom(photos: readonly { url: string }[]) {
+  const [index, setIndex] = React.useState(0);
   const [isOpen, setIsOpen] = React.useState(false);
 
-  const open = (photoUrl: string) => {
-    setUrl(photoUrl);
+  // The lightbox jumps back to `index` whenever it is handed a new slides array.
+  const slides = React.useMemo(() => photos.map(({ url }) => ({ src: url })), [photos]);
+
+  const open = (photoIndex: number) => {
+    setIndex(photoIndex);
     setIsOpen(true);
   };
 
   const dialog = (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent
-        showCloseButton={false}
-        className="h-dvh max-h-none max-w-none rounded-none bg-black/80 ring-0 sm:max-w-none"
-      >
-        <DialogTitle className="sr-only">Enlarged photo</DialogTitle>
-        {url && (
-          <DialogClose
-            render={
-              <button type="button" className="size-full min-h-0 cursor-zoom-out outline-none" />
-            }
-          >
-            <img src={url} alt="Enlarged photo" className="size-full object-contain" />
-          </DialogClose>
-        )}
-      </DialogContent>
-    </Dialog>
+    <Lightbox
+      open={isOpen}
+      close={() => setIsOpen(false)}
+      index={index}
+      slides={slides}
+      plugins={[Zoom]}
+      // Photos are stored at 1600px at most, so allow enlarging past their own pixels.
+      zoom={{ scrollToZoom: true, maxZoomPixelRatio: 4 }}
+      carousel={{ finite: true }}
+      controller={{ closeOnBackdropClick: true }}
+      on={{ view: ({ index: viewed }) => setIndex(viewed) }}
+    />
   );
 
   return { open, dialog };

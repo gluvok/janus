@@ -6,23 +6,19 @@ import { ReceiptRolePill } from "./role-pill";
 import { ReceiptSection } from "./section";
 
 interface CreatorMeta {
-  id?: number;
-  name?: string;
-  username?: string;
-  role?: UserRole;
+  id: number;
+  name: string;
+  username: string;
+  role: UserRole;
 }
 
 function CreatorAttribution({
   creator,
   withDivider = false,
 }: {
-  creator?: CreatorMeta;
+  creator: CreatorMeta;
   withDivider?: boolean;
 }) {
-  if (!creator || (creator.id === undefined && !creator.name && !creator.username)) {
-    return null;
-  }
-
   return (
     <div
       className={cn(
@@ -32,25 +28,19 @@ function CreatorAttribution({
     >
       <div className="flex items-center justify-between gap-1.5 min-w-0">
         <div className="flex items-baseline gap-1 min-w-0">
-          {creator.id !== undefined && (
-            <span className="font-mono text-2xs text-[#5f6558] shrink-0">#{creator.id}</span>
-          )}
-          {creator.name && (
-            <span
-              className={cn(
-                "font-semibold text-[#1f241d] truncate",
-                withDivider ? "text-2xs" : "text-xs",
-              )}
-            >
-              {creator.name}
-            </span>
-          )}
+          <span className="font-mono text-2xs text-[#5f6558] shrink-0">#{creator.id}</span>
+          <span
+            className={cn(
+              "font-semibold text-[#1f241d] truncate",
+              withDivider ? "text-2xs" : "text-xs",
+            )}
+          >
+            {creator.name}
+          </span>
         </div>
-        {creator.role && <ReceiptRolePill role={creator.role} />}
+        <ReceiptRolePill role={creator.role} />
       </div>
-      {creator.username && (
-        <span className="font-mono text-2xs text-[#5f6558] truncate">@{creator.username}</span>
-      )}
+      <span className="font-mono text-2xs text-[#5f6558] truncate">@{creator.username}</span>
     </div>
   );
 }
@@ -115,7 +105,7 @@ function ScaleLocationColumn({
           #{centerId} {centerName}
         </span>
       </div>
-      <CreatorAttribution creator={creator} withDivider />
+      {creator && <CreatorAttribution creator={creator} withDivider />}
     </div>
   );
 }
@@ -176,15 +166,15 @@ export function ReceiptTransitDetails({ weighment }: { weighment: WeighmentRecei
 }
 
 export function EntryReceiptDetails({ entry }: { entry: EntryReceiptData }) {
-  const isManual = "creator_id" in entry;
-  const creator: CreatorMeta | undefined = isManual
-    ? {
-        id: entry.creator_id,
-        name: entry.creator_name,
-        username: entry.creator_username,
-        role: entry.creator_role,
-      }
-    : undefined;
+  const creator: CreatorMeta | undefined =
+    "creator_id" in entry
+      ? {
+          id: entry.creator_id,
+          name: entry.creator_name,
+          username: entry.creator_username,
+          role: entry.creator_role,
+        }
+      : undefined;
 
   return (
     <ReceiptDetailsFrame
@@ -204,9 +194,9 @@ export function EntryReceiptDetails({ entry }: { entry: EntryReceiptData }) {
 
       <div className="col-span-4 pl-4 flex flex-col gap-1 min-w-0">
         <span className="font-heading text-2xs text-[#5f6558] font-semibold">
-          {isManual ? "Recorded By" : "Capture Mode"}
+          {creator ? "Recorded By" : "Capture Mode"}
         </span>
-        {isManual && creator ? (
+        {creator ? (
           <CreatorAttribution creator={creator} />
         ) : (
           <div className="flex flex-col gap-0.5">

@@ -8,10 +8,10 @@ import {
   type AuthenticatedCenter,
 } from "@/lib/auth";
 import { hasRoleAccess } from "@/lib/rbac";
-import type { RateLimiterAbstract } from "rate-limiter-flexible";
 import {
   DEVICE_KEY_FAILURES_ALLOWED,
   RateLimitError,
+  type RateLimiter,
   assertNotBlocked,
   deviceKeyFailureLimiter,
   deviceLimiter,
@@ -98,7 +98,7 @@ export function rateLimitResponse(err: RateLimitError): NextResponse {
  */
 export function handleApiRoute(
   handler: (request: Request, context: ApiContext) => Promise<NextResponse>,
-  limiter: RateLimiterAbstract,
+  limiter: RateLimiter,
 ): (request: Request) => Promise<NextResponse> {
   return async (request: Request) => {
     try {

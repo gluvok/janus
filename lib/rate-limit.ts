@@ -1,34 +1,67 @@
-import { RateLimiterMemory, RateLimiterRes, type RateLimiterAbstract } from "rate-limiter-flexible";
+import { Ratelimit } from "@upstash/ratelimit";
+import { Redis } from "@upstash/redis";
+import { RateLimiterMemory, RateLimiterRes } from "rate-limiter-flexible";
 import { StatusCodes } from "http-status-codes";
 
 /**
- * Request limits, counted in this server process's memory. Counters reset when the server
- * restarts, and each instance counts on its own if the app runs on several.
+ * Request limits. With UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN set, the counters
+ * live in Upstash Redis, reached over HTTP, and are shared by every instance of the app.
+ * Without them (local development and tests) they are counted in this process's memory. If
+ * Upstash can't be reached, a limiter counts in memory until it is back, so an outage never
+ * fails a request.
  */
+const redis =
+  process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
+    ? Redis.fromEnv({
+        // Give up on the first failed or slow request, so an outage adds at most two seconds
+        // before the memory fallback answers.
+        retry: false,
+        signal: () => AbortSignal.timeout(2000),
+      })
+    : null;
 
-const FIFTEEN_MINUTES = 15 * 60;
+export interface RateLimiter {
+  /** Counts in this process: the only store without Upstash, the stand-in when it is down. */
+  memory: RateLimiterMemory;
+  upstash: Pick<Ratelimit, "limit" | "getRemaining" | "resetUsedTokens"> | null;
+}
 
-/** Wrong usernames or passwords for one username from one address. */
-export const LOGIN_FAILURES_ALLOWED = 5;
-export const loginFailureLimiter = new RateLimiterMemory({
-  keyPrefix: "login_fail",
-  points: LOGIN_FAILURES_ALLOWED,
-  duration: FIFTEEN_MINUTES,
-  blockDuration: FIFTEEN_MINUTES,
-});
-
-/** Every login attempt from one address, right or wrong. */
-export const loginAttemptLimiter = new RateLimiterMemory({
-  keyPrefix: "login_ip",
-  points: 30,
-  duration: FIFTEEN_MINUTES,
-});
-
-function limiter(keyPrefix: string, points: number, duration: number, blockDuration = 0) {
-  return new RateLimiterMemory({ keyPrefix, points, duration, blockDuration });
+/**
+ * `blockDuration` applies to the in-memory counters only. Upstash's sliding window needs none:
+ * a key at its limit stays there until its requests age out of the window.
+ */
+function limiter(
+  keyPrefix: string,
+  points: number,
+  duration: number,
+  blockDuration = 0,
+): RateLimiter {
+  return {
+    memory: new RateLimiterMemory({ keyPrefix, points, duration, blockDuration }),
+    upstash: redis
+      ? new Ratelimit({
+          redis,
+          prefix: `mesto:${keyPrefix}`,
+          limiter: Ratelimit.slidingWindow(points, `${duration} s`),
+        })
+      : null,
+  };
 }
 
 const MINUTE = 60;
+const FIFTEEN_MINUTES = 15 * MINUTE;
+
+/** Wrong usernames or passwords for one username from one address. */
+export const LOGIN_FAILURES_ALLOWED = 5;
+export const loginFailureLimiter = limiter(
+  "login_fail",
+  LOGIN_FAILURES_ALLOWED,
+  FIFTEEN_MINUTES,
+  FIFTEEN_MINUTES,
+);
+
+/** Every login attempt from one address, right or wrong. */
+export const loginAttemptLimiter = limiter("login_ip", 30, FIFTEEN_MINUTES);
 
 // Every limiter below is keyed per user (or per center for the device route), so one
 // person's use never eats into another's.
@@ -115,38 +148,71 @@ function toRetryAfterSeconds(msBeforeNext: number): number {
   return Math.max(1, Math.ceil(msBeforeNext / 1000));
 }
 
-/** Spends one request for `key`; throws RateLimitError once the limit is reached. */
-export async function enforceRateLimit(
-  limiter: RateLimiterAbstract,
-  key: string | number,
-): Promise<void> {
-  try {
-    await limiter.consume(String(key));
-  } catch (err: unknown) {
-    if (err instanceof RateLimiterRes) {
-      throw new RateLimitError(toRetryAfterSeconds(err.msBeforeNext));
+function reportUpstashFailure(err: unknown): void {
+  console.error("[rate-limit] Upstash error, counting in memory:", err);
+}
+
+/** Spends one request for `key`; resolves to the wait in milliseconds if it was refused. */
+async function consume(limiter: RateLimiter, key: string): Promise<number | null> {
+  if (limiter.upstash) {
+    try {
+      const { success, reset } = await limiter.upstash.limit(key);
+      return success ? null : reset - Date.now();
+    } catch (err: unknown) {
+      reportUpstashFailure(err);
     }
+  }
+  try {
+    await limiter.memory.consume(key);
+    return null;
+  } catch (err: unknown) {
+    if (err instanceof RateLimiterRes) return err.msBeforeNext;
     throw err;
   }
 }
 
+/** Reads how many requests `key` has used, without spending one. */
+async function getUsage(
+  limiter: RateLimiter,
+  key: string,
+): Promise<{ used: number; msBeforeNext: number }> {
+  if (limiter.upstash) {
+    try {
+      const { limit, remaining, reset } = await limiter.upstash.getRemaining(key);
+      return { used: limit - remaining, msBeforeNext: reset - Date.now() };
+    } catch (err: unknown) {
+      reportUpstashFailure(err);
+    }
+  }
+  const res = await limiter.memory.get(key);
+  return { used: res?.consumedPoints ?? 0, msBeforeNext: res?.msBeforeNext ?? 0 };
+}
+
+/** Spends one request for `key`; throws RateLimitError once the limit is reached. */
+export async function enforceRateLimit(limiter: RateLimiter, key: string | number): Promise<void> {
+  const waitMs = await consume(limiter, String(key));
+  if (waitMs !== null) throw new RateLimitError(toRetryAfterSeconds(waitMs));
+}
+
 /** Throws RateLimitError if `key` has already used up `points` without spending another. */
 export async function assertNotBlocked(
-  limiter: RateLimiterAbstract,
+  limiter: RateLimiter,
   key: string,
   points: number,
 ): Promise<void> {
-  const res = await limiter.get(key);
-  if (res && res.consumedPoints >= points) {
-    throw new RateLimitError(toRetryAfterSeconds(res.msBeforeNext));
-  }
+  const { used, msBeforeNext } = await getUsage(limiter, key);
+  if (used >= points) throw new RateLimitError(toRetryAfterSeconds(msBeforeNext));
 }
 
-/** Records one failure for `key`. Going past the limit only extends the block. */
-export async function recordFailure(limiter: RateLimiterAbstract, key: string): Promise<void> {
-  await limiter.consume(key).catch((err: unknown) => {
-    if (!(err instanceof RateLimiterRes)) throw err;
-  });
+/** Records one failure for `key`. Going past the limit is not an error here. */
+export async function recordFailure(limiter: RateLimiter, key: string): Promise<void> {
+  await consume(limiter, key);
+}
+
+/** Forgets the failures recorded for `key`, once it gets the password or key right. */
+export async function clearFailures(limiter: RateLimiter, key: string): Promise<void> {
+  await limiter.memory.delete(key);
+  await limiter.upstash?.resetUsedTokens(key).catch(reportUpstashFailure);
 }
 
 /** The caller's address as the proxy in front of the app reports it. */

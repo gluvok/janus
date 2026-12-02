@@ -60,7 +60,7 @@ export function PhotosDialog({
   const [api, setApi] = React.useState<CarouselApi>();
   const [current, setCurrent] = React.useState(1);
   const [count, setCount] = React.useState(0);
-  const zoom = usePhotoZoom();
+  const zoom = usePhotoZoom(images);
 
   React.useEffect(() => {
     if (!api) return;
@@ -142,7 +142,7 @@ export function PhotosDialog({
                     <CarouselItem key={`${item.url}-${idx}`}>
                       <button
                         type="button"
-                        onClick={() => zoom.open(item.url)}
+                        onClick={() => zoom.open(idx)}
                         className="flex aspect-video w-full cursor-zoom-in items-center justify-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <img

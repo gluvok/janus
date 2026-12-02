@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { http } from "@/lib/http";
 import { useFilterOptionsStore, type FilterOption } from "@/stores/use-filter-options-store";
 
@@ -6,63 +7,64 @@ type OptionKind = "centers" | "users";
 
 const NO_OPTIONS: FilterOption[] = [];
 
-/** Requests under way, so components mounting together share one fetch. */
-const pendingLoads = new Map<OptionKind, Promise<void>>();
+const filterOptionsQuery = (kind: OptionKind) =>
+  queryOptions({
+    queryKey: ["filter-options", kind],
+    queryFn: async ({ signal }) => {
+      const res = await http.get<{ data: FilterOption[] }>(`/api/${kind}?all=true&sort=name.asc`, {
+        signal,
+      });
+      return res.data.data;
+    },
+    // Fetched once per page load and kept for all of it, even while no filter is on screen.
+    staleTime: Infinity,
+    gcTime: Infinity,
+  });
 
-/** Lists already fetched since this page loaded; a list restored from session storage is not. */
-const freshKinds = new Set<OptionKind>();
+/**
+ * One list for the table filters. Every filter on screen shares a single request; until it
+ * answers, the copy saved in session storage is shown.
+ */
+function useOptions(kind: OptionKind, enabled: boolean) {
+  const saved = useFilterOptionsStore((state) => state[kind]);
+  const query = useQuery({ ...filterOptionsQuery(kind), enabled });
 
-function loadOptions(kind: OptionKind): Promise<void> {
-  const pending = pendingLoads.get(kind);
-  if (pending) return pending;
+  const fetched = query.data;
+  useEffect(() => {
+    if (!fetched || fetched === saved) return;
+    const cache = useFilterOptionsStore.getState();
+    if (kind === "centers") cache.setCenters(fetched);
+    else cache.setUsers(fetched);
+  }, [kind, fetched, saved]);
 
-  const load = http
-    .get<{ data: FilterOption[] }>(`/api/${kind}?all=true&sort=name.asc`)
-    .then((res) => {
-      const options = res.data.data ?? [];
-      const cache = useFilterOptionsStore.getState();
-      if (kind === "centers") cache.setCenters(options);
-      else cache.setUsers(options);
-      freshKinds.add(kind);
-    })
-    .finally(() => pendingLoads.delete(kind));
-  pendingLoads.set(kind, load);
-  return load;
+  return {
+    options: fetched ?? saved ?? NO_OPTIONS,
+    // A failed load is not fatal: the filters show with whatever lists did arrive.
+    loading: enabled && saved === null && query.isPending,
+  };
 }
 
 /**
- * Center (and optionally user) lists for table filters, read from the shared cache and
- * fetched when missing. `loading` stays true until every requested list has arrived, so a
- * table can hold its filter row back instead of flashing "All centers" over a saved choice.
- * A list restored from session storage shows at once and is refreshed quietly, once per
- * page load.
+ * Center (and optionally user) lists for table filters. `loading` stays true until every
+ * requested list has arrived, so a table can hold its filter row back instead of flashing
+ * "All centers" over a saved choice.
  */
 export function useFilterOptions({ includeUsers }: { includeUsers: boolean }): {
   centers: FilterOption[];
   users: FilterOption[];
   loading: boolean;
 } {
-  const centers = useFilterOptionsStore((state) => state.centers);
-  const users = useFilterOptionsStore((state) => state.users);
-  const [failed, setFailed] = useState(false);
-
-  const needsCenters = centers === null;
-  const needsUsers = includeUsers && users === null;
-
-  useEffect(() => {
-    if (needsCenters) loadOptions("centers").catch(() => setFailed(true));
-    else if (!freshKinds.has("centers")) loadOptions("centers").catch(() => {});
-  }, [needsCenters]);
-
-  useEffect(() => {
-    if (needsUsers) loadOptions("users").catch(() => setFailed(true));
-    else if (includeUsers && !freshKinds.has("users")) loadOptions("users").catch(() => {});
-  }, [needsUsers, includeUsers]);
-
+  const centers = useOptions("centers", true);
+  const users = useOptions("users", includeUsers);
   return {
-    centers: centers ?? NO_OPTIONS,
-    users: users ?? NO_OPTIONS,
-    // A failed load is not fatal: the filters show with whatever lists did arrive.
-    loading: !failed && (needsCenters || needsUsers),
+    centers: centers.options,
+    users: users.options,
+    loading: centers.loading || users.loading,
   };
+}
+
+/** For screens that rename a center or change the users: has that list fetched again. */
+export function useInvalidateFilterOptions(kind: OptionKind): () => void {
+  const queryClient = useQueryClient();
+  return () => void queryClient.invalidateQueries({ queryKey: filterOptionsQuery(kind).queryKey });
 }

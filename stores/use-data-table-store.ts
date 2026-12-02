@@ -14,9 +14,6 @@ import {
   DEFAULT_TABLE_ITEM_STATE,
 } from "@/lib/table-strategy";
 
-export type { TableItemState };
-export { DEFAULT_TABLE_ITEM_STATE };
-
 function resolveUpdater<T>(updaterOrValue: Updater<T>, previousValue: T): T {
   return typeof updaterOrValue === "function"
     ? (updaterOrValue as (old: T) => T)(previousValue)

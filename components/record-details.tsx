@@ -112,14 +112,14 @@ export function PlateEditedNote() {
   );
 }
 
-export interface DetailPhoto {
+interface DetailPhoto {
   url: string;
   direction?: "in" | "out";
 }
 
 /** Thumbnails that open the enlarged photo on click; tagged In/Out when relevant. */
 export function PhotoStrip({ photos }: { photos: DetailPhoto[] }) {
-  const zoom = usePhotoZoom();
+  const zoom = usePhotoZoom(photos);
 
   if (photos.length === 0) {
     return <p className="text-2xs text-muted-foreground">No photos were captured.</p>;
@@ -131,7 +131,7 @@ export function PhotoStrip({ photos }: { photos: DetailPhoto[] }) {
         <li key={`${photo.url}-${idx}`}>
           <button
             type="button"
-            onClick={() => zoom.open(photo.url)}
+            onClick={() => zoom.open(idx)}
             className="group relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-md border border-border/75 bg-muted/30 outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <img

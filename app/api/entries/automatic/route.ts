@@ -78,8 +78,10 @@ export const POST = handleDeviceApiRoute(async (request: Request, center) => {
   }
 
   const formData = await parseFormData(request);
+  const plate = formData.get("vehicle_number");
   const validation = postAutomaticEntrySchema.safeParse({
-    vehicle_number: formData.get("vehicle_number") ?? undefined,
+    // A blank field means no plate was read, the same as leaving the field out.
+    vehicle_number: typeof plate === "string" && plate.trim() === "" ? null : plate,
     weight: Number(formData.get("weight")),
     images: getFormFiles(formData, "images"),
   });

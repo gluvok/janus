@@ -14,7 +14,7 @@ import {
 import { type Center } from "./types";
 import { CenterDetails } from "./center-details";
 
-export interface CentersTableMeta {
+interface CentersTableMeta {
   onEditCenter?: (center: Center) => void;
 }
 

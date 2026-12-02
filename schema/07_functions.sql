@@ -102,6 +102,16 @@ BEGIN
     END IF;
   END IF;
 
+  -- A correction that changes nothing must not use up the single edit or mark the record edited
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.automatic_entries e
+    WHERE e.id IN (v_weighment.in_entry_id, v_weighment.out_entry_id)
+      AND e.vehicle_number <> p_vehicle_number
+  ) THEN
+    RAISE EXCEPTION 'Plate is unchanged';
+  END IF;
+
   INSERT INTO public.automatic_changelogs
     (entry_id, weighment_id, action, entry_type, old_vehicle_number, new_vehicle_number, reason, actor_id)
   SELECT e.id, p_weighment_id, 'plate_correction', e.type, e.vehicle_number, p_vehicle_number, p_reason, p_actor_id
@@ -171,6 +181,11 @@ BEGIN
   IF p_role IN ('operator'::role_enum, 'manager'::role_enum)
      AND v_entry.created_at <> v_entry.updated_at THEN
     RAISE EXCEPTION 'Plate has already been edited once';
+  END IF;
+
+  -- A correction that changes nothing must not use up the single edit or mark the record edited
+  IF v_entry.vehicle_number = p_vehicle_number THEN
+    RAISE EXCEPTION 'Plate is unchanged';
   END IF;
 
   SELECT w.id, w.in_entry_id, w.out_entry_id
@@ -634,6 +649,7 @@ GRANT EXECUTE ON FUNCTION public.create_manual_weighment(int, int, text, int, in
 
 -- Record one manual reading. Pairs it as an out entry (creating the manual weighment) when the
 -- plate's latest non-void manual entry in the factory is unlinked, otherwise records an in entry.
+-- Rejects a repeat of the same reading (center, creator, plate and weight) within a minute.
 CREATE OR REPLACE FUNCTION create_manual_entry(
   p_factory_id int,
   p_creator_id int,
@@ -661,6 +677,20 @@ BEGIN
 
   -- Serialize pairing per (factory_id, vehicle_number) across concurrent transactions
   PERFORM pg_advisory_xact_lock(p_factory_id, hashtext('manual:' || p_vehicle_number));
+
+  -- The same reading sent again (a double submit, or a retry after a lost response) would pair
+  -- with its own copy, and equal weights void both entries.
+  IF EXISTS (
+    SELECT 1
+    FROM public.manual_entries e
+    WHERE e.center_id = p_center_id
+      AND e.creator_id = p_creator_id
+      AND e.vehicle_number = p_vehicle_number
+      AND e.weight = p_weight
+      AND e.created_at > now() - interval '1 minute'
+  ) THEN
+    RAISE EXCEPTION 'Duplicate entry';
+  END IF;
 
   SELECT e.id
   INTO v_candidate_id

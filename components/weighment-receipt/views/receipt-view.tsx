@@ -13,7 +13,7 @@ import type { Factory } from "@/app/settings/types";
 import type { EntityMode } from "@/stores/use-mode-store";
 import type { WeighmentReceiptData, EntryReceiptData } from "../types";
 
-export interface CommonReceiptLayoutProps {
+interface CommonReceiptLayoutProps {
   photos: ReceiptPhotoItem[];
   factory: Factory;
   header: React.ReactNode;
@@ -37,7 +37,7 @@ function partitionPhotos(photos: ReceiptPhotoItem[], imagesPerRow: number): Rece
   return pages;
 }
 
-export const CommonReceiptLayout = React.forwardRef<HTMLDivElement, CommonReceiptLayoutProps>(
+const CommonReceiptLayout = React.forwardRef<HTMLDivElement, CommonReceiptLayoutProps>(
   function CommonReceiptLayout(
     {
       photos,

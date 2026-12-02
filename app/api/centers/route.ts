@@ -23,7 +23,7 @@ export const GET = handleApiRoute(async (request: Request, context: ApiContext) 
   const options = {
     request,
     factoryId: context.factory.id,
-    table: "centers",
+    table: "centers" as const,
     select: "id, name, created_at, updated_at",
     allowedSortColumns: ALLOWED_SORT_COLUMNS,
     defaultSort: { col: "id" as const, ascending: false },

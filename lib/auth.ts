@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
+import { parseCookie } from "cookie";
 import { StatusCodes } from "http-status-codes";
 import { LRUCache } from "lru-cache";
 import { supabase } from "@/lib/supabase";
@@ -8,15 +9,15 @@ import { type User } from "@/app/users/types";
 import { type Factory } from "@/app/settings/types";
 
 export const SESSION_COOKIE_NAME = "mesto_session";
-export const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
-export const SESSION_TTL_MS = SESSION_TTL_SECONDS * 1000;
+const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
+const SESSION_TTL_MS = SESSION_TTL_SECONDS * 1000;
 const SESSION_CACHE_TTL_MS = 60 * 1000;
 
 export function hashSessionToken(token: string): string {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
 
-export interface SessionData {
+interface SessionData {
   user: User;
   factory: Factory;
 }
@@ -26,6 +27,11 @@ interface CachedSessionEntry {
   expiresAtMs: number;
 }
 
+/**
+ * Verified sessions, kept in this server process's memory for up to a minute. A user who is
+ * deleted or demoted is dropped from it at once here, but another instance of the app keeps
+ * its own copy until that minute is up.
+ */
 const sessionCache = new LRUCache<string, CachedSessionEntry>({
   max: 5000,
   ttl: SESSION_CACHE_TTL_MS,
@@ -108,8 +114,6 @@ export async function createSession(userId: number): Promise<{ token: string; ex
  * Enforces 7-day session expiration and filters out soft-deleted users.
  */
 export async function getSessionUser(token: string): Promise<SessionData | null> {
-  if (!token) return null;
-
   const cached = sessionCache.get(token);
   if (cached) {
     if (Date.now() < cached.expiresAtMs) {
@@ -148,23 +152,24 @@ export async function getSessionUser(token: string): Promise<SessionData | null>
     .eq("token_hash", tokenHash)
     .maybeSingle();
 
-  if (error || !data || !data.user) {
+  if (error || !data) {
     return null;
   }
 
   const expiresAtMs = new Date(data.expires_at).getTime();
-  if (!Number.isFinite(expiresAtMs) || expiresAtMs <= Date.now()) {
+  if (expiresAtMs <= Date.now()) {
     await supabase.from("sessions").delete().eq("token_hash", tokenHash);
     return null;
   }
 
   // The untyped client can't infer the embedded relations, so the row shape is stated here.
+  // sessions.user_id and users.factory_id are NOT NULL foreign keys, so both rows exist.
   const { deleted_at, factory, ...user } = data.user as unknown as User & {
     deleted_at: string | null;
-    factory: Factory | null;
+    factory: Factory;
   };
 
-  if (deleted_at !== null || !factory) {
+  if (deleted_at !== null) {
     return null;
   }
 
@@ -177,31 +182,12 @@ export async function getSessionUser(token: string): Promise<SessionData | null>
   return sessionData;
 }
 
-function parseCookieFromHeader(cookieHeader: string | null, name: string): string | undefined {
-  if (!cookieHeader) return undefined;
-  const parts = cookieHeader.split(";");
-  for (const part of parts) {
-    const eqIdx = part.indexOf("=");
-    if (eqIdx === -1) continue;
-    const key = part.slice(0, eqIdx).trim();
-    if (key === name) {
-      const val = part.slice(eqIdx + 1).trim();
-      try {
-        return decodeURIComponent(val);
-      } catch {
-        return val;
-      }
-    }
-  }
-  return undefined;
-}
-
 /**
  * Verifies the caller's session cookie directly against the server-side session store.
  * Never trusts client-provided identity headers.
  */
 export async function getAuthSession(req: Request): Promise<SessionData> {
-  const token = parseCookieFromHeader(req.headers.get("cookie"), SESSION_COOKIE_NAME);
+  const token = parseCookie(req.headers.get("cookie") ?? "")[SESSION_COOKIE_NAME];
   const session = token ? await getSessionUser(token) : null;
   if (!session) {
     throw new AuthError("Unauthorized", StatusCodes.UNAUTHORIZED);

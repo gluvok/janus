@@ -1,8 +1,6 @@
 import type { ColumnVisibilityState, SortingState, PaginationState } from "@tanstack/react-table";
 
-export const DEFAULT_PAGE_SIZE = 15;
-
-export interface BaseTableState {
+export interface TableItemState {
   search: string;
   dateRange: { from?: string; to?: string } | undefined;
   sorting: SortingState;
@@ -12,26 +10,20 @@ export interface BaseTableState {
   filtersHidden: boolean;
 }
 
-export type TableItemState = BaseTableState;
-
 export const DEFAULT_TABLE_ITEM_STATE: TableItemState = {
   search: "",
   dateRange: undefined,
   sorting: [{ id: "id", desc: true }],
-  pagination: { pageIndex: 0, pageSize: DEFAULT_PAGE_SIZE },
+  pagination: { pageIndex: 0, pageSize: 15 },
   columnVisibility: {},
   filters: {},
   filtersHidden: false,
 };
 
-export interface TableStrategy<TState = BaseTableState> {
-  defaultState: TState;
-}
-
 function createTableStrategy(
   defaultColumnVisibility: ColumnVisibilityState = {},
   defaultSorting: SortingState = [{ id: "created_at", desc: true }],
-): TableStrategy<BaseTableState> {
+): { defaultState: TableItemState } {
   return {
     defaultState: {
       ...DEFAULT_TABLE_ITEM_STATE,
@@ -41,24 +33,24 @@ function createTableStrategy(
   };
 }
 
-export const centersStrategy = createTableStrategy({}, [{ id: "id", desc: true }]);
+const centersStrategy = createTableStrategy({}, [{ id: "id", desc: true }]);
 
-export const usersStrategy = createTableStrategy({}, [{ id: "id", desc: true }]);
+const usersStrategy = createTableStrategy({}, [{ id: "id", desc: true }]);
 
-export const automaticEntriesStrategy = createTableStrategy({
+const automaticEntriesStrategy = createTableStrategy({
   center_id: false,
   created_at: false,
   updated_at: false,
 });
 
-export const manualEntriesStrategy = createTableStrategy({
+const manualEntriesStrategy = createTableStrategy({
   center_id: false,
   creator_id: false,
   created_at: false,
   updated_at: false,
 });
 
-export const automaticWeighmentsStrategy = createTableStrategy({
+const automaticWeighmentsStrategy = createTableStrategy({
   in_entry_id: false,
   out_entry_id: false,
   in_center_id: false,
@@ -67,7 +59,7 @@ export const automaticWeighmentsStrategy = createTableStrategy({
   updated_at: false,
 });
 
-export const manualWeighmentsStrategy = createTableStrategy({
+const manualWeighmentsStrategy = createTableStrategy({
   in_entry_id: false,
   out_entry_id: false,
   in_center_id: false,
@@ -85,11 +77,11 @@ export const manualWeighmentsStrategy = createTableStrategy({
 // Extra detail for changelogs: the IDs and role behind the Center and Changed By columns.
 const CHANGELOG_HIDDEN_COLUMNS = { center_id: false, actor_id: false, actor_role: false };
 
-export const automaticChangelogsStrategy = createTableStrategy(CHANGELOG_HIDDEN_COLUMNS, [
+const automaticChangelogsStrategy = createTableStrategy(CHANGELOG_HIDDEN_COLUMNS, [
   { id: "id", desc: true },
 ]);
 
-export const manualChangelogsStrategy = createTableStrategy(CHANGELOG_HIDDEN_COLUMNS, [
+const manualChangelogsStrategy = createTableStrategy(CHANGELOG_HIDDEN_COLUMNS, [
   { id: "id", desc: true },
 ]);
 

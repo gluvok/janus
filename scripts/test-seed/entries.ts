@@ -36,7 +36,7 @@ export interface EntryGroup<T> {
   standaloneEntries: T[];
 }
 
-export interface SeededEntriesResult {
+interface SeededEntriesResult {
   automatic: EntryGroup<SeededAutomaticEntry>;
   manual: EntryGroup<SeededManualEntry>;
 }

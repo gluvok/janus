@@ -7,7 +7,7 @@ import {
   tableFeatures,
 } from "@tanstack/react-table";
 
-export interface DataTableColumnMeta {
+interface DataTableColumnMeta {
   title?: string;
   icon?: unknown;
 }

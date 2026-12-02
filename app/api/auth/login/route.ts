@@ -9,6 +9,7 @@ import {
   LOGIN_FAILURES_ALLOWED,
   RateLimitError,
   assertNotBlocked,
+  clearFailures,
   enforceRateLimit,
   getClientIp,
   loginAttemptLimiter,
@@ -33,9 +34,9 @@ export async function POST(request: Request) {
     const { username, password } = validation.data;
 
     // Every attempt counts against the address; wrong passwords also count against the
-    // username from that address, and five of those lock it for 15 minutes.
+    // username from that address, and five of those in 15 minutes lock it.
     const ip = getClientIp(request);
-    const failureKey = `${username.toLowerCase()}_${ip}`;
+    const failureKey = `${username}_${ip}`;
     await enforceRateLimit(loginAttemptLimiter, ip);
     await assertNotBlocked(loginFailureLimiter, failureKey, LOGIN_FAILURES_ALLOWED);
 
@@ -74,15 +75,13 @@ export async function POST(request: Request) {
       );
     }
 
-    await loginFailureLimiter.delete(failureKey);
-
-    const { token, expiresAt } = await createSession(user.id);
+    await clearFailures(loginFailureLimiter, failureKey);
 
     const { data: factory, error: factoryError } = await supabase
       .from("factories")
       .select("id, name, receipt_images_per_row, created_at, updated_at")
       .eq("id", user.factory_id)
-      .maybeSingle();
+      .single();
 
     if (factoryError) {
       console.error("[POST /api/auth/login] Factory lookup failed:", factoryError);
@@ -92,12 +91,8 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!factory) {
-      return NextResponse.json(
-        { error: "Factory not found." },
-        { status: StatusCodes.UNAUTHORIZED },
-      );
-    }
+    // Last, so a failure above never leaves a session nobody holds the token for.
+    const { token, expiresAt } = await createSession(user.id);
 
     const response = NextResponse.json(
       {

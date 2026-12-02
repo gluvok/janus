@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import { SESSION_COOKIE_NAME, getSessionUser } from "@/lib/auth";
+import { rateLimitResponse } from "@/lib/api-handler";
 import { sanitizeRedirectPath } from "@/lib/utils";
 import { RateLimitError, anonymousLimiter, enforceRateLimit, getClientIp } from "@/lib/rate-limit";
 
@@ -62,14 +63,7 @@ async function handleUnauthenticatedRequest(
     await enforceRateLimit(anonymousLimiter, getClientIp(request));
   } catch (err: unknown) {
     if (!(err instanceof RateLimitError)) throw err;
-    const res = NextResponse.json(
-      { error: err.message },
-      {
-        status: StatusCodes.TOO_MANY_REQUESTS,
-        headers: { "Retry-After": String(err.retryAfterSeconds) },
-      },
-    );
-    return applySecurityHeaders(res);
+    return applySecurityHeaders(rateLimitResponse(err));
   }
 
   if (pathname.startsWith("/api")) {

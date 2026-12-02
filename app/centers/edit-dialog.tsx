@@ -23,7 +23,7 @@ import {
 } from "@/components/form-primitives";
 import { Building01Icon } from "@hugeicons/core-free-icons";
 import { updateCenterSchema, type UpdateCenterInput, type Center } from "@/app/centers/types";
-import { useFilterOptionsStore } from "@/stores/use-filter-options-store";
+import { useInvalidateFilterOptions } from "@/hooks/use-filter-options";
 
 export interface CenterEditDialogProps {
   open: boolean;
@@ -40,6 +40,7 @@ function getCenterInitialValues(center: Center): UpdateCenterInput {
 }
 
 export function CenterEditDialog({ open, onOpenChange, center, onSuccess }: CenterEditDialogProps) {
+  const invalidateCenters = useInvalidateFilterOptions("centers");
   const { control, handleSubmit, reset, setError } = useForm<UpdateCenterInput>({
     resolver: zodResolver(updateCenterSchema),
     mode: "onSubmit",
@@ -54,7 +55,7 @@ export function CenterEditDialog({ open, onOpenChange, center, onSuccess }: Cent
   const onSubmit = async (values: UpdateCenterInput) => {
     try {
       await http.patch("/api/centers", values);
-      useFilterOptionsStore.getState().invalidateCenters();
+      invalidateCenters();
       toast.add({
         type: "success",
         title: "Center updated",

@@ -1,33 +1,9 @@
-import { z } from "zod";
 import argon2 from "argon2";
 import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
 import { updateUserSessionCache, invalidateAllUserSessionCache } from "@/lib/auth";
 import { ServiceError } from "@/lib/api-handler";
-import {
-  userRoleEnum,
-  type UserRole,
-  type CreateUserInput,
-  type UpdateUserInput,
-} from "@/app/users/types";
-
-export const rolesFilterSchema = z
-  .string()
-  .transform((val) => {
-    const parts = val
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const validRoles: UserRole[] = [];
-    for (const part of parts) {
-      const parsed = userRoleEnum.safeParse(part);
-      if (parsed.success) {
-        validRoles.push(parsed.data);
-      }
-    }
-    return validRoles;
-  })
-  .pipe(z.array(userRoleEnum));
+import { type CreateUserInput, type UpdateUserInput } from "@/app/users/types";
 
 export const ALLOWED_SORT_COLUMNS = [
   "id",
@@ -47,7 +23,7 @@ export const USER_SELECT_PROJECTION =
  */
 export async function createUserAccount(data: CreateUserInput, factoryId: number) {
   const { username, name, role, password } = data;
-  const passwordHash = await argon2.hash(password.trim());
+  const passwordHash = await argon2.hash(password);
 
   const { data: created, error: insertError } = await supabase
     .from("users")
@@ -109,15 +85,14 @@ export async function updateUserAccount(
   }
 
   const role = data.role ?? existing.role;
-  const trimmedPassword = password?.trim();
   const updates: Record<string, unknown> = {
     username,
     name,
     ...(data.role ? { role: data.role } : {}),
   };
 
-  if (trimmedPassword) {
-    updates.password_hash = await argon2.hash(trimmedPassword);
+  if (password) {
+    updates.password_hash = await argon2.hash(password);
   }
 
   const { data: updated, error: updateError } = await supabase
@@ -142,7 +117,7 @@ export async function updateUserAccount(
   }
 
   const sessionsInvalidatedByTrigger =
-    Boolean(trimmedPassword) || existing.username !== username || existing.role !== role;
+    Boolean(password) || existing.username !== username || existing.role !== role;
 
   if (sessionsInvalidatedByTrigger) {
     invalidateAllUserSessionCache(updated.id);
@@ -150,7 +125,7 @@ export async function updateUserAccount(
     updateUserSessionCache(updated.id, updated);
   }
 
-  return { user: updated, sessionsInvalidated: sessionsInvalidatedByTrigger };
+  return updated;
 }
 
 /**

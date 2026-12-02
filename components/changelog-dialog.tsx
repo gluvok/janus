@@ -69,7 +69,7 @@ export function ChangelogPlate({
 }
 
 /** Who made a change: id and name, then username and role. */
-export function ChangelogActor({
+function ChangelogActor({
   id,
   name,
   username,

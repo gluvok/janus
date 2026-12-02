@@ -3,7 +3,7 @@
 import { http } from "@/lib/http";
 import { toast } from "@/components/ui/toast";
 import { CorrectPlateDialogShell } from "@/components/correct-plate-dialog";
-import { formatDateTime } from "@/lib/utils";
+import { formatDateTime, formatKg } from "@/lib/utils";
 import type { UserRole } from "@/app/users/types";
 import type { Weighment } from "./types";
 
@@ -55,7 +55,7 @@ export function CorrectPlateDialog({
               {
                 label: "In Entry",
                 id: weighment.in_entry_id,
-                weight: weighment.type === "outbound" ? weighment.tare : weighment.gross,
+                weight: weighment.in_weight,
                 centerId: weighment.in_center_id,
                 centerName: weighment.in_center_name,
                 time: weighment.in_time,
@@ -63,7 +63,7 @@ export function CorrectPlateDialog({
               {
                 label: "Out Entry",
                 id: weighment.out_entry_id,
-                weight: weighment.type === "outbound" ? weighment.gross : weighment.tare,
+                weight: weighment.out_weight,
                 centerId: weighment.out_center_id,
                 centerName: weighment.out_center_name,
                 time: weighment.out_time,
@@ -81,7 +81,7 @@ export function CorrectPlateDialog({
                   {weighment.vehicle_number}
                 </span>
                 <span className="font-mono text-2xs text-muted-foreground">
-                  {Number(entry.weight).toLocaleString()} kg
+                  {formatKg(entry.weight)} kg
                 </span>
                 <span className="text-2xs text-muted-foreground">
                   <span className="font-mono">#{entry.centerId}</span> {entry.centerName}

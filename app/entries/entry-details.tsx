@@ -57,7 +57,7 @@ export function EntryDetails({
 
       <div className="flex flex-col gap-2">
         <DetailsSectionTitle>Photos</DetailsSectionTitle>
-        <PhotoStrip photos={(entry.images ?? []).map((url) => ({ url }))} />
+        <PhotoStrip photos={entry.images.map((url) => ({ url }))} />
       </div>
 
       {entry.changelogs.length > 0 && (

@@ -24,7 +24,7 @@ export const paginationQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).catch(15),
 });
 
-export const dateQuerySchema = z.string().trim().pipe(z.coerce.date());
+const dateQuerySchema = z.string().trim().pipe(z.coerce.date());
 
 /**
  * Parses pagination parameters from URL search params. A page below 1 or a pageSize outside
@@ -32,8 +32,8 @@ export const dateQuerySchema = z.string().trim().pipe(z.coerce.date());
  */
 export function parsePagination(searchParams: URLSearchParams): PaginationParams {
   const { page, pageSize } = paginationQuerySchema.parse({
-    page: searchParams.get("page") ?? undefined,
-    pageSize: searchParams.get("pageSize") ?? undefined,
+    page: searchParams.get("page"),
+    pageSize: searchParams.get("pageSize"),
   });
 
   return { page, pageSize, offset: (page - 1) * pageSize };
@@ -42,7 +42,7 @@ export function parsePagination(searchParams: URLSearchParams): PaginationParams
 /**
  * Creates a reusable Zod schema to parse and validate multi-column sort queries.
  */
-export function createSortRulesSchema<T extends string>(allowedColumns: readonly T[]) {
+function createSortRulesSchema<T extends string>(allowedColumns: readonly T[]) {
   const allowedSet = new Set<string>(allowedColumns);
   return z.string().transform((val) => {
     const rules: SortRule<T>[] = [];
@@ -127,15 +127,14 @@ export function applyDateRange<
  * Formats a standardized JSON response envelope with data and pagination metadata.
  */
 export function formatPaginatedResponse<T>(
-  data: T[] | null | undefined,
-  count: number | null | undefined,
+  data: T[],
+  totalCount: number,
   pagination: PaginationParams,
 ): PaginatedResult<T> {
-  const totalCount = count ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCount / pagination.pageSize));
 
   return {
-    data: data ?? [],
+    data,
     totalCount,
     page: pagination.page,
     pageSize: pagination.pageSize,

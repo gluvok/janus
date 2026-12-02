@@ -15,8 +15,7 @@ import {
   type UpdateUserInput,
   type User,
 } from "./types";
-import { useUserStore } from "@/stores/use-user-store";
-import { useFilterOptionsStore } from "@/stores/use-filter-options-store";
+import { useInvalidateFilterOptions } from "@/hooks/use-filter-options";
 
 export interface CreateUserDialogProps {
   open: boolean;
@@ -32,6 +31,7 @@ const INITIAL_CREATE_VALUES: CreateUserInput = {
 };
 
 export function CreateUserDialog({ open, onOpenChange, onSuccess }: CreateUserDialogProps) {
+  const invalidateUsers = useInvalidateFilterOptions("users");
   const form = useForm<CreateUserInput>({
     resolver: zodResolver(createUserSchema),
     mode: "onSubmit",
@@ -47,7 +47,7 @@ export function CreateUserDialog({ open, onOpenChange, onSuccess }: CreateUserDi
   const onSubmit = async (values: CreateUserInput) => {
     try {
       await http.post("/api/users", values);
-      useFilterOptionsStore.getState().invalidateUsers();
+      invalidateUsers();
 
       toast.add({
         type: "success",
@@ -100,9 +100,7 @@ function getEditInitialValues(user: User): UpdateUserInput {
 }
 
 export function EditUserDialog({ open, onOpenChange, user, onSuccess }: EditUserDialogProps) {
-  const currentUser = useUserStore((s) => s.user);
-  const isEditingSelf = currentUser?.id === user.id;
-
+  const invalidateUsers = useInvalidateFilterOptions("users");
   const form = useForm<UpdateUserInput>({
     resolver: zodResolver(updateUserSchema),
     mode: "onSubmit",
@@ -120,11 +118,8 @@ export function EditUserDialog({ open, onOpenChange, user, onSuccess }: EditUser
     const payload: UpdateUserInput = { ...values, ...(password ? { password } : {}) };
 
     try {
-      const res = await http.patch<{ data?: User }>("/api/users", payload);
-      useFilterOptionsStore.getState().invalidateUsers();
-      if (isEditingSelf && res.data?.data) {
-        useUserStore.getState().setUser(res.data.data);
-      }
+      await http.patch("/api/users", payload);
+      invalidateUsers();
 
       toast.add({
         type: "success",
@@ -154,7 +149,7 @@ export function EditUserDialog({ open, onOpenChange, user, onSuccess }: EditUser
       onSubmit={onSubmit}
       submitLabel="Save Changes"
     >
-      <UserFormFields isPasswordRequired={false} roleDisabled={isEditingSelf} />
+      <UserFormFields isPasswordRequired={false} />
     </UserDialogShell>
   );
 }

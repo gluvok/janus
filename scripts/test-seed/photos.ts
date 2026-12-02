@@ -5,12 +5,12 @@
 
 import { SUPABASE_URL, supabase } from "../supabase.ts";
 
-export interface CuratedAsset {
+interface CuratedAsset {
   title: string;
   url: string;
 }
 
-export const COMMONS_PHOTOS: CuratedAsset[] = [
+const COMMONS_PHOTOS: CuratedAsset[] = [
   {
     title: "Heavy Duty Commercial Tractor Trailer",
     url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/DHL_semi-trailer_-_unloaded_from_ferry.JPG/960px-DHL_semi-trailer_-_unloaded_from_ferry.JPG",

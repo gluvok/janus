@@ -112,6 +112,12 @@ export const POST = handleApiRoute(async (request: Request, context: ApiContext)
     if (error.message.includes("Center not found")) {
       throw new ServiceError("Center not found.", StatusCodes.BAD_REQUEST);
     }
+    if (error.message.includes("Duplicate entry")) {
+      throw new ServiceError(
+        "This reading was already recorded a moment ago. Refresh the table to see it.",
+        StatusCodes.CONFLICT,
+      );
+    }
     console.error("[POST /api/entries/manual] RPC failed:", error);
     throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
   }

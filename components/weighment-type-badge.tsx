@@ -55,7 +55,7 @@ export interface WeighmentTypeBadgeProps {
 }
 
 export function WeighmentTypeBadge({ type }: WeighmentTypeBadgeProps) {
-  const config = WEIGHMENT_TYPE_CONFIGS[type] ?? WEIGHMENT_TYPE_CONFIGS.void;
+  const config = WEIGHMENT_TYPE_CONFIGS[type];
 
   return (
     <Badge variant="outline" className={config.className}>
@@ -70,7 +70,7 @@ export interface EntryTypeBadgeProps {
 }
 
 export function EntryTypeBadge({ type }: EntryTypeBadgeProps) {
-  const config = ENTRY_TYPE_CONFIGS[type] ?? ENTRY_TYPE_CONFIGS.void;
+  const config = ENTRY_TYPE_CONFIGS[type];
 
   return (
     <Badge variant="outline" className={config.className}>

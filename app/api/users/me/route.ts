@@ -14,6 +14,7 @@ import {
   accountReadLimiter,
   accountUpdateLimiter,
   assertNotBlocked,
+  clearFailures,
   recordFailure,
 } from "@/lib/rate-limit";
 import { supabase } from "@/lib/supabase";
@@ -40,7 +41,6 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
   }
 
   const { name, username, currentPassword, password } = validation.data;
-  const trimmedNewPassword = password?.trim() || undefined;
 
   const { data: existingUser, error: userFetchError } = await supabase
     .from("users")
@@ -59,11 +59,10 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
     throw new ServiceError("User not found.", StatusCodes.NOT_FOUND);
   }
 
-  const isCredentialChange = Boolean(trimmedNewPassword) || username !== existingUser.username;
+  const isCredentialChange = Boolean(password) || username !== existingUser.username;
 
   if (isCredentialChange) {
-    const trimmedCurrentPassword = currentPassword?.trim();
-    if (!trimmedCurrentPassword) {
+    if (!currentPassword) {
       throw new ServiceError(
         "Current password is required to change your username or password.",
         StatusCodes.BAD_REQUEST,
@@ -78,23 +77,20 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
       ACCOUNT_PASSWORD_FAILURES_ALLOWED,
     );
 
-    const isCurrentPasswordValid = await argon2.verify(
-      existingUser.password_hash,
-      trimmedCurrentPassword,
-    );
+    const isCurrentPasswordValid = await argon2.verify(existingUser.password_hash, currentPassword);
     if (!isCurrentPasswordValid) {
       await recordFailure(accountPasswordFailureLimiter, failureKey);
       throw new ServiceError("Current password is incorrect.", StatusCodes.BAD_REQUEST);
     }
-    await accountPasswordFailureLimiter.delete(failureKey);
+    await clearFailures(accountPasswordFailureLimiter, failureKey);
   }
 
-  const { user: updated } = await updateUserAccount(
+  const updated = await updateUserAccount(
     {
       id: context.user.id,
       name,
       username,
-      ...(trimmedNewPassword ? { password: trimmedNewPassword } : {}),
+      password,
     },
     context.factory.id,
     context.user.id,

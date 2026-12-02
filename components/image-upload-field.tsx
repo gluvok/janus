@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { ErrorCode, useDropzone, type FileRejection } from "react-dropzone";
+import type { FieldError as FormFieldError, Merge } from "react-hook-form";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon, ImageAdd01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
@@ -8,7 +10,34 @@ import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carouse
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { compressImage } from "@/lib/compress-image";
-import { MAX_IMAGES_PER_READING } from "@/lib/validation/images";
+import { cn } from "@/lib/utils";
+import { ALLOWED_IMAGE_TYPES, MAX_IMAGES_PER_READING } from "@/lib/validation/images";
+
+const ACCEPT = Object.fromEntries(ALLOWED_IMAGE_TYPES.map((type) => [type, []]));
+
+/** The message to show for a photos field: the list's own error, or the first photo's. */
+export function imagesErrorMessage(
+  error: Merge<FormFieldError, (FormFieldError | undefined)[]> | undefined,
+): string | undefined {
+  if (!error) return undefined;
+  if (error.message) return error.message;
+  return Array.isArray(error) ? error.find((photo) => photo?.message)?.message : undefined;
+}
+
+/** One message for everything a drop left out: unsupported files by name, then the limit. */
+function describeRejections(rejections: FileRejection[]): string {
+  const unsupported = rejections
+    .filter(({ errors }) => errors.some((e) => e.code === ErrorCode.FileInvalidType))
+    .map(({ file }) => file.name);
+  const messages: string[] = [];
+  if (unsupported.length > 0) {
+    messages.push(`Photos must be JPEG, WebP, or PNG; skipped ${unsupported.join(", ")}.`);
+  }
+  if (unsupported.length < rejections.length) {
+    messages.push(`Only ${MAX_IMAGES_PER_READING} photos allowed; extra photos were skipped.`);
+  }
+  return messages.join(" ");
+}
 
 export interface ImageUploadFieldProps {
   id: string;
@@ -17,11 +46,13 @@ export interface ImageUploadFieldProps {
   onChange: (files: File[]) => void;
   error?: string;
   disabled?: boolean;
+  /** Told while dropped photos are being compressed: they are not in `value` yet. */
+  onCompressingChange?: (isCompressing: boolean) => void;
 }
 
 /**
- * Picks photos, compresses them client-side into memory, and previews them in a carousel.
- * Files are only sent to the server when the parent form submits.
+ * Picks photos by drop, paste or file dialog, compresses them client-side into memory, and
+ * previews them in a carousel. Files are only sent to the server when the parent form submits.
  */
 export function ImageUploadField({
   id,
@@ -30,8 +61,8 @@ export function ImageUploadField({
   onChange,
   error,
   disabled = false,
+  onCompressingChange,
 }: ImageUploadFieldProps) {
-  const inputRef = React.useRef<HTMLInputElement>(null);
   const [isCompressing, setIsCompressing] = React.useState(false);
   const [localError, setLocalError] = React.useState<string | null>(null);
 
@@ -45,35 +76,34 @@ export function ImageUploadField({
   }, [previews]);
 
   const remaining = MAX_IMAGES_PER_READING - value.length;
+  const isLocked = disabled || isCompressing || remaining <= 0;
 
-  const handleSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const selected = Array.from(event.target.files ?? []);
-    event.target.value = "";
-    if (selected.length === 0) return;
-
-    setLocalError(
-      selected.length > remaining
-        ? `Only ${MAX_IMAGES_PER_READING} photos allowed; extra photos were skipped.`
-        : null,
-    );
+  const handleDrop = async (accepted: File[], rejections: FileRejection[]) => {
+    setLocalError(rejections.length > 0 ? describeRejections(rejections) : null);
+    if (accepted.length === 0) return;
 
     setIsCompressing(true);
+    onCompressingChange?.(true);
     try {
       const compressed: File[] = [];
-      for (const file of selected.slice(0, remaining)) {
-        if (!file.type.startsWith("image/")) {
-          setLocalError(`${file.name} is not an image.`);
-          continue;
-        }
+      for (const file of accepted) {
         compressed.push(await compressImage(file));
       }
-      if (compressed.length > 0) onChange([...value, ...compressed]);
+      onChange([...value, ...compressed]);
     } catch (err: unknown) {
       setLocalError(err instanceof Error ? err.message : "Failed to process photo.");
     } finally {
       setIsCompressing(false);
+      onCompressingChange?.(false);
     }
   };
+
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    accept: ACCEPT,
+    maxFiles: remaining,
+    disabled: isLocked,
+    onDrop: handleDrop,
+  });
 
   const message = error ?? localError;
 
@@ -102,7 +132,10 @@ export function ImageUploadField({
                     variant="secondary"
                     size="icon-xs"
                     disabled={disabled}
-                    onClick={() => onChange(value.filter((f) => f !== preview.file))}
+                    onClick={() => {
+                      setLocalError(null);
+                      onChange(value.filter((f) => f !== preview.file));
+                    }}
                     className="absolute top-1 right-1 size-5 rounded-full"
                     aria-label={`Remove photo ${idx + 1}`}
                   >
@@ -118,36 +151,37 @@ export function ImageUploadField({
         </Carousel>
       )}
 
-      <input
-        ref={inputRef}
-        id={id}
-        type="file"
-        accept="image/*"
-        multiple
-        className="sr-only"
-        onChange={handleSelect}
-        disabled={disabled || isCompressing || remaining <= 0}
-      />
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="h-8 w-full gap-1.5 text-xs"
-        disabled={disabled || isCompressing || remaining <= 0}
-        onClick={() => inputRef.current?.click()}
+      <div
+        {...getRootProps({
+          role: "button",
+          className: cn(
+            "flex h-14 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border border-dashed border-border px-3 text-xs text-muted-foreground outline-none transition-colors hover:bg-muted/40 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50",
+            isDragActive && "border-primary bg-primary/5 text-foreground",
+            isLocked && "cursor-not-allowed opacity-60 hover:bg-transparent",
+          ),
+        })}
       >
+        <input {...getInputProps({ id })} />
         {isCompressing ? (
           <Spinner data-icon="inline-start" />
         ) : (
-          <HugeiconsIcon icon={ImageAdd01Icon} data-icon="inline-start" />
+          <HugeiconsIcon icon={ImageAdd01Icon} className="size-4 shrink-0" />
         )}
-        {isCompressing ? "Compressing…" : remaining <= 0 ? "Photo limit reached" : "Add photos"}
-      </Button>
+        {isCompressing
+          ? "Compressing…"
+          : remaining <= 0
+            ? "Photo limit reached"
+            : isDragActive
+              ? "Drop photos to add them"
+              : "Drop photos here or click to browse"}
+      </div>
 
       {message ? (
         <FieldError errors={[{ message }]} />
       ) : (
-        <FieldDescription>Compressed on your device to 1 MB or less each.</FieldDescription>
+        <FieldDescription>
+          JPEG, PNG or WebP. Compressed on your device to 1 MB or less each.
+        </FieldDescription>
       )}
     </Field>
   );
