@@ -4,9 +4,10 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Download01Icon } from "@hugeicons/core-free-icons";
+import { Download01Icon, Factory01Icon, SquareUnlock02Icon } from "@hugeicons/core-free-icons";
 import { FormRequiredNotice } from "@/components/form-primitives";
 import { RequiredFieldLabel } from "@/components/required-field-label";
+import { ADMIN_PANEL_PATH } from "@/lib/admin-panel-path";
 import { http } from "@/lib/http";
 import { cn, getErrorMessage } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,7 @@ import {
   createFactorySchema,
   type CreateFactoryInput,
   type CreatedFactory,
-} from "@/app/admin/types";
+} from "@/app/quiet-harbor-gate/types";
 
 function csvCell(value: string): string {
   return `"${value.replaceAll('"', '""')}"`;
@@ -54,7 +55,9 @@ function PasswordStep({ onUnlock }: { onUnlock: (password: string) => void }) {
     event.preventDefault();
     setIsChecking(true);
     try {
-      await http.post("/api/admin/verify", null, { headers: { "x-admin-password": password } });
+      await http.post(`/api${ADMIN_PANEL_PATH}/verify`, null, {
+        headers: { "x-admin-password": password },
+      });
       onUnlock(password);
     } catch (err: unknown) {
       setIsChecking(false);
@@ -85,7 +88,18 @@ function PasswordStep({ onUnlock }: { onUnlock: (password: string) => void }) {
         disabled={!password || isChecking}
         className="w-full h-8 text-xs font-medium cursor-pointer"
       >
-        {isChecking ? <Spinner className="size-3.5" /> : "Continue"}
+        {isChecking ? (
+          <Spinner className="size-3.5" />
+        ) : (
+          <>
+            <HugeiconsIcon
+              icon={SquareUnlock02Icon}
+              className="size-3.5"
+              data-icon="inline-start"
+            />
+            <span>Continue</span>
+          </>
+        )}
       </Button>
     </form>
   );
@@ -111,7 +125,7 @@ function CreateFactoryStep({
 
   const onSubmit = async (values: CreateFactoryInput) => {
     try {
-      const res = await http.post("/api/admin/factories", values, {
+      const res = await http.post(`/api${ADMIN_PANEL_PATH}/factories`, values, {
         headers: { "x-admin-password": password },
       });
       toast.add({ type: "success", title: "Factory created", description: res.data.message });
@@ -128,8 +142,8 @@ function CreateFactoryStep({
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
       <FormRequiredNotice />
-      <FieldGroup>
-        <Field data-invalid={Boolean(errors.name)}>
+      <FieldGroup className="grid grid-cols-5 gap-3">
+        <Field data-invalid={Boolean(errors.name)} className="col-span-3">
           <RequiredFieldLabel htmlFor="admin-factory-name">Factory name</RequiredFieldLabel>
           <Input
             id="admin-factory-name"
@@ -142,8 +156,8 @@ function CreateFactoryStep({
           {errors.name?.message && <FieldError errors={[{ message: errors.name.message }]} />}
         </Field>
 
-        <Field data-invalid={Boolean(errors.centers)}>
-          <RequiredFieldLabel htmlFor="admin-centers">Number of centers</RequiredFieldLabel>
+        <Field data-invalid={Boolean(errors.centers)} className="col-span-2">
+          <RequiredFieldLabel htmlFor="admin-centers">Centers</RequiredFieldLabel>
           <Input
             id="admin-centers"
             type="number"
@@ -163,7 +177,14 @@ function CreateFactoryStep({
         disabled={isSubmitting}
         className="w-full h-8 text-xs font-medium cursor-pointer"
       >
-        {isSubmitting ? <Spinner className="size-3.5" /> : "Create factory"}
+        {isSubmitting ? (
+          <Spinner className="size-3.5" />
+        ) : (
+          <>
+            <HugeiconsIcon icon={Factory01Icon} className="size-3.5" data-icon="inline-start" />
+            <span>Create factory</span>
+          </>
+        )}
       </Button>
     </form>
   );

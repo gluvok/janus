@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
 import { setUnauthorizedHandler } from "@/lib/http";
+import { ADMIN_PANEL_PATH } from "@/lib/admin-panel-path";
 import { SsrUserContext, useUserStore } from "@/stores/use-user-store";
 import { SsrFactoryContext, useFactoryStore } from "@/stores/use-factory-store";
 import { useDataTableStore } from "@/stores/use-data-table-store";
@@ -121,7 +122,7 @@ export function BootingScreen({
   return (
     <SsrUserContext.Provider value={initialUser}>
       <SsrFactoryContext.Provider value={initialFactory}>
-        {pathname === "/login" || pathname === "/admin" ? (
+        {pathname === "/login" || pathname === ADMIN_PANEL_PATH ? (
           <main className="size-full">{children}</main>
         ) : (
           <SidebarProvider defaultOpen={defaultOpen} className="h-full">

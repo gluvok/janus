@@ -4,6 +4,7 @@ import { StatusCodes } from "http-status-codes";
 import { SESSION_COOKIE_NAME, getSessionUser } from "@/lib/auth";
 import { rateLimitResponse } from "@/lib/api-handler";
 import { sanitizeRedirectPath } from "@/lib/utils";
+import { ADMIN_PANEL_PATH } from "@/lib/admin-panel-path";
 import { RateLimitError, anonymousLimiter, enforceRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const PUBLIC_ASSET_PATHS = new Set(["/favicon.ico", "/logo.png", "/icon.png"]);
@@ -32,7 +33,7 @@ function isDeviceApi(request: NextRequest): boolean {
 
 // The onboarding panel has no session; its routes check the panel password themselves.
 function isAdminPanel(pathname: string): boolean {
-  return pathname === "/admin" || pathname.startsWith("/api/admin/");
+  return pathname === ADMIN_PANEL_PATH || pathname.startsWith(`/api${ADMIN_PANEL_PATH}/`);
 }
 
 function applySecurityHeaders(response: NextResponse): NextResponse {

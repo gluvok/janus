@@ -79,7 +79,10 @@ export const deviceKeyFailureLimiter = limiter(
   FIFTEEN_MINUTES,
 );
 
-/** Wrong passwords for the /admin onboarding panel from one address. */
+/** Every request to the onboarding panel's API from one address, right password or wrong. */
+export const adminPanelLimiter = limiter("admin_panel", 5, MINUTE);
+
+/** Wrong passwords for the onboarding panel from one address. */
 export const ADMIN_PASSWORD_FAILURES_ALLOWED = 5;
 export const adminPasswordFailureLimiter = limiter(
   "admin_password_fail",

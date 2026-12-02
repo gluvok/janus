@@ -1,5 +1,9 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { adminCredentials, centerNames, createFactorySchema } from "../app/admin/types.ts";
+import {
+  adminCredentials,
+  centerNames,
+  createFactorySchema,
+} from "../app/quiet-harbor-gate/types.ts";
 import { isAdminPassword } from "../lib/admin-auth.ts";
 
 afterEach(() => {
