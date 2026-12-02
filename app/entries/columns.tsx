@@ -2,7 +2,7 @@
 
 import { appIcons } from "@/lib/icons";
 import type { ReactNode } from "react";
-import { createColumnHelper, type ColumnDef } from "@tanstack/react-table";
+import { createColumnHelper, type ColumnDef, type Row, type Table } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,8 +12,11 @@ import {
   createIdColumn,
   createSelectColumn,
   createCopyActionsColumn,
+  DetailsCellButton,
   type DataTableFeatures,
+  type RowDetailsButtonProps,
 } from "@/components/data-table";
+import { CenterReferenceDetails, UserReferenceDetails } from "@/components/reference-details";
 import { EntryTypeBadge } from "@/components/weighment-type-badge";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -55,9 +58,34 @@ export interface EntriesTableMeta {
 
 const helper = createColumnHelper<DataTableFeatures, EntryRow>();
 
+/** The entry's details dialog, shared by its ID cell and its eye button. */
+function entryDetailsProps({
+  row,
+  table,
+}: {
+  row: Row<DataTableFeatures, EntryRow>;
+  table: Table<DataTableFeatures, EntryRow>;
+}): RowDetailsButtonProps {
+  const meta = table.options.meta as EntriesTableMeta;
+  return {
+    title: `Entry #${row.original.id}`,
+    icon: appIcons.entries,
+    renderDetails: (printAction?: ReactNode) => (
+      <EntryDetails
+        printAction={printAction}
+        entry={row.original}
+        mode={"creator_id" in row.original ? "manual" : "automatic"}
+      />
+    ),
+    onPrint: () => meta.onDownloadPdf(row.original),
+    isPrinting: meta.isDownloadingPdf(row.original.id),
+    printUnavailable: row.original.type === "void",
+  };
+}
+
 const leadingSharedColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
   createSelectColumn(helper),
-  createIdColumn(helper),
+  createIdColumn(helper, entryDetailsProps),
   helper.accessor((row) => row.vehicle_number, {
     id: "vehicle_number",
     header: ({ column }) => (
@@ -136,7 +164,16 @@ const leadingSharedColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
       <DataTableColumnHeader column={column} title="Center ID" icon={Building02Icon} />
     ),
     cell: ({ row }) => (
-      <span className="font-mono text-xs text-muted-foreground">#{row.original.center_id}</span>
+      <DetailsCellButton
+        title={`Center #${row.original.center_id}`}
+        icon={appIcons.centers}
+        compact
+        renderDetails={() => (
+          <CenterReferenceDetails id={row.original.center_id} name={row.original.center_name} />
+        )}
+      >
+        #{row.original.center_id}
+      </DetailsCellButton>
     ),
     meta: { title: "Center ID", icon: Building02Icon },
   }),
@@ -207,9 +244,24 @@ const manualCreatorColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
       <DataTableColumnHeader column={column} title="Creator ID" icon={UserEdit01Icon} />
     ),
     cell: ({ row }) => {
-      if (!("creator_id" in row.original)) return null;
+      const entry = row.original;
+      if (!("creator_id" in entry)) return null;
       return (
-        <span className="font-mono text-xs text-muted-foreground">#{row.original.creator_id}</span>
+        <DetailsCellButton
+          title={`User #${entry.creator_id}`}
+          icon={appIcons.users}
+          compact
+          renderDetails={() => (
+            <UserReferenceDetails
+              id={entry.creator_id}
+              name={entry.creator_name}
+              username={entry.creator_username}
+              role={entry.creator_role}
+            />
+          )}
+        >
+          #{entry.creator_id}
+        </DetailsCellButton>
       );
     },
     meta: { title: "Creator ID", icon: UserEdit01Icon },
@@ -227,16 +279,12 @@ const trailingSharedColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
     const voidDisabled = !meta.canVoid || isLinked || isVoided;
     const editDisabled = meta.canCorrectPlate ? !meta.canCorrectPlate(row.original) : isVoided;
 
+    const details = entryDetailsProps({ row, table });
+
     return {
-      detailsTitle: `Entry #${row.original.id}`,
-      detailsIcon: appIcons.entries,
-      renderDetails: (printAction?: ReactNode) => (
-        <EntryDetails
-          printAction={printAction}
-          entry={row.original}
-          mode={"creator_id" in row.original ? "manual" : "automatic"}
-        />
-      ),
+      detailsTitle: details.title,
+      detailsIcon: details.icon,
+      renderDetails: details.renderDetails,
       copyText: row.original.vehicle_number,
       copyLabel: "Copy Vehicle No.",
       onDownloadPdf: () => meta.onDownloadPdf(row.original),

@@ -121,7 +121,7 @@ export function ImageUploadField({
           <CarouselContent>
             {previews.map((preview, idx) => (
               <CarouselItem key={preview.url} className="basis-1/3">
-                <div className="group relative aspect-square overflow-hidden rounded-md border border-border/75 bg-muted/30">
+                <div className="group relative aspect-video overflow-hidden rounded-md border border-border/75 bg-muted/30">
                   <img
                     src={preview.url}
                     alt={`${label} ${idx + 1}`}
@@ -180,7 +180,7 @@ export function ImageUploadField({
         <FieldError errors={[{ message }]} />
       ) : (
         <FieldDescription>
-          JPEG, PNG or WebP. Compressed on your device to 1 MB or less each.
+          JPEG, PNG or WebP. Cropped to 16:9 and compressed on your device to 1 MB or less each.
         </FieldDescription>
       )}
     </Field>

@@ -18,6 +18,8 @@ export {
 
 export { DataTableContent, EDITED_ROW_CLASS } from "./content";
 
+export { DetailsCellButton, type RowDetailsButtonProps } from "./row-actions";
+
 export { type FacetedFilterOption } from "./faceted-filter";
 
 export { type DataTableFeatures } from "./features";

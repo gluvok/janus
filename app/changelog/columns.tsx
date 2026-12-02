@@ -6,8 +6,13 @@ import {
   DataTableColumnHeader,
   createEditableActionsColumn,
   createIdColumn,
+  DetailsCellButton,
   type DataTableFeatures,
+  type RowDetailsButtonProps,
 } from "@/components/data-table";
+import { CenterReferenceDetails, UserReferenceDetails } from "@/components/reference-details";
+import { EntryDetails } from "@/app/entries/entry-details";
+import { WeighmentDetails } from "@/app/weighments/weighment-details";
 import { ChangelogActionBadge } from "@/components/changelog-dialog";
 import { EntryTypeBadge } from "@/components/weighment-type-badge";
 import { RoleBadge } from "@/components/role-badge";
@@ -26,6 +31,15 @@ import { ChangelogDetails } from "./changelog-details";
 import type { Changelog } from "./types";
 
 const helper = createColumnHelper<DataTableFeatures, Changelog>();
+
+/** The change's details dialog, shared by its ID cell and its eye button. */
+function changeDetailsProps(change: Changelog): RowDetailsButtonProps {
+  return {
+    title: `Change #${change.id}`,
+    icon: appIcons.changelog,
+    renderDetails: () => <ChangelogDetails change={change} />,
+  };
+}
 
 /**
  * A plate before or after a correction. Voids don't change the plate, so their rows show the
@@ -61,7 +75,7 @@ function plateColumn(id: "old_vehicle_number" | "new_vehicle_number", title: str
 }
 
 export const changelogColumns: ColumnDef<DataTableFeatures, Changelog, any>[] = [
-  createIdColumn(helper),
+  createIdColumn(helper, ({ row }) => changeDetailsProps(row.original)),
   helper.accessor((row) => row.action, {
     id: "action",
     header: ({ column }) => (
@@ -75,11 +89,21 @@ export const changelogColumns: ColumnDef<DataTableFeatures, Changelog, any>[] = 
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Entry" icon={appIcons.entries} />
     ),
-    cell: ({ row }) => (
-      <Badge variant="outline" className="font-mono text-2xs font-normal">
-        #{row.original.entry_id}
-      </Badge>
-    ),
+    cell: ({ row }) => {
+      const { entry } = row.original;
+      return (
+        <DetailsCellButton
+          variant="pill"
+          title={`Entry #${entry.id}`}
+          icon={appIcons.entries}
+          renderDetails={() => (
+            <EntryDetails entry={entry} mode={"creator_id" in entry ? "manual" : "automatic"} />
+          )}
+        >
+          #{entry.id}
+        </DetailsCellButton>
+      );
+    },
     meta: { title: "Entry", icon: appIcons.entries },
   }),
   helper.accessor((row) => row.weighment_id, {
@@ -87,14 +111,40 @@ export const changelogColumns: ColumnDef<DataTableFeatures, Changelog, any>[] = 
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Weighment" icon={appIcons.weighments} />
     ),
-    cell: ({ row }) =>
-      row.original.weighment_id !== null ? (
-        <Badge variant="outline" className="font-mono text-2xs font-normal">
-          #{row.original.weighment_id}
-        </Badge>
-      ) : (
-        <span className="text-2xs text-muted-foreground">Unlinked</span>
-      ),
+    cell: ({ row }) => {
+      const { weighment_id: weighmentId, entry } = row.original;
+      if (weighmentId === null) {
+        return <span className="text-2xs text-muted-foreground">Unlinked</span>;
+      }
+      // An entry is in one weighment at most, so a different one means this one is gone.
+      const weighment = entry.weighment?.id === weighmentId ? entry.weighment : null;
+      if (weighment === null) {
+        return (
+          <Badge
+            variant="outline"
+            className="font-mono text-2xs font-normal text-muted-foreground"
+            title="This weighment no longer exists: its entries were paired again"
+          >
+            #{weighmentId}
+          </Badge>
+        );
+      }
+      return (
+        <DetailsCellButton
+          variant="pill"
+          title={`Weighment #${weighment.id}`}
+          icon={appIcons.weighments}
+          renderDetails={() => (
+            <WeighmentDetails
+              weighment={weighment}
+              mode={"in_creator_id" in weighment ? "manual" : "automatic"}
+            />
+          )}
+        >
+          #{weighment.id}
+        </DetailsCellButton>
+      );
+    },
     meta: { title: "Weighment", icon: appIcons.weighments },
   }),
   plateColumn("old_vehicle_number", "Old Vehicle No."),
@@ -126,7 +176,16 @@ export const changelogColumns: ColumnDef<DataTableFeatures, Changelog, any>[] = 
       <DataTableColumnHeader column={column} title="Center ID" icon={Building02Icon} />
     ),
     cell: ({ row }) => (
-      <span className="font-mono text-xs text-muted-foreground">#{row.original.center_id}</span>
+      <DetailsCellButton
+        title={`Center #${row.original.center_id}`}
+        icon={appIcons.centers}
+        compact
+        renderDetails={() => (
+          <CenterReferenceDetails id={row.original.center_id} name={row.original.center_name} />
+        )}
+      >
+        #{row.original.center_id}
+      </DetailsCellButton>
     ),
     meta: { title: "Center ID", icon: Building02Icon },
   }),
@@ -161,7 +220,21 @@ export const changelogColumns: ColumnDef<DataTableFeatures, Changelog, any>[] = 
       <DataTableColumnHeader column={column} title="Changed By ID" icon={UserEdit01Icon} />
     ),
     cell: ({ row }) => (
-      <span className="font-mono text-xs text-muted-foreground">#{row.original.actor_id}</span>
+      <DetailsCellButton
+        title={`User #${row.original.actor_id}`}
+        icon={appIcons.users}
+        compact
+        renderDetails={() => (
+          <UserReferenceDetails
+            id={row.original.actor_id}
+            name={row.original.actor_name}
+            username={row.original.actor_username}
+            role={row.original.actor_role}
+          />
+        )}
+      >
+        #{row.original.actor_id}
+      </DetailsCellButton>
     ),
     meta: { title: "Changed By ID", icon: UserEdit01Icon },
   }),
@@ -188,7 +261,7 @@ export const changelogColumns: ColumnDef<DataTableFeatures, Changelog, any>[] = 
   createEditableActionsColumn<Changelog>(helper, ({ row }) => ({
     detailsTitle: `Change #${row.original.id}`,
     detailsIcon: appIcons.changelog,
-    renderDetails: () => <ChangelogDetails change={row.original} />,
+    renderDetails: changeDetailsProps(row.original).renderDetails,
     copyText: row.original.reason,
     copyLabel: "Copy Reason",
   })),

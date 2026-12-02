@@ -1,0 +1,137 @@
+-- Adds entry (the changed entry's full row, which embeds its weighment) to the two changelog
+-- views, and in_entry_updated_at and out_entry_updated_at to the manual weighments view, for a
+-- database that already holds data. The columns are last, so CREATE OR REPLACE VIEW adds them in
+-- place: nothing is dropped and no data changes. The tables use them to open an entry's or a
+-- weighment's details from a changelog row, and an entry's details from a manual weighment row.
+-- Run it in the Supabase SQL editor before the app deploy that reads the new columns.
+-- The view definitions below are a copy of schema/05_views.sql.
+
+BEGIN;
+
+-- Security invoker view joining paired manual weighments with in/out entries, centers & creators
+CREATE OR REPLACE VIEW manual_weighments_view WITH (security_invoker = true) AS
+SELECT
+  w.id,
+  ic.factory_id,
+  w.in_entry_id,
+  w.out_entry_id,
+  ie.vehicle_number,
+  w.gross,
+  w.tare,
+  w.net,
+  w.type,
+  ie.created_at AS in_time,
+  oe.created_at AS out_time,
+  ie.center_id AS in_center_id,
+  ic.name AS in_center_name,
+  oe.center_id AS out_center_id,
+  oc.name AS out_center_name,
+  ie.images AS in_images,
+  oe.images AS out_images,
+  ie.images || oe.images AS images,
+  ie.creator_id AS in_creator_id,
+  iu.name AS in_creator_name,
+  iu.username AS in_creator_username,
+  iu.role AS in_creator_role,
+  oe.creator_id AS out_creator_id,
+  ou.name AS out_creator_name,
+  ou.username AS out_creator_username,
+  ou.role AS out_creator_role,
+  COALESCE((
+    SELECT jsonb_agg(
+      jsonb_build_object(
+        'id', l.id,
+        'entry_id', l.entry_id,
+        'weighment_id', l.weighment_id,
+        'action', l.action,
+        'entry_type', l.entry_type,
+        'old_vehicle_number', l.old_vehicle_number,
+        'new_vehicle_number', l.new_vehicle_number,
+        'reason', l.reason,
+        'actor_id', l.actor_id,
+        'actor_name', lu.name,
+        'actor_username', lu.username,
+        'actor_role', lu.role,
+        'created_at', l.created_at
+      )
+      ORDER BY l.created_at DESC, l.id DESC
+    )
+    FROM public.manual_changelogs l
+    JOIN public.users lu ON lu.id = l.actor_id
+    WHERE l.entry_id IN (w.in_entry_id, w.out_entry_id)
+  ), '[]'::jsonb) AS changelogs,
+  w.created_at,
+  w.updated_at,
+  ie.weight AS in_weight,
+  oe.weight AS out_weight,
+  ie.updated_at AS in_entry_updated_at,
+  oe.updated_at AS out_entry_updated_at
+FROM public.manual_weighments w
+JOIN public.manual_entries ie ON ie.id = w.in_entry_id
+JOIN public.centers ic ON ic.id = ie.center_id
+JOIN public.users iu ON iu.id = ie.creator_id
+JOIN public.manual_entries oe ON oe.id = w.out_entry_id
+JOIN public.centers oc ON oc.id = oe.center_id
+JOIN public.users ou ON ou.id = oe.creator_id;
+
+-- Security invoker view exposing automatic changelogs with center and actor details
+CREATE OR REPLACE VIEW automatic_changelogs_view WITH (security_invoker = true) AS
+SELECT
+  l.id,
+  c.factory_id,
+  l.entry_id,
+  l.weighment_id,
+  l.action,
+  l.entry_type,
+  l.old_vehicle_number,
+  l.new_vehicle_number,
+  l.reason,
+  e.center_id,
+  c.name AS center_name,
+  l.actor_id,
+  u.name AS actor_name,
+  u.username AS actor_username,
+  u.role AS actor_role,
+  l.created_at,
+  e.vehicle_number,
+  (
+    SELECT to_jsonb(ev)
+    FROM public.automatic_entries_view ev
+    WHERE ev.id = l.entry_id
+  ) AS entry
+FROM public.automatic_changelogs l
+JOIN public.automatic_entries e ON e.id = l.entry_id
+JOIN public.centers c ON c.id = e.center_id
+JOIN public.users u ON u.id = l.actor_id;
+
+-- Security invoker view exposing manual changelogs with center and actor details
+CREATE OR REPLACE VIEW manual_changelogs_view WITH (security_invoker = true) AS
+SELECT
+  l.id,
+  c.factory_id,
+  l.entry_id,
+  l.weighment_id,
+  l.action,
+  l.entry_type,
+  l.old_vehicle_number,
+  l.new_vehicle_number,
+  l.reason,
+  e.center_id,
+  c.name AS center_name,
+  l.actor_id,
+  u.name AS actor_name,
+  u.username AS actor_username,
+  u.role AS actor_role,
+  l.created_at,
+  e.vehicle_number,
+  (
+    SELECT to_jsonb(ev)
+    FROM public.manual_entries_view ev
+    WHERE ev.id = l.entry_id
+  ) AS entry
+FROM public.manual_changelogs l
+JOIN public.manual_entries e ON e.id = l.entry_id
+JOIN public.centers c ON c.id = e.center_id
+JOIN public.users u ON u.id = l.actor_id;
+
+COMMIT;

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { userRoleEnum } from "../users/types.ts";
-import { recordChangeSchema } from "../changelog/types.ts";
+import { recordChangeSchema } from "../changelog/record-change.ts";
 import { correctPlateSchema } from "../../lib/validation/helpers.ts";
 import { imageFilesSchema } from "../../lib/validation/images.ts";
 
@@ -87,6 +87,8 @@ export const manualWeighmentSchema = z.strictObject({
   out_creator_name: z.string().min(1),
   out_creator_username: z.string().min(1),
   out_creator_role: userRoleEnum,
+  in_entry_updated_at: z.string(),
+  out_entry_updated_at: z.string(),
 });
 
 export type ManualWeighment = z.infer<typeof manualWeighmentSchema>;
@@ -121,6 +123,8 @@ export const MANUAL_WEIGHMENT_SELECT_PROJECTION = `
   out_images,
   images,
   changelogs,
+  in_entry_updated_at,
+  out_entry_updated_at,
   created_at,
   updated_at
 ` as const;

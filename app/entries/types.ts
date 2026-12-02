@@ -6,7 +6,7 @@ import {
   MAX_WEIGHT,
   weighmentTypeSchema,
 } from "../weighments/types.ts";
-import { recordChangeSchema } from "../changelog/types.ts";
+import { recordChangeSchema } from "../changelog/record-change.ts";
 import { changeReasonSchema, correctPlateSchema } from "../../lib/validation/helpers.ts";
 import { imageFilesSchema } from "../../lib/validation/images.ts";
 

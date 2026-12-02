@@ -22,7 +22,12 @@ const columnHelper = createColumnHelper<DataTableFeatures, Center>();
 
 export const columns = columnHelper.columns([
   createSelectColumn(columnHelper),
-  createIdColumn(columnHelper),
+  createIdColumn(columnHelper, ({ row }) => ({
+    title: `Center #${row.original.id}`,
+    icon: appIcons.centers,
+    compact: true,
+    renderDetails: () => <CenterDetails center={row.original} />,
+  })),
   createNameColumn(columnHelper),
   createCreatedAtColumn(columnHelper),
   createUpdatedAtColumn(columnHelper),

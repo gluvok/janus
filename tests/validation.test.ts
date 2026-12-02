@@ -683,6 +683,8 @@ test("Shared Zod v4 API & Form Schemas", () => {
     out_creator_name: "Jane Doe",
     out_creator_username: "jane_op",
     out_creator_role: "operator" as const,
+    in_entry_updated_at: isoNow,
+    out_entry_updated_at: isoNow,
     created_at: isoNow,
     updated_at: isoNow,
   };
@@ -772,8 +774,11 @@ test("Shared Zod v4 API & Form Schemas", () => {
     actor_role: "manager" as const,
     created_at: "2026-11-30T10:00:00.000Z",
     vehicle_number: "MH12AB1029",
+    entry: sampleAutomaticEntry,
   };
   assert.ok(changelogSchema.safeParse(sampleChangelog).success);
+  assert.ok(changelogSchema.safeParse({ ...sampleChangelog, entry: sampleManualEntry }).success);
+  assert.ok(!changelogSchema.safeParse({ ...sampleChangelog, entry: null }).success);
   assert.ok(!changelogSchema.safeParse({ ...sampleChangelog, action: "delete" }).success);
   // A voided entry can't be changed again, so "void" is never the type before a change.
   assert.ok(!changelogSchema.safeParse({ ...sampleChangelog, entry_type: "void" }).success);

@@ -48,8 +48,9 @@ export function ReceiptPhotos({
             <div
               key={`${photo.url}-${idx}`}
               className={cn(
-                "group relative rounded-lg overflow-hidden bg-[#fcfbf8] flex flex-col border border-[#dfddd2]",
-                isSingleColumn ? "h-72" : "aspect-video",
+                "group relative aspect-video rounded-lg overflow-hidden bg-[#fcfbf8] flex flex-col border border-[#dfddd2]",
+                // A full-width 16:9 photo is too tall for two to fit a page, so cap the height.
+                isSingleColumn && "h-72 justify-self-center",
               )}
             >
               <img

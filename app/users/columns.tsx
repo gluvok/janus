@@ -29,7 +29,12 @@ const columnHelper = createColumnHelper<DataTableFeatures, User>();
 export function getColumns({ canManage }: { canManage: boolean }) {
   const allColumns = [
     ...(canManage ? [createSelectColumn(columnHelper)] : []),
-    createIdColumn(columnHelper),
+    createIdColumn(columnHelper, ({ row }) => ({
+      title: `User #${row.original.id}`,
+      icon: appIcons.users,
+      compact: true,
+      renderDetails: () => <UserDetails user={row.original} />,
+    })),
     columnHelper.accessor("username", {
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Username" icon={AtIcon} />

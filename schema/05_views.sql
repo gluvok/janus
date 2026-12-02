@@ -5,6 +5,8 @@
 -- in_weight and out_weight are each entry's own reading. gross and tare say which is heavier
 -- but not which came first once a weighment is void. They are the last columns so that
 -- CREATE OR REPLACE VIEW can add them in place.
+-- The manual view's in_entry_updated_at and out_entry_updated_at were added later, so they come
+-- after the weights.
 
 -- Security invoker view joining paired automatic weighments with in/out entries & centers
 CREATE OR REPLACE VIEW automatic_weighments_view WITH (security_invoker = true) AS
@@ -119,7 +121,9 @@ SELECT
   w.created_at,
   w.updated_at,
   ie.weight AS in_weight,
-  oe.weight AS out_weight
+  oe.weight AS out_weight,
+  ie.updated_at AS in_entry_updated_at,
+  oe.updated_at AS out_entry_updated_at
 FROM public.manual_weighments w
 JOIN public.manual_entries ie ON ie.id = w.in_entry_id
 JOIN public.centers ic ON ic.id = ie.center_id
@@ -265,6 +269,11 @@ LEFT JOIN public.manual_entries li ON li.id = wo.in_entry_id
 LEFT JOIN public.centers lco ON lco.id = lo.center_id
 LEFT JOIN public.centers lci ON lci.id = li.center_id;
 
+-- Changelog views: entry is the changed entry's full row (as its entries view returns it), which
+-- embeds the entry's weighment, so the tables can show both without a second request. It is the
+-- last column so that CREATE OR REPLACE VIEW can add it in place, and the entry views come first
+-- because the changelog views read them.
+
 -- Security invoker view exposing automatic changelogs with center and actor details
 CREATE OR REPLACE VIEW automatic_changelogs_view WITH (security_invoker = true) AS
 SELECT
@@ -284,7 +293,12 @@ SELECT
   u.username AS actor_username,
   u.role AS actor_role,
   l.created_at,
-  e.vehicle_number
+  e.vehicle_number,
+  (
+    SELECT to_jsonb(ev)
+    FROM public.automatic_entries_view ev
+    WHERE ev.id = l.entry_id
+  ) AS entry
 FROM public.automatic_changelogs l
 JOIN public.automatic_entries e ON e.id = l.entry_id
 JOIN public.centers c ON c.id = e.center_id
@@ -309,7 +323,12 @@ SELECT
   u.username AS actor_username,
   u.role AS actor_role,
   l.created_at,
-  e.vehicle_number
+  e.vehicle_number,
+  (
+    SELECT to_jsonb(ev)
+    FROM public.manual_entries_view ev
+    WHERE ev.id = l.entry_id
+  ) AS entry
 FROM public.manual_changelogs l
 JOIN public.manual_entries e ON e.id = l.entry_id
 JOIN public.centers c ON c.id = e.center_id

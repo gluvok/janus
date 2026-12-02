@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { createColumnHelper, type ColumnDef } from "@tanstack/react-table";
+import { createColumnHelper, type ColumnDef, type Row, type Table } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,8 +12,12 @@ import {
   createUpdatedAtColumn,
   createIdColumn,
   createSelectColumn,
+  DetailsCellButton,
   type DataTableFeatures,
+  type RowDetailsButtonProps,
 } from "@/components/data-table";
+import { CenterReferenceDetails, UserReferenceDetails } from "@/components/reference-details";
+import { EntryDetails } from "@/app/entries/entry-details";
 import { appIcons } from "@/lib/icons";
 import { formatDateTime, formatKg, cn } from "@/lib/utils";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -40,6 +44,7 @@ import type { EntityMode } from "@/stores/use-mode-store";
 import type { UserRole } from "@/app/users/types";
 import type { ManualWeighment, Weighment } from "./types";
 import { WeighmentDetails } from "./weighment-details";
+import { entryFromWeighment } from "./entry-from-weighment";
 
 function isManualWeighment(row: Weighment): row is ManualWeighment {
   return "in_creator_id" in row;
@@ -66,6 +71,31 @@ export interface WeighmentsTableMeta {
 type ColumnIcon = Parameters<typeof HugeiconsIcon>[0]["icon"];
 
 const helper = createColumnHelper<DataTableFeatures, Weighment>();
+
+/** The weighment's details dialog, shared by its ID cell and its eye button. */
+function weighmentDetailsProps({
+  row,
+  table,
+}: {
+  row: Row<DataTableFeatures, Weighment>;
+  table: Table<DataTableFeatures, Weighment>;
+}): RowDetailsButtonProps {
+  const meta = table.options.meta as WeighmentsTableMeta;
+  return {
+    title: `Weighment #${row.original.id}`,
+    icon: appIcons.weighments,
+    renderDetails: (printAction?: ReactNode) => (
+      <WeighmentDetails
+        printAction={printAction}
+        weighment={row.original}
+        mode={isManualWeighment(row.original) ? "manual" : "automatic"}
+      />
+    ),
+    onPrint: () => meta.onDownloadPdf(row.original),
+    isPrinting: meta.downloadingId === row.original.id,
+    printUnavailable: row.original.type === "void",
+  };
+}
 
 function createWeightColumn(
   id: "net" | "gross" | "tare",
@@ -128,18 +158,91 @@ function createTimeColumn(
   });
 }
 
-function createNumericIdColumn(
-  id: string,
+function createEntryIdColumn(
+  direction: "in" | "out",
+  title: string,
+): ColumnDef<DataTableFeatures, Weighment, number> {
+  const id = `${direction}_entry_id` as const;
+  return helper.accessor((row) => row[id], {
+    id,
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title={title} icon={WeightScale01Icon} />
+    ),
+    cell: ({ row }) => (
+      <DetailsCellButton
+        title={`Entry #${row.original[id]}`}
+        icon={appIcons.entries}
+        renderDetails={() => (
+          <EntryDetails
+            entry={entryFromWeighment(row.original, direction)}
+            mode={isManualWeighment(row.original) ? "manual" : "automatic"}
+          />
+        )}
+      >
+        {row.original[id]}
+      </DetailsCellButton>
+    ),
+    meta: { title, icon: WeightScale01Icon },
+  });
+}
+
+function createCenterIdColumn(
+  direction: "in" | "out",
   title: string,
   icon: ColumnIcon,
-  accessor: (row: Weighment) => number | undefined,
-): ColumnDef<DataTableFeatures, Weighment, number | undefined> {
-  return helper.accessor(accessor, {
+): ColumnDef<DataTableFeatures, Weighment, number> {
+  const id = `${direction}_center_id` as const;
+  return helper.accessor((row) => row[id], {
     id,
     header: ({ column }) => <DataTableColumnHeader column={column} title={title} icon={icon} />,
-    cell: ({ getValue }) => {
-      const val = getValue();
-      return val !== undefined ? <span className="font-mono text-xs">{val}</span> : null;
+    cell: ({ row }) => (
+      <DetailsCellButton
+        title={`Center #${row.original[id]}`}
+        icon={appIcons.centers}
+        compact
+        renderDetails={() => (
+          <CenterReferenceDetails
+            id={row.original[id]}
+            name={row.original[`${direction}_center_name`]}
+          />
+        )}
+      >
+        {row.original[id]}
+      </DetailsCellButton>
+    ),
+    meta: { title, icon },
+  });
+}
+
+function createCreatorIdColumn(
+  direction: "in" | "out",
+  title: string,
+  icon: ColumnIcon,
+): ColumnDef<DataTableFeatures, Weighment, number | undefined> {
+  const id = `${direction}_creator_id` as const;
+  return helper.accessor((row) => (isManualWeighment(row) ? row[id] : undefined), {
+    id,
+    header: ({ column }) => <DataTableColumnHeader column={column} title={title} icon={icon} />,
+    cell: ({ row }) => {
+      const record = row.original;
+      if (!isManualWeighment(record)) return null;
+      return (
+        <DetailsCellButton
+          title={`User #${record[id]}`}
+          icon={appIcons.users}
+          compact
+          renderDetails={() => (
+            <UserReferenceDetails
+              id={record[id]}
+              name={record[`${direction}_creator_name`]}
+              username={record[`${direction}_creator_username`]}
+              role={record[`${direction}_creator_role`]}
+            />
+          )}
+        >
+          {record[id]}
+        </DetailsCellButton>
+      );
     },
     meta: { title, icon },
   });
@@ -204,7 +307,7 @@ function createCreatorRoleColumn(
 
 const BASE_PRE_COLUMNS: ColumnDef<DataTableFeatures, Weighment, any>[] = [
   createSelectColumn(helper),
-  createIdColumn(helper),
+  createIdColumn(helper, weighmentDetailsProps),
   helper.accessor((row) => row.vehicle_number, {
     id: "vehicle_number",
     header: ({ column }) => (
@@ -295,29 +398,23 @@ const PHOTOS_COLUMN: ColumnDef<DataTableFeatures, Weighment, any> = helper.displ
 });
 
 const BASE_HIDDEN_COLUMNS: ColumnDef<DataTableFeatures, Weighment, any>[] = [
-  createNumericIdColumn("in_entry_id", "In Entry ID", WeightScale01Icon, (r) => r.in_entry_id),
-  createNumericIdColumn("out_entry_id", "Out Entry ID", WeightScale01Icon, (r) => r.out_entry_id),
-  createNumericIdColumn("in_center_id", "In Center ID", Building02Icon, (r) => r.in_center_id),
-  createNumericIdColumn("out_center_id", "Out Center ID", Building03Icon, (r) => r.out_center_id),
+  createEntryIdColumn("in", "In Entry ID"),
+  createEntryIdColumn("out", "Out Entry ID"),
+  createCenterIdColumn("in", "In Center ID", Building02Icon),
+  createCenterIdColumn("out", "Out Center ID", Building03Icon),
 ];
 
 const MANUAL_HIDDEN_COLUMNS: ColumnDef<DataTableFeatures, Weighment, any>[] = [
-  createNumericIdColumn(
-    "in_creator_id",
-    DEFAULT_COLUMN_METADATA.in_creator_id.label,
-    UserCheck01Icon,
-    (r) => ("in_creator_id" in r ? r.in_creator_id : undefined),
-  ),
+  createCreatorIdColumn("in", DEFAULT_COLUMN_METADATA.in_creator_id.label, UserCheck01Icon),
   createCreatorUsernameColumn(
     "in_creator_username",
     DEFAULT_COLUMN_METADATA.in_creator_username.label,
   ),
   createCreatorRoleColumn("in_creator_role", DEFAULT_COLUMN_METADATA.in_creator_role.label),
-  createNumericIdColumn(
-    "out_creator_id",
+  createCreatorIdColumn(
+    "out",
     DEFAULT_COLUMN_METADATA.out_creator_id.label,
     UserArrowLeftRightIcon,
-    (r) => ("out_creator_id" in r ? r.out_creator_id : undefined),
   ),
   createCreatorUsernameColumn(
     "out_creator_username",
@@ -338,16 +435,12 @@ const weighmentsActionsColumn = createCopyActionsColumn<Weighment>(helper, ({ ro
   const voidDisabled = !meta.canVoid || isVoided;
   const editDisabled = meta.canCorrectPlate ? !meta.canCorrectPlate(row.original) : isVoided;
 
+  const details = weighmentDetailsProps({ row, table });
+
   return {
-    detailsTitle: `Weighment #${row.original.id}`,
-    detailsIcon: appIcons.weighments,
-    renderDetails: (printAction?: ReactNode) => (
-      <WeighmentDetails
-        printAction={printAction}
-        weighment={row.original}
-        mode={isManualWeighment(row.original) ? "manual" : "automatic"}
-      />
-    ),
+    detailsTitle: details.title,
+    detailsIcon: details.icon,
+    renderDetails: details.renderDetails,
     copyText: row.original.vehicle_number,
     copyLabel: "Copy Vehicle No.",
     onDownloadPdf: () => meta.onDownloadPdf(row.original),

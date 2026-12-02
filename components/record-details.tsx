@@ -126,13 +126,13 @@ export function PhotoStrip({ photos }: { photos: DetailPhoto[] }) {
   }
 
   return (
-    <ul className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+    <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
       {photos.map((photo, idx) => (
         <li key={`${photo.url}-${idx}`}>
           <button
             type="button"
             onClick={() => zoom.open(idx)}
-            className="group relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-md border border-border/75 bg-muted/30 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="group relative block aspect-video w-full cursor-zoom-in overflow-hidden rounded-md border border-border/75 bg-muted/30 outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <img
               src={photo.url}
