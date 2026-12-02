@@ -9,7 +9,11 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "@/components/ui/combobox";
+import { InputGroupAddon } from "@/components/ui/input-group";
 import type { FacetedFilterOption } from "@/components/data-table";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { ChevronsDownIcon } from "@hugeicons/core-free-icons";
+import { appIcons } from "@/lib/icons";
 
 export interface CenterComboboxProps {
   id: string;
@@ -38,10 +42,15 @@ export function CenterCombobox({
     [options],
   );
   const selected = selectableOptions.find((option) => Number(option.value) === value) ?? null;
+  const [open, setOpen] = React.useState(false);
+  const [isFocused, setIsFocused] = React.useState(false);
+  const isActive = open || isFocused;
 
   return (
     <Combobox
       items={selectableOptions}
+      open={open}
+      onOpenChange={setOpen}
       value={selected}
       onValueChange={(option: FacetedFilterOption | null) =>
         onChange(option ? Number(option.value) : 0)
@@ -55,11 +64,18 @@ export function CenterCombobox({
     >
       <ComboboxInput
         id={id}
-        placeholder="Search centers..."
+        placeholder={isActive ? "Search centers..." : "Select center"}
         aria-invalid={invalid || undefined}
         disabled={disabled}
+        onFocus={() => setIsFocused(true)}
+        onBlur={() => setIsFocused(false)}
+        triggerIcon={ChevronsDownIcon}
         className="h-8 w-full text-xs"
-      />
+      >
+        <InputGroupAddon align="inline-start">
+          <HugeiconsIcon icon={appIcons.search} className="size-3.5 text-muted-foreground" />
+        </InputGroupAddon>
+      </ComboboxInput>
       <ComboboxContent>
         <ComboboxEmpty className="py-2 text-center text-xs text-muted-foreground">
           No center found.

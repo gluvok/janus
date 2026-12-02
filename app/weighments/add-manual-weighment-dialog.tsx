@@ -99,7 +99,7 @@ export function AddManualWeighmentDialog({
   };
 
   const renderCenterSelect = (name: "in_center_id" | "out_center_id", label: string) => (
-    <Field data-invalid={Boolean(errors[name])}>
+    <Field data-invalid={Boolean(errors[name])} className="col-span-2 min-w-0">
       <RequiredFieldLabel htmlFor={`manual-${name}`}>{label}</RequiredFieldLabel>
       <Controller
         control={control}
@@ -120,7 +120,7 @@ export function AddManualWeighmentDialog({
   );
 
   const renderWeightInput = (name: "in_weight" | "out_weight", label: string) => (
-    <Field data-invalid={Boolean(errors[name])}>
+    <Field data-invalid={Boolean(errors[name])} className="min-w-0">
       <RequiredFieldLabel htmlFor={`manual-${name}`}>{label}</RequiredFieldLabel>
       <Input
         id={`manual-${name}`}
@@ -191,8 +191,10 @@ export function AddManualWeighmentDialog({
           </div>
         </header>
         <FieldGroup className="gap-3 p-3">
-          {renderCenterSelect(`${direction}_center_id`, "Center")}
-          {renderWeightInput(`${direction}_weight`, "Weight (kg)")}
+          <div className="grid grid-cols-3 gap-3">
+            {renderCenterSelect(`${direction}_center_id`, "Center")}
+            {renderWeightInput(`${direction}_weight`, "Weight (kg)")}
+          </div>
           {renderImagesField(`${direction}_images`, "Photos")}
         </FieldGroup>
       </section>

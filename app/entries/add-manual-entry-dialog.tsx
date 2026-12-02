@@ -125,8 +125,8 @@ export function AddManualEntryDialog({
               )}
             </Field>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Field data-invalid={Boolean(errors.center_id)}>
+            <div className="grid grid-cols-3 gap-3">
+              <Field data-invalid={Boolean(errors.center_id)} className="col-span-2 min-w-0">
                 <RequiredFieldLabel htmlFor="manual-entry-center">Center</RequiredFieldLabel>
                 <Controller
                   control={control}
@@ -147,7 +147,7 @@ export function AddManualEntryDialog({
                 )}
               </Field>
 
-              <Field data-invalid={Boolean(errors.weight)}>
+              <Field data-invalid={Boolean(errors.weight)} className="min-w-0">
                 <RequiredFieldLabel htmlFor="manual-entry-weight">Weight (kg)</RequiredFieldLabel>
                 <Input
                   id="manual-entry-weight"

@@ -74,7 +74,7 @@ export function DataTablePagination<TData extends RowData>({
               if (val) table.setPageSize(Number(val));
             }}
           >
-            <SelectTrigger className="h-7 w-18 text-xs">
+            <SelectTrigger className="h-7 text-xs tabular-nums">
               <SelectValue />
             </SelectTrigger>
             <SelectContent align="start" className="min-w-18">
@@ -98,7 +98,7 @@ export function DataTablePagination<TData extends RowData>({
             }}
             disabled={totalPages <= 1}
           >
-            <SelectTrigger className="h-7 w-16 text-xs">
+            <SelectTrigger className="h-7 text-xs tabular-nums">
               <SelectValue />
             </SelectTrigger>
             <SelectContent align="center" className="min-w-16 max-h-48">

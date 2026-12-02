@@ -20,7 +20,14 @@ function ComboboxValue({ ...props }: ComboboxPrimitive.Value.Props) {
   return <ComboboxPrimitive.Value data-slot="combobox-value" {...props} />;
 }
 
-function ComboboxTrigger({ className, children, ...props }: ComboboxPrimitive.Trigger.Props) {
+function ComboboxTrigger({
+  className,
+  children,
+  icon = ArrowDown01Icon,
+  ...props
+}: ComboboxPrimitive.Trigger.Props & {
+  icon?: React.ComponentProps<typeof HugeiconsIcon>["icon"];
+}) {
   return (
     <ComboboxPrimitive.Trigger
       data-slot="combobox-trigger"
@@ -29,7 +36,7 @@ function ComboboxTrigger({ className, children, ...props }: ComboboxPrimitive.Tr
     >
       {children}
       <HugeiconsIcon
-        icon={ArrowDown01Icon}
+        icon={icon}
         strokeWidth={2}
         className="pointer-events-none size-3.5 text-muted-foreground"
       />
@@ -56,10 +63,12 @@ function ComboboxInput({
   disabled = false,
   showTrigger = true,
   showClear = false,
+  triggerIcon,
   ...props
 }: ComboboxPrimitive.Input.Props & {
   showTrigger?: boolean;
   showClear?: boolean;
+  triggerIcon?: React.ComponentProps<typeof HugeiconsIcon>["icon"];
 }) {
   return (
     <InputGroup className={cn("w-auto", className)}>
@@ -69,7 +78,7 @@ function ComboboxInput({
           <InputGroupButton
             size="icon-xs"
             variant="ghost"
-            render={<ComboboxTrigger />}
+            render={<ComboboxTrigger icon={triggerIcon} />}
             data-slot="input-group-button"
             className="group-has-data-[slot=combobox-clear]/input-group:hidden data-pressed:bg-transparent"
             disabled={disabled}

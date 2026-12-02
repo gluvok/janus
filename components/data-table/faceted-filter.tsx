@@ -136,7 +136,7 @@ export function DataTableFacetedFilter({
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
             className={cn(
-              "flex-initial min-w-0 text-2xs text-ellipsis placeholder:text-muted-foreground",
+              "flex-initial min-w-0 field-sizing-content text-2xs text-ellipsis placeholder:text-muted-foreground",
               selectedOptions.length === 0 && "flex-1 sm:flex-initial",
               selectedOptions.length > 0 && !isActive && "w-0 min-w-0 p-0",
             )}

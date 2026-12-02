@@ -76,7 +76,7 @@ export function DataTableToolbar<TData extends RowData>({
     // sidebar a tablet is narrower than its viewport breakpoint suggests.
     <div className="@container flex shrink-0 flex-col">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="w-full @2xl:w-auto @2xl:max-w-md @2xl:min-w-56 @2xl:flex-1">
+        <div className="w-full @2xl:w-auto @2xl:max-w-xs @2xl:min-w-56 @2xl:flex-1">
           <DataTableSearchInput
             placeholder={searchPlaceholder}
             value={search}
@@ -105,7 +105,7 @@ export function DataTableToolbar<TData extends RowData>({
               )}
             >
               <HugeiconsIcon icon={FilterHorizontalIcon} className="size-3.5 shrink-0" />
-              <span className="sr-only @md:not-sr-only">Filters</span>
+              <span>Filters</span>
               {filtersHidden && hasActiveFilters && (
                 <span
                   aria-label="Filters are applied"
