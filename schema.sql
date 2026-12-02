@@ -80,11 +80,11 @@ CREATE TABLE factories (
   id SERIAL PRIMARY KEY,
   name TEXT NOT NULL,
   receipt_images_per_row INT NOT NULL DEFAULT 2 CHECK (receipt_images_per_row BETWEEN 1 AND 2),
-  api_key TEXT NOT NULL UNIQUE,
+  api_key_hash TEXT NOT NULL UNIQUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT chk_factories_name CHECK (length(trim(name)) BETWEEN 3 AND 50),
-  CONSTRAINT chk_factories_api_key CHECK (length(trim(api_key)) >= 16)
+  CONSTRAINT chk_factories_api_key_hash CHECK (api_key_hash ~ '^[a-f0-9]{64}$')
 );
 
 -- Centers table
@@ -92,12 +92,12 @@ CREATE TABLE centers (
   id SERIAL PRIMARY KEY,
   factory_id INT NOT NULL REFERENCES factories(id) ON DELETE RESTRICT,
   name TEXT NOT NULL,
-  api_key TEXT NOT NULL UNIQUE,
+  api_key_hash TEXT NOT NULL UNIQUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT uq_centers_factory_name UNIQUE (factory_id, name),
   CONSTRAINT chk_centers_name CHECK (length(trim(name)) BETWEEN 3 AND 50),
-  CONSTRAINT chk_centers_api_key CHECK (api_key ~ '^[a-f0-9]{64}$')
+  CONSTRAINT chk_centers_api_key_hash CHECK (api_key_hash ~ '^[a-f0-9]{64}$')
 );
 
 -- Users table

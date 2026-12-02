@@ -1,7 +1,7 @@
 /**
  * Client onboarding seed script for GluVok strictly adhering to schema.sql.
  * Provisions core infrastructure required to onboard a new client:
- * 1. A new Factory (with receipt_images_per_row constraint validation: 1-2, auto-generated api_key)
+ * 1. A new Factory (with receipt_images_per_row constraint validation: 1-2, auto-generated API key)
  * 2. A new Admin user (dynamically numbered based on existing admins)
  * 3. Centers for the new factory with dedicated API keys
  */
@@ -78,7 +78,7 @@ function printHelp() {
 Client Onboarding Seeder (scripts/seed.ts)
 
 Provisions the minimal required entities to onboard a new client strictly adhering to schema.sql:
-  • 1 New Factory (receipt_images_per_row: 1 to 2, auto-generated 32-char hex api_key)
+  • 1 New Factory (receipt_images_per_row: 1 to 2, auto-generated API key)
   • 1 New Admin user (username auto-indexed from current admin count)
   • N New Centers with dedicated API keys and unique factory constraints
 
@@ -166,22 +166,22 @@ async function main() {
   console.log(
     `\n🏭 Creating factory '${factoryName}' (receipt images per row: ${args.receipt_images_per_row})...`,
   );
-  const factoryApiKey = crypto.randomBytes(16).toString("hex");
+  const factoryApiKey = crypto.randomBytes(32).toString("hex");
   const { data: createdFactory, error: factoryError } = await supabase
     .from("factories")
     .insert({
       name: factoryName,
       receipt_images_per_row: args.receipt_images_per_row,
-      api_key: factoryApiKey,
+      api_key_hash: crypto.createHash("sha256").update(factoryApiKey).digest("hex"),
     })
-    .select("id, name, api_key")
+    .select("id, name")
     .single();
 
   if (factoryError || !createdFactory) {
     throw factoryError;
   }
   console.log(
-    `  ✓ Factory created (ID: ${createdFactory.id}, Name: '${createdFactory.name}', API Key: ${createdFactory.api_key})`,
+    `  ✓ Factory created (ID: ${createdFactory.id}, Name: '${createdFactory.name}', API Key: ${factoryApiKey})`,
   );
 
   // Admin user
@@ -218,7 +218,7 @@ async function main() {
       name: centerName,
       factory_id: createdFactory.id,
       rawApiKey,
-      api_key: crypto.createHash("sha256").update(rawApiKey).digest("hex"),
+      api_key_hash: crypto.createHash("sha256").update(rawApiKey).digest("hex"),
     };
   });
 
@@ -245,7 +245,7 @@ async function main() {
   console.log("=================================================");
   console.log("📋 Summary of Provisioned Resources:");
   console.log(
-    `  • Factory:   ${createdFactory.name} (ID: ${createdFactory.id}) ➜ API Key: ${createdFactory.api_key}`,
+    `  • Factory:   ${createdFactory.name} (ID: ${createdFactory.id}) ➜ API Key: ${factoryApiKey}`,
   );
   console.log(
     `  • Admin:     ${createdAdmin.username} / ${args.admin_password} (ID: ${createdAdmin.id})`,

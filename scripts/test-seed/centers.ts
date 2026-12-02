@@ -55,7 +55,7 @@ export async function seedCenters({
       return {
         name: c.name,
         factory_id: c.factory_id,
-        api_key: crypto.createHash("sha256").update(rawKey).digest("hex"),
+        api_key_hash: crypto.createHash("sha256").update(rawKey).digest("hex"),
       };
     });
 

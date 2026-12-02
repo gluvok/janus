@@ -30,6 +30,11 @@ function isDeviceApi(request: NextRequest): boolean {
   return request.method === "POST" && request.nextUrl.pathname === "/api/entries/automatic";
 }
 
+// The onboarding panel has no session; its routes check the panel password themselves.
+function isAdminPanel(pathname: string): boolean {
+  return pathname === "/admin" || pathname.startsWith("/api/admin/");
+}
+
 function applySecurityHeaders(response: NextResponse): NextResponse {
   for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
     response.headers.set(key, value);
@@ -89,7 +94,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (isPublicAuthApi(pathname) || isDeviceApi(request)) {
+  if (isPublicAuthApi(pathname) || isDeviceApi(request) || isAdminPanel(pathname)) {
     return applySecurityHeaders(NextResponse.next());
   }
 

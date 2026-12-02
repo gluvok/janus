@@ -7,11 +7,14 @@ import {
   getAuthSession,
   type AuthenticatedCenter,
 } from "@/lib/auth";
+import { isAdminPassword } from "@/lib/admin-auth";
 import { hasRoleAccess } from "@/lib/rbac";
 import {
+  ADMIN_PASSWORD_FAILURES_ALLOWED,
   DEVICE_KEY_FAILURES_ALLOWED,
   RateLimitError,
   type RateLimiter,
+  adminPasswordFailureLimiter,
   assertNotBlocked,
   deviceKeyFailureLimiter,
   deviceLimiter,
@@ -129,6 +132,30 @@ export function handleDeviceApiRoute(
       });
       await enforceRateLimit(deviceLimiter, center.id);
       return await handler(request, center);
+    } catch (err: unknown) {
+      return toErrorResponse(err);
+    }
+  };
+}
+
+/**
+ * Wrapper for the /admin onboarding panel's routes: there is no session, so each request
+ * carries the panel password in its `x-admin-password` header. An address is blocked after
+ * repeated wrong passwords. A wrong password is a 403, because the browser treats a 401 as
+ * an expired session and goes to the login page.
+ */
+export function handleAdminApiRoute(
+  handler: (request: Request) => Promise<NextResponse>,
+): (request: Request) => Promise<NextResponse> {
+  return async (request: Request) => {
+    try {
+      const ip = getClientIp(request);
+      await assertNotBlocked(adminPasswordFailureLimiter, ip, ADMIN_PASSWORD_FAILURES_ALLOWED);
+      if (!isAdminPassword(request.headers.get("x-admin-password"))) {
+        await recordFailure(adminPasswordFailureLimiter, ip);
+        throw new ServiceError("Wrong password.", StatusCodes.FORBIDDEN);
+      }
+      return await handler(request);
     } catch (err: unknown) {
       return toErrorResponse(err);
     }

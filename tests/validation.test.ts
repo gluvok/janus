@@ -186,24 +186,14 @@ test("Schema Constraint Invariants", () => {
   assert.ok(!validateReceiptImagesPerRow(3));
   assert.ok(!validateReceiptImagesPerRow(2.5));
 
-  function validateApiKey(key: string): boolean {
-    return typeof key === "string" && key.trim().length >= 16;
-  }
-
-  assert.ok(validateApiKey("a".repeat(16)));
-  assert.ok(validateApiKey("0123456789abcdef0123456789abcdef")); // 32 hex chars
-  assert.ok(!validateApiKey("short_key"));
-  assert.ok(!validateApiKey("   " + "a".repeat(10) + "   "));
-
-  function validateCenterApiKeyHash(hash: string): boolean {
+  // factories.api_key_hash and centers.api_key_hash share this check.
+  function validateApiKeyHash(hash: string): boolean {
     return /^[a-f0-9]{64}$/.test(hash);
   }
 
   const sampleDeviceKey = crypto.randomBytes(32).toString("hex");
-  assert.ok(
-    validateCenterApiKeyHash(crypto.createHash("sha256").update(sampleDeviceKey).digest("hex")),
-  );
-  assert.ok(!validateCenterApiKeyHash("0123456789abcdef0123456789abcdef"));
+  assert.ok(validateApiKeyHash(crypto.createHash("sha256").update(sampleDeviceKey).digest("hex")));
+  assert.ok(!validateApiKeyHash("0123456789abcdef0123456789abcdef"));
 
   assert.ok(apiKeySchema.safeParse(sampleDeviceKey).success);
   assert.equal(apiKeySchema.parse(`  ${sampleDeviceKey}  `), sampleDeviceKey);

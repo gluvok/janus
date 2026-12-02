@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# gluvok migration output (password hashes and API keys)
+/gluvok-migration*

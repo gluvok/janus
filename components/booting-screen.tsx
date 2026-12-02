@@ -121,7 +121,7 @@ export function BootingScreen({
   return (
     <SsrUserContext.Provider value={initialUser}>
       <SsrFactoryContext.Provider value={initialFactory}>
-        {pathname === "/login" ? (
+        {pathname === "/login" || pathname === "/admin" ? (
           <main className="size-full">{children}</main>
         ) : (
           <SidebarProvider defaultOpen={defaultOpen} className="h-full">

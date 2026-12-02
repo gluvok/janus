@@ -9,7 +9,7 @@ A centralized operational platform and automation management system for weighbri
 ### Core Entities
 
 - **Factories**: Master enterprise tenants managing scales, settings, and receipt formatting.
-- **Centers**: Processing facilities and scale locations. Each center has an authenticated `api_key` for hardware scale and camera integration (hidden during `GET` requests).
+- **Centers**: Processing facilities and scale locations. Each center has an API key for hardware scale and camera integration; only its SHA-256 digest is stored, in `api_key_hash` (hidden during `GET` requests).
 - **Users**: System operators, managers, and administrators with argon2 password hashing.
 - **Sessions**: Database-backed user authentication sessions with 400-day persistent rolling HTTP-only cookies (`mesto_session`).
 - **Automatic Weighments**: Hardware/ANPR camera-captured vehicle weighments. Features PostgreSQL stored generated columns (`gross`, `tare`, `net`, `type`), inbound/outbound weights, timestamps, and separate inbound/outbound photo arrays (`in_images`, `out_images`) unified via stored generated column `images = in_images || out_images`.
@@ -75,7 +75,7 @@ Search queries across data tables dynamically evaluate type-aware multi-column m
 | `PATCH`  | `/api/users/me`             | Update profile details and password for current user.                                                 |
 | `GET`    | `/api/factories`            | Retrieve factory configuration (served directly from memory session cache with 0 DB queries).         |
 | `PATCH`  | `/api/factories`            | Update factory configuration for the authenticated user's factory.                                    |
-| `GET`    | `/api/centers`              | List centers for authenticated factory (omits `api_key` for security). Supports pagination & sorting. |
+| `GET`    | `/api/centers`              | List centers for authenticated factory (omits `api_key_hash` for security). Supports pagination & sorting. |
 | `PATCH`  | `/api/centers`              | Update center details.                                                                                |
 | `GET`    | `/api/weighments/automatic` | List automatic weighments with stored generated fields (`gross`, `tare`, `net`, `type`).              |
 | `GET`    | `/api/weighments/manual`    | List manual weighments with creator relations.                                                        |

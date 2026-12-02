@@ -214,7 +214,7 @@ export async function authenticateCenter(req: Request): Promise<AuthenticatedCen
   const { data, error } = await supabase
     .from("centers")
     .select("id, factory_id")
-    .eq("api_key", keyHash)
+    .eq("api_key_hash", keyHash)
     .maybeSingle();
 
   if (error) {

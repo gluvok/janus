@@ -79,6 +79,15 @@ export const deviceKeyFailureLimiter = limiter(
   FIFTEEN_MINUTES,
 );
 
+/** Wrong passwords for the /admin onboarding panel from one address. */
+export const ADMIN_PASSWORD_FAILURES_ALLOWED = 5;
+export const adminPasswordFailureLimiter = limiter(
+  "admin_password_fail",
+  ADMIN_PASSWORD_FAILURES_ALLOWED,
+  FIFTEEN_MINUTES,
+  FIFTEEN_MINUTES,
+);
+
 /** Typed in by staff, with photos. */
 export const manualEntryCreateLimiter = limiter("manual_entry_create", 5, MINUTE);
 export const manualWeighmentCreateLimiter = limiter("manual_weighment_create", 5, MINUTE);
