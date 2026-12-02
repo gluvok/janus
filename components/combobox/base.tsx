@@ -3,7 +3,7 @@
 /**
  * @file components/combobox/base.tsx
  * @description Standard combobox UI component.
- * Integrates search input, items list, icon overrides (like commodity icons), and custom selection styles.
+ * Integrates search input, items list, icon overrides, and custom selection styles.
  */
 
 import React from "react";
@@ -19,7 +19,6 @@ import {
   ComboboxItem,
 } from "@/components/kibo-ui/combobox";
 import { getItemColorClass, getItemIcon } from "@/lib/fields";
-import { useCommodityIcon } from "@/hooks/use-commodity-icon";
 
 import { cn } from "@/lib/utils";
 
@@ -75,7 +74,6 @@ export function BaseCombobox({
     return data.find((item) => String(item.value) === String(value));
   }, [data, value]);
 
-  const commodityIcon = useCommodityIcon(type, selectedItem);
   const selectedItemIcon = selectedItem ? getItemIcon(type, selectedItem.label) : null;
   const selectedItemColor = selectedItem ? getItemColorClass(type, selectedItem.value) : undefined;
 
@@ -109,11 +107,7 @@ export function BaseCombobox({
         )}
       >
         <span className="flex items-center gap-2 truncate text-left flex-1 min-w-0">
-          {commodityIcon ? (
-            React.createElement(commodityIcon, {
-              className: "h-3.5 w-3.5 text-muted-foreground shrink-0",
-            })
-          ) : selectedItemIcon ? (
+          {selectedItemIcon ? (
             React.createElement(selectedItemIcon, {
               className: cn(
                 "h-3.5 w-3.5 shrink-0",

@@ -5,20 +5,13 @@
 
 import { type EntityRecord } from "@/types";
 import { type FieldConfig, PROJECT_FIELDS } from "@/lib/fields";
-import {
-  ProjectSlug,
-  FieldSpan,
-  WeighmentType,
-  EntryStatus,
-  EntrySource,
-} from "@/lib/constants/enums";
+import { ProjectSlug, FieldSpan, EntryStatus, EntrySource } from "@/lib/constants/enums";
 import { getField } from "@/lib/store";
 
 /**
  * resolveDynamicFields
  * Returns the relevant field configuration list based on entity type and record state:
- * - Weighments: Filters out immutable fields if type or rate has already been assigned.
- * - Entries: Restricts editing based on approval status, auto-approval, customer assignment, and manual vs device source.
+ * - Entries: Restricts editing based on approval status, auto-approval, and manual vs device source.
  */
 export function resolveDynamicFields(
   projectSlug: string,
@@ -26,35 +19,6 @@ export function resolveDynamicFields(
   item?: EntityRecord | null,
 ): FieldConfig[] {
   const baseFields = PROJECT_FIELDS[projectSlug] || [];
-
-  if (isEdit && projectSlug === ProjectSlug.WEIGHMENTS && item) {
-    const typeVal = getField(item, "type");
-    const rateIdVal = getField(item, "rate_id");
-    const isTypeFixed =
-      typeVal !== null &&
-      typeVal !== undefined &&
-      typeVal !== "" &&
-      typeVal !== WeighmentType.UNASSIGNED;
-    const isRateFixed = rateIdVal !== null && rateIdVal !== undefined && rateIdVal !== "";
-
-    const canEditType = !isTypeFixed;
-    const canEditRate = !isRateFixed;
-
-    if (canEditType && canEditRate) {
-      return baseFields;
-    }
-    if (canEditType) {
-      return baseFields
-        .filter((f) => f.key === "type")
-        .map((f) => ({ ...f, span: FieldSpan.FULL }));
-    }
-    if (canEditRate) {
-      return baseFields
-        .filter((f) => f.key === "rate_id")
-        .map((f) => ({ ...f, span: FieldSpan.FULL }));
-    }
-    return [];
-  }
 
   if (isEdit && projectSlug === ProjectSlug.ENTRIES && item) {
     const status = getField(item, "status");
@@ -67,25 +31,12 @@ export function resolveDynamicFields(
     const vehicleNumber = getField(item, "vehicle_number");
     const isEdited = Boolean(detectedVehicle && vehicleNumber && detectedVehicle !== vehicleNumber);
     const source = getField(item, "source");
-    const customerId = getField(item, "customer_id");
-    const isCustomerNull = customerId === null || customerId === undefined || customerId === "";
     const isApproved = status === EntryStatus.APPROVED || isAutoApproved;
 
     if (isApproved) {
-      const canEditVehicle = isAutoApproved && !isEdited;
-      const canEditCustomer = isCustomerNull;
-
-      if (canEditVehicle && canEditCustomer) {
-        return baseFields.filter((f) => f.key === "vehicle_number" || f.key === "customer_id");
-      }
-      if (canEditVehicle) {
+      if (isAutoApproved && !isEdited) {
         return baseFields
           .filter((f) => f.key === "vehicle_number")
-          .map((f) => ({ ...f, span: FieldSpan.FULL }));
-      }
-      if (canEditCustomer) {
-        return baseFields
-          .filter((f) => f.key === "customer_id")
           .map((f) => ({ ...f, span: FieldSpan.FULL }));
       }
       return [];
@@ -94,7 +45,7 @@ export function resolveDynamicFields(
     if (status === EntryStatus.PENDING) {
       if (source === EntrySource.MANUAL) {
         return baseFields.filter((f) =>
-          ["vehicle_number", "weight", "images", "center_id", "customer_id"].includes(f.key),
+          ["vehicle_number", "weight", "images", "center_id"].includes(f.key),
         );
       }
       return baseFields

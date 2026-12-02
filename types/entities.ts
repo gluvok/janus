@@ -4,14 +4,7 @@
  * Includes flattened and computed fields used across views and forms.
  */
 
-import {
-  Role,
-  Unit,
-  WeighmentType,
-  EntrySource,
-  EntryStatus,
-  TicketStatus,
-} from "@/lib/constants/enums";
+import { Role, EntrySource, EntryStatus, TicketStatus } from "@/lib/constants/enums";
 
 /**
  * Center Entity
@@ -25,43 +18,6 @@ export interface Center {
   created_at: string;
   updated_at: string;
   // Flattened join fields
-  factory_name?: string;
-}
-
-/**
- * Commodity Entity
- * Represents raw products/materials (e.g. sugar cane, wheat).
- */
-export interface Commodity {
-  id: number;
-  name: string;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface Rate {
-  id: number;
-  commodity_id: number;
-  unit_price: string;
-  unit: Unit;
-  factory_id: number;
-  created_at: string;
-  updated_at: string;
-  // Flattened join fields
-  commodity_name?: string;
-  factory_name?: string;
-}
-
-export interface Customer {
-  id: number;
-  name: string;
-  father_name: string;
-  user_id?: number | null;
-  factory_id: number;
-  created_at: string;
-  updated_at: string;
-  // Flattened join fields
-  username?: string;
   factory_name?: string;
 }
 
@@ -126,9 +82,7 @@ export interface Entry {
   weight: number | string;
   source: EntrySource;
   center_id: number;
-  customer_id?: number | null;
   created_by: number;
-  approved_by?: number | null;
   status: EntryStatus;
   auto_approved: boolean;
   edited?: boolean;
@@ -138,10 +92,8 @@ export interface Entry {
   // Flattened join fields
   center_name?: string;
   created_by_name?: string;
-  approved_by_name?: string;
   user_id?: number;
   user_name?: string;
-  customer_name?: string;
   linked_weighment?: { id: number; partner_entry_id: number } | null;
 }
 
@@ -149,9 +101,6 @@ export interface Weighment {
   id: number;
   in_entry_id: number;
   out_entry_id: number;
-  unit: Unit;
-  type: WeighmentType;
-  rate_id?: number | null;
   created_at: string;
   updated_at: string;
   // Flattened join/computed fields
@@ -164,9 +113,6 @@ export interface Weighment {
   out_center_id?: number | null;
   out_center_name?: string;
   user_name?: string;
-  customer_name?: string;
-  commodity_name?: string;
-  unit_price?: string | number;
 }
 
 export interface User {
@@ -216,7 +162,6 @@ export interface Ticket {
   } | null;
   weighments?: {
     id: number;
-    unit: string;
     gross_weight?: number;
     tare_weight?: number;
     net_weight?: number;
@@ -226,23 +171,4 @@ export interface Ticket {
 }
 
 /** Union of all entity types used across the app */
-export type EntityRecord =
-  | Center
-  | Commodity
-  | Rate
-  | Customer
-  | Weighment
-  | Entry
-  | Factory
-  | User
-  | Ticket;
-
-/** One row of the `notifications` table as the bell sees it (also the realtime payload). */
-export interface DashboardNotification {
-  kind: "entry" | "weighment";
-  ref_id: number;
-  vehicle_number: string;
-  weight: number; // entry weight, or net weight for a weighment
-  unit: Unit;
-  created_at: string;
-}
+export type EntityRecord = Center | Weighment | Entry | Factory | User | Ticket;

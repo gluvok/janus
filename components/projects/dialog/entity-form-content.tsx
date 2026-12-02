@@ -11,13 +11,7 @@ import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FormFieldInput } from "@/components/form";
 import { type EntityDialogContentProps } from "./types";
-import {
-  FieldSpan,
-  ProjectSlug,
-  EntryStatus,
-  EntrySource,
-  WeighmentType,
-} from "@/lib/constants/enums";
+import { FieldSpan, ProjectSlug, EntryStatus, EntrySource } from "@/lib/constants/enums";
 import { type FieldConfig, getSingularName } from "@/lib/fields";
 import { useAuthStore, isFieldVisible, isFieldRequired, getField } from "@/lib/store";
 
@@ -58,23 +52,6 @@ export function EntityFormContent({
 
   const renderField = (field: FieldConfig) => {
     let entryFieldDisabled = false;
-    if (isEdit && projectSlug === ProjectSlug.WEIGHMENTS && item) {
-      const typeVal = getField(item, "type");
-      const rateIdVal = getField(item, "rate_id");
-      const isTypeFixed =
-        typeVal !== null &&
-        typeVal !== undefined &&
-        typeVal !== "" &&
-        typeVal !== WeighmentType.UNASSIGNED;
-      const isRateFixed = rateIdVal !== null && rateIdVal !== undefined && rateIdVal !== "";
-
-      if (field.key === "type") {
-        entryFieldDisabled = isTypeFixed;
-      } else if (field.key === "rate_id") {
-        entryFieldDisabled = isRateFixed;
-      }
-    }
-
     if (isEdit && projectSlug === ProjectSlug.ENTRIES && item) {
       const entryStatus = getField(item, "status") as EntryStatus | string;
       const isAutoApproved = Boolean(getField(item, "auto_approved"));
@@ -83,22 +60,12 @@ export function EntityFormContent({
       const isEdited = Boolean(
         detectedVehicle && vehicleNumber && detectedVehicle !== vehicleNumber,
       );
-      const customerId = getField(item, "customer_id");
       const source = getField(item, "source") as EntrySource | string;
       const isApproved = entryStatus === EntryStatus.APPROVED || isAutoApproved;
-      const hasCustomer = customerId !== null && customerId !== undefined && customerId !== "";
 
       if (isApproved) {
         const canEditVehicle = isAutoApproved && !isEdited;
-        const canEditCustomer = !hasCustomer;
-
-        if (field.key === "vehicle_number") {
-          entryFieldDisabled = !canEditVehicle;
-        } else if (field.key === "customer_id") {
-          entryFieldDisabled = !canEditCustomer;
-        } else {
-          entryFieldDisabled = true;
-        }
+        entryFieldDisabled = field.key !== "vehicle_number" || !canEditVehicle;
       } else if (entryStatus === EntryStatus.PENDING) {
         if (source === EntrySource.MANUAL) {
           entryFieldDisabled = false;

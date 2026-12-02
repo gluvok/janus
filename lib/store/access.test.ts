@@ -30,7 +30,7 @@ describe("RBAC Access Controls", () => {
       const weighmentPerms = getPermissions(Role.ADMIN, ProjectSlug.WEIGHMENTS);
       expect(weighmentPerms).toMatchObject({
         read: true,
-        write: true,
+        write: false,
         delete: true,
         create: false,
         show: true,
@@ -60,7 +60,7 @@ describe("RBAC Access Controls", () => {
       });
     });
 
-    it("should grant Operator correct permissions (write centers, write customers, write/create rates)", () => {
+    it("should grant Operator correct permissions (write centers, read-only weighments)", () => {
       const centerPerms = getPermissions(Role.OPERATOR, ProjectSlug.CENTERS);
       expect(centerPerms).toMatchObject({
         read: true,
@@ -71,39 +71,7 @@ describe("RBAC Access Controls", () => {
         filter: true,
       });
 
-      const customerPerms = getPermissions(Role.OPERATOR, ProjectSlug.CUSTOMERS);
-      expect(customerPerms).toMatchObject({
-        read: true,
-        write: true,
-        delete: false,
-        create: true,
-        show: true,
-        filter: true,
-      });
-
       const weighmentPerms = getPermissions(Role.OPERATOR, ProjectSlug.WEIGHMENTS);
-      expect(weighmentPerms).toMatchObject({
-        read: true,
-        write: true,
-        delete: false,
-        create: false,
-        show: true,
-        filter: true,
-      });
-
-      const ratePerms = getPermissions(Role.OPERATOR, ProjectSlug.RATES);
-      expect(ratePerms).toMatchObject({
-        read: true,
-        write: true,
-        delete: false,
-        create: true,
-        show: true,
-        filter: true,
-      });
-    });
-
-    it("should grant Base role view-only access to weighments page on dashboard", () => {
-      const weighmentPerms = getPermissions(Role.BASE, ProjectSlug.WEIGHMENTS);
       expect(weighmentPerms).toMatchObject({
         read: true,
         write: false,
@@ -119,20 +87,16 @@ describe("RBAC Access Controls", () => {
     it("should use show permission for page access", () => {
       expect(hasPageAccess(Role.OPERATOR, ProjectSlug.WEIGHMENTS)).toBe(true);
       expect(hasPageAccess(Role.OPERATOR, ProjectSlug.CENTERS)).toBe(true);
-      expect(hasPageAccess(Role.OPERATOR, ProjectSlug.RATES)).toBe(true);
-      expect(hasPageAccess(Role.BASE, ProjectSlug.WEIGHMENTS)).toBe(true);
     });
   });
 
   describe("hasCreateAccess", () => {
-    it("should return false for WEIGHMENTS, COMMODITIES, CENTERS and true for USERS, CUSTOMERS, ENTRIES", () => {
+    it("should return false for WEIGHMENTS, CENTERS and true for USERS, ENTRIES", () => {
       expect(hasCreateAccess(Role.OPERATOR, ProjectSlug.WEIGHMENTS)).toBe(false);
       expect(hasCreateAccess(Role.OPERATOR, ProjectSlug.CENTERS)).toBe(false);
       expect(hasCreateAccess(Role.OPERATOR, ProjectSlug.ENTRIES)).toBe(true);
       expect(hasCreateAccess(Role.ADMIN, ProjectSlug.ENTRIES)).toBe(true);
       expect(hasCreateAccess(Role.MANAGER, ProjectSlug.USERS)).toBe(true);
-      expect(hasCreateAccess(Role.OPERATOR, ProjectSlug.COMMODITIES)).toBe(false);
-      expect(hasCreateAccess(Role.OPERATOR, ProjectSlug.CUSTOMERS)).toBe(true);
     });
   });
 
@@ -141,18 +105,16 @@ describe("RBAC Access Controls", () => {
       expect(hasDeleteAccess(Role.ADMIN, ProjectSlug.WEIGHMENTS)).toBe(true);
       expect(hasDeleteAccess(Role.MANAGER, ProjectSlug.WEIGHMENTS)).toBe(false);
       expect(hasDeleteAccess(Role.OPERATOR, ProjectSlug.WEIGHMENTS)).toBe(false);
-      expect(hasDeleteAccess(Role.BASE, ProjectSlug.WEIGHMENTS)).toBe(false);
     });
 
     it("should allow only ADMIN to delete ENTRIES", () => {
       expect(hasDeleteAccess(Role.ADMIN, ProjectSlug.ENTRIES)).toBe(true);
       expect(hasDeleteAccess(Role.MANAGER, ProjectSlug.ENTRIES)).toBe(false);
       expect(hasDeleteAccess(Role.OPERATOR, ProjectSlug.ENTRIES)).toBe(false);
-      expect(hasDeleteAccess(Role.BASE, ProjectSlug.ENTRIES)).toBe(false);
     });
 
     it("disallows delete for CENTERS across all roles", () => {
-      const roles = [Role.ADMIN, Role.MANAGER, Role.OPERATOR, Role.BASE, Role.HARDWARE];
+      const roles = [Role.ADMIN, Role.MANAGER, Role.OPERATOR, Role.HARDWARE];
       for (const role of roles) {
         expect(hasDeleteAccess(role, ProjectSlug.CENTERS)).toBe(false);
       }
@@ -169,9 +131,6 @@ describe("RBAC Access Controls", () => {
       ).toBe(false);
       expect(
         hasPermission(Role.OPERATOR, ProjectSlug.WEIGHMENTS, PermissionKey.EDIT_FIELD, "weight"),
-      ).toBe(false);
-      expect(
-        hasPermission(Role.BASE, ProjectSlug.WEIGHMENTS, PermissionKey.EDIT_FIELD, "weight"),
       ).toBe(false);
     });
 
@@ -208,43 +167,40 @@ describe("RBAC Access Controls", () => {
 
   describe("Settings Access", () => {
     it("disallows create and delete for all roles", () => {
-      const roles = [Role.ADMIN, Role.MANAGER, Role.OPERATOR, Role.BASE];
+      const roles = [Role.ADMIN, Role.MANAGER, Role.OPERATOR];
       for (const role of roles) {
         expect(hasCreateAccess(role, ProjectSlug.SETTINGS)).toBe(false);
         expect(hasDeleteAccess(role, ProjectSlug.SETTINGS)).toBe(false);
       }
     });
 
-    it("shows settings page to Admin, Manager, and Operator but hides from Base", () => {
+    it("shows settings page to Admin, Manager, and Operator", () => {
       expect(hasPageAccess(Role.ADMIN, ProjectSlug.SETTINGS)).toBe(true);
       expect(hasPageAccess(Role.MANAGER, ProjectSlug.SETTINGS)).toBe(true);
       expect(hasPageAccess(Role.OPERATOR, ProjectSlug.SETTINGS)).toBe(true);
-      expect(hasPageAccess(Role.BASE, ProjectSlug.SETTINGS)).toBe(false);
     });
   });
 
   describe("Tickets Access", () => {
     it("disallows ad-hoc create button on toolbar for all roles", () => {
-      const roles = [Role.ADMIN, Role.MANAGER, Role.OPERATOR, Role.BASE];
+      const roles = [Role.ADMIN, Role.MANAGER, Role.OPERATOR];
       for (const role of roles) {
         expect(hasCreateAccess(role, ProjectSlug.TICKETS)).toBe(false);
       }
     });
 
-    it("grants ticket read and write permissions to Admin, Manager, and Operator but denies Base", () => {
+    it("grants ticket read and write permissions to Admin, Manager, and Operator", () => {
       expect(hasPermission(Role.ADMIN, ProjectSlug.TICKETS, PermissionKey.READ)).toBe(true);
       expect(hasPermission(Role.MANAGER, ProjectSlug.TICKETS, PermissionKey.READ)).toBe(true);
       expect(hasPermission(Role.OPERATOR, ProjectSlug.TICKETS, PermissionKey.READ)).toBe(true);
-      expect(hasPermission(Role.BASE, ProjectSlug.TICKETS, PermissionKey.READ)).toBe(false);
 
       expect(hasPermission(Role.OPERATOR, ProjectSlug.TICKETS, PermissionKey.CREATE)).toBe(true);
-      expect(hasPermission(Role.BASE, ProjectSlug.TICKETS, PermissionKey.CREATE)).toBe(false);
     });
   });
 
   describe("Centers Access", () => {
     it("disallows create and delete for all roles", () => {
-      const roles = [Role.ADMIN, Role.MANAGER, Role.OPERATOR, Role.BASE, Role.HARDWARE];
+      const roles = [Role.ADMIN, Role.MANAGER, Role.OPERATOR, Role.HARDWARE];
       for (const role of roles) {
         expect(hasCreateAccess(role, ProjectSlug.CENTERS)).toBe(false);
         expect(hasPermission(role, ProjectSlug.CENTERS, PermissionKey.CREATE)).toBe(false);
@@ -254,20 +210,9 @@ describe("RBAC Access Controls", () => {
     });
   });
 
-  describe("Commodities Access", () => {
-    it("disallows page access and show permission across all roles", () => {
-      const roles = [Role.ADMIN, Role.MANAGER, Role.OPERATOR, Role.BASE, Role.HARDWARE];
-      for (const role of roles) {
-        expect(hasPageAccess(role, ProjectSlug.COMMODITIES)).toBe(false);
-        expect(hasPermission(role, ProjectSlug.COMMODITIES, PermissionKey.SHOW)).toBe(false);
-        expect(hasCreateAccess(role, ProjectSlug.COMMODITIES)).toBe(false);
-      }
-    });
-  });
-
   describe("isColumnVisible & isFieldVisible", () => {
     it("should hide factory_id and factory_name columns and fields across all roles", () => {
-      const roles = [Role.ADMIN, Role.MANAGER, Role.OPERATOR, Role.BASE];
+      const roles = [Role.ADMIN, Role.MANAGER, Role.OPERATOR];
       for (const role of roles) {
         expect(isColumnVisible(role, ProjectSlug.CENTERS, "factory_id")).toBe(false);
         expect(isColumnVisible(role, ProjectSlug.CENTERS, "factory_name")).toBe(false);
@@ -280,32 +225,22 @@ describe("RBAC Access Controls", () => {
   });
 
   describe("canDeleteUserRole", () => {
-    it("Admin can delete Operator and Base but not Admin or Manager", () => {
+    it("Admin can delete Operator but not Admin or Manager", () => {
       expect(canDeleteUserRole(Role.ADMIN, Role.OPERATOR)).toBe(true);
-      expect(canDeleteUserRole(Role.ADMIN, Role.BASE)).toBe(true);
       expect(canDeleteUserRole(Role.ADMIN, Role.MANAGER)).toBe(false);
       expect(canDeleteUserRole(Role.ADMIN, Role.ADMIN)).toBe(false);
     });
 
-    it("Manager can delete Operator and Base but not Admin or Manager", () => {
+    it("Manager can delete Operator but not Admin or Manager", () => {
       expect(canDeleteUserRole(Role.MANAGER, Role.OPERATOR)).toBe(true);
-      expect(canDeleteUserRole(Role.MANAGER, Role.BASE)).toBe(true);
       expect(canDeleteUserRole(Role.MANAGER, Role.MANAGER)).toBe(false);
       expect(canDeleteUserRole(Role.MANAGER, Role.ADMIN)).toBe(false);
     });
 
-    it("Operator can delete Base only", () => {
-      expect(canDeleteUserRole(Role.OPERATOR, Role.BASE)).toBe(true);
+    it("Operator cannot delete anyone", () => {
       expect(canDeleteUserRole(Role.OPERATOR, Role.OPERATOR)).toBe(false);
       expect(canDeleteUserRole(Role.OPERATOR, Role.MANAGER)).toBe(false);
       expect(canDeleteUserRole(Role.OPERATOR, Role.ADMIN)).toBe(false);
-    });
-
-    it("Base cannot delete anyone", () => {
-      expect(canDeleteUserRole(Role.BASE, Role.BASE)).toBe(false);
-      expect(canDeleteUserRole(Role.BASE, Role.OPERATOR)).toBe(false);
-      expect(canDeleteUserRole(Role.BASE, Role.MANAGER)).toBe(false);
-      expect(canDeleteUserRole(Role.BASE, Role.ADMIN)).toBe(false);
     });
   });
 });

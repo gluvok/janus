@@ -18,8 +18,8 @@ describe("users validation", () => {
       expect(result.role).toBe(Role.OPERATOR);
     });
 
-    it("allows all manageable roles (admin, manager, operator, base)", () => {
-      for (const role of [Role.ADMIN, Role.MANAGER, Role.OPERATOR, Role.BASE]) {
+    it("allows all manageable roles (admin, manager, operator)", () => {
+      for (const role of [Role.ADMIN, Role.MANAGER, Role.OPERATOR]) {
         const result = addUserSchema.parse({
           name: "User Name",
           username: "valid_user",

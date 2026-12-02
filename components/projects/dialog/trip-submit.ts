@@ -104,22 +104,11 @@ export async function prepareSubmitPayload(
 
   if (projectSlug === ProjectSlug.ENTRIES && isApproved) {
     updateValues = {};
-    if (values["customer_id"] !== undefined) {
-      updateValues["customer_id"] = values["customer_id"] ? Number(values["customer_id"]) : null;
-    }
     if (values["vehicle_number"] !== undefined) {
       updateValues["vehicle_number"] = values["vehicle_number"];
     }
     if (updateBoth !== undefined) {
       updateValues["update_weighment_pair"] = updateBoth;
-    }
-  } else if (projectSlug === ProjectSlug.WEIGHMENTS) {
-    updateValues = {};
-    if (values["type"] !== undefined && values["type"] !== "") {
-      updateValues["type"] = values["type"];
-    }
-    if (values["rate_id"] !== undefined && values["rate_id"] !== "" && values["rate_id"] !== null) {
-      updateValues["rate_id"] = Number(values["rate_id"]);
     }
   } else {
     updateValues = { ...values };

@@ -16,11 +16,9 @@ export interface CreateEntryParams {
   vehicleNumber: string;
   weight: number;
   createdBy?: number;
-  approvedBy?: number | null;
   deviceId?: number | null;
   userId?: number | null;
   detectedVehicleNumber?: string | null;
-  customerId?: number | null;
   status?: EntryStatus;
   images?: string[];
 }
@@ -48,24 +46,6 @@ export async function validateCenterBelongsToFactory(
   };
 }
 
-export async function validateCustomerBelongsToFactory(
-  client: typeof supabase,
-  customerId: number,
-  factoryId: number,
-): Promise<void> {
-  const { data: customerRecord } = await client
-    .from("customers")
-    .select("id")
-    .eq("id", customerId)
-    .eq("factory_id", factoryId)
-    .is("deleted_at", null)
-    .maybeSingle();
-
-  if (!customerRecord) {
-    throw new Error(ApiErrorMessage.CUSTOMER_NOT_FOUND);
-  }
-}
-
 export async function createEntry(client: typeof supabase, params: CreateEntryParams) {
   const {
     factoryId,
@@ -73,11 +53,9 @@ export async function createEntry(client: typeof supabase, params: CreateEntryPa
     vehicleNumber,
     weight,
     createdBy,
-    approvedBy: explicitApprovedBy = null,
     deviceId = null,
     userId = null,
     detectedVehicleNumber = null,
-    customerId = null,
     status = EntryStatus.PENDING,
     images = [],
   } = params;
@@ -99,34 +77,21 @@ export async function createEntry(client: typeof supabase, params: CreateEntryPa
   const isNoPlate =
     isNoPlateDetectedText(vehicleNumber) || isNoPlateDetectedText(detectedVehicleNumber);
 
-  // 1 & 2. Verify center and customer (if provided) concurrently
+  // 1 & 2. Verify center
   // When no plate detected is received from device, skip fetching the centers table since auto-approval is impossible.
-  const [centerRecord] = await Promise.all([
+  const centerRecord =
     isNoPlate && isDevice
-      ? Promise.resolve(null)
-      : validateCenterBelongsToFactory(client, Number(centerId), factoryId),
-    customerId
-      ? validateCustomerBelongsToFactory(client, Number(customerId), factoryId)
-      : Promise.resolve(),
-  ]);
+      ? null
+      : await validateCenterBelongsToFactory(client, Number(centerId), factoryId);
 
   // 3. Determine auto_approved flag & final approval status
+  // Manual entries or entries with NO_PLATE_DETECTED are NEVER auto-approved
   let finalStatus = status;
   let isAutoApproved = false;
-  let approvedBy = explicitApprovedBy;
 
-  if (isDevice && !isNoPlate) {
-    if (centerRecord?.auto_approve) {
-      isAutoApproved = true;
-      finalStatus = EntryStatus.APPROVED;
-      approvedBy = creatorId;
-    }
-  } else {
-    // Manual entries or entries with NO_PLATE_DETECTED are NEVER auto-approved
-    isAutoApproved = false;
-    if (finalStatus === EntryStatus.APPROVED && !approvedBy) {
-      approvedBy = creatorId;
-    }
+  if (isDevice && !isNoPlate && centerRecord?.auto_approve) {
+    isAutoApproved = true;
+    finalStatus = EntryStatus.APPROVED;
   }
 
   const nowStr = new Date().toISOString();
@@ -155,9 +120,7 @@ export async function createEntry(client: typeof supabase, params: CreateEntryPa
       vehicle_number: vehicleNumber,
       weight: Number(weight),
       center_id: Number(centerId),
-      customer_id: customerId ? Number(customerId) : null,
       created_by: creatorId,
-      approved_by: approvedBy,
       status: finalStatus,
       auto_approved: isAutoApproved,
       images: uploadedImageUrls,

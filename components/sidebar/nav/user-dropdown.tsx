@@ -5,7 +5,7 @@
  * @description Dropdown panel content showing account details and log out options.
  */
 
-import { BadgeCheckIcon, CreditCardIcon, BellIcon, LogOutIcon } from "lucide-react";
+import { BadgeCheckIcon, CreditCardIcon, LogOutIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   DropdownMenuContent,
@@ -59,9 +59,6 @@ export function NavUserDropdown({ user, isMobile }: NavUserDropdownProps) {
         </DropdownMenuItem>
         <DropdownMenuItem id="user-menu-billing">
           <CreditCardIcon className="mr-2 h-4 w-4" /> Billing
-        </DropdownMenuItem>
-        <DropdownMenuItem id="user-menu-notifications">
-          <BellIcon className="mr-2 h-4 w-4" /> Notifications
         </DropdownMenuItem>
       </DropdownMenuGroup>
       <DropdownMenuSeparator />

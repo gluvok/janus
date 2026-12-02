@@ -21,7 +21,7 @@ describe("Auth Store (Zustand with session API via Axios)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(axios.get).mockResolvedValue({
-      data: { commodities: [], centers: [], users: [], customers: [], rates: [] },
+      data: { centers: [], users: [] },
     });
     useAuthStore.setState({
       user: null,
@@ -214,7 +214,7 @@ describe("Auth Store (Zustand with session API via Axios)", () => {
           id: "u1",
           username: "u1",
           name: "John Doe",
-          role: Role.BASE,
+          role: Role.OPERATOR,
           factory_id: 1,
         },
       });

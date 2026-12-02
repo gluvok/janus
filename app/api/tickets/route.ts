@@ -45,7 +45,7 @@ export const GET = withAuth(async (req, user, client) => {
       updated_at,
       users!inner(id, name, username, factory_id),
       entries!left(id, vehicle_number, weight, status, created_at),
-      weighments!left(id, unit, gross_weight, tare_weight, net_weight, created_at, in_entry:in_entry_id(vehicle_number))
+      weighments!left(id, gross_weight, tare_weight, net_weight, created_at, in_entry:in_entry_id(vehicle_number))
     `,
       { count: "exact" },
     )
@@ -147,7 +147,7 @@ export const POST = withAuth(async (req, user, client) => {
       updated_at,
       users(id, name, username),
       entries(id, vehicle_number, weight, status),
-      weighments(id, unit, gross_weight, tare_weight, net_weight)
+      weighments(id, gross_weight, tare_weight, net_weight)
     `,
     )
     .single();

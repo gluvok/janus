@@ -61,28 +61,12 @@ export async function buildCreateDefaults(
     }
   });
 
-  // Parallel fetch reference options & apply single item auto-selection
+  // Fetch reference options & apply single item auto-selection
   if (projectSlug === ProjectSlug.ENTRIES) {
-    const [fetchedCenters, fetchedCustomers] = await Promise.all([
-      useEntitiesStore.getState().fetchCenters(),
-      useEntitiesStore.getState().fetchCustomers(),
-    ]);
+    const fetchedCenters = await useEntitiesStore.getState().fetchCenters();
 
     if (fetchedCenters.length === 1) {
       defaultVals["center_id"] = String(fetchedCenters[0].id);
-    }
-    if (fetchedCustomers.length === 1) {
-      defaultVals["customer_id"] = String(fetchedCustomers[0].id);
-    }
-  } else if (projectSlug === ProjectSlug.RATES) {
-    const fetchedCommodities = await useEntitiesStore.getState().fetchCommodities();
-    if (fetchedCommodities.length === 1) {
-      defaultVals["commodity_id"] = String(fetchedCommodities[0].id);
-    }
-  } else if (projectSlug === ProjectSlug.WEIGHMENTS) {
-    const fetchedRates = await useEntitiesStore.getState().fetchRates();
-    if (fetchedRates.length === 1 && !defaultVals["rate_id"]) {
-      defaultVals["rate_id"] = String(fetchedRates[0].id);
     }
   } else if (projectSlug === ProjectSlug.TICKETS && item) {
     const itemId = Number(getField(item, "id"));

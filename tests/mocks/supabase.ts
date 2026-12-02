@@ -4,7 +4,7 @@
  */
 
 import { vi, type Mock } from "vitest";
-import { Role, EntryStatus, EntrySource, Unit, WeighmentType } from "@/lib/constants/enums";
+import { Role, EntryStatus, EntrySource } from "@/lib/constants/enums";
 
 export interface MockQueryResult<T = unknown> {
   data?: T | null;
@@ -185,11 +185,9 @@ export interface MockEntryRecord {
   status: EntryStatus;
   source: EntrySource;
   created_by?: number;
-  approved_by?: number | null;
   device_id?: number | null;
   user_id?: number | null;
   auto_approved: boolean;
-  customer_id: number | null;
   center_id: number;
   factory_id: number;
   images: string[];
@@ -206,12 +204,6 @@ export function createMockEntry(overrides: Partial<MockEntryRecord> = {}): MockE
         ? overrides.device_id != null
         : overrides.created_by_role === Role.HARDWARE || true;
   const createdBy = overrides.created_by !== undefined ? overrides.created_by : isDevice ? 1 : 5;
-  const approvedBy =
-    overrides.approved_by !== undefined
-      ? overrides.approved_by
-      : overrides.status === EntryStatus.APPROVED
-        ? createdBy
-        : null;
 
   return {
     id: 10,
@@ -220,7 +212,6 @@ export function createMockEntry(overrides: Partial<MockEntryRecord> = {}): MockE
     weight: 15000,
     status: EntryStatus.APPROVED,
     created_by: createdBy,
-    approved_by: approvedBy,
     device_id: overrides.device_id,
     user_id: overrides.user_id,
     source: overrides.source ?? (isDevice ? EntrySource.DEVICE : EntrySource.MANUAL),
@@ -235,7 +226,6 @@ export function createMockEntry(overrides: Partial<MockEntryRecord> = {}): MockE
         ? { role: Role.HARDWARE, name: "Scale Device" }
         : { role: Role.OPERATOR, name: "Operator 1" }),
     auto_approved: true,
-    customer_id: null,
     center_id: 1,
     factory_id: 1,
     images: [],
@@ -247,9 +237,6 @@ export function createMockEntry(overrides: Partial<MockEntryRecord> = {}): MockE
 
 export interface MockWeighmentRecord {
   id: number;
-  unit: Unit;
-  type: WeighmentType;
-  rate_id: number | null;
   in_entry_id: number;
   out_entry_id: number;
   created_at: string;
@@ -264,9 +251,6 @@ export function createMockWeighment(
 ): MockWeighmentRecord {
   return {
     id: 10,
-    unit: Unit.KG,
-    type: WeighmentType.UNASSIGNED,
-    rate_id: 5,
     in_entry_id: 1,
     out_entry_id: 2,
     created_at: "2026-08-31T10:00:00Z",

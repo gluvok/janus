@@ -34,21 +34,14 @@ export const GET = withAuth(async (req, user, client) => {
     ? req.nextUrl.searchParams.get("sort_desc") === "true"
     : true;
 
-  const selectString =
-    user.role === Role.BASE
-      ? `*, centers!inner(name, factory_id), created_by_user:users!created_by(name, role), approved_by_user:users!approved_by(name, role), customers!inner(name, user_id)`
-      : `*, centers!inner(name, factory_id), created_by_user:users!created_by(name, role), approved_by_user:users!approved_by(name, role), customers(name)`;
-
   let query = client
     .from("entries")
-    .select(selectString, { count: "exact" })
+    .select(`*, centers!inner(name, factory_id), created_by_user:users!created_by(name, role)`, {
+      count: "exact",
+    })
     .eq("centers.factory_id", user.factory_id)
     .is("deleted_at", null)
     .order(sortColumn, { ascending: !sortDesc });
-
-  if (user.role === Role.BASE) {
-    query = query.eq("customers.user_id", parseInt(user.sub, 10));
-  }
 
   const sourceParam = req.nextUrl.searchParams.get("source");
   if (sourceParam && sourceParam !== "all") {
@@ -64,7 +57,6 @@ export const GET = withAuth(async (req, user, client) => {
     center_id: req.nextUrl.searchParams.get("center_id"),
     created_by:
       req.nextUrl.searchParams.get("created_by") || req.nextUrl.searchParams.get("user_id"),
-    customer_id: req.nextUrl.searchParams.get("customer_id"),
     auto_approved: req.nextUrl.searchParams.get("auto_approved"),
   };
 
@@ -102,8 +94,6 @@ export const GET = withAuth(async (req, user, client) => {
   const formattedData = (data || []).map((row: Record<string, unknown>) => {
     const centers = row.centers as Record<string, unknown> | undefined;
     const createdByUser = (row.created_by_user || row.users) as Record<string, unknown> | undefined;
-    const approvedByUser = row.approved_by_user as Record<string, unknown> | undefined;
-    const customers = row.customers as Record<string, unknown> | undefined;
 
     const isHardware = createdByUser?.role === Role.HARDWARE;
 
@@ -112,10 +102,8 @@ export const GET = withAuth(async (req, user, client) => {
       source: isHardware ? EntrySource.DEVICE : EntrySource.MANUAL,
       center_name: centers?.name || "",
       created_by_name: createdByUser?.name || "",
-      approved_by_name: approvedByUser?.name || "",
       user_id: row.created_by ?? (row.user_id as number | undefined) ?? null,
       user_name: createdByUser?.name || "",
-      customer_name: customers?.name || "",
     };
   });
 
@@ -188,8 +176,6 @@ export async function POST(req: NextRequest, ...rest: unknown[]) {
     const vehicleNumber = rawVehicleNumber || rawDetectedVehicleNumber || "";
     const detectedVehicleNumber = rawDetectedVehicleNumber || (isHardware ? vehicleNumber : null);
     const weight = Number(formData.get("weight"));
-    const customerIdRaw = formData.get("customer_id");
-    const customerId = customerIdRaw ? Number(customerIdRaw) : null;
     const status = (formData.get("status") as EntryStatus) || EntryStatus.PENDING;
 
     // Extract files positionally — order is preserved by the sender (first file = cam 1, etc.)
@@ -202,13 +188,7 @@ export async function POST(req: NextRequest, ...rest: unknown[]) {
 
     const validationData = isHardware
       ? { detected_vehicle_number: detectedVehicleNumber, weight, center_id: centerId }
-      : {
-          vehicle_number: vehicleNumber,
-          weight,
-          center_id: centerId,
-          customer_id: customerId,
-          status,
-        };
+      : { vehicle_number: vehicleNumber, weight, center_id: centerId, status };
 
     const parsed = isHardware
       ? addDeviceEntrySchema.safeParse(validationData)
@@ -266,7 +246,6 @@ export async function POST(req: NextRequest, ...rest: unknown[]) {
         vehicleNumber: finalVehicleNumber,
         detectedVehicleNumber: finalDetectedVehicleNumber,
         weight,
-        customerId,
         status: isHardware ? EntryStatus.PENDING : status,
         images: uploadedUrls,
       });

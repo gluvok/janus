@@ -4,6 +4,14 @@ allowBuilds:
   msw: true
   sharp: true
   unrs-resolver: true
-ignoredBuiltDependencies:
-  - sharp
-  - unrs-resolver
+permissions:
+  '@tanstack/react-table':
+    skills: [create-table-hook, getting-started, migrate-v8-to-v9, table-state, with-tanstack-query, with-tanstack-virtual]
+skills:
+  dirs:
+    - .agent/skills
+    - .agents/skills
+    - .claude/skills
+    - .cursor/skills
+    - .gemini/skills
+    - .github/skills

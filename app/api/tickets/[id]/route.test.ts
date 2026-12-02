@@ -22,7 +22,7 @@ type RawHandler = (
 const adminUser = { sub: "1", role: Role.ADMIN, factory_id: 1 };
 const operatorUser = { sub: "2", role: Role.OPERATOR, factory_id: 1 };
 const anotherOperator = { sub: "99", role: Role.OPERATOR, factory_id: 1 };
-const baseUser = { sub: "3", role: Role.BASE, factory_id: 1 };
+const hardwareUser = { sub: "3", role: Role.HARDWARE, factory_id: 1 };
 
 describe("Tickets [id] API route handlers (/api/tickets/[id])", () => {
   beforeEach(() => {
@@ -30,11 +30,11 @@ describe("Tickets [id] API route handlers (/api/tickets/[id])", () => {
   });
 
   describe("GET /api/tickets/[id]", () => {
-    it("rejects unauthorized base users", async () => {
+    it("rejects unauthorized hardware users", async () => {
       const req = new NextRequest("http://localhost/api/tickets/101");
       const response = await (GET as unknown as RawHandler)(
         req,
-        baseUser,
+        hardwareUser,
         {},
         {
           params: Promise.resolve({ id: "101" }),
@@ -112,14 +112,14 @@ describe("Tickets [id] API route handlers (/api/tickets/[id])", () => {
   });
 
   describe("PATCH /api/tickets/[id]", () => {
-    it("rejects unauthorized base users", async () => {
+    it("rejects unauthorized hardware users", async () => {
       const req = new NextRequest("http://localhost/api/tickets/101", {
         method: "PATCH",
         body: JSON.stringify({ concern: "New concern" }),
       });
       const response = await (PATCH as unknown as RawHandler)(
         req,
-        baseUser,
+        hardwareUser,
         {},
         {
           params: Promise.resolve({ id: "101" }),
@@ -325,11 +325,11 @@ describe("Tickets [id] API route handlers (/api/tickets/[id])", () => {
   });
 
   describe("DELETE /api/tickets/[id]", () => {
-    it("rejects unauthorized base users", async () => {
+    it("rejects unauthorized hardware users", async () => {
       const req = new NextRequest("http://localhost/api/tickets/101", { method: "DELETE" });
       const response = await (DELETE as unknown as RawHandler)(
         req,
-        baseUser,
+        hardwareUser,
         {},
         {
           params: Promise.resolve({ id: "101" }),

@@ -10,7 +10,6 @@ import {
   Weight,
   Building,
   User,
-  Users,
   Image,
   ShieldCheck,
   Sliders,
@@ -143,15 +142,6 @@ export function getEntriesColumns<T extends RowData>(): ColumnDef<ProjectTableFe
       const autoApproved = rec.auto_approved === true || rec.auto_approved === "true";
       const displayName = name || (autoApproved ? "System" : "—");
       return <div className="font-semibold text-foreground text-xs">{displayName}</div>;
-    }),
-    createIdColumn("customer_id", "Customer ID", Users),
-    createCustomColumn("customer_name", "Customer Name", Users, (_val, row) => {
-      const rec = row as Record<string, unknown>;
-      const name =
-        (rec.customer_name as string) ||
-        (rec.customers as { name?: string } | undefined)?.name ||
-        "";
-      return <div className="font-semibold text-foreground text-xs">{name || "—"}</div>;
     }),
     {
       ...createBaseColumn("images", "Images", Image, ({ row }) => {

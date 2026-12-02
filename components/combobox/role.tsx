@@ -21,7 +21,6 @@ export function RoleCombobox({ value, onChange, id, disabled }: RoleComboboxProp
     { value: Role.ADMIN, label: Role.ADMIN },
     { value: Role.MANAGER, label: Role.MANAGER },
     { value: Role.OPERATOR, label: Role.OPERATOR },
-    { value: Role.BASE, label: Role.BASE },
   ];
 
   const ActiveIcon = getRoleIcon(value);

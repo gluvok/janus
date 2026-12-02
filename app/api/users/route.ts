@@ -85,7 +85,7 @@ export const POST = withAuth(async (req, user, client) => {
   if (existingUser) return apiError(ApiErrorMessage.USERNAME_TAKEN, StatusCodes.BAD_REQUEST);
 
   // RBAC Hierarchy Verification
-  if (user.role === Role.MANAGER && ![Role.OPERATOR, Role.BASE].includes(role)) {
+  if (user.role === Role.MANAGER && role !== Role.OPERATOR) {
     return forbiddenError();
   }
 
@@ -140,18 +140,6 @@ export const DELETE = withAuth(async (req, user, client) => {
     (t) => !canDeleteUserRole(user.role as Role, t.role as Role),
   );
   if (hasUnallowed) return forbiddenError();
-
-  // Check if any active customers are linked to any of the selected users
-  const { data: linkedCustomers } = await client
-    .from("customers")
-    .select("id")
-    .in("user_id", ids)
-    .is("deleted_at", null)
-    .limit(1);
-
-  if (linkedCustomers && linkedCustomers.length > 0) {
-    return apiError(ApiErrorMessage.CANNOT_DELETE_SELECTED_USERS, StatusCodes.BAD_REQUEST);
-  }
 
   const query = client
     .from("users")

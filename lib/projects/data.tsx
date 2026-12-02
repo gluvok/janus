@@ -3,15 +3,7 @@
  * @description Helper component or configuration for project dashboards (data).
  */
 
-import {
-  Building,
-  IndianRupee,
-  Users,
-  ClipboardList,
-  Scale,
-  UserCog,
-  Settings,
-} from "lucide-react";
+import { Building, ClipboardList, Scale, UserCog, Settings } from "lucide-react";
 import { ProjectSlug } from "@/lib/constants/enums";
 import { type ProjectMetadata } from "./types";
 
@@ -29,36 +21,6 @@ export const PROJECTS: ProjectMetadata[] = [
       cardHoverBorder: "group-hover:border-blue-500/40 dark:group-hover:border-blue-400/40",
       cardHoverBg: "group-hover:bg-blue-500/[0.03] dark:group-hover:bg-blue-500/[0.06]",
       hoverAccent: "group-hover:text-blue-600 dark:group-hover:text-blue-400",
-    },
-  },
-  {
-    slug: ProjectSlug.RATES,
-    name: "Rates",
-    desc: "Track unit rates of commodities at factories",
-    icon: IndianRupee,
-    color: "text-emerald-600 dark:text-emerald-400",
-    theme: {
-      iconColor: "text-emerald-600 dark:text-emerald-400",
-      badgeBg: "bg-emerald-500/10 dark:bg-emerald-500/15",
-      badgeBorder: "border-emerald-500/20 dark:border-emerald-500/30",
-      cardHoverBorder: "group-hover:border-emerald-500/40 dark:group-hover:border-emerald-400/40",
-      cardHoverBg: "group-hover:bg-emerald-500/[0.03] dark:group-hover:bg-emerald-500/[0.06]",
-      hoverAccent: "group-hover:text-emerald-600 dark:group-hover:text-emerald-400",
-    },
-  },
-  {
-    slug: ProjectSlug.CUSTOMERS,
-    name: "Customers",
-    desc: "Directory of client accounts and details",
-    icon: Users,
-    color: "text-indigo-600 dark:text-indigo-400",
-    theme: {
-      iconColor: "text-indigo-600 dark:text-indigo-400",
-      badgeBg: "bg-indigo-500/10 dark:bg-indigo-500/15",
-      badgeBorder: "border-indigo-500/20 dark:border-indigo-500/30",
-      cardHoverBorder: "group-hover:border-indigo-500/40 dark:group-hover:border-indigo-400/40",
-      cardHoverBg: "group-hover:bg-indigo-500/[0.03] dark:group-hover:bg-indigo-500/[0.06]",
-      hoverAccent: "group-hover:text-indigo-600 dark:group-hover:text-indigo-400",
     },
   },
   {

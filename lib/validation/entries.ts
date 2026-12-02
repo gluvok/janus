@@ -38,7 +38,6 @@ export const addEntrySchema = baseEntrySchema.extend({
   source: z.enum([EntrySource.MANUAL, EntrySource.DEVICE]).optional(),
   created_by: optionalIntegerIdSchema("Created By").default(null),
   user_id: optionalIntegerIdSchema("User").default(null),
-  customer_id: optionalIntegerIdSchema("Customer").default(null),
   status: entryStatusSchema,
   images: z.array(z.string()).optional(),
 });
@@ -54,7 +53,6 @@ export const editEntrySchema = z.object({
   vehicle_number: optionalIndianPlateSchema("Vehicle Number"),
   weight: optionalPositiveWeightSchema("Weight"),
   center_id: optionalIntegerIdSchema("Center"),
-  customer_id: optionalIntegerIdSchema("Customer"),
   status: z.enum([EntryStatus.PENDING, EntryStatus.APPROVED, EntryStatus.REJECTED]).optional(),
   images: z.array(z.string()).optional(),
   update_weighment_pair: z.boolean().optional(),

@@ -202,7 +202,7 @@ When the server receives the `POST /api/entries` request from the Pi:
 3. **Storage Upload**: Uploads attached images directly to the factory storage bucket (`gluvok/{factory_id}/...`) and retrieves public CDN URLs.
 4. **Validation**: Validates Indian registration format (`MH12AB1234`) and weight positivity via Zod schema (`addDeviceEntrySchema`).
 5. **Auto-Approval Rule**:
-   - If the center has `auto_approve: true` and the plate was detected, `status` becomes `"approved"` and `approved_by` is set to the device ID.
+   - If the center has `auto_approve: true` and the plate was detected, `status` becomes `"approved"`.
    - If `detected_vehicle_number = "NO_PLATE_DETECTED"`, auto-approval is disabled and `status` is set to `"pending"`.
 6. **Compensating Rollback**: If database insertion fails, any uploaded image files are automatically deleted from storage to prevent orphaned assets.
 7. **Automatic Weighment Pair Merge**: If approved, the backend checks for matching IN/OUT entries for this vehicle and automatically creates/completes a weighment ticket.
@@ -217,10 +217,8 @@ When the server receives the `POST /api/entries` request from the Pi:
     "vehicle_number": "MH12AB1234",
     "weight": 18540.5,
     "center_id": 1,
-    "customer_id": null,
     "factory_id": 1,
     "created_by": 10,
-    "approved_by": 10,
     "status": "approved",
     "auto_approved": true,
     "source": "device",

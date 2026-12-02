@@ -1,7 +1,7 @@
 /**
  * @file scripts/seed.ts
  * @description Master database seed script using Supabase JS client.
- * Seeds initial factory, admin user, hardware user, main center, and default commodities catalog.
+ * Seeds initial factory, admin user, hardware user, and main center.
  */
 
 import { createClient } from "@supabase/supabase-js";
@@ -17,16 +17,6 @@ if (!supabaseUrl || !supabaseKey) {
 }
 
 const supabase = createClient(supabaseUrl, supabaseKey);
-
-const DEFAULT_COMMODITIES = [
-  { name: "Wheat" },
-  { name: "Scrap Copper" },
-  { name: "Corn" },
-  { name: "Crude Oil" },
-  { name: "Barley" },
-  { name: "Wine" },
-  { name: "Cable" },
-];
 
 async function main() {
   const factoryName = process.env.FACTORY_NAME || "Default Factory";
@@ -147,22 +137,6 @@ async function main() {
       console.log(`Default device user ('${dev.username}') already exists.`);
     }
   }
-
-  console.log("Seeding default commodities catalog...");
-  for (const item of DEFAULT_COMMODITIES) {
-    const { data: existingComm } = await supabase
-      .from("commodities")
-      .select("id")
-      .eq("name", item.name)
-      .maybeSingle();
-
-    if (!existingComm) {
-      await supabase.from("commodities").insert({
-        name: item.name,
-      });
-    }
-  }
-  console.log("Commodities catalog seeded successfully!");
 
   console.log("Database seeding completed successfully!");
 }

@@ -15,22 +15,11 @@ export function useEntityOptions(
   fieldKey?: string,
   currentValue?: string,
 ) {
-  const storeCommodities = useEntitiesStore((state) => state.commodities);
   const storeCenters = useEntitiesStore((state) => state.centers);
   const storeUsers = useEntitiesStore((state) => state.users);
-  const storeCustomers = useEntitiesStore((state) => state.customers);
-  const storeRates = useEntitiesStore((state) => state.rates);
 
   const cachedOptions = React.useMemo(() => {
     switch (entitySlug) {
-      case ProjectSlug.COMMODITIES:
-        if (storeCommodities && storeCommodities.length > 0) {
-          return storeCommodities.map((c) => ({
-            value: String(c.id),
-            label: c.name ? `${c.name} (ID: ${c.id})` : String(c.id),
-          }));
-        }
-        return null;
       case ProjectSlug.CENTERS:
         if (storeCenters && storeCenters.length > 0) {
           return storeCenters.map((c) => ({
@@ -47,26 +36,10 @@ export function useEntityOptions(
           }));
         }
         return null;
-      case ProjectSlug.CUSTOMERS:
-        if (storeCustomers && storeCustomers.length > 0) {
-          return storeCustomers.map((c) => ({
-            value: String(c.id),
-            label: c.name ? `${c.name} (ID: ${c.id})` : String(c.id),
-          }));
-        }
-        return null;
-      case ProjectSlug.RATES:
-        if (storeRates && storeRates.length > 0) {
-          return storeRates.map((r) => ({
-            value: String(r.id),
-            label: r.label,
-          }));
-        }
-        return null;
       default:
         return null;
     }
-  }, [entitySlug, storeCommodities, storeCenters, storeUsers, storeCustomers, storeRates]);
+  }, [entitySlug, storeCenters, storeUsers]);
 
   const [apiOptions, setApiOptions] = React.useState<{ value: string; label: string }[]>([]);
   const [apiLoading, setApiLoading] = React.useState(false);

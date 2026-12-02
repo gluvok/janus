@@ -5,10 +5,7 @@
 
 export * from "./helpers";
 export * from "./centers";
-export * from "./rates";
-export * from "./customers";
 export * from "./entries";
-export * from "./weighments";
 export * from "./users";
 export * from "./settings";
 export * from "./tickets";

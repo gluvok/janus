@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { PermissionKey, ProjectSlug, Unit, WeighmentType } from "@/lib/constants/enums";
+import { PermissionKey, ProjectSlug } from "@/lib/constants/enums";
 import { NextRequest } from "next/server";
 import {
   createMockQueryBuilder,
@@ -58,9 +58,6 @@ describe("GET /api/weighments", () => {
         data: [
           createMockWeighment({
             id: 10,
-            unit: Unit.KG,
-            type: WeighmentType.UNASSIGNED,
-            rate_id: 5,
             in_entry_id: 1,
             out_entry_id: 2,
             in_entry: {
@@ -69,7 +66,6 @@ describe("GET /api/weighments", () => {
               vehicle_number: "KA01AB1234",
               centers: { name: "Center A" },
               users: { name: "Operator 1" },
-              customers: { name: "Farmer 1" },
             },
             out_entry: {
               center_id: 1,
@@ -77,7 +73,6 @@ describe("GET /api/weighments", () => {
               vehicle_number: "KA01AB1234",
               centers: { name: "Center A" },
               users: { name: "Operator 2" },
-              customers: { name: "Farmer 1" },
             },
           }),
         ],
@@ -97,7 +92,6 @@ describe("GET /api/weighments", () => {
     expect(json.data[0].net_weight).toBe(10000);
     expect(json.data[0].in_center_name).toBe("Center A");
     expect(json.data[0].in_center_id).toBe(1);
-    expect(json.data[0].rate_id).toBe(5);
   });
 
   it("uses !inner on in_entry and returns empty list with 200 when no weighments exist for factory", async () => {

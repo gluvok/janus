@@ -1,8 +1,8 @@
 /**
  * @file scripts/test-seed.ts
  * @description Comprehensive database seed script for development, manual testing, and automated QA.
- * Seeds rich test datasets across factories, users (all 5 roles), centers (auto & manual),
- * commodities, rates, customers (linked & unlinked), entries (various statuses, types, dates),
+ * Seeds rich test datasets across factories, users (all roles), centers (auto & manual),
+ * entries (various statuses, types, dates),
  * and merged weighment pairs.
  */
 
@@ -11,14 +11,11 @@ import { EntryStatus, Role } from "../lib/constants/enums";
 import { hashPassword } from "../lib/auth/password";
 import {
   TABLES_IN_CLEAR_ORDER,
-  DEFAULT_COMMODITIES,
   MOCK_IMAGES,
   FACTORY_CONFIGS,
   getUserConfigs,
   getHardwareUserConfigs,
   getCenterConfigs,
-  getRateConfigs,
-  getCustomerConfigs,
   getWeighmentPairScenarios,
   getStandaloneEntries,
   getSampleTickets,
@@ -26,7 +23,7 @@ import {
 } from "./fixtures/seed-data";
 
 const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_KEY; // public keys can't write since realtime.sql locked RLS down
+const supabaseKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_KEY; // public keys can't write: RLS has no open policies
 
 if (!supabaseUrl || !supabaseKey) {
   console.error("Error: Supabase URL and key environment variables are required.");
@@ -80,7 +77,7 @@ async function main() {
   }
 
   // 1. FACTORIES
-  console.log("\n🏭 [1/8] Seeding Factories...");
+  console.log("\n🏭 [1/6] Seeding Factories...");
   const factoryMap = new Map<string, number>();
 
   for (const f of FACTORY_CONFIGS) {
@@ -109,22 +106,18 @@ async function main() {
   const secondaryFactoryId = factoryMap.get("Apex Agro Logistics")!;
 
   // 2. USERS
-  console.log(
-    "\n👥 [2/8] Seeding Users across all personnel roles (Admin, Manager, Operator, Base)...",
-  );
+  console.log("\n👥 [2/6] Seeding Users across all personnel roles (Admin, Manager, Operator)...");
   console.log("  🔒 Hashing passwords with Argon2id...");
-  const [adminPassHash, managerPassHash, operatorPassHash, basePassHash] = await Promise.all([
+  const [adminPassHash, managerPassHash, operatorPassHash] = await Promise.all([
     hashPassword("admin123"),
     hashPassword("manager123"),
     hashPassword("operator123"),
-    hashPassword("user123"),
   ]);
 
   const userConfigs = getUserConfigs(primaryFactoryId, secondaryFactoryId, {
     admin: adminPassHash,
     manager: managerPassHash,
     operator: operatorPassHash,
-    base: basePassHash,
   });
 
   const userMap = new Map<string, number>();
@@ -158,7 +151,7 @@ async function main() {
   }
 
   // 3. CENTERS
-  console.log("\n🏢 [3/8] Seeding Centers (Auto-Approve & Manual)...");
+  console.log("\n🏢 [3/6] Seeding Centers (Auto-Approve & Manual)...");
   const centerConfigs = getCenterConfigs(primaryFactoryId, secondaryFactoryId);
   const centerMap = new Map<string, number>();
   const centerFactoryMap = new Map<string, number>();
@@ -237,103 +230,8 @@ async function main() {
     }
   }
 
-  // 4. COMMODITIES
-  console.log("\n🌾 [4/8] Seeding Commodities Catalog...");
-  const commodityMap = new Map<string, number>();
-
-  for (const item of DEFAULT_COMMODITIES) {
-    const { data: existing } = await supabase
-      .from("commodities")
-      .select("id")
-      .eq("name", item.name)
-      .maybeSingle();
-
-    if (existing) {
-      commodityMap.set(item.name, existing.id);
-    } else {
-      const { data: created, error } = await supabase
-        .from("commodities")
-        .insert({ name: item.name })
-        .select("id")
-        .single();
-      if (error || !created) throw error || new Error(`Failed to create commodity ${item.name}`);
-      commodityMap.set(item.name, created.id);
-    }
-  }
-  console.log(`  ✓ Seeded ${commodityMap.size} commodities catalog items.`);
-
-  // 5. RATES
-  console.log("\n💰 [5/8] Seeding Commodity Rates...");
-  const rateConfigs = getRateConfigs(primaryFactoryId, secondaryFactoryId);
-  const rateMap = new Map<string, number>();
-
-  for (const r of rateConfigs) {
-    const commId = commodityMap.get(r.commodity);
-    if (!commId) continue;
-    const rateKey = `${r.commodity}_${r.unit}_${r.factoryId}`;
-
-    const { data: existing } = await supabase
-      .from("rates")
-      .select("id")
-      .eq("commodity_id", commId)
-      .eq("unit", r.unit)
-      .eq("factory_id", r.factoryId)
-      .maybeSingle();
-
-    if (existing) {
-      rateMap.set(rateKey, existing.id);
-    } else {
-      const { data: created, error } = await supabase
-        .from("rates")
-        .insert({
-          commodity_id: commId,
-          unit_price: r.unit_price,
-          unit: r.unit,
-          factory_id: r.factoryId,
-        })
-        .select("id")
-        .single();
-      if (error || !created) throw error || new Error(`Failed to create rate for ${r.commodity}`);
-      rateMap.set(rateKey, created.id);
-    }
-  }
-  console.log(`  ✓ Seeded ${rateMap.size} pricing rate entries.`);
-
-  // 6. CUSTOMERS
-  console.log("\n🧑‍🌾 [6/8] Seeding Customers (Linked to Base Users and Standalone)...");
-  const customerConfigs = getCustomerConfigs(primaryFactoryId, secondaryFactoryId);
-  const customerMap = new Map<string, number>();
-
-  for (const cust of customerConfigs) {
-    const userId = cust.username ? userMap.get(cust.username) : null;
-    const { data: existing } = await supabase
-      .from("customers")
-      .select("id")
-      .eq("name", cust.name)
-      .eq("factory_id", cust.factoryId)
-      .maybeSingle();
-
-    if (existing) {
-      customerMap.set(cust.name, existing.id);
-    } else {
-      const { data: created, error } = await supabase
-        .from("customers")
-        .insert({
-          name: cust.name,
-          father_name: cust.father_name,
-          user_id: userId,
-          factory_id: cust.factoryId,
-        })
-        .select("id")
-        .single();
-      if (error || !created) throw error || new Error(`Failed to create customer ${cust.name}`);
-      customerMap.set(cust.name, created.id);
-    }
-  }
-  console.log(`  ✓ Seeded ${customerMap.size} customer profiles.`);
-
   // 7. ENTRIES & WEIGHMENTS
-  console.log("\n🚛 [7/8] Seeding Paired Entries and Weighments across date presets...");
+  console.log("\n🚛 [4/6] Seeding Paired Entries and Weighments across date presets...");
   const defaultOperatorId = userMap.get("operator_bob") || userMap.get("admin1")!;
   const charlieOperatorId = userMap.get("operator_charlie") || defaultOperatorId;
   const defaultHardwareUserId = hardwareUserMap.get("hardware123") || 1;
@@ -352,12 +250,6 @@ async function main() {
     northAutoCenterId,
     eastTerminalCenterId,
     southExpressCenterId,
-    wheatRateKg: rateMap.get(`Wheat_kg_${primaryFactoryId}`),
-    copperRateKg: rateMap.get(`Scrap Copper_kg_${primaryFactoryId}`),
-    cornRateKg: rateMap.get(`Corn_kg_${primaryFactoryId}`),
-    wineRateGal: rateMap.get(`Wine_gal_${primaryFactoryId}`),
-    sugarRateQ: rateMap.get(`Sugarcane_q_${primaryFactoryId}`),
-    soyRateKg: rateMap.get(`Soybeans_kg_${primaryFactoryId}`),
   });
 
   let seededWeighmentsCount = 0;
@@ -365,15 +257,12 @@ async function main() {
   const sampleWeighmentIds: number[] = [];
 
   for (const pair of weighmentPairScenarios) {
-    const custId = customerMap.get(pair.customerName);
     const inCreatedAt = getRelativeDate(pair.daysAgo, pair.inHoursAgo);
     const outCreatedAt = getRelativeDate(pair.daysAgo, pair.outHoursAgo);
 
     const isHardware = Boolean(pair.hardwareUserId);
     const createdBy =
       pair.createdBy ?? (isHardware ? defaultHardwareUserId : (pair.userId ?? defaultOperatorId));
-    const approvedBy =
-      pair.approvedBy ?? (pair.autoApproved ? createdBy : (pair.userId ?? defaultOperatorId));
 
     // Insert In Entry
     const { data: inEntry, error: inErr } = await supabase
@@ -386,8 +275,6 @@ async function main() {
         auto_approved: pair.autoApproved,
         center_id: pair.centerId,
         created_by: createdBy,
-        approved_by: approvedBy,
-        customer_id: custId || null,
         images: MOCK_IMAGES,
         created_at: inCreatedAt,
         updated_at: inCreatedAt,
@@ -412,8 +299,6 @@ async function main() {
         auto_approved: pair.autoApproved,
         center_id: pair.centerId,
         created_by: createdBy,
-        approved_by: approvedBy,
-        customer_id: custId || null,
         images: MOCK_IMAGES,
         created_at: outCreatedAt,
         updated_at: outCreatedAt,
@@ -432,8 +317,6 @@ async function main() {
       .insert({
         in_entry_id: inEntry.id,
         out_entry_id: outEntry.id,
-        unit: pair.unit,
-        rate_id: pair.rateId || null,
         created_at: outCreatedAt,
         updated_at: outCreatedAt,
       })
@@ -452,7 +335,7 @@ async function main() {
 
   // 8. UNPAIRED ENTRIES
   console.log(
-    "\n📋 [8/8] Seeding Standalone Unpaired Entries (Pending, Rejected, Active On-Site)...",
+    "\n📋 [5/6] Seeding Standalone Unpaired Entries (Pending, Rejected, Active On-Site)...",
   );
 
   const standaloneEntries = getStandaloneEntries({
@@ -460,7 +343,6 @@ async function main() {
     secondaryFactoryId,
     userMap,
     centerMap,
-    customerMap,
     defaultOperatorId,
     charlieOperatorId,
     defaultHardwareUserId,
@@ -482,7 +364,7 @@ async function main() {
   console.log(`  ✓ Seeded ${standaloneCount} standalone and edge-case entries.`);
 
   // 9. SUPPORT TICKETS
-  console.log("\n🎫 [9/9] Seeding Support Tickets (Pending, Approved, Rejected)...");
+  console.log("\n🎫 [6/6] Seeding Support Tickets (Pending, Approved, Rejected)...");
   const sampleTickets = getSampleTickets({
     sampleEntryIds,
     sampleWeighmentIds,
@@ -510,7 +392,6 @@ async function main() {
   console.log("  • Manager 1:  manager_alice / manager123 (Factory 1)");
   console.log("  • Operator 1: operator_bob / operator123 (Factory 1)");
   console.log("  • Operator 2: operator_charlie / operator123 (Factory 1)");
-  console.log("  • Customer:   cust_ramesh / user123 (Factory 1)");
   console.log("  • Admin 2:    admin2 / admin123 (Factory 2)");
   console.log("📋 Test Edge Ingestion Hardware Users Summary:");
   for (const d of hardwareConfigs) {

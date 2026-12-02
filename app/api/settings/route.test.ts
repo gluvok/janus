@@ -27,7 +27,7 @@ type RawGetHandler = (
 
 const adminUser = { sub: "1", role: Role.ADMIN, factory_id: 1 };
 const managerUser = { sub: "2", role: Role.MANAGER, factory_id: 1 };
-const baseUser = { sub: "3", role: Role.BASE, factory_id: 1 };
+const hardwareUser = { sub: "3", role: Role.HARDWARE, factory_id: 1 };
 const request = new NextRequest("http://localhost/api/settings");
 
 describe("GET /api/settings", () => {
@@ -47,10 +47,10 @@ describe("GET /api/settings", () => {
 
   it("rejects when user lacks READ permission", async () => {
     mockHasPermission.mockReturnValue(false);
-    const response = await (GET as unknown as RawGetHandler)(request, baseUser, {});
+    const response = await (GET as unknown as RawGetHandler)(request, hardwareUser, {});
     expect(response.status).toBe(403);
     expect(mockHasPermission).toHaveBeenCalledWith(
-      baseUser,
+      hardwareUser,
       ProjectSlug.SETTINGS,
       PermissionKey.READ,
     );

@@ -14,7 +14,7 @@ vi.mock("@/db/helpers", async (importOriginal) => {
   };
 });
 
-import { GET, DELETE, PATCH } from "./route";
+import { GET, DELETE } from "./route";
 
 type RawHandler = (
   request: Request,
@@ -146,277 +146,6 @@ describe("Weighments [id] DELETE route handler", () => {
   });
 });
 
-describe("Weighments [id] PATCH route handler", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockHasPermission.mockReturnValue(true);
-  });
-
-  it("updates weighment type when currently unassigned", async () => {
-    const patchRequest = new Request("http://localhost/api/weighments/100", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ type: "in" }),
-    });
-
-    const updateMock = vi.fn(() => ({
-      eq: vi.fn(() => ({
-        is: vi.fn(() => ({
-          select: vi.fn(() => ({
-            single: vi.fn().mockResolvedValue({
-              data: { id: 100, type: "in" },
-              error: null,
-            }),
-          })),
-        })),
-      })),
-    }));
-
-    const mockDb = {
-      from: vi.fn(() => ({
-        select: vi.fn(() => ({
-          eq: vi.fn(() => ({
-            is: vi.fn(() => ({
-              maybeSingle: vi.fn().mockResolvedValue({
-                data: { id: 100, type: "unassigned", rate_id: null },
-                error: null,
-              }),
-            })),
-          })),
-        })),
-        update: updateMock,
-      })),
-    };
-
-    const handler = PATCH as unknown as RawHandler;
-    const response = await handler(patchRequest, sampleUser, mockDb, context);
-
-    expect(response.status).toBe(200);
-    const json = await response.json();
-    expect(json.data.type).toBe("in");
-  });
-
-  it("updates weighment type when rate_id is passed as empty string", async () => {
-    const patchRequest = new Request("http://localhost/api/weighments/100", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ type: "in", rate_id: "" }),
-    });
-
-    const updateMock = vi.fn(() => ({
-      eq: vi.fn(() => ({
-        is: vi.fn(() => ({
-          select: vi.fn(() => ({
-            single: vi.fn().mockResolvedValue({
-              data: { id: 100, type: "in", rate_id: null },
-              error: null,
-            }),
-          })),
-        })),
-      })),
-    }));
-
-    const mockDb = {
-      from: vi.fn(() => ({
-        select: vi.fn(() => ({
-          eq: vi.fn(() => ({
-            is: vi.fn(() => ({
-              maybeSingle: vi.fn().mockResolvedValue({
-                data: { id: 100, type: "unassigned", rate_id: null },
-                error: null,
-              }),
-            })),
-          })),
-        })),
-        update: updateMock,
-      })),
-    };
-
-    const handler = PATCH as unknown as RawHandler;
-    const response = await handler(patchRequest, sampleUser, mockDb, context);
-
-    expect(response.status).toBe(200);
-    const json = await response.json();
-    expect(json.data.type).toBe("in");
-  });
-
-  it("rejects modifying type if type is already set to 'in' or 'out'", async () => {
-    const patchRequest = new Request("http://localhost/api/weighments/100", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ type: "out" }),
-    });
-
-    const mockDb = {
-      from: vi.fn(() => ({
-        select: vi.fn(() => ({
-          eq: vi.fn(() => ({
-            is: vi.fn(() => ({
-              maybeSingle: vi.fn().mockResolvedValue({
-                data: { id: 100, type: "in", rate_id: null },
-                error: null,
-              }),
-            })),
-          })),
-        })),
-      })),
-    };
-
-    const handler = PATCH as unknown as RawHandler;
-    const response = await handler(patchRequest, sampleUser, mockDb, context);
-
-    expect(response.status).toBe(400);
-    const json = await response.json();
-    expect(json.error).toContain("type is already set");
-  });
-
-  it("updates weighment rate_id when currently null", async () => {
-    const patchRequest = new Request("http://localhost/api/weighments/100", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ rate_id: 3 }),
-    });
-
-    const updateMock = vi.fn(() => ({
-      eq: vi.fn(() => ({
-        is: vi.fn(() => ({
-          select: vi.fn(() => ({
-            single: vi.fn().mockResolvedValue({
-              data: { id: 100, type: "unassigned", rate_id: 3 },
-              error: null,
-            }),
-          })),
-        })),
-      })),
-    }));
-
-    const mockDb = {
-      from: vi.fn((table: string) => {
-        if (table === "weighments") {
-          return {
-            select: vi.fn(() => ({
-              eq: vi.fn(() => ({
-                is: vi.fn(() => ({
-                  maybeSingle: vi.fn().mockResolvedValue({
-                    data: { id: 100, type: "unassigned", rate_id: null },
-                    error: null,
-                  }),
-                })),
-              })),
-            })),
-            update: updateMock,
-          };
-        }
-        if (table === "rates") {
-          return {
-            select: vi.fn(() => ({
-              eq: vi.fn(() => ({
-                eq: vi.fn(() => ({
-                  is: vi.fn(() => ({
-                    maybeSingle: vi.fn().mockResolvedValue({
-                      data: { id: 3, factory_id: 1 },
-                      error: null,
-                    }),
-                  })),
-                })),
-              })),
-            })),
-          };
-        }
-        return {};
-      }),
-    };
-
-    const handler = PATCH as unknown as RawHandler;
-    const response = await handler(patchRequest, sampleUser, mockDb, context);
-
-    expect(response.status).toBe(200);
-    const json = await response.json();
-    expect(json.data.rate_id).toBe(3);
-  });
-
-  it("rejects modifying rate_id if rate_id is already set", async () => {
-    const patchRequest = new Request("http://localhost/api/weighments/100", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ rate_id: 4 }),
-    });
-
-    const mockDb = {
-      from: vi.fn(() => ({
-        select: vi.fn(() => ({
-          eq: vi.fn(() => ({
-            is: vi.fn(() => ({
-              maybeSingle: vi.fn().mockResolvedValue({
-                data: { id: 100, type: "unassigned", rate_id: 3 },
-                error: null,
-              }),
-            })),
-          })),
-        })),
-      })),
-    };
-
-    const handler = PATCH as unknown as RawHandler;
-    const response = await handler(patchRequest, sampleUser, mockDb, context);
-
-    expect(response.status).toBe(400);
-    const json = await response.json();
-    expect(json.error).toContain("Rate is already set");
-  });
-
-  it("rejects modifying rate_id if rate does not exist in user's factory", async () => {
-    const patchRequest = new Request("http://localhost/api/weighments/100", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ rate_id: 999 }),
-    });
-
-    const mockDb = {
-      from: vi.fn((table: string) => {
-        if (table === "weighments") {
-          return {
-            select: vi.fn(() => ({
-              eq: vi.fn(() => ({
-                is: vi.fn(() => ({
-                  maybeSingle: vi.fn().mockResolvedValue({
-                    data: { id: 100, type: "unassigned", rate_id: null },
-                    error: null,
-                  }),
-                })),
-              })),
-            })),
-          };
-        }
-        if (table === "rates") {
-          return {
-            select: vi.fn(() => ({
-              eq: vi.fn(() => ({
-                eq: vi.fn(() => ({
-                  is: vi.fn(() => ({
-                    maybeSingle: vi.fn().mockResolvedValue({
-                      data: null,
-                      error: null,
-                    }),
-                  })),
-                })),
-              })),
-            })),
-          };
-        }
-        return {};
-      }),
-    };
-
-    const handler = PATCH as unknown as RawHandler;
-    const response = await handler(patchRequest, sampleUser, mockDb, context);
-
-    expect(response.status).toBe(400);
-    const json = await response.json();
-    expect(json.error).toContain("Rate not found or does not belong to your factory");
-  });
-});
-
 describe("Weighments [id] GET route handler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -478,9 +207,6 @@ describe("Weighments [id] GET route handler", () => {
                     id: 100,
                     in_entry_id: 10,
                     out_entry_id: 20,
-                    unit: "kg",
-                    type: "in",
-                    rate_id: 2,
                     created_at: "2026-09-16T10:00:00.000Z",
                     updated_at: "2026-09-16T10:00:00.000Z",
                     in_entry: {
@@ -493,7 +219,6 @@ describe("Weighments [id] GET route handler", () => {
                       vehicle_number: "KA01AB1234",
                       centers: { name: "Center North" },
                       users: { name: "Operator 1" },
-                      customers: { name: "Customer Alpha", user_id: 10 },
                     },
                     out_entry: {
                       id: 20,
@@ -505,7 +230,6 @@ describe("Weighments [id] GET route handler", () => {
                       vehicle_number: "KA01AB1234",
                       centers: { name: "Center South" },
                       users: { name: "Operator 2" },
-                      customers: { name: "Customer Alpha", user_id: 10 },
                     },
                   },
                   error: null,
@@ -528,39 +252,5 @@ describe("Weighments [id] GET route handler", () => {
     expect(json.data.net_weight).toBe(3000);
     expect(json.data.in_center_name).toBe("Center North");
     expect(json.data.out_center_name).toBe("Center South");
-  });
-
-  it("returns 404 for BASE user if neither entry belongs to user's customer", async () => {
-    const baseUser = { sub: "999", username: "base_user", role: Role.BASE, factory_id: 1 };
-    const req = new Request("http://localhost/api/weighments/100");
-    const mockDb = {
-      from: vi.fn(() => ({
-        select: vi.fn(() => ({
-          eq: vi.fn(() => ({
-            eq: vi.fn(() => ({
-              is: vi.fn(() => ({
-                maybeSingle: vi.fn().mockResolvedValue({
-                  data: {
-                    id: 100,
-                    in_entry: {
-                      customers: { user_id: 50 },
-                    },
-                    out_entry: {
-                      customers: { user_id: 50 },
-                    },
-                  },
-                  error: null,
-                }),
-              })),
-            })),
-          })),
-        })),
-      })),
-    };
-
-    const handler = GET as unknown as RawHandler;
-    const response = await handler(req, baseUser, mockDb, context);
-
-    expect(response.status).toBe(404);
   });
 });

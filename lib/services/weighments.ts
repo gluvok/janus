@@ -4,7 +4,7 @@
  */
 
 import { supabase } from "@/db";
-import { EntryStatus, EntrySource, Unit, WeighmentType, Role } from "@/lib/constants/enums";
+import { EntryStatus, EntrySource, Role } from "@/lib/constants/enums";
 import { ApiErrorMessage } from "@/lib/constants/messages";
 
 export async function validateSequentialApproval(
@@ -85,14 +85,9 @@ export function formatWeighmentRecord(row: Record<string, unknown>): Record<stri
 
   const inUsers = inEntry.users as Record<string, unknown> | undefined;
   const outUsers = outEntry.users as Record<string, unknown> | undefined;
-  const inCustomers = inEntry.customers as Record<string, unknown> | undefined;
-  const outCustomers = outEntry.customers as Record<string, unknown> | undefined;
 
   return {
     id: row.id,
-    unit: row.unit || Unit.KG,
-    type: row.type || WeighmentType.UNASSIGNED,
-    rate_id: (row.rate_id as number | undefined) ?? null,
     gross_weight: grossWeight,
     tare_weight: tareWeight,
     net_weight: netWeight,
@@ -109,10 +104,6 @@ export function formatWeighmentRecord(row: Record<string, unknown>): Record<stri
     in_user_name: inUsers?.name || "",
     out_user_id: outEntry.created_by ?? outEntry.user_id ?? null,
     out_user_name: outUsers?.name || "",
-    in_customer_id: (inEntry.customer_id as number | undefined) ?? null,
-    in_customer_name: inCustomers?.name || "",
-    out_customer_id: (outEntry.customer_id as number | undefined) ?? null,
-    out_customer_name: outCustomers?.name || "",
     vehicle_number: inEntry.vehicle_number || outEntry.vehicle_number || "",
     created_at: row.created_at,
     updated_at: row.updated_at,

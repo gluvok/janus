@@ -4,7 +4,7 @@
  */
 
 import { supabase } from "@/db";
-import { EntryStatus, Role, Unit } from "@/lib/constants/enums";
+import { EntryStatus, Role } from "@/lib/constants/enums";
 
 export async function tryMergeEntries(
   client: typeof supabase,
@@ -101,7 +101,6 @@ export async function tryMergeEntries(
         .insert({
           in_entry_id: e1.id,
           out_entry_id: e2.id,
-          unit: Unit.KG,
         })
         .select("*")
         .single();
@@ -158,7 +157,6 @@ export async function tryMergeEntries(
         .insert({
           in_entry_id: e2.id,
           out_entry_id: eNext.id,
-          unit: Unit.KG,
         })
         .select("*")
         .single();

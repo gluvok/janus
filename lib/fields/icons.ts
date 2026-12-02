@@ -3,104 +3,23 @@
  * @description Lucide icon maps, badge color variants, and display resolvers for table entity attributes.
  */
 
+import { ProjectSlug, Role, EntrySource, EntryStatus, FieldType } from "@/lib/constants/enums";
 import {
-  ProjectSlug,
-  Role,
-  WeighmentType,
-  EntrySource,
-  EntryStatus,
-  FieldType,
-  Unit,
-} from "@/lib/constants/enums";
-import {
-  Sprout,
-  Wheat,
-  Droplet,
-  Hammer,
-  Package,
-  Leaf,
-  Wine,
-  Cable,
-  Flower2,
-  Cloud,
-  Bean,
-  CandyCane,
-  Sun,
   Crown,
-  UserCircle,
   ShieldCheck,
   Briefcase,
   HardHat,
   User,
   Shield,
-  ArrowDownLeft,
-  ArrowUpRight,
-  ArrowLeftRight,
   CheckCircle2,
   XCircle,
   Clock,
-  HelpCircle,
   Sliders,
-  PenTool,
   Cpu,
   Pencil,
   Activity,
-  Ruler,
-  Anvil,
-  Boxes,
   type LucideIcon,
 } from "lucide-react";
-
-export const COMMODITY_ICON_MAP: Record<string, LucideIcon> = {
-  Wheat: Wheat,
-  Corn: Sprout,
-  "Crude Oil": Droplet,
-  "Scrap Copper": Hammer,
-  Barley: Leaf,
-  Wine: Wine,
-  Cable: Cable,
-  Mustard: Flower2,
-  "Mustard Seeds": Flower2,
-  "Mustard Seed": Flower2,
-  Cotton: Cloud,
-  Soybeans: Bean,
-  Soyabeans: Bean,
-  Soybean: Bean,
-  Soya: Bean,
-  Sugarcane: CandyCane,
-  "Sugar Cane": CandyCane,
-  "Sunflower Seeds": Sun,
-  "Sunflower Seed": Sun,
-  Sunflower: Sun,
-};
-
-export function getCommodityIcon(name: string): LucideIcon {
-  if (!name) return Package;
-  const baseName = name.split(" (ID:")[0].trim();
-  const lower = baseName.toLowerCase();
-
-  for (const [key, icon] of Object.entries(COMMODITY_ICON_MAP)) {
-    if (key.toLowerCase() === lower) {
-      return icon;
-    }
-  }
-
-  if (lower.includes("mustard")) return Flower2;
-  if (lower.includes("cotton")) return Cloud;
-  if (lower.includes("soya") || lower.includes("soybean") || lower.includes("soy")) return Bean;
-  if (lower.includes("sugarcane") || lower.includes("sugar") || lower.includes("cane"))
-    return CandyCane;
-  if (lower.includes("sunflower")) return Sun;
-  if (lower.includes("wheat")) return Wheat;
-  if (lower.includes("corn")) return Sprout;
-  if (lower.includes("oil")) return Droplet;
-  if (lower.includes("copper") || lower.includes("scrap")) return Hammer;
-  if (lower.includes("barley")) return Leaf;
-  if (lower.includes("wine")) return Wine;
-  if (lower.includes("cable")) return Cable;
-
-  return COMMODITY_ICON_MAP[baseName] ?? Package;
-}
 
 export function getRoleIcon(role?: string): LucideIcon {
   switch (role) {
@@ -110,8 +29,6 @@ export function getRoleIcon(role?: string): LucideIcon {
       return Briefcase;
     case Role.OPERATOR:
       return HardHat;
-    case Role.BASE:
-      return UserCircle;
     default:
       return Shield;
   }
@@ -125,8 +42,6 @@ export function getRoleColorClass(role?: string): string {
       return "text-blue-700 dark:text-blue-300";
     case Role.OPERATOR:
       return "text-amber-700 dark:text-amber-300";
-    case Role.BASE:
-      return "text-emerald-700 dark:text-emerald-300";
     default:
       return "";
   }
@@ -153,38 +68,6 @@ export function getSourceColorClass(sourceVal?: string): string {
       return "text-sky-700 dark:text-sky-300";
     case EntrySource.MANUAL:
       return "text-indigo-700 dark:text-indigo-300";
-    default:
-      return "";
-  }
-}
-
-export function getTypeIcon(typeVal?: string): LucideIcon {
-  if (!typeVal || typeVal === "all") return ArrowLeftRight;
-  const normalized = typeVal.toLowerCase().trim();
-  switch (normalized) {
-    case WeighmentType.IN:
-      return ArrowDownLeft;
-    case WeighmentType.OUT:
-      return ArrowUpRight;
-    case WeighmentType.UNASSIGNED:
-      return HelpCircle;
-    case "manual":
-      return PenTool;
-    case "device":
-      return Cpu;
-    default:
-      return ArrowLeftRight;
-  }
-}
-
-export function getTypeColorClass(typeVal?: string): string {
-  switch (typeVal?.toLowerCase().trim()) {
-    case WeighmentType.IN:
-      return "text-sky-700 dark:text-sky-300";
-    case WeighmentType.OUT:
-      return "text-orange-700 dark:text-orange-300";
-    case WeighmentType.UNASSIGNED:
-      return "text-muted-foreground";
     default:
       return "";
   }
@@ -285,32 +168,6 @@ export function getVerificationColorClass(val?: string): string {
   return "";
 }
 
-export function getUnitIcon(unitVal?: string): LucideIcon {
-  switch (unitVal?.toLowerCase().trim()) {
-    case Unit.KG:
-      return Anvil;
-    case Unit.Q:
-      return Boxes;
-    case Unit.GAL:
-      return Droplet;
-    default:
-      return Ruler;
-  }
-}
-
-export function getUnitColorClass(unitVal?: string): string {
-  switch (unitVal?.toLowerCase().trim()) {
-    case Unit.KG:
-      return "text-blue-700 dark:text-blue-300";
-    case Unit.Q:
-      return "text-amber-700 dark:text-amber-300";
-    case Unit.GAL:
-      return "text-cyan-700 dark:text-cyan-300";
-    default:
-      return "";
-  }
-}
-
 export function getEditedIcon(val?: string): LucideIcon {
   if (!val || val === "all") return Pencil;
   const normalized = val.toLowerCase().trim();
@@ -325,19 +182,12 @@ export function getEditedIcon(val?: string): LucideIcon {
 
 export function getItemIcon(type: string | ProjectSlug, label: string): LucideIcon | null {
   switch (type) {
-    case ProjectSlug.COMMODITIES:
-      return getCommodityIcon(label);
-    case "unit":
-      return getUnitIcon(label);
     case "role":
     case "roles":
       return getRoleIcon(label);
     case "source":
     case "sources":
       return getSourceIcon(label);
-    case "type":
-    case "types":
-      return getTypeIcon(label);
     case "status":
     case "statuses":
     case "entry_status":
@@ -356,17 +206,12 @@ export function getItemIcon(type: string | ProjectSlug, label: string): LucideIc
 
 export function getItemColorClass(type: string | ProjectSlug, value?: string): string {
   switch (type) {
-    case "unit":
-      return getUnitColorClass(value);
     case "role":
     case "roles":
       return getRoleColorClass(value);
     case "source":
     case "sources":
       return getSourceColorClass(value);
-    case "type":
-    case "types":
-      return getTypeColorClass(value);
     case "status":
     case "statuses":
     case "entry_status":

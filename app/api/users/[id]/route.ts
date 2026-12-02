@@ -167,29 +167,16 @@ export const DELETE = withAuth(
       return forbiddenError();
     }
 
-    // Check if any active entries or customers are linked to this user (parallel)
-    const [linkedEntryResult, linkedCustomerResult] = await Promise.all([
-      client
-        .from("entries")
-        .select("id")
-        .or(`created_by.eq.${entityId},approved_by.eq.${entityId}`)
-        .is("deleted_at", null)
-        .limit(1)
-        .maybeSingle(),
-      client
-        .from("customers")
-        .select("id")
-        .eq("user_id", entityId)
-        .is("deleted_at", null)
-        .limit(1)
-        .maybeSingle(),
-    ]);
+    // Check if any active entries are linked to this user
+    const linkedEntryResult = await client
+      .from("entries")
+      .select("id")
+      .eq("created_by", entityId)
+      .is("deleted_at", null)
+      .limit(1)
+      .maybeSingle();
 
     if (linkedEntryResult.data) {
-      return apiError(ApiErrorMessage.CANNOT_DELETE_USER(entityId), StatusCodes.BAD_REQUEST);
-    }
-
-    if (linkedCustomerResult.data) {
       return apiError(ApiErrorMessage.CANNOT_DELETE_USER(entityId), StatusCodes.BAD_REQUEST);
     }
 

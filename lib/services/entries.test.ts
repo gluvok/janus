@@ -1,10 +1,5 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
-import {
-  createEntry,
-  validateCenterBelongsToFactory,
-  validateCustomerBelongsToFactory,
-  deleteEntries,
-} from "./entries";
+import { createEntry, validateCenterBelongsToFactory, deleteEntries } from "./entries";
 import { EntryStatus, EntrySource, Role } from "@/lib/constants/enums";
 import { ApiErrorMessage } from "@/lib/constants/messages";
 import type { supabase } from "@/db";
@@ -72,42 +67,14 @@ describe("Entries Service", () => {
     });
   });
 
-  describe("validateCustomerBelongsToFactory", () => {
-    it("passes when customer exists in factory", async () => {
-      mockClient.from.mockReturnValue({
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        is: vi.fn().mockReturnThis(),
-        maybeSingle: vi.fn().mockResolvedValue({ data: { id: 2 }, error: null }),
-      });
-
-      await expect(validateCustomerBelongsToFactory(mockClient, 2, 10)).resolves.toBeUndefined();
-    });
-
-    it("throws CUSTOMER_NOT_FOUND when customer is missing", async () => {
-      mockClient.from.mockReturnValue({
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        is: vi.fn().mockReturnThis(),
-        maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
-      });
-
-      await expect(validateCustomerBelongsToFactory(mockClient, 2, 10)).rejects.toThrow(
-        ApiErrorMessage.CUSTOMER_NOT_FOUND,
-      );
-    });
-  });
-
   describe("createEntry", () => {
-    it("creates a manual entry with default pending status and customer", async () => {
+    it("creates a manual entry with default pending status", async () => {
       const insertedEntry = {
         id: 100,
         vehicle_number: "MH12AB1234",
         weight: 12000,
         center_id: 1,
         created_by: 5,
-        approved_by: null,
-        customer_id: 2,
         factory_id: 10,
         status: EntryStatus.PENDING,
         auto_approved: false,
@@ -137,14 +104,6 @@ describe("Entries Service", () => {
             }),
           };
         }
-        if (table === "customers") {
-          return {
-            select: vi.fn().mockReturnThis(),
-            eq: vi.fn().mockReturnThis(),
-            is: vi.fn().mockReturnThis(),
-            maybeSingle: vi.fn().mockResolvedValue({ data: { id: 2 }, error: null }),
-          };
-        }
         if (table === "entries") {
           return {
             insert: vi.fn().mockReturnValue({
@@ -162,7 +121,6 @@ describe("Entries Service", () => {
         vehicleNumber: "MH12AB1234",
         weight: 12000,
         centerId: 1,
-        customerId: 2,
         images: ["data:image/jpeg;base64,..."],
       });
 
@@ -180,8 +138,6 @@ describe("Entries Service", () => {
         weight: 15000,
         center_id: 1,
         created_by: 3,
-        approved_by: 3,
-        customer_id: null,
         factory_id: 10,
         status: EntryStatus.APPROVED,
         auto_approved: true,
@@ -258,8 +214,6 @@ describe("Entries Service", () => {
         weight: 15000,
         center_id: 1,
         created_by: 3,
-        approved_by: null,
-        customer_id: null,
         factory_id: 10,
         status: EntryStatus.PENDING,
         auto_approved: false,

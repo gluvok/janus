@@ -14,8 +14,6 @@ import { getSystemColumns } from "./system";
 import { getActionsColumn } from "./actions";
 
 import { getCentersColumns } from "./centers";
-import { getRatesColumns } from "./rates";
-import { getCustomersColumns } from "./customers";
 import { getEntriesColumns } from "./entries";
 import { getWeighmentsColumns } from "./weighments";
 import { getUsersColumns } from "./users";
@@ -33,10 +31,6 @@ function getSpecificColumns<T extends RowData>(
   switch (projectSlug) {
     case ProjectSlug.CENTERS:
       return getCentersColumns<T>();
-    case ProjectSlug.RATES:
-      return getRatesColumns<T>();
-    case ProjectSlug.CUSTOMERS:
-      return getCustomersColumns<T>();
     case ProjectSlug.ENTRIES:
       return getEntriesColumns<T>();
     case ProjectSlug.WEIGHMENTS:

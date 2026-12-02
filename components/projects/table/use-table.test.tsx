@@ -49,9 +49,6 @@ vi.mock("@/lib/store", () => {
       triggerEntitiesUpdate: mockTriggerEntitiesUpdate,
       fetchCenters: vi.fn().mockResolvedValue([]),
       fetchUsers: vi.fn().mockResolvedValue([]),
-      fetchCustomers: vi.fn().mockResolvedValue([]),
-      fetchRates: vi.fn().mockResolvedValue([]),
-      fetchCommodities: vi.fn().mockResolvedValue([]),
     }),
     subscribe: () => () => {},
   };

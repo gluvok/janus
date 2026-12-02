@@ -120,9 +120,9 @@ describe("Entries [id] route handlers", () => {
     const handler = PATCH as unknown as RawHandler;
     const response = await handler(patchRequest, sampleUser, mockDb, context);
 
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(403);
     const json = await response.json();
-    expect(json.error).toBe(ApiErrorMessage.VEHICLE_ALREADY_EDITED_LOCKED);
+    expect(json.error).toBe(ApiErrorMessage.ENTRY_FULLY_LOCKED);
   });
 
   it("rejects updating vehicle_number on manually approved entry", async () => {
@@ -138,32 +138,6 @@ describe("Entries [id] route handlers", () => {
           auto_approved: false,
           detected_vehicle_number: null,
           vehicle_number: "KA01AB1111",
-        }),
-      }),
-    });
-
-    const handler = PATCH as unknown as RawHandler;
-    const response = await handler(patchRequest, sampleUser, mockDb, context);
-
-    expect(response.status).toBe(400);
-    const json = await response.json();
-    expect(json.error).toBe(ApiErrorMessage.CANNOT_MODIFY_MANUALLY_APPROVED_VEHICLE);
-  });
-
-  it("rejects PATCH when entry is fully locked (approved with customer and edited/manual)", async () => {
-    const patchRequest = createMockJsonRequest("http://localhost/api/entries/10", "PATCH", {
-      vehicle_number: "KA01AB8888",
-    });
-
-    const mockDb = createMockSupabase({
-      entries: createMockQueryBuilder({
-        maybeSingleData: createMockEntry({
-          id: 10,
-          status: EntryStatus.APPROVED,
-          auto_approved: false,
-          detected_vehicle_number: null,
-          vehicle_number: "KA01AB1111",
-          customer_id: 5,
         }),
       }),
     });
@@ -270,45 +244,6 @@ describe("Entries [id] route handlers", () => {
     expect(response.status).toBe(400);
     const json = await response.json();
     expect(json.error).toBe("Cannot modify weight on a device entry.");
-  });
-
-  it("allows updating customer_id on manually approved entry when customer_id is null", async () => {
-    const patchRequest = createMockJsonRequest("http://localhost/api/entries/10", "PATCH", {
-      customer_id: 3,
-    });
-
-    const existingEntry = createMockEntry({
-      id: 10,
-      status: EntryStatus.APPROVED,
-      source: EntrySource.MANUAL,
-      auto_approved: false,
-      detected_vehicle_number: null,
-      customer_id: null,
-    });
-
-    let fetchCount = 0;
-    const entriesQuery = createMockQueryBuilder({
-      maybeSingleData: existingEntry,
-      singleData: { ...existingEntry, customer_id: 3 },
-    });
-    entriesQuery.maybeSingle.mockImplementation(async () => {
-      fetchCount++;
-      return { data: fetchCount === 1 ? existingEntry : null, error: null };
-    });
-
-    const mockDb = createMockSupabase({
-      customers: createMockQueryBuilder({ maybeSingleData: { id: 3 } }),
-      entries: entriesQuery,
-      weighments: createMockQueryBuilder({ maybeSingleData: null }),
-    });
-
-    const handler = PATCH as unknown as RawHandler;
-    const response = await handler(patchRequest, sampleUser, mockDb, context);
-
-    expect(response.status).toBe(200);
-    const json = await response.json();
-    expect(json.data.customer_id).toBe(3);
-    expect(json.data.edited).toBe(false);
   });
 
   it("rejects approving an entry when vehicle_number is NO_PLATE_DETECTED", async () => {

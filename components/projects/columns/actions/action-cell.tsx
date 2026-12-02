@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import { getField, useEntitiesStore, useAuthStore, hasPermission } from "@/lib/store";
 import { type EntityRecord } from "@/types";
 import { type ColumnActionsCallbacks } from "../index";
-import { ProjectSlug, WeighmentType, EntryStatus, PermissionKey } from "@/lib/constants/enums";
+import { ProjectSlug, EntryStatus, PermissionKey } from "@/lib/constants/enums";
 import { isValidIndianPlate } from "@/lib/validation";
 import { hasRowWritePermission, hasRowDeletePermission } from "./permissions";
 import { ActionMenu } from "./action-menu";
@@ -61,35 +61,19 @@ export function ActionCell<T extends EntityRecord>({
   let canApproveEntry = false;
   let canRejectEntry = false;
 
-  if (projectSlug === ProjectSlug.WEIGHMENTS) {
-    const typeVal = getField(item, "type");
-    const rateIdVal = getField(item, "rate_id");
-    const isTypeFixed =
-      typeVal !== null &&
-      typeVal !== undefined &&
-      typeVal !== "" &&
-      typeVal !== WeighmentType.UNASSIGNED;
-    const isRateFixed = rateIdVal !== null && rateIdVal !== undefined && rateIdVal !== "";
-    if (isTypeFixed && isRateFixed) {
-      hasRowWrite = false;
-    }
-  }
-
   if (projectSlug === ProjectSlug.ENTRIES) {
     const entryStatus = getField(item, "status") as EntryStatus | string;
     const isAutoApproved = Boolean(getField(item, "auto_approved"));
     const detectedVehicle = getField(item, "detected_vehicle_number");
     const isEdited = Boolean(detectedVehicle && vehicleNumber && detectedVehicle !== vehicleNumber);
-    const customerId = getField(item, "customer_id");
     const isApproved = entryStatus === EntryStatus.APPROVED || isAutoApproved;
-    const hasCustomer = customerId !== null && customerId !== undefined && customerId !== "";
 
     const isValidPlate = isValidIndianPlate(vehicleNumber);
 
     if (entryStatus === EntryStatus.REJECTED) {
       hasRowWrite = false;
     } else if (isApproved) {
-      if (hasCustomer && (!isAutoApproved || isEdited)) {
+      if (!isAutoApproved || isEdited) {
         hasRowWrite = false;
       }
     } else if (entryStatus === EntryStatus.PENDING) {

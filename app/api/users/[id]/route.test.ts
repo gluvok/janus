@@ -136,7 +136,7 @@ describe("User mutation guards", () => {
         chain.select = vi.fn(() => chain);
         chain.eq = vi.fn(() => chain);
         chain.is = vi.fn(() => chain);
-        chain.maybeSingle = vi.fn().mockResolvedValue({ data: { id: 1, role: Role.BASE } });
+        chain.maybeSingle = vi.fn().mockResolvedValue({ data: { id: 1, role: Role.OPERATOR } });
         return chain;
       }),
     };
@@ -364,7 +364,7 @@ describe("User mutation guards", () => {
           });
           return sessionChain;
         }
-        if (table === "entries" || table === "customers") {
+        if (table === "entries") {
           const checkChain: Record<string, unknown> = {};
           checkChain.select = vi.fn(() => checkChain);
           checkChain.eq = vi.fn(() => checkChain);
@@ -379,8 +379,8 @@ describe("User mutation guards", () => {
         userChain.select = vi.fn(() => userChain);
         userChain.eq = vi.fn(() => userChain);
         userChain.is = vi.fn(() => userChain);
-        // Target is Base user (id: 1), actor is Admin (sub: "99")
-        userChain.maybeSingle = vi.fn().mockResolvedValue({ data: { id: 1, role: Role.BASE } });
+        // Target is Operator user (id: 1), actor is Admin (sub: "99")
+        userChain.maybeSingle = vi.fn().mockResolvedValue({ data: { id: 1, role: Role.OPERATOR } });
         userChain.update = vi.fn(() => userChain);
         return userChain;
       }),

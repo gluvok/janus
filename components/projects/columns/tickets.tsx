@@ -29,7 +29,6 @@ export function getTicketsColumns<T extends RowData>(): ColumnDef<ProjectTableFe
       const entries = rec.entries as { vehicle_number?: string; weight?: number } | undefined;
       const weighments = rec.weighments as
         | {
-            unit?: string;
             net_weight?: number;
             in_entry?: { vehicle_number?: string } | null;
           }

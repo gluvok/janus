@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
 import { createCustomColumn } from "./helpers";
-import { getCommodityIcon } from "@/lib/fields";
 
 interface PrimaryKeyConfig {
   label: string;
@@ -42,15 +41,7 @@ const PRIMARY_KEY_CONFIGS: Record<string, PrimaryKeyConfig> = {
   name: {
     label: "Name",
     icon: Tag,
-    renderCell: (val) => {
-      const Icon = getCommodityIcon(val);
-      return (
-        <div className="flex items-center gap-1.5 font-semibold text-foreground text-xs">
-          <Icon className="h-3.5 w-3.5 text-muted-foreground/75" />
-          {val}
-        </div>
-      );
-    },
+    renderCell: (val) => <div className="font-semibold text-foreground text-xs">{val}</div>,
   },
   id: {
     label: "ID",

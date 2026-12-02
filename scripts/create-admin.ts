@@ -2,7 +2,7 @@
  * @file scripts/create-admin.ts
  * @description Dedicated script to create or update an admin user in Supabase.
  * Strictly accepts only a single factory_id argument.
- * Does not touch centers, weighments, commodities, or hardware accounts.
+ * Does not touch centers, weighments, or hardware accounts.
  */
 
 import { createClient } from "@supabase/supabase-js";

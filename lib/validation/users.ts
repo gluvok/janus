@@ -6,7 +6,7 @@
 import { z } from "zod";
 import { Role } from "@/lib/constants/enums";
 
-export const MANAGEABLE_ROLES = [Role.ADMIN, Role.MANAGER, Role.OPERATOR, Role.BASE] as const;
+export const MANAGEABLE_ROLES = [Role.ADMIN, Role.MANAGER, Role.OPERATOR] as const;
 
 export const manageableRoleSchema = z.enum(MANAGEABLE_ROLES, {
   message: "Invalid role selected.",

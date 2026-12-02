@@ -5,35 +5,9 @@
 
 import { type ColumnDef, type RowData } from "@tanstack/react-table";
 import { type ProjectTableFeatures } from "@/components/data-table/features";
-import {
-  Tag,
-  Weight,
-  Truck,
-  PackageCheck,
-  Ruler,
-  Image,
-  Building,
-  User,
-  Users,
-  Clock,
-  ArrowLeftRight,
-  IndianRupee,
-} from "lucide-react";
-import { WeighmentType } from "@/lib/constants/enums";
-import {
-  getTypeIcon,
-  getTypeColorClass,
-  getUnitIcon,
-  getUnitColorClass,
-} from "@/lib/fields/helpers";
-import { cn, formatDateTime } from "@/lib/utils";
-import {
-  createTextColumn,
-  createBaseColumn,
-  createCustomColumn,
-  createIdColumn,
-  badgeBaseClass,
-} from "./helpers";
+import { Tag, Weight, Truck, PackageCheck, Image, Building, User, Clock } from "lucide-react";
+import { formatDateTime } from "@/lib/utils";
+import { createTextColumn, createBaseColumn, createCustomColumn, createIdColumn } from "./helpers";
 import { WeighmentImagesCell } from "./weighments-cell";
 
 export function getWeighmentsColumns<T extends RowData>(): ColumnDef<ProjectTableFeatures, T>[] {
@@ -44,28 +18,6 @@ export function getWeighmentsColumns<T extends RowData>(): ColumnDef<ProjectTabl
       return (
         <span className="font-mono text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground border border-border">
           {vn}
-        </span>
-      );
-    }),
-    createCustomColumn("unit", "Unit", Ruler, (val) => {
-      const unit = String(val || "");
-      const Icon = getUnitIcon(unit);
-      return (
-        <span className={cn(badgeBaseClass, "tracking-wide gap-1.5", getUnitColorClass(unit))}>
-          <Icon className="h-3 w-3 shrink-0" />
-          {unit}
-        </span>
-      );
-    }),
-    createIdColumn("rate_id", "Rate ID", IndianRupee),
-    createCustomColumn("type", "Type", ArrowLeftRight, (val) => {
-      const type = ((val as string) || WeighmentType.UNASSIGNED).toLowerCase();
-      const Icon = getTypeIcon(type);
-
-      return (
-        <span className={cn(badgeBaseClass, "capitalize gap-1.5", getTypeColorClass(type))}>
-          <Icon className="h-3 w-3 shrink-0" />
-          {type}
         </span>
       );
     }),
@@ -117,9 +69,5 @@ export function getWeighmentsColumns<T extends RowData>(): ColumnDef<ProjectTabl
     createTextColumn("in_user_name", "In-User Name", User),
     createIdColumn("out_user_id", "Out-User ID", User),
     createTextColumn("out_user_name", "Out-User Name", User),
-    createIdColumn("in_customer_id", "In-Customer ID", Users),
-    createTextColumn("in_customer_name", "In-Customer Name", Users),
-    createIdColumn("out_customer_id", "Out-Customer ID", Users),
-    createTextColumn("out_customer_name", "Out-Customer Name", Users),
   ];
 }

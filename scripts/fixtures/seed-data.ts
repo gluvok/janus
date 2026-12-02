@@ -3,7 +3,7 @@
  * @description Static datasets, test scenarios, and fixture generators for database seeding.
  */
 
-import { Role, Unit, EntryStatus, WeighmentType, TicketStatus } from "../../lib/constants/enums";
+import { Role, EntryStatus, TicketStatus } from "../../lib/constants/enums";
 
 // Tables in reverse dependency order for clearing
 export const TABLES_IN_CLEAR_ORDER = [
@@ -11,9 +11,6 @@ export const TABLES_IN_CLEAR_ORDER = [
   "tickets",
   "weighments",
   "entries",
-  "rates",
-  "customers",
-  "commodities",
   "users",
   "centers",
   "factories",
@@ -27,21 +24,6 @@ export function getRelativeDate(daysAgo: number, hoursAgo = 0, minutesAgo = 0): 
   date.setMinutes(date.getMinutes() - minutesAgo);
   return date.toISOString();
 }
-
-export const DEFAULT_COMMODITIES = [
-  { name: "Wheat" },
-  { name: "Scrap Copper" },
-  { name: "Corn" },
-  { name: "Crude Oil" },
-  { name: "Barley" },
-  { name: "Wine" },
-  { name: "Cable" },
-  { name: "Sugarcane" },
-  { name: "Soybeans" },
-  { name: "Sunflower Seeds" },
-  { name: "Cotton" },
-  { name: "Mustard" },
-];
 
 export const MOCK_IMAGES = [
   "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?w=600&auto=format&fit=crop&q=60",
@@ -61,7 +43,7 @@ export interface SeedUserConfig {
 export function getUserConfigs(
   primaryFactoryId: number,
   secondaryFactoryId: number,
-  hashes: { admin: string; manager: string; operator: string; base: string },
+  hashes: { admin: string; manager: string; operator: string },
 ): SeedUserConfig[] {
   return [
     // Primary Factory Users
@@ -91,34 +73,6 @@ export function getUserConfigs(
       name: "Charlie Davis (Scale Operator)",
       role: Role.OPERATOR,
       pass: hashes.operator,
-      factoryId: primaryFactoryId,
-    },
-    {
-      username: "cust_ramesh",
-      name: "Ramesh Kumar",
-      role: Role.BASE,
-      pass: hashes.base,
-      factoryId: primaryFactoryId,
-    },
-    {
-      username: "cust_anita",
-      name: "Anita Patel",
-      role: Role.BASE,
-      pass: hashes.base,
-      factoryId: primaryFactoryId,
-    },
-    {
-      username: "cust_vikram",
-      name: "Vikram Singh",
-      role: Role.BASE,
-      pass: hashes.base,
-      factoryId: primaryFactoryId,
-    },
-    {
-      username: "cust_priya",
-      name: "Priya Sharma",
-      role: Role.BASE,
-      pass: hashes.base,
       factoryId: primaryFactoryId,
     },
     // Secondary Factory Users
@@ -183,126 +137,16 @@ export function getCenterConfigs(
   ];
 }
 
-export interface SeedRateConfig {
-  commodity: string;
-  unit_price: string;
-  unit: Unit;
-  factoryId: number;
-}
-
-export function getRateConfigs(
-  primaryFactoryId: number,
-  secondaryFactoryId: number,
-): SeedRateConfig[] {
-  return [
-    { commodity: "Wheat", unit_price: "28.50", unit: Unit.KG, factoryId: primaryFactoryId },
-    { commodity: "Wheat", unit_price: "2850.00", unit: Unit.Q, factoryId: primaryFactoryId },
-    { commodity: "Scrap Copper", unit_price: "650.00", unit: Unit.KG, factoryId: primaryFactoryId },
-    { commodity: "Corn", unit_price: "22.00", unit: Unit.KG, factoryId: primaryFactoryId },
-    { commodity: "Corn", unit_price: "2200.00", unit: Unit.Q, factoryId: primaryFactoryId },
-    { commodity: "Crude Oil", unit_price: "85.00", unit: Unit.GAL, factoryId: primaryFactoryId },
-    { commodity: "Barley", unit_price: "19.50", unit: Unit.KG, factoryId: primaryFactoryId },
-    { commodity: "Wine", unit_price: "140.00", unit: Unit.GAL, factoryId: primaryFactoryId },
-    { commodity: "Cable", unit_price: "420.00", unit: Unit.KG, factoryId: primaryFactoryId },
-    { commodity: "Sugarcane", unit_price: "3.80", unit: Unit.KG, factoryId: primaryFactoryId },
-    { commodity: "Sugarcane", unit_price: "380.00", unit: Unit.Q, factoryId: primaryFactoryId },
-    { commodity: "Soybeans", unit_price: "48.00", unit: Unit.KG, factoryId: primaryFactoryId },
-    { commodity: "Cotton", unit_price: "72.00", unit: Unit.KG, factoryId: primaryFactoryId },
-    // Factory 2 Rates
-    { commodity: "Wheat", unit_price: "29.00", unit: Unit.KG, factoryId: secondaryFactoryId },
-    { commodity: "Corn", unit_price: "21.50", unit: Unit.KG, factoryId: secondaryFactoryId },
-    { commodity: "Soybeans", unit_price: "47.50", unit: Unit.KG, factoryId: secondaryFactoryId },
-  ];
-}
-
-export interface SeedCustomerConfig {
-  name: string;
-  father_name: string;
-  username: string | null;
-  factoryId: number;
-}
-
-export function getCustomerConfigs(
-  primaryFactoryId: number,
-  secondaryFactoryId: number,
-): SeedCustomerConfig[] {
-  return [
-    // Linked customers (Factory 1)
-    {
-      name: "Ramesh Kumar",
-      father_name: "Suresh Kumar",
-      username: "cust_ramesh",
-      factoryId: primaryFactoryId,
-    },
-    {
-      name: "Anita Patel",
-      father_name: "Mahesh Patel",
-      username: "cust_anita",
-      factoryId: primaryFactoryId,
-    },
-    {
-      name: "Vikram Singh",
-      father_name: "Balwan Singh",
-      username: "cust_vikram",
-      factoryId: primaryFactoryId,
-    },
-    {
-      name: "Priya Sharma",
-      father_name: "Rajendra Sharma",
-      username: "cust_priya",
-      factoryId: primaryFactoryId,
-    },
-    // Standalone unlinked customers (Factory 1)
-    {
-      name: "Sunil Verma",
-      father_name: "Kishan Verma",
-      username: null,
-      factoryId: primaryFactoryId,
-    },
-    {
-      name: "Deepak Choudhary",
-      father_name: "Ram Niwas",
-      username: null,
-      factoryId: primaryFactoryId,
-    },
-    {
-      name: "Meena Devi",
-      father_name: "Gopal Prasad",
-      username: null,
-      factoryId: primaryFactoryId,
-    },
-    { name: "Kavita Rao", father_name: "Jagdish Rao", username: null, factoryId: primaryFactoryId },
-    // Factory 2 customers
-    {
-      name: "Harpreet Singh",
-      father_name: "Gurdeep Singh",
-      username: null,
-      factoryId: secondaryFactoryId,
-    },
-    {
-      name: "Amit Shah",
-      father_name: "Jayantilal Shah",
-      username: null,
-      factoryId: secondaryFactoryId,
-    },
-  ];
-}
-
 export interface WeighmentPairScenario {
   vehicleNumber: string;
   detectedVehicle?: string;
   inWeight: number;
   outWeight: number;
-  customerName: string;
   centerId: number;
   createdBy?: number;
-  approvedBy?: number | null;
   hardwareUserId?: number | null;
   userId?: number | null;
   autoApproved: boolean;
-  weighmentType: WeighmentType;
-  unit: Unit;
-  rateId?: number;
   daysAgo: number;
   inHoursAgo: number;
   outHoursAgo: number;
@@ -316,12 +160,6 @@ export function getWeighmentPairScenarios(ctx: {
   northAutoCenterId: number;
   eastTerminalCenterId: number;
   southExpressCenterId: number;
-  wheatRateKg?: number;
-  copperRateKg?: number;
-  cornRateKg?: number;
-  wineRateGal?: number;
-  sugarRateQ?: number;
-  soyRateKg?: number;
 }): WeighmentPairScenario[] {
   return [
     // Today - Wheat Inbound (Gross In -> Tare Out)
@@ -330,14 +168,10 @@ export function getWeighmentPairScenarios(ctx: {
       detectedVehicle: "KA01EA1024",
       inWeight: 42500,
       outWeight: 14200,
-      customerName: "Ramesh Kumar",
       centerId: ctx.northAutoCenterId,
       hardwareUserId: ctx.defaultHardwareUserId,
       userId: null,
       autoApproved: true,
-      weighmentType: WeighmentType.IN,
-      unit: Unit.KG,
-      rateId: ctx.wheatRateKg,
       daysAgo: 0,
       inHoursAgo: 4,
       outHoursAgo: 2,
@@ -348,14 +182,10 @@ export function getWeighmentPairScenarios(ctx: {
       detectedVehicle: "MH12PQ9080",
       inWeight: 31200,
       outWeight: 12100,
-      customerName: "Anita Patel",
       centerId: ctx.mainCenterId,
       hardwareUserId: null,
       userId: ctx.defaultOperatorId,
       autoApproved: false,
-      weighmentType: WeighmentType.IN,
-      unit: Unit.KG,
-      rateId: ctx.copperRateKg,
       daysAgo: 0,
       inHoursAgo: 6,
       outHoursAgo: 3,
@@ -366,14 +196,10 @@ export function getWeighmentPairScenarios(ctx: {
       detectedVehicle: "DL03CC4421",
       inWeight: 38900,
       outWeight: 13400,
-      customerName: "Vikram Singh",
       centerId: ctx.northAutoCenterId,
       hardwareUserId: ctx.defaultHardwareUserId,
       userId: null,
       autoApproved: true,
-      weighmentType: WeighmentType.IN,
-      unit: Unit.KG,
-      rateId: ctx.cornRateKg,
       daysAgo: 1,
       inHoursAgo: 8,
       outHoursAgo: 5,
@@ -384,14 +210,10 @@ export function getWeighmentPairScenarios(ctx: {
       detectedVehicle: "HR26BR7711",
       inWeight: 15600,
       outWeight: 44200,
-      customerName: "Priya Sharma",
       centerId: ctx.southExpressCenterId,
       hardwareUserId: ctx.defaultHardwareUserId,
       userId: null,
       autoApproved: true,
-      weighmentType: WeighmentType.OUT,
-      unit: Unit.GAL,
-      rateId: ctx.wineRateGal,
       daysAgo: 2,
       inHoursAgo: 7,
       outHoursAgo: 4,
@@ -402,14 +224,10 @@ export function getWeighmentPairScenarios(ctx: {
       detectedVehicle: "GJ06ZZ3312",
       inWeight: 46800,
       outWeight: 15300,
-      customerName: "Sunil Verma",
       centerId: ctx.eastTerminalCenterId,
       hardwareUserId: null,
       userId: ctx.charlieOperatorId,
       autoApproved: false,
-      weighmentType: WeighmentType.IN,
-      unit: Unit.Q,
-      rateId: ctx.sugarRateQ,
       daysAgo: 4,
       inHoursAgo: 9,
       outHoursAgo: 6,
@@ -420,14 +238,10 @@ export function getWeighmentPairScenarios(ctx: {
       detectedVehicle: "RJ14GH6655",
       inWeight: 39500,
       outWeight: 14100,
-      customerName: "Deepak Choudhary",
       centerId: ctx.mainCenterId,
       hardwareUserId: null,
       userId: ctx.defaultOperatorId,
       autoApproved: false,
-      weighmentType: WeighmentType.IN,
-      unit: Unit.KG,
-      rateId: ctx.soyRateKg,
       daysAgo: 6,
       inHoursAgo: 5,
       outHoursAgo: 2,
@@ -438,14 +252,10 @@ export function getWeighmentPairScenarios(ctx: {
       detectedVehicle: "UP32AB5544",
       inWeight: 45100,
       outWeight: 14800,
-      customerName: "Meena Devi",
       centerId: ctx.northAutoCenterId,
       hardwareUserId: ctx.defaultHardwareUserId,
       userId: null,
       autoApproved: true,
-      weighmentType: WeighmentType.IN,
-      unit: Unit.KG,
-      rateId: ctx.wheatRateKg,
       daysAgo: 12,
       inHoursAgo: 6,
       outHoursAgo: 3,
@@ -456,14 +266,10 @@ export function getWeighmentPairScenarios(ctx: {
       detectedVehicle: "PB10XY8899",
       inWeight: 28400,
       outWeight: 11900,
-      customerName: "Kavita Rao",
       centerId: ctx.eastTerminalCenterId,
       hardwareUserId: null,
       userId: ctx.charlieOperatorId,
       autoApproved: false,
-      weighmentType: WeighmentType.IN,
-      unit: Unit.KG,
-      rateId: ctx.copperRateKg,
       daysAgo: 20,
       inHoursAgo: 8,
       outHoursAgo: 5,
@@ -474,14 +280,10 @@ export function getWeighmentPairScenarios(ctx: {
       detectedVehicle: "WB02MM1122",
       inWeight: 41200,
       outWeight: 13900,
-      customerName: "Ramesh Kumar",
       centerId: ctx.mainCenterId,
       hardwareUserId: null,
       userId: ctx.defaultOperatorId,
       autoApproved: false,
-      weighmentType: WeighmentType.IN,
-      unit: Unit.KG,
-      rateId: ctx.cornRateKg,
       daysAgo: 35,
       inHoursAgo: 7,
       outHoursAgo: 4,
@@ -494,7 +296,6 @@ export function getStandaloneEntries(ctx: {
   secondaryFactoryId: number;
   userMap: Map<string, number>;
   centerMap: Map<string, number>;
-  customerMap: Map<string, number>;
   defaultOperatorId: number;
   charlieOperatorId: number;
   defaultHardwareUserId: number;
@@ -514,8 +315,6 @@ export function getStandaloneEntries(ctx: {
       auto_approved: false,
       center_id: ctx.mainCenterId,
       created_by: ctx.defaultOperatorId,
-      approved_by: null,
-      customer_id: ctx.customerMap.get("Anita Patel"),
       images: MOCK_IMAGES,
       created_at: getRelativeDate(0, 1),
     },
@@ -528,8 +327,6 @@ export function getStandaloneEntries(ctx: {
       auto_approved: false,
       center_id: ctx.northAutoCenterId,
       created_by: ctx.defaultHardwareUserId,
-      approved_by: null,
-      customer_id: ctx.customerMap.get("Vikram Singh"),
       images: MOCK_IMAGES,
       created_at: getRelativeDate(0, 2),
     },
@@ -542,8 +339,6 @@ export function getStandaloneEntries(ctx: {
       auto_approved: false,
       center_id: ctx.southExpressCenterId,
       created_by: ctx.defaultHardwareUserId,
-      approved_by: null,
-      customer_id: ctx.customerMap.get("Sunil Verma"),
       images: MOCK_IMAGES,
       created_at: getRelativeDate(1, 4),
     },
@@ -556,8 +351,6 @@ export function getStandaloneEntries(ctx: {
       auto_approved: false,
       center_id: ctx.eastTerminalCenterId,
       created_by: ctx.defaultOperatorId,
-      approved_by: null,
-      customer_id: ctx.customerMap.get("Deepak Choudhary"),
       images: [],
       created_at: getRelativeDate(3, 6),
     },
@@ -570,8 +363,6 @@ export function getStandaloneEntries(ctx: {
       auto_approved: true,
       center_id: ctx.northAutoCenterId,
       created_by: ctx.defaultHardwareUserId,
-      approved_by: ctx.defaultHardwareUserId,
-      customer_id: ctx.customerMap.get("Ramesh Kumar"),
       images: MOCK_IMAGES,
       created_at: getRelativeDate(0, 1, 30),
     },
@@ -584,8 +375,6 @@ export function getStandaloneEntries(ctx: {
       auto_approved: false,
       center_id: ctx.mainCenterId,
       created_by: ctx.defaultOperatorId,
-      approved_by: ctx.defaultOperatorId,
-      customer_id: ctx.customerMap.get("Priya Sharma"),
       images: [],
       created_at: getRelativeDate(0, 0, 45),
     },
@@ -598,8 +387,6 @@ export function getStandaloneEntries(ctx: {
       auto_approved: true,
       center_id: ctx.centerMap.get("Apex Inbound Scale")!,
       created_by: ctx.apexHardwareUserId,
-      approved_by: ctx.apexHardwareUserId,
-      customer_id: ctx.customerMap.get("Harpreet Singh"),
       images: MOCK_IMAGES,
       created_at: getRelativeDate(1, 3),
     },

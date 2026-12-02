@@ -8,7 +8,7 @@
  */
 
 import { useWatch, type UseFormReturn, type FieldValues } from "react-hook-form";
-import { EntityCombobox, RoleCombobox, UnitCombobox, TypeCombobox } from "@/components/combobox";
+import { EntityCombobox, RoleCombobox } from "@/components/combobox";
 import { FieldType } from "@/lib/constants/enums";
 import { type FieldConfig, getReferencedEntitySlug } from "@/lib/fields";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -106,28 +106,6 @@ export function FormFieldInput({ field, form, idPrefix, disabled }: FormFieldInp
       return (
         <RoleCombobox
           id={`${idPrefix}-role-trigger`}
-          value={stringValue}
-          onChange={(val) =>
-            form.setValue(field.key, val, { shouldValidate: true, shouldDirty: true })
-          }
-          disabled={disabled}
-        />
-      );
-    case FieldType.UNIT:
-      return (
-        <UnitCombobox
-          id={`${idPrefix}-unit-trigger`}
-          value={stringValue}
-          onChange={(val) =>
-            form.setValue(field.key, val, { shouldValidate: true, shouldDirty: true })
-          }
-          disabled={disabled}
-        />
-      );
-    case FieldType.TYPE:
-      return (
-        <TypeCombobox
-          id={`${idPrefix}-type-trigger`}
           value={stringValue}
           onChange={(val) =>
             form.setValue(field.key, val, { shouldValidate: true, shouldDirty: true })

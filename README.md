@@ -12,13 +12,9 @@ Industrial Weighing, Procurement & Multi-Tenant Center Management System.
 ```bash
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_SECRET_KEY=your-secret-key
-SUPABASE_PUBLISHABLE_KEY=your-publishable-key
-SUPABASE_JWT_SECRET=your-jwt-secret
 ```
 
 - `SUPABASE_SECRET_KEY` is the secret key (`sb_secret_…`, or the legacy service-role key). It bypasses all access policies, so keep it server-only.
-- `SUPABASE_PUBLISHABLE_KEY` is the publishable key (`sb_publishable_…`, or the legacy anon key). It is safe to send to the browser, which uses it for Realtime.
-- `SUPABASE_JWT_SECRET` signs short-lived Realtime tokens. Keep it server-only.
 
 ---
 
@@ -34,11 +30,10 @@ pnpm install
 
 For a new database instance, run the following SQL scripts in your Supabase SQL Editor:
 
-1. `schema.sql` — provisions tables, enums, triggers, and RLS (no open access policies; the server uses the service role).
+1. `schema.sql` — provisions tables, enums, triggers, RLS (no open access policies; the server uses the service role), the Factory Data API stored procedures, and revokes RPC access from `anon`/`authenticated`. It drops and recreates every table, so never run it on a database that holds data.
 2. `storage.sql` — provisions the `gluvok` storage bucket and file access policies.
-3. `data_api.sql` — provisions `api_key` on `factories`, the `factory_processed_weighments` table, and the `get_factory_weighment_data` / `acknowledge_factory_weighment` stored procedures for the Factory Data API.
-4. `entries_data_api.sql` — provisions the `factory_processed_entries` table and the `get_factory_entry_data` / `acknowledge_factory_entry` stored procedures.
-5. `realtime.sql` — locks down open access, revokes RPC access from `anon`/`authenticated`, and provisions the `notifications` table, its triggers, and the Realtime listen policy. Run it last, and re-run it whenever you re-run any file above. Safe to re-run.
+
+For an existing database that predates the removal of customers, commodities, rates, notifications and the `base` role, take a backup and run `migration.sql` once instead. It keeps all remaining data, runs in a single transaction, and is safe to re-run. It drops the `customers`, `commodities`, `rates` and `notifications` tables, `entries.customer_id`, `entries.approved_by`, `weighments.type`, `weighments.rate_id`, `weighments.unit`, and the `base` value of `role_enum` (it aborts if any user still has that role).
 
 ### Start Development Server
 
@@ -94,11 +89,10 @@ pnpm seed
 - **Factory & Center**: Configures the tenant factory and collection center.
 - **Admin User**: Created with the specified username/password (Role: `admin`).
 - **Hardware Edge Users**: Usernames `pi1`, `pi2`, Password `hardware123` (Role: `hardware`).
-- **Commodities**: Default commodity catalog (Wheat, Scrap Copper, Corn, etc.).
 
 ### Seed Only Admin User
 
-If you only want to create or reset an admin user without touching centers, commodities, or devices, run `pnpm seed:admin` with the target `factory_id` as the only argument (it seeds username `admin` and password `admin123`):
+If you only want to create or reset an admin user without touching centers or devices, run `pnpm seed:admin` with the target `factory_id` as the only argument (it seeds username `admin` and password `admin123`):
 
 ```bash
 pnpm seed:admin <factory_id>
@@ -175,10 +169,9 @@ Configurable via the **Settings** page (admin-only):
 
 ## 7. Role-Based Access Control (RBAC) & Account Management
 
-- **Admin**: Full administrative management (manages Operator & Base users, soft-deletes users, updates factory settings).
-- **Manager**: Operational management (views Users, Rates, Settings, Tickets, Customers, Entries, Weighments; can create/edit Operator & Base users and customers; user deletion disabled).
-- **Operator**: Operational execution (shares Manager view access across Users, Rates, Settings, Tickets, Customers, Entries, Weighments; can edit Base users and self; user creation/deletion disabled; settings read-only).
-- **Base**: Field worker (views Entries and Weighments; manages own credentials via `/account`).
+- **Admin**: Full administrative management (manages Operator users, soft-deletes users, updates factory settings).
+- **Manager**: Operational management (views Users, Settings, Tickets, Entries, Weighments; can create/edit Operator users; user deletion disabled).
+- **Operator**: Operational execution (shares Manager view access across Users, Settings, Tickets, Entries, Weighments; can edit self; user creation/deletion disabled; settings read-only).
 - **Hardware**: Edge device integration (API-only for automated entry creation).
 
 ### Self-Service Account Management (`/account`)

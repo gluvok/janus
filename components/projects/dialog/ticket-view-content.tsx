@@ -28,7 +28,6 @@ export function TicketViewContent({ item, primaryIdKey, onOpenChange }: TicketVi
   const entryWeight = ticket.entries?.weight;
   const weighmentPlate = ticket.weighments?.in_entry?.vehicle_number;
   const weighmentNet = ticket.weighments?.net_weight;
-  const weighmentUnit = ticket.weighments?.unit;
 
   return (
     <>
@@ -78,7 +77,7 @@ export function TicketViewContent({ item, primaryIdKey, onOpenChange }: TicketVi
                   </span>
                   {weighmentPlate ? (
                     <span className="text-muted-foreground font-mono ml-1.5">
-                      (Plate: {weighmentPlate} · Net: {weighmentNet} {weighmentUnit})
+                      (Plate: {weighmentPlate} · Net: {weighmentNet} kg)
                     </span>
                   ) : null}
                 </div>

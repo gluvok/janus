@@ -14,7 +14,6 @@ describe("entries validation", () => {
     const result = addEntrySchema.parse(validEntry);
 
     expect(result.status).toBe(EntryStatus.PENDING);
-    expect(result.customer_id).toBeNull();
   });
 
   it("parses valid manual entry with omitted user_id", () => {
@@ -140,11 +139,7 @@ describe("entries validation", () => {
     ).toThrow();
   });
 
-  it("allows partial edits for entry customer, weight, and vehicle_number", () => {
-    expect(editEntrySchema.parse({ customer_id: "5" })).toEqual({
-      customer_id: 5,
-    });
-
+  it("allows partial edits for entry weight and vehicle_number", () => {
     expect(
       editEntrySchema.parse({
         vehicle_number: "GJ01AB1234",

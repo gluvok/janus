@@ -7,7 +7,7 @@ import {
   updateRow,
   apiRequest,
 } from "./common";
-import { ProjectSlug, Unit } from "@/lib/constants/enums";
+import { ProjectSlug } from "@/lib/constants/enums";
 import { useAuthStore } from "@/lib/store/auth";
 
 vi.mock("axios", () => ({
@@ -39,7 +39,7 @@ describe("fetchEntityPaginatedFromApi", () => {
       search: "al",
       sortColumn: "name",
       sortDesc: true,
-      filters: { unit: Unit.KG },
+      filters: { auto_approve: "true" },
     });
 
     expect(axios.get).toHaveBeenCalledWith("/api/centers", {
@@ -49,7 +49,7 @@ describe("fetchEntityPaginatedFromApi", () => {
         search: "al",
         sort_column: "name",
         sort_desc: true,
-        unit: Unit.KG,
+        auto_approve: "true",
       },
     });
 
@@ -108,9 +108,9 @@ describe("deleteRows", () => {
   it("sends one collection DELETE request containing all selected IDs", async () => {
     vi.mocked(axios.delete).mockResolvedValue({ data: { deleted_count: 3 } });
 
-    await expect(deleteRows(ProjectSlug.CUSTOMERS, [1, 2, 3])).resolves.toBe(3);
+    await expect(deleteRows(ProjectSlug.USERS, [1, 2, 3])).resolves.toBe(3);
 
-    expect(axios.delete).toHaveBeenCalledWith("/api/customers", {
+    expect(axios.delete).toHaveBeenCalledWith("/api/users", {
       data: { ids: [1, 2, 3] },
     });
   });

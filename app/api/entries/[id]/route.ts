@@ -25,9 +25,7 @@ export const GET = withAuth<{ id: string }>(async (_req, user, client, ctx) => {
   const [{ data, error }, { data: linkedWeighment }] = await Promise.all([
     client
       .from("entries")
-      .select(
-        `*, centers!inner(name, factory_id), created_by_user:users!created_by(name, role), approved_by_user:users!approved_by(name, role), customers(name, user_id)`,
-      )
+      .select(`*, centers!inner(name, factory_id), created_by_user:users!created_by(name, role)`)
       .eq("id", entryId)
       .eq("centers.factory_id", user.factory_id!)
       .is("deleted_at", null)
@@ -44,14 +42,6 @@ export const GET = withAuth<{ id: string }>(async (_req, user, client, ctx) => {
     return apiError(ApiErrorMessage.ENTRY_NOT_FOUND, StatusCodes.NOT_FOUND);
   }
 
-  if (user.role === Role.BASE) {
-    const userId = parseInt(user.sub, 10);
-    const customer = data.customers as { user_id?: number } | undefined;
-    if (customer?.user_id !== userId) {
-      return apiError(ApiErrorMessage.ENTRY_NOT_FOUND, StatusCodes.NOT_FOUND);
-    }
-  }
-
   const isApproved = data.status === EntryStatus.APPROVED || data.auto_approved === true;
   const isEdited = Boolean(
     isApproved &&
@@ -62,8 +52,6 @@ export const GET = withAuth<{ id: string }>(async (_req, user, client, ctx) => {
 
   const centers = data.centers as Record<string, unknown> | undefined;
   const createdByUser = data.created_by_user as Record<string, unknown> | undefined;
-  const approvedByUser = data.approved_by_user as Record<string, unknown> | undefined;
-  const customers = data.customers as Record<string, unknown> | undefined;
   const isHardware = createdByUser?.role === Role.HARDWARE;
 
   const weighmentInfo = linkedWeighment
@@ -82,10 +70,8 @@ export const GET = withAuth<{ id: string }>(async (_req, user, client, ctx) => {
     edited: isEdited,
     center_name: centers?.name || "",
     created_by_name: createdByUser?.name || "",
-    approved_by_name: approvedByUser?.name || "",
     user_id: data.created_by ?? (data.user_id as number | undefined) ?? null,
     user_name: createdByUser?.name || "",
-    customer_name: customers?.name || "",
     linked_weighment: weighmentInfo,
   };
 
@@ -234,10 +220,6 @@ export const PATCH = withAuth<{ id: string }>(async (req, user, client, ctx) => 
         seqErr instanceof Error ? seqErr.message : ApiErrorMessage.SEQUENTIAL_APPROVAL_FAILED;
       return apiError(msg, StatusCodes.BAD_REQUEST);
     }
-  }
-
-  if (isTransitioningToApproved) {
-    updates["approved_by"] = parseInt(user.sub, 10);
   }
 
   updates["updated_at"] = new Date().toISOString();

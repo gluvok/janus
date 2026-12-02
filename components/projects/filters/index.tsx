@@ -10,7 +10,6 @@ import { type ProjectTableFeatures } from "@/components/data-table/features";
 import { ProjectSlug } from "@/lib/constants/enums";
 import { CentersFilters } from "./centers";
 import { EntriesFilters } from "./entries";
-import { RatesFilters } from "./rates";
 import { UsersFilters } from "./users";
 import { WeighmentsFilters } from "./weighments";
 import { TicketsFilters } from "./tickets";
@@ -18,7 +17,6 @@ import { TicketsFilters } from "./tickets";
 export * from "./common";
 export * from "./centers";
 export * from "./entries";
-export * from "./rates";
 export * from "./users";
 export * from "./weighments";
 export * from "./tickets";
@@ -28,7 +26,6 @@ export function hasProjectFilters(slug: string): boolean {
   return (
     slug === ProjectSlug.CENTERS ||
     slug === ProjectSlug.ENTRIES ||
-    slug === ProjectSlug.RATES ||
     slug === ProjectSlug.USERS ||
     slug === ProjectSlug.WEIGHMENTS ||
     slug === ProjectSlug.TICKETS
@@ -49,8 +46,6 @@ export function ProjectFilters<TData extends RowData>({
       return <CentersFilters table={table} />;
     case ProjectSlug.ENTRIES:
       return <EntriesFilters table={table} />;
-    case ProjectSlug.RATES:
-      return <RatesFilters table={table} />;
     case ProjectSlug.USERS:
       return <UsersFilters table={table} />;
     case ProjectSlug.WEIGHMENTS:

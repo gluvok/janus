@@ -21,7 +21,7 @@ type RawHandler = (
 
 const adminUser = { sub: "1", role: Role.ADMIN, factory_id: 1 };
 const operatorUser = { sub: "2", role: Role.OPERATOR, factory_id: 1 };
-const baseUser = { sub: "3", role: Role.BASE, factory_id: 1 };
+const hardwareUser = { sub: "3", role: Role.HARDWARE, factory_id: 1 };
 const context = { params: Promise.resolve({}) };
 
 describe("Tickets API route handlers (/api/tickets)", () => {
@@ -30,9 +30,9 @@ describe("Tickets API route handlers (/api/tickets)", () => {
   });
 
   describe("GET /api/tickets", () => {
-    it("rejects base and hardware roles", async () => {
+    it("rejects hardware roles", async () => {
       const req = new NextRequest("http://localhost/api/tickets");
-      const response = await (GET as unknown as RawHandler)(req, baseUser, {}, context);
+      const response = await (GET as unknown as RawHandler)(req, hardwareUser, {}, context);
       expect(response.status).toBe(403);
     });
 
@@ -73,12 +73,12 @@ describe("Tickets API route handlers (/api/tickets)", () => {
   });
 
   describe("POST /api/tickets", () => {
-    it("rejects base users from creating tickets", async () => {
+    it("rejects hardware users from creating tickets", async () => {
       const req = new NextRequest("http://localhost/api/tickets", {
         method: "POST",
         body: JSON.stringify({ entry_id: 1, concern: "Something is wrong here" }),
       });
-      const response = await (POST as unknown as RawHandler)(req, baseUser, {}, context);
+      const response = await (POST as unknown as RawHandler)(req, hardwareUser, {}, context);
       expect(response.status).toBe(403);
     });
 

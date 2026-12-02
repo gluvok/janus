@@ -125,7 +125,6 @@ describe("Entries route handlers (/api/entries)", () => {
                         created_by: 5,
                         centers: { name: "Main Center" },
                         users: { name: "Operator 1" },
-                        customers: { name: "Customer A" },
                       },
                     ],
                     count: 1,
@@ -147,7 +146,6 @@ describe("Entries route handlers (/api/entries)", () => {
       expect(json.data[0].center_name).toBe("Main Center");
       expect(json.data[0].user_id).toBe(5);
       expect(json.data[0].user_name).toBe("Operator 1");
-      expect(json.data[0].customer_name).toBe("Customer A");
       expect(json.pagination.total).toBe(1);
     });
 
@@ -194,43 +192,6 @@ describe("Entries route handlers (/api/entries)", () => {
       const json = await response.json();
       expect(json.data).toHaveLength(2);
       expect(json.data[0]).not.toHaveProperty("edited");
-    });
-
-    it("scopes entries query with customers!inner and customers.user_id for Role.BASE users", async () => {
-      const selectMock = vi.fn();
-      const eqMock = vi.fn();
-      const mockQuery: Record<string, unknown> = {};
-      mockQuery.select = selectMock.mockImplementation(() => mockQuery);
-      mockQuery.eq = eqMock.mockImplementation(() => mockQuery);
-      mockQuery.is = vi.fn(() => mockQuery);
-      mockQuery.order = vi.fn(() => mockQuery);
-      mockQuery.range = vi.fn().mockResolvedValue({
-        data: [{ id: 5, vehicle_number: "BASE123" }],
-        count: 1,
-        error: null,
-      });
-
-      const mockDb = {
-        from: vi.fn(() => mockQuery),
-      };
-
-      const baseUser = {
-        sub: "10",
-        username: "cust_priya",
-        role: Role.BASE,
-        factory_id: 1,
-      };
-
-      const req = new NextRequest("http://localhost/api/entries?page=1&limit=10");
-      const handler = GET as unknown as RawHandler;
-      const response = await handler(req, baseUser, mockDb, context);
-
-      expect(response.status).toBe(200);
-      expect(selectMock).toHaveBeenCalledWith(
-        "*, centers!inner(name, factory_id), created_by_user:users!created_by(name, role), approved_by_user:users!approved_by(name, role), customers!inner(name, user_id)",
-        { count: "exact" },
-      );
-      expect(eqMock).toHaveBeenCalledWith("customers.user_id", 10);
     });
   });
 
@@ -386,7 +347,6 @@ describe("Entries route handlers (/api/entries)", () => {
         weight: 15000,
         center_id: 1,
         created_by: 5,
-        approved_by: 5,
         factory_id: 1,
         source: EntrySource.DEVICE,
         status: EntryStatus.PENDING,
@@ -497,7 +457,6 @@ describe("Entries route handlers (/api/entries)", () => {
         weight: 15000,
         center_id: 1,
         created_by: 5,
-        approved_by: null,
         factory_id: 1,
         source: EntrySource.DEVICE,
         status: EntryStatus.PENDING,

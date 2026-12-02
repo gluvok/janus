@@ -175,7 +175,7 @@ describe("Users collection route handlers (/api/users)", () => {
         method: "DELETE",
         body: JSON.stringify({ ids: [1] }), // adminUser.sub = "1"
       });
-      // role-lookup query returns a Base user, but actor is also id 1
+      // role-lookup query returns an Operator user, but actor is also id 1
       const mockDb = {
         from: vi.fn(() => {
           const chain: Record<string, unknown> = {};
@@ -185,7 +185,7 @@ describe("Users collection route handlers (/api/users)", () => {
           chain.is = vi.fn(() => chain);
           chain.limit = vi
             .fn()
-            .mockResolvedValue({ data: [{ id: 1, role: Role.BASE }], error: null });
+            .mockResolvedValue({ data: [{ id: 1, role: Role.OPERATOR }], error: null });
           return chain;
         }),
       };
@@ -216,37 +216,6 @@ describe("Users collection route handlers (/api/users)", () => {
       expect(response.status).toBe(403);
     });
 
-    it("rejects deletion when customer is linked to user", async () => {
-      mockHasPermission.mockReturnValue(true);
-      let callCount = 0;
-      const mockDb = {
-        from: vi.fn(() => {
-          callCount++;
-          const chain: Record<string, unknown> = {};
-          chain.select = vi.fn(() => chain);
-          chain.in = vi.fn(() => chain);
-          chain.eq = vi.fn(() => chain);
-          chain.is = vi.fn(() => chain);
-          if (callCount === 1) {
-            // role-lookup: target is Base, actor is Admin (sub: "1"), target id: 3 ≠ sub
-            chain.limit = vi
-              .fn()
-              .mockResolvedValue({ data: [{ id: 3, role: Role.BASE }], error: null });
-          } else {
-            // customer-link check
-            chain.limit = vi.fn().mockResolvedValue({ data: [{ id: 10 }], error: null });
-          }
-          return chain;
-        }),
-      };
-      const req = new Request("http://localhost/api/users", {
-        method: "DELETE",
-        body: JSON.stringify({ ids: [3] }),
-      });
-      const response = await (DELETE as unknown as RawHandler)(req, adminUser, mockDb, context);
-      expect(response.status).toBe(400);
-    });
-
     it("successfully bulk-deletes a permitted user", async () => {
       mockHasPermission.mockReturnValue(true);
       let callCount = 0;
@@ -259,13 +228,10 @@ describe("Users collection route handlers (/api/users)", () => {
           chain.eq = vi.fn(() => chain);
           chain.is = vi.fn(() => chain);
           if (callCount === 1) {
-            // role-lookup: target is Base
+            // role-lookup: target is Operator
             chain.limit = vi
               .fn()
-              .mockResolvedValue({ data: [{ id: 3, role: Role.BASE }], error: null });
-          } else if (callCount === 2) {
-            // customer-link check: none
-            chain.limit = vi.fn().mockResolvedValue({ data: [], error: null });
+              .mockResolvedValue({ data: [{ id: 3, role: Role.OPERATOR }], error: null });
           } else {
             // actual update
             chain.update = vi.fn(() => chain);

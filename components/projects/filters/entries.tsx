@@ -11,7 +11,7 @@ import { type ProjectTableFeatures } from "@/components/data-table/features";
 import { EntryStatus, EntrySource, FieldType } from "@/lib/constants/enums";
 import { BaseCombobox } from "@/components/combobox/base";
 import { getSourceIcon, getStatusIcon, getAutoApproveIcon } from "@/lib/fields/helpers";
-import { CenterFilter, CustomerFilter, UserFilter, setTableColumnFilter } from "./common";
+import { CenterFilter, UserFilter, setTableColumnFilter } from "./common";
 
 interface EntriesFiltersProps<TData extends RowData> {
   table: ReactTable<ProjectTableFeatures, TData>;
@@ -94,9 +94,6 @@ export function EntriesFilters<TData extends RowData>({ table }: EntriesFiltersP
 
       {/* Operator / User */}
       <UserFilter table={table} />
-
-      {/* Customer */}
-      <CustomerFilter table={table} />
     </div>
   );
 }

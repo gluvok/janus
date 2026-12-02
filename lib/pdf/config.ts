@@ -14,7 +14,6 @@ export const MANDATORY_PDF_FIELDS: Record<string, MandatoryPdfField[]> = {
   [ProjectSlug.WEIGHMENTS]: [
     { id: "id", label: "ID" },
     { id: "vehicle_number", label: "Vehicle Number" },
-    { id: "unit", label: "Unit" },
     { id: "gross_weight", label: "Gross Weight" },
     { id: "tare_weight", label: "Tare Weight" },
     { id: "net_weight", label: "Net Weight" },
@@ -33,18 +32,6 @@ export const MANDATORY_PDF_FIELDS: Record<string, MandatoryPdfField[]> = {
     { id: "id", label: "ID" },
     { id: "name", label: "Name" },
     { id: "auto_approve", label: "Auto Approve" },
-    { id: "created_at", label: "Created At" },
-  ],
-  [ProjectSlug.RATES]: [
-    { id: "id", label: "ID" },
-    { id: "commodity_name", label: "Commodity" },
-    { id: "rate", label: "Rate" },
-    { id: "created_at", label: "Created At" },
-  ],
-  [ProjectSlug.CUSTOMERS]: [
-    { id: "id", label: "ID" },
-    { id: "name", label: "Customer Name" },
-    { id: "phone", label: "Phone" },
     { id: "created_at", label: "Created At" },
   ],
   [ProjectSlug.USERS]: [

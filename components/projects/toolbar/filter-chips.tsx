@@ -9,26 +9,9 @@ import * as React from "react";
 import { type ColumnFilter } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  X,
-  ListFilter,
-  Calendar,
-  Building,
-  UserCog,
-  Users,
-  Tag,
-  IndianRupee,
-  Truck,
-} from "lucide-react";
+import { X, ListFilter, Calendar, Building, UserCog, Truck } from "lucide-react";
 import { format } from "date-fns";
-import {
-  getRoleIcon,
-  getSourceIcon,
-  getStatusIcon,
-  getTypeIcon,
-  getUnitIcon,
-  getAutoApproveIcon,
-} from "@/lib/fields";
+import { getRoleIcon, getSourceIcon, getStatusIcon, getAutoApproveIcon } from "@/lib/fields";
 
 function formatSafeDate(dateStr: string, dateFormat = "LLL dd, yyyy"): string {
   try {
@@ -51,7 +34,7 @@ function formatFilterChipLabel(id: string, value: unknown): string {
   if (id === "created_at" || id === "updated_at") {
     return `Date: ${formatSafeDate(valStr)}`;
   }
-  if (id === "source" || id === "status" || id === "type") {
+  if (id === "source" || id === "status") {
     return `${id.charAt(0).toUpperCase() + id.slice(1)}: ${valStr.charAt(0).toUpperCase() + valStr.slice(1)}`;
   }
 
@@ -101,15 +84,6 @@ function getFilterChipIcon(
   ) {
     return UserCog;
   }
-  if (id === "customer_id" || id === "customer_name") {
-    return Users;
-  }
-  if (id === "commodity_id" || id === "commodity_name") {
-    return Tag;
-  }
-  if (id === "rate_id") {
-    return IndianRupee;
-  }
   if (id === "role") {
     return getRoleIcon(String(value || ""));
   }
@@ -118,12 +92,6 @@ function getFilterChipIcon(
   }
   if (id === "status") {
     return getStatusIcon(String(value || ""));
-  }
-  if (id === "type") {
-    return getTypeIcon(String(value || ""));
-  }
-  if (id === "unit") {
-    return getUnitIcon(String(value || ""));
   }
   if (id === "auto_approved" || id === "auto_approve") {
     return getAutoApproveIcon(String(value || ""));

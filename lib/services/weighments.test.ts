@@ -5,7 +5,7 @@ import {
   formatWeighmentRecord,
   deleteWeighments,
 } from "./weighments";
-import { EntryStatus, Role, Unit } from "@/lib/constants/enums";
+import { EntryStatus, Role } from "@/lib/constants/enums";
 import type { supabase } from "@/db";
 import { createMockQueryBuilder } from "@/tests/test-utils";
 
@@ -112,7 +112,6 @@ describe("Weighments Service", () => {
               id: 100,
               in_entry_id: 1,
               out_entry_id: 2,
-              unit: Unit.KG,
             },
           });
         }
@@ -123,7 +122,6 @@ describe("Weighments Service", () => {
         id: 100,
         in_entry_id: 1,
         out_entry_id: 2,
-        unit: Unit.KG,
       });
       // Should NOT filter by center_id when check_center_on_merge is false
       expect(entriesQuery2.eq).not.toHaveBeenCalledWith("center_id", 10);
@@ -172,7 +170,6 @@ describe("Weighments Service", () => {
               id: 100,
               in_entry_id: 1,
               out_entry_id: 2,
-              unit: Unit.KG,
             },
           });
         }
@@ -183,7 +180,6 @@ describe("Weighments Service", () => {
         id: 100,
         in_entry_id: 1,
         out_entry_id: 2,
-        unit: Unit.KG,
       });
       // Should filter by center_id when check_center_on_merge is true
       expect(entriesQuery2.eq).toHaveBeenCalledWith("center_id", 10);
@@ -267,7 +263,6 @@ describe("Weighments Service", () => {
               id: 101,
               in_entry_id: 1,
               out_entry_id: 2,
-              unit: Unit.KG,
             },
           });
         }
@@ -278,18 +273,14 @@ describe("Weighments Service", () => {
         id: 101,
         in_entry_id: 1,
         out_entry_id: 2,
-        unit: Unit.KG,
       });
     });
   });
 
   describe("formatWeighmentRecord", () => {
-    it("correctly formats weighment with rate_id, center, weights, and timestamps", () => {
+    it("correctly formats weighment with center, weights, and timestamps", () => {
       const mockRow = {
         id: 10,
-        unit: Unit.KG,
-        type: "unassigned",
-        rate_id: 7,
         in_entry_id: 1,
         out_entry_id: 2,
         created_at: "2026-08-31T10:00:00Z",
@@ -302,8 +293,6 @@ describe("Weighments Service", () => {
           centers: { name: "Center A" },
           user_id: 2,
           users: { name: "Operator 1" },
-          customer_id: 3,
-          customers: { name: "Customer 1" },
           images: ["img1.jpg"],
         },
         out_entry: {
@@ -314,8 +303,6 @@ describe("Weighments Service", () => {
           centers: { name: "Center B" },
           user_id: 4,
           users: { name: "Operator 2" },
-          customer_id: 3,
-          customers: { name: "Customer 1" },
           images: ["img2.jpg"],
         },
       };
@@ -323,9 +310,6 @@ describe("Weighments Service", () => {
       const result = formatWeighmentRecord(mockRow);
       expect(result).toEqual({
         id: 10,
-        unit: Unit.KG,
-        type: "unassigned",
-        rate_id: 7,
         gross_weight: 40000,
         tare_weight: 15000,
         net_weight: 25000,
@@ -342,10 +326,6 @@ describe("Weighments Service", () => {
         in_user_name: "Operator 1",
         out_user_id: 4,
         out_user_name: "Operator 2",
-        in_customer_id: 3,
-        in_customer_name: "Customer 1",
-        out_customer_id: 3,
-        out_customer_name: "Customer 1",
         vehicle_number: "KA01AB1234",
         created_at: "2026-08-31T10:00:00Z",
         updated_at: "2026-08-31T10:00:00Z",
@@ -355,9 +335,6 @@ describe("Weighments Service", () => {
     it("safely handles weighment when in_entry and out_entry are missing or null", () => {
       const mockRow = {
         id: 20,
-        unit: Unit.KG,
-        type: "unassigned",
-        rate_id: null,
         in_entry_id: 1,
         out_entry_id: 2,
         created_at: "2026-08-31T10:00:00Z",
@@ -369,9 +346,6 @@ describe("Weighments Service", () => {
       const result = formatWeighmentRecord(mockRow);
       expect(result).toEqual({
         id: 20,
-        unit: Unit.KG,
-        type: "unassigned",
-        rate_id: null,
         gross_weight: 0,
         tare_weight: 0,
         net_weight: 0,
@@ -388,10 +362,6 @@ describe("Weighments Service", () => {
         in_user_name: "",
         out_user_id: null,
         out_user_name: "",
-        in_customer_id: null,
-        in_customer_name: "",
-        out_customer_id: null,
-        out_customer_name: "",
         vehicle_number: "",
         created_at: "2026-08-31T10:00:00Z",
         updated_at: "2026-08-31T10:00:00Z",
@@ -401,9 +371,6 @@ describe("Weighments Service", () => {
     it("safely handles weighment when centers is missing on in_entry", () => {
       const mockRow = {
         id: 30,
-        unit: Unit.KG,
-        type: "unassigned",
-        rate_id: null,
         in_entry_id: 1,
         out_entry_id: 2,
         created_at: "2026-08-31T10:00:00Z",

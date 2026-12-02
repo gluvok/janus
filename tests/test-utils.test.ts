@@ -7,7 +7,7 @@ import {
   createMockWeighment,
   createMockJsonRequest,
 } from "./test-utils";
-import { Role, EntryStatus, EntrySource, Unit, WeighmentType } from "@/lib/constants/enums";
+import { Role, EntryStatus, EntrySource } from "@/lib/constants/enums";
 
 describe("Test Utils & Mocks", () => {
   it("creates a chainable query builder with thenable resolution", async () => {
@@ -57,9 +57,9 @@ describe("Test Utils & Mocks", () => {
     expect(entry.status).toBe(EntryStatus.APPROVED);
     expect(entry.source).toBe(EntrySource.DEVICE);
 
-    const weighment = createMockWeighment({ unit: Unit.Q });
-    expect(weighment.unit).toBe(Unit.Q);
-    expect(weighment.type).toBe(WeighmentType.UNASSIGNED);
+    const weighment = createMockWeighment({ in_entry_id: 7 });
+    expect(weighment.in_entry_id).toBe(7);
+    expect(weighment.out_entry_id).toBe(2);
   });
 
   it("creates mock json request", async () => {

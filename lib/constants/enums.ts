@@ -7,14 +7,7 @@ export enum Role {
   ADMIN = "admin",
   MANAGER = "manager",
   OPERATOR = "operator",
-  BASE = "base",
   HARDWARE = "hardware",
-}
-
-export enum Unit {
-  KG = "kg",
-  Q = "q",
-  GAL = "gal",
 }
 
 export enum EntryStatus {
@@ -34,17 +27,8 @@ export enum EntrySource {
   MANUAL = "manual",
 }
 
-export enum WeighmentType {
-  UNASSIGNED = "unassigned",
-  IN = "in",
-  OUT = "out",
-}
-
 export enum ProjectSlug {
   CENTERS = "centers",
-  COMMODITIES = "commodities",
-  RATES = "rates",
-  CUSTOMERS = "customers",
   ENTRIES = "entries",
   WEIGHMENTS = "weighments",
   USERS = "users",
@@ -68,8 +52,6 @@ export enum FieldType {
   PASSWORD = "password",
   IMAGES = "images",
   ROLE = "role",
-  UNIT = "unit",
-  TYPE = "type",
   CHECKBOX = "checkbox",
   SWITCH = "switch",
   ENTRY_STATUS = "entry_status",
