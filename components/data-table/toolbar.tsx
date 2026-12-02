@@ -13,7 +13,7 @@ import { DataTableClearButton } from "./clear-button";
 import { DataTableCriteriaBar } from "./criteria-bar";
 import { DatePickerWithRange } from "./date-range-picker";
 import type { UseDataTableReturn } from "@/hooks/use-data-table";
-import { Spinner } from "@/components/ui/spinner";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 export interface DataTableFilterConfig {
@@ -29,8 +29,8 @@ export interface DataTableToolbarProps<TData extends RowData> {
   actions?: React.ReactNode;
   loading?: boolean;
   filterConfigs?: DataTableFilterConfig[];
-  /** True while the options behind `filterConfigs` are still being fetched. */
-  filtersLoading?: boolean;
+  /** Set while the options behind `filterConfigs` are still being fetched. */
+  filtersPending?: Promise<void> | null;
 }
 
 export function DataTableToolbar<TData extends RowData>({
@@ -39,7 +39,7 @@ export function DataTableToolbar<TData extends RowData>({
   actions,
   loading: customLoading,
   filterConfigs = [],
-  filtersLoading = false,
+  filtersPending = null,
 }: DataTableToolbarProps<TData>) {
   const {
     table,
@@ -48,7 +48,6 @@ export function DataTableToolbar<TData extends RowData>({
     dateRange,
     setDateRange,
     loading: instanceLoading,
-    hasHydrated,
     refresh,
     tableState,
     setFilter,
@@ -66,7 +65,6 @@ export function DataTableToolbar<TData extends RowData>({
   const loading = customLoading ?? instanceLoading;
   const filters = tableState.filters;
 
-  const filtersReady = hasHydrated && !filtersLoading;
   const filtersId = React.useId();
 
   return (
@@ -112,30 +110,28 @@ export function DataTableToolbar<TData extends RowData>({
         </div>
       </div>
 
-      <div id={filtersId} className="relative" hidden={filtersHidden && !hasActiveSorts}>
-        {/* Until saved filters and their options are known, the row keeps its real size but
-            stays hidden under a spinner, so a saved choice never flashes as "All ..." and
-            nothing below shifts. */}
-        <div
-          inert={!filtersReady}
-          className={cn("flex flex-wrap items-center gap-2", !filtersReady && "invisible")}
-        >
+      <div id={filtersId} hidden={filtersHidden && !hasActiveSorts}>
+        <div className="flex flex-wrap items-center gap-2">
           <div
             className={cn("grid w-full grid-cols-2 gap-2 sm:contents", filtersHidden && "hidden!")}
           >
             <div className="col-span-2 sm:col-auto">
               <DatePickerWithRange date={dateRange} onDateChange={setDateRange} />
             </div>
-            {filterConfigs.map((config) => (
-              <DataTableFacetedFilter
-                key={config.key}
-                title={config.title}
-                icon={config.categoryIcon}
-                options={config.options}
-                value={filters[config.key] ?? "all"}
-                onValueChange={(val: string) => setFilter(config.key, val)}
+            {/* Until their options are known the filters wait as same-height placeholders, so a
+                saved choice never flashes as "All ..." and nothing below shifts. */}
+            <React.Suspense
+              fallback={filterConfigs.map((config) => (
+                <Skeleton key={config.key} className="h-8 sm:w-36" />
+              ))}
+            >
+              <ToolbarFilters
+                pending={filtersPending}
+                configs={filterConfigs}
+                values={filters}
+                onChange={setFilter}
               />
-            ))}
+            </React.Suspense>
           </div>
 
           {hasActiveFilters && !filtersHidden && (
@@ -150,17 +146,32 @@ export function DataTableToolbar<TData extends RowData>({
             onResetSorts={resetSorting}
           />
         </div>
-
-        {!filtersReady && (
-          <div
-            role="status"
-            aria-label="Loading filters"
-            className="absolute inset-0 flex items-center justify-center rounded-md border border-dashed border-border bg-muted/40"
-          >
-            <Spinner className="size-3.5 text-primary" />
-          </div>
-        )}
       </div>
     </div>
   );
+}
+
+function ToolbarFilters({
+  pending,
+  configs,
+  values,
+  onChange,
+}: {
+  pending: Promise<void> | null;
+  configs: DataTableFilterConfig[];
+  values: Record<string, string>;
+  onChange: (key: string, value: string) => void;
+}) {
+  if (pending) React.use(pending);
+
+  return configs.map((config) => (
+    <DataTableFacetedFilter
+      key={config.key}
+      title={config.title}
+      icon={config.categoryIcon}
+      options={config.options}
+      value={values[config.key] ?? "all"}
+      onValueChange={(value: string) => onChange(config.key, value)}
+    />
+  ));
 }

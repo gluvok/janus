@@ -24,6 +24,8 @@ export { features, type DataTableFeatures } from "./features";
 
 export { DataTablePagination } from "./pagination";
 
+export { DataTableSkeleton } from "./skeleton";
+
 export { DatePickerWithRange } from "./date-range-picker";
 
 export { DataTableToolbar, type DataTableFilterConfig } from "./toolbar";

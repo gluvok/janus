@@ -283,7 +283,7 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
         instance={dataTable}
         searchPlaceholder={searchPlaceholder}
         filterConfigs={filterConfigs}
-        filtersLoading={filterOptions.loading}
+        filtersPending={filterOptions.pending}
         actions={
           canAddManual ? (
             <Button

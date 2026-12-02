@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { EntriesDataTable } from "../data-table";
+import { DataTableSkeleton } from "@/components/data-table/skeleton";
 
 export const metadata: Metadata = {
   title: "Automatic Entries | Mesto",
@@ -7,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function AutomaticEntriesPage() {
-  return <EntriesDataTable mode="automatic" />;
+  return (
+    <Suspense fallback={<DataTableSkeleton tableId="automatic_entries" filters={2} />}>
+      <EntriesDataTable mode="automatic" />
+    </Suspense>
+  );
 }

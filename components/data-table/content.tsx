@@ -9,7 +9,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { LoadingState } from "@/components/loading-state";
 import { Button } from "@/components/ui/button";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AlertCircleIcon, RefreshIcon, SearchVisualIcon } from "@hugeicons/core-free-icons";
@@ -41,14 +40,6 @@ export function DataTableContent<TData extends RowData>({
   emptyMessage = "No results found matching your filters.",
   getRowClassName,
 }: DataTableContentProps<TData>) {
-  if (loading) {
-    return (
-      <div className="flex flex-1 min-h-0 items-center justify-center">
-        <LoadingState />
-      </div>
-    );
-  }
-
   return (
     <div className="flex flex-1 min-h-0 flex-col justify-start">
       <div className="flex flex-col w-full h-fit max-h-full overflow-hidden rounded-lg border border-border/75 bg-card shadow-2xs">
@@ -66,7 +57,15 @@ export function DataTableContent<TData extends RowData>({
             </div>
           </div>
         ) : (
-          <div className="min-h-0 overflow-auto">
+          // While the next rows load, the current ones stay in place, dimmed and inert.
+          <div
+            aria-busy={loading}
+            inert={loading}
+            className={cn(
+              "min-h-0 overflow-auto transition-opacity duration-150",
+              loading && "opacity-50",
+            )}
+          >
             <Table className="min-w-full w-max">
               <TableHeader className="sticky top-0 z-10 bg-card/95 backdrop-blur-xs shadow-2xs">
                 {table.getHeaderGroups().map((headerGroup) => (

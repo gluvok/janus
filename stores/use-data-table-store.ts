@@ -198,7 +198,8 @@ export const useDataTableStore = create<DataTableStoreState>()(
 );
 
 export function useTableHydrated(): boolean {
-  const [hydrated, setHydrated] = useState(false);
+  // Pages mount after the boot screen has loaded saved state, so this is normally true at once.
+  const [hydrated, setHydrated] = useState(() => useDataTableStore.persist.hasHydrated());
 
   useEffect(() => {
     const unsubHydrate = useDataTableStore.persist.onHydrate(() => setHydrated(false));

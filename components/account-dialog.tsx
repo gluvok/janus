@@ -12,7 +12,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { PasswordInput } from "@/components/ui/password-input";
-import { Spinner } from "@/components/ui/spinner";
 import {
   DialogActionFooter,
   DialogIconBadge,
@@ -131,14 +130,9 @@ export function AccountDialog({ open, onOpenChange, user, onUserUpdated }: Accou
           <DialogDescription>Personal profile and account credentials.</DialogDescription>
         </DialogHeader>
 
-        <div className="relative">
-          {isFetchingProfile && (
-            <div className="absolute inset-0 z-20 flex items-center justify-center rounded-lg bg-background/60 backdrop-blur-sm">
-              <Spinner className="size-6 text-primary" />
-            </div>
-          )}
-
+        <div aria-busy={isFetchingProfile}>
           <div
+            inert={isFetchingProfile}
             className={cn(
               "flex flex-col gap-4 pt-1 pb-0 transition-opacity",
               isFetchingProfile ? "pointer-events-none opacity-40 select-none" : "opacity-100",

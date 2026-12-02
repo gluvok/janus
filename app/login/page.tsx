@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { LoginForm } from "@/components/login-form";
-import { Spinner } from "@/components/ui/spinner";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
   title: "Login | Mesto",
@@ -30,13 +30,8 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <Suspense
-          fallback={
-            <div className="flex justify-center p-8">
-              <Spinner className="size-6 text-primary" />
-            </div>
-          }
-        >
+        {/* Same height as the login card, so the page does not jump when the form mounts. */}
+        <Suspense fallback={<Skeleton className="h-81 w-full rounded-xl" />}>
           <LoginForm />
         </Suspense>
       </div>

@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { WeighmentsDataTable } from "../data-table";
+import { DataTableSkeleton } from "@/components/data-table/skeleton";
 
 export const metadata: Metadata = {
   title: "Manual Weighments | Mesto",
@@ -7,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function ManualWeighmentsPage() {
-  return <WeighmentsDataTable mode="manual" />;
+  return (
+    <Suspense fallback={<DataTableSkeleton tableId="manual_weighments" filters={5} />}>
+      <WeighmentsDataTable mode="manual" />
+    </Suspense>
+  );
 }

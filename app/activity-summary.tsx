@@ -22,7 +22,6 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { DatePickerWithRange } from "@/components/data-table/date-range-picker";
 import { cn, getErrorMessage } from "@/lib/utils";
 import { appIcons } from "@/lib/icons";
@@ -122,7 +121,7 @@ function renderSliceLabel({
 /**
  * One chart with its heading, total and a legend that carries the exact counts and shares.
  * The chart area and legend rows keep the same size with or without data, so nothing moves
- * when the numbers arrive. `series` is null until the first load finishes.
+ * when the numbers arrive. `series` is null while the first load is under way.
  */
 function ChartPanel({
   title,
@@ -137,7 +136,7 @@ function ChartPanel({
   variant: "radial" | "pie";
   config: ChartConfig;
   series: Series[] | null;
-  /** Fetching new numbers. The spinner overlays the chart, so nothing changes size. */
+  /** Fetching new numbers: the current ones stay in place, dimmed. */
   loading: boolean;
 }) {
   const total = series?.reduce((acc, item) => acc + item.value, 0) ?? 0;
@@ -154,7 +153,7 @@ function ChartPanel({
         </span>
       </div>
       <div className="grid grid-cols-1 items-center justify-items-center gap-5 sm:grid-cols-[auto_1fr] sm:justify-items-stretch">
-        <div className={cn(CHART_BOX, "relative")}>
+        <div className={CHART_BOX}>
           <div className={cn("transition-opacity", loading && series && "opacity-40")}>
             {!series ? (
               <div className={cn(CHART_BOX, "p-2")}>
@@ -218,12 +217,6 @@ function ChartPanel({
               </ChartContainer>
             )}
           </div>
-          {loading && (
-            <div role="status" className="absolute inset-0 flex items-center justify-center">
-              <Spinner className="size-6 text-primary" />
-              <span className="sr-only">Loading {title.toLowerCase()}</span>
-            </div>
-          )}
         </div>
         <ul
           className={cn(
@@ -261,40 +254,97 @@ function ChartPanel({
 const ENTRIES_CONFIG = buildConfig("In", "Out");
 const WEIGHMENTS_CONFIG = buildConfig("Inbound", "Outbound");
 
+/** What a dashboard request settles to. It never rejects: a failure arrives as `error`. */
+type StatsResult = { stats: DashboardStats; error: null } | { stats: null; error: string };
+
+function loadStats(range: DateRange): Promise<StatsResult> {
+  const from = startOfDay(range.from ?? new Date());
+  const to = endOfDay(range.to ?? from);
+  return http
+    .get<{ data: DashboardStats }>("/api/dashboard", {
+      params: { from: from.toISOString(), to: to.toISOString() },
+    })
+    .then(
+      (res): StatsResult => ({ stats: res.data.data, error: null }),
+      (err: unknown): StatsResult => ({
+        stats: null,
+        error: getErrorMessage(err, "Couldn't load activity for these dates."),
+      }),
+    );
+}
+
+/** The two charts. `stats` is null while the first load is under way. */
+function ActivityPanels({ stats, loading }: { stats: DashboardStats | null; loading: boolean }) {
+  return (
+    <div
+      aria-busy={loading || !stats}
+      className="grid grid-cols-1 divide-y divide-border/60 lg:grid-cols-2 lg:divide-x lg:divide-y-0"
+    >
+      <ChartPanel
+        title="Entries"
+        icon={appIcons.entries}
+        variant="radial"
+        config={ENTRIES_CONFIG}
+        series={stats && buildSeries(stats, "inEntries", "outEntries")}
+        loading={loading}
+      />
+      <ChartPanel
+        title="Weighments"
+        icon={appIcons.weighments}
+        variant="pie"
+        config={WEIGHMENTS_CONFIG}
+        series={stats && buildSeries(stats, "inbound", "outbound")}
+        loading={loading}
+      />
+    </div>
+  );
+}
+
+/** Reads the request with `use`, so it suspends into the skeleton panels until it settles. */
+function ActivityResult({
+  request,
+  loading,
+  onRetry,
+}: {
+  request: Promise<StatsResult>;
+  loading: boolean;
+  onRetry: () => void;
+}) {
+  const result = React.use(request);
+
+  if (result.error !== null) {
+    return (
+      <div className="flex min-h-60 flex-col py-4 items-center justify-center gap-2 px-4 text-center">
+        <HugeiconsIcon icon={AlertCircleIcon} className="size-5 text-destructive" />
+        <p className="text-xs text-destructive">{result.error}</p>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onRetry}
+          disabled={loading}
+          className="h-8 gap-1.5 text-xs"
+        >
+          <HugeiconsIcon icon={RefreshIcon} className="size-3.5" data-icon="inline-start" />
+          Try again
+        </Button>
+      </div>
+    );
+  }
+
+  return <ActivityPanels stats={result.stats} loading={loading} />;
+}
+
 /**
  * Vehicle movements across the weighbridges in the chosen days: entries in and out, and
  * the weighments they formed. Defaults to today.
  */
 export function ActivitySummary() {
   const [range, setRange] = React.useState<DateRange>(todayRange);
-  const [stats, setStats] = React.useState<DashboardStats | null>(null);
-  const [error, setError] = React.useState<string | null>(null);
-  const [isLoading, setIsLoading] = React.useState(true);
-  const [reloadKey, setReloadKey] = React.useState(0);
+  const [request, setRequest] = React.useState(() => loadStats(range));
+  // New dates load inside a transition, so the charts on screen stay until theirs arrive.
+  const [isPending, startTransition] = React.useTransition();
 
-  React.useEffect(() => {
-    const from = startOfDay(range.from ?? new Date());
-    const to = endOfDay(range.to ?? from);
-    let cancelled = false;
-    setIsLoading(true);
-    setError(null);
-    http
-      .get<{ data: DashboardStats }>("/api/dashboard", {
-        params: { from: from.toISOString(), to: to.toISOString() },
-      })
-      .then((res) => {
-        if (!cancelled) setStats(res.data.data);
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) setError(getErrorMessage(err, "Couldn't load activity for these dates."));
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [range, reloadKey]);
+  const load = (next: DateRange) => startTransition(() => setRequest(loadStats(next)));
 
   return (
     <section aria-labelledby="activity-heading" className="flex flex-col gap-4">
@@ -305,49 +355,19 @@ export function ActivitySummary() {
         <div className="w-full sm:w-auto">
           <DatePickerWithRange
             date={range}
-            onDateChange={(next) => setRange(next?.from ? next : todayRange())}
+            onDateChange={(next) => {
+              const chosen = next?.from ? next : todayRange();
+              setRange(chosen);
+              load(chosen);
+            }}
           />
         </div>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-border/75 bg-card">
-        {error ? (
-          <div className="flex min-h-60 flex-col py-4 items-center justify-center gap-2 px-4 text-center">
-            <HugeiconsIcon icon={AlertCircleIcon} className="size-5 text-destructive" />
-            <p className="text-xs text-destructive">{error}</p>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setReloadKey((key) => key + 1)}
-              className="h-8 gap-1.5 text-xs"
-            >
-              <HugeiconsIcon icon={RefreshIcon} className="size-3.5" data-icon="inline-start" />
-              Try again
-            </Button>
-          </div>
-        ) : (
-          <div
-            aria-busy={isLoading}
-            className="grid grid-cols-1 divide-y divide-border/60 lg:grid-cols-2 lg:divide-x lg:divide-y-0"
-          >
-            <ChartPanel
-              title="Entries"
-              icon={appIcons.entries}
-              variant="radial"
-              config={ENTRIES_CONFIG}
-              series={stats && buildSeries(stats, "inEntries", "outEntries")}
-              loading={isLoading}
-            />
-            <ChartPanel
-              title="Weighments"
-              icon={appIcons.weighments}
-              variant="pie"
-              config={WEIGHMENTS_CONFIG}
-              series={stats && buildSeries(stats, "inbound", "outbound")}
-              loading={isLoading}
-            />
-          </div>
-        )}
+        <React.Suspense fallback={<ActivityPanels stats={null} loading={false} />}>
+          <ActivityResult request={request} loading={isPending} onRetry={() => load(range)} />
+        </React.Suspense>
       </div>
     </section>
   );

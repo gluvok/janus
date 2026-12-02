@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { use, useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { http } from "@/lib/http";
 import {
   useTable,
@@ -16,7 +16,7 @@ import {
 import type { DateRange } from "react-day-picker";
 import { features, type DataTableFeatures } from "@/components/data-table/features";
 import { useDebounce } from "@/hooks/use-debounce";
-import { getErrorMessage } from "@/lib/utils";
+import { isTableRequestStale, readTableRequest, type TableResult } from "@/lib/table-request";
 import {
   getDefaultTableState,
   useDataTableStore,
@@ -29,9 +29,9 @@ export interface UseDataTableOptions<TData extends RowData> {
   fetchData: (params: Record<string, unknown>) => Promise<{ data: TData[]; totalCount: number }>;
   extraParams?: Record<string, unknown>;
   meta?: TableMeta<DataTableFeatures, TData>;
-  enabled?: boolean;
-  initialData?: { data: TData[]; totalCount: number };
 }
+
+const NO_ROWS: TableResult<never> = { data: [], totalCount: 0, error: null };
 
 export function endpointFetcher<TData>(endpoint: string) {
   return async (
@@ -42,34 +42,22 @@ export function endpointFetcher<TData>(endpoint: string) {
   };
 }
 
+/**
+ * Table state plus its rows. The rows are read with `use`, so the calling component
+ * suspends until the first page arrives: render it inside a `<Suspense>` boundary (see
+ * `DataTableSkeleton`). Later changes keep the current rows on screen and set `loading`.
+ */
 export function useDataTable<TData extends RowData>({
   tableId,
   columns,
   fetchData,
   extraParams,
   meta,
-  enabled = true,
-  initialData,
 }: UseDataTableOptions<TData>) {
   const hasHydrated = useTableHydrated();
   const storedTableState = useDataTableStore((s) => s.tables[tableId]);
   const tableState = storedTableState ?? getDefaultTableState(tableId);
-
-  const [data, setData] = useState<TData[]>(initialData?.data ?? []);
-  const [totalCount, setTotalCount] = useState<number>(initialData?.totalCount ?? 0);
-  const [loading, setLoading] = useState<boolean>(enabled && !initialData);
-  const [error, setError] = useState<string | null>(null);
-  const consumedInitialDataRef = useRef<typeof initialData>(undefined);
-  const requestIdRef = useRef<number>(0);
-
-  // Sync state synchronously during render when initialData changes to eliminate 1-frame empty table flash
-  const [prevInitialData, setPrevInitialData] = useState(initialData);
-  if (initialData && initialData !== prevInitialData) {
-    setPrevInitialData(initialData);
-    setData(initialData.data);
-    setTotalCount(initialData.totalCount);
-    setLoading(false);
-  }
+  const [reloadKey, setReloadKey] = useState(0);
 
   const search = tableState.search;
   const fromIso = tableState.dateRange?.from;
@@ -157,79 +145,53 @@ export function useDataTable<TData extends RowData>({
     resetTableSorting(tableId);
   }, [tableId]);
 
-  const fetchDataRef = useRef(fetchData);
-  useEffect(() => {
-    fetchDataRef.current = fetchData;
-  }, [fetchData]);
-
-  // Data fetching routine with sequence counter to prevent race conditions
-  const fetchTableData = useCallback(async () => {
-    const activeSearch = debouncedSearch;
-    const parsedFilters = JSON.parse(filtersKey) as Record<string, string>;
-    const parsedExtraParams = JSON.parse(extraParamsKey) as Record<string, unknown>;
-
-    const queryParams: Record<string, unknown> = {
+  const requestKey = JSON.stringify({
+    reloadKey,
+    params: {
       page: pagination.pageIndex + 1,
       pageSize: pagination.pageSize,
       ...(sorting.length > 0
         ? { sort: sorting.map((s) => `${s.id}.${s.desc ? "desc" : "asc"}`).join(",") }
         : { sort: "none" }),
-      ...(activeSearch && { search: activeSearch }),
+      ...(debouncedSearch && { search: debouncedSearch }),
       ...(fromIso && { from: fromIso }),
       ...(toIso && { to: toIso }),
-      ...parsedFilters,
-      ...parsedExtraParams,
-    };
+      ...(JSON.parse(filtersKey) as Record<string, string>),
+      ...(JSON.parse(extraParamsKey) as Record<string, unknown>),
+    },
+  });
+  // While the next rows load, React keeps rendering with the key that is already on
+  // screen, so the table stays in place instead of falling back to its skeleton.
+  const shownKey = useDeferredValue(requestKey);
+  const loading = shownKey !== requestKey;
 
-    const currentRequestId = ++requestIdRef.current;
-    setLoading(true);
-    setError(null);
+  const result: TableResult<TData> = hasHydrated
+    ? use(
+        readTableRequest(tableId, shownKey, () =>
+          fetchData((JSON.parse(shownKey) as { params: Record<string, unknown> }).params),
+        ),
+      )
+    : NO_ROWS;
+  const { data, totalCount, error } = result;
 
-    try {
-      const res = await fetchDataRef.current(queryParams);
-      if (currentRequestId === requestIdRef.current) {
-        setData(res.data ?? []);
-        setTotalCount(res.totalCount ?? 0);
-        // Rows were removed since this page was chosen: step back to the last page.
-        const lastPageIndex = Math.max(
-          0,
-          Math.ceil((res.totalCount ?? 0) / pagination.pageSize) - 1,
-        );
-        if (pagination.pageIndex > lastPageIndex) {
-          useDataTableStore
-            .getState()
-            .setTablePagination(tableId, (prev) => ({ ...prev, pageIndex: lastPageIndex }));
-        }
-      }
-    } catch (err) {
-      if (currentRequestId === requestIdRef.current) {
-        setError(getErrorMessage(err, "An unexpected error occurred."));
-      }
-    } finally {
-      if (currentRequestId === requestIdRef.current) {
-        setLoading(false);
-      }
-    }
-  }, [
-    pagination.pageIndex,
-    pagination.pageSize,
-    sorting,
-    debouncedSearch,
-    fromIso,
-    toIso,
-    filtersKey,
-    extraParamsKey,
-    tableId,
-  ]);
+  const refresh = useCallback(() => setReloadKey((key) => key + 1), []);
 
+  // Rows kept from an earlier visit show at once, then are read again.
   useEffect(() => {
-    if (!hasHydrated || !enabled) return;
-    if (initialData && consumedInitialDataRef.current !== initialData) {
-      consumedInitialDataRef.current = initialData;
-      return;
+    if (isTableRequestStale(tableId, shownKey)) refresh();
+    // Only when the table is first shown: later keys are always freshly requested.
+  }, [tableId]);
+
+  // Rows were removed since this page was chosen: step back to the last page.
+  useEffect(() => {
+    if (loading || error) return;
+    const lastPageIndex = Math.max(0, Math.ceil(totalCount / pagination.pageSize) - 1);
+    if (pagination.pageIndex > lastPageIndex) {
+      useDataTableStore
+        .getState()
+        .setTablePagination(tableId, (prev) => ({ ...prev, pageIndex: lastPageIndex }));
     }
-    fetchTableData();
-  }, [hasHydrated, enabled, initialData, fetchTableData]);
+  }, [loading, error, totalCount, pagination.pageIndex, pagination.pageSize, tableId]);
 
   const table = useTable({
     features,
@@ -280,8 +242,6 @@ export function useDataTable<TData extends RowData>({
     table,
     data,
     totalCount,
-    setData,
-    setTotalCount,
     loading,
     error,
     hasHydrated,
@@ -309,7 +269,7 @@ export function useDataTable<TData extends RowData>({
     setFilter,
     filtersHidden: tableState.filtersHidden,
     setFiltersHidden,
-    refresh: fetchTableData,
+    refresh,
     tableState,
   };
 }

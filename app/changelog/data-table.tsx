@@ -79,7 +79,7 @@ export function ChangelogDataTable({ mode }: { mode: EntityMode }) {
         instance={dataTable}
         searchPlaceholder={`Search ${mode} changelog...`}
         filterConfigs={filterConfigs}
-        filtersLoading={filterOptions.loading}
+        filtersPending={filterOptions.pending}
       />
 
       <DataTableContent

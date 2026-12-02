@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { CentersDataTable } from "./data-table";
+import { DataTableSkeleton } from "@/components/data-table/skeleton";
 
 export const metadata: Metadata = {
   title: "Centers | Mesto",
@@ -7,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function CentersPage() {
-  return <CentersDataTable />;
+  return (
+    <Suspense fallback={<DataTableSkeleton tableId="centers" />}>
+      <CentersDataTable />
+    </Suspense>
+  );
 }

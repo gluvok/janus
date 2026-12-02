@@ -296,7 +296,7 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
         searchPlaceholder={searchPlaceholder}
         loading={dataTable.loading}
         filterConfigs={filterConfigs}
-        filtersLoading={filterOptions.loading}
+        filtersPending={filterOptions.pending}
         actions={
           canAddManual ? (
             <Button

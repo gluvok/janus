@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { UsersDataTable } from "./data-table";
+import { DataTableSkeleton } from "@/components/data-table/skeleton";
 
 export const metadata: Metadata = {
   title: "Users | Mesto",
@@ -7,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function UsersPage() {
-  return <UsersDataTable />;
+  return (
+    <Suspense fallback={<DataTableSkeleton tableId="users" filters={1} />}>
+      <UsersDataTable />
+    </Suspense>
+  );
 }
