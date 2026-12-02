@@ -2,13 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-/**
- * Custom hook that debounces a value by a specified delay in milliseconds.
- *
- * @param value The value to debounce.
- * @param delay The delay in milliseconds (default: 300ms).
- * @returns The debounced value.
- */
+/** Returns `value` once it has stopped changing for `delay` milliseconds. */
 export function useDebounce<T>(value: T, delay = 300): T {
   const [debouncedValue, setDebouncedValue] = useState<T>(value);
 

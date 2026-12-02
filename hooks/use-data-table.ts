@@ -232,7 +232,7 @@ export function useDataTable<TData extends RowData>({
     data,
     columns,
     getRowId: (row, index) => {
-      if (row && typeof row === "object" && "id" in row) {
+      if ("id" in row) {
         const id = (row as { id?: unknown }).id;
         if (typeof id === "string" || typeof id === "number") {
           return String(id);

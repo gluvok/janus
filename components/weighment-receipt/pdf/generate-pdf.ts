@@ -22,26 +22,22 @@ export async function generateReceiptPdf(
   try {
     root.render(receiptElement);
 
-    if (typeof document !== "undefined" && document.fonts?.ready) {
-      await document.fonts.ready;
-    }
+    await document.fonts.ready;
 
     const images = Array.from(offscreenContainer.querySelectorAll("img"));
-    if (images.length > 0) {
-      await Promise.all(
-        images.map(
-          (img) =>
-            new Promise((resolve) => {
-              if (img.complete) {
-                resolve(true);
-              } else {
-                img.onload = () => resolve(true);
-                img.onerror = () => resolve(false);
-              }
-            }),
-        ),
-      );
-    }
+    await Promise.all(
+      images.map(
+        (img) =>
+          new Promise((resolve) => {
+            if (img.complete) {
+              resolve(true);
+            } else {
+              img.onload = () => resolve(true);
+              img.onerror = () => resolve(false);
+            }
+          }),
+      ),
+    );
 
     await new Promise((resolve) => setTimeout(resolve, 200));
 

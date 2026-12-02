@@ -11,8 +11,6 @@ import {
   type UpdateUserInput,
 } from "@/app/users/types";
 
-export { ServiceError };
-
 export const rolesFilterSchema = z
   .string()
   .transform((val) => {

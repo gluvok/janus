@@ -27,8 +27,8 @@ export const paginationQuerySchema = z.object({
 export const dateQuerySchema = z.string().trim().pipe(z.coerce.date());
 
 /**
- * Parses and validates pagination parameters from URL search params using Zod.
- * Automatically coerces and clamps page (>= 1) and pageSize ([1, 100]), falling back to defaults.
+ * Parses pagination parameters from URL search params. A page below 1 or a pageSize outside
+ * [1, 100] falls back to the default (page 1, 15 rows).
  */
 export function parsePagination(searchParams: URLSearchParams): PaginationParams {
   const { page, pageSize } = paginationQuerySchema.parse({
