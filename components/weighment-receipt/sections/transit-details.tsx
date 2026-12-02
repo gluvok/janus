@@ -3,6 +3,7 @@ import { cn, formatDateTime } from "@/lib/utils";
 import type { UserRole } from "@/app/users/types";
 import type { WeighmentReceiptData, EntryReceiptData } from "../types";
 import { ReceiptRolePill } from "./role-pill";
+import { ReceiptSection } from "./section";
 
 interface CreatorMeta {
   id?: number;
@@ -32,13 +33,13 @@ function CreatorAttribution({
       <div className="flex items-center justify-between gap-1.5 min-w-0">
         <div className="flex items-baseline gap-1 min-w-0">
           {creator.id !== undefined && (
-            <span className="font-mono text-3xs text-[#5f6558] shrink-0">#{creator.id}</span>
+            <span className="font-mono text-2xs text-[#5f6558] shrink-0">#{creator.id}</span>
           )}
           {creator.name && (
             <span
               className={cn(
                 "font-semibold text-[#1f241d] truncate",
-                withDivider ? "text-3xs" : "text-xs",
+                withDivider ? "text-2xs" : "text-xs",
               )}
             >
               {creator.name}
@@ -48,34 +49,36 @@ function CreatorAttribution({
         {creator.role && <ReceiptRolePill role={creator.role} />}
       </div>
       {creator.username && (
-        <span className="font-mono text-3xs text-[#5f6558] truncate">@{creator.username}</span>
+        <span className="font-mono text-2xs text-[#5f6558] truncate">@{creator.username}</span>
       )}
     </div>
   );
 }
 
 function ReceiptDetailsFrame({
+  title,
   vehicleNumber,
   referenceLabel,
   children,
 }: {
+  title: string;
   vehicleNumber: string;
   referenceLabel: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-lg border border-[#dfddd2] bg-[#fcfbf8] p-4">
-      <div className="grid grid-cols-12 gap-3 sm:gap-0 sm:divide-x divide-[#dfddd2] items-start">
-        <div className="col-span-12 sm:col-span-4 sm:pr-4 flex flex-col gap-1 min-w-0">
-          <span className="font-heading text-3xs text-[#5f6558] font-semibold">Vehicle No.</span>
-          <span className="font-mono text-base font-bold text-[#1f241d] tracking-wider truncate">
+    <ReceiptSection title={title}>
+      <div className="grid grid-cols-12 divide-x divide-[#dfddd2] items-start">
+        <div className="col-span-4 pr-4 flex flex-col gap-1 min-w-0">
+          <span className="font-heading text-2xs text-[#5f6558] font-semibold">Vehicle No.</span>
+          <span className="font-mono text-lg font-bold text-[#1f241d] tracking-wider truncate">
             {vehicleNumber}
           </span>
-          <span className="font-mono text-3xs text-[#5f6558] tabular-nums">{referenceLabel}</span>
+          <span className="font-mono text-2xs text-[#5f6558] tabular-nums">{referenceLabel}</span>
         </div>
         {children}
       </div>
-    </div>
+    </ReceiptSection>
   );
 }
 
@@ -99,21 +102,16 @@ function ScaleLocationColumn({
   isLast?: boolean;
 }) {
   return (
-    <div
-      className={cn(
-        "col-span-12 sm:col-span-4 flex flex-col gap-1 min-w-0",
-        isLast ? "sm:pl-4" : "sm:px-4",
-      )}
-    >
+    <div className={cn("col-span-4 flex flex-col gap-1 min-w-0", isLast ? "pl-4" : "px-4")}>
       <div className="flex items-center gap-1.5">
         <span className={cn("size-1.5 rounded-full shrink-0", accentClassName)} />
-        <span className={cn("font-heading text-3xs font-semibold", labelClassName)}>{label}</span>
+        <span className={cn("font-heading text-2xs font-semibold", labelClassName)}>{label}</span>
       </div>
       <div className="flex flex-col gap-0.5 min-w-0">
         <span className="font-mono text-xs font-bold text-[#1f241d] tabular-nums">
           {formatDateTime(time)}
         </span>
-        <span className="text-3xs text-[#5f6558] truncate">
+        <span className="text-2xs text-[#5f6558] truncate">
           #{centerId} {centerName}
         </span>
       </div>
@@ -145,6 +143,7 @@ export function ReceiptTransitDetails({ weighment }: { weighment: WeighmentRecei
 
   return (
     <ReceiptDetailsFrame
+      title="Vehicle and Transit"
       vehicleNumber={weighment.vehicle_number}
       referenceLabel={
         <>
@@ -188,19 +187,23 @@ export function EntryReceiptDetails({ entry }: { entry: EntryReceiptData }) {
     : undefined;
 
   return (
-    <ReceiptDetailsFrame vehicleNumber={entry.vehicle_number} referenceLabel={`Entry #${entry.id}`}>
-      <div className="col-span-12 sm:col-span-4 sm:px-4 flex flex-col gap-1 min-w-0">
-        <span className="font-heading text-3xs text-[#5f6558] font-semibold">Scale Center</span>
+    <ReceiptDetailsFrame
+      title="Vehicle and Capture"
+      vehicleNumber={entry.vehicle_number}
+      referenceLabel={`Entry #${entry.id}`}
+    >
+      <div className="col-span-4 px-4 flex flex-col gap-1 min-w-0">
+        <span className="font-heading text-2xs text-[#5f6558] font-semibold">Scale Center</span>
         <span className="text-xs font-semibold text-[#1f241d] truncate">
           <span className="font-mono text-[#5f6558]">#{entry.center_id}</span> {entry.center_name}
         </span>
-        <span className="font-mono text-3xs text-[#5f6558] tabular-nums">
+        <span className="font-mono text-2xs text-[#5f6558] tabular-nums">
           {formatDateTime(entry.created_at)}
         </span>
       </div>
 
-      <div className="col-span-12 sm:col-span-4 sm:pl-4 flex flex-col gap-1 min-w-0">
-        <span className="font-heading text-3xs text-[#5f6558] font-semibold">
+      <div className="col-span-4 pl-4 flex flex-col gap-1 min-w-0">
+        <span className="font-heading text-2xs text-[#5f6558] font-semibold">
           {isManual ? "Recorded By" : "Capture Mode"}
         </span>
         {isManual && creator ? (
@@ -208,7 +211,7 @@ export function EntryReceiptDetails({ entry }: { entry: EntryReceiptData }) {
         ) : (
           <div className="flex flex-col gap-0.5">
             <span className="text-xs font-semibold text-[#4a6741]">Automatic Scale Read</span>
-            <span className="text-3xs text-[#5f6558]">Hardware telemetry capture</span>
+            <span className="text-2xs text-[#5f6558]">Hardware telemetry capture</span>
           </div>
         )}
       </div>

@@ -45,6 +45,7 @@ interface DataTableStoreState {
     updaterOrValue: Updater<ColumnVisibilityState>,
   ) => void;
   resetTableFilters: (tableId: string) => void;
+  setTableFiltersHidden: (tableId: string, filtersHidden: boolean) => void;
 }
 
 function updateTableState(
@@ -147,6 +148,9 @@ export const useDataTableStore = create<DataTableStoreState>()(
             pagination: { ...prev.pagination, pageIndex: 0 },
           })),
         ),
+
+      setTableFiltersHidden: (tableId, filtersHidden) =>
+        set((state) => updateTableState(state, tableId, () => ({ filtersHidden }))),
     }),
     {
       name: "mesto_tables_state",

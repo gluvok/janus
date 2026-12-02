@@ -23,10 +23,10 @@ import {
 } from "@/components/form-primitives";
 import { FullNameField, UsernameField, PasswordField } from "@/components/user-fields";
 import { RoleBadge } from "@/components/role-badge";
+import { DetailsTimestamps } from "@/components/record-details";
 import { toast } from "@/components/ui/toast";
-import { cn, formatDateTime } from "@/lib/utils";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { Calendar01Icon, Clock01Icon, Key01Icon, UserCircleIcon } from "@hugeicons/core-free-icons";
+import { cn } from "@/lib/utils";
+import { Key01Icon, UserCircleIcon } from "@hugeicons/core-free-icons";
 import { createUpdateMeSchema, type UpdateMeInput, type User } from "@/app/users/types";
 import { type Factory } from "@/app/settings/types";
 import { useUserStore } from "@/stores/use-user-store";
@@ -124,7 +124,7 @@ export function AccountDialog({ open, onOpenChange, user, onUserUpdated }: Accou
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md pb-3">
         <DialogHeader>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <DialogIconBadge icon={UserCircleIcon} />
             <DialogTitle>Account Settings</DialogTitle>
           </div>
@@ -146,24 +146,16 @@ export function AccountDialog({ open, onOpenChange, user, onUserUpdated }: Accou
           >
             <div className="flex flex-col gap-2 rounded-lg border bg-muted/40 p-3 text-xs">
               <div className="flex items-center justify-between min-h-5">
-                <span className="text-muted-foreground">Assigned Role</span>
+                <span className="text-muted-foreground">Assigned role</span>
                 <RoleBadge role={currentUser.role} />
               </div>
-              <div className="flex items-center justify-between min-h-5">
-                <span className="flex items-center gap-1 text-muted-foreground">
-                  <HugeiconsIcon icon={Calendar01Icon} className="size-3" />
-                  <span>Member Since</span>
-                </span>
-                <span className="text-foreground">{formatDateTime(currentUser.created_at)}</span>
-              </div>
-              <div className="flex items-center justify-between min-h-5">
-                <span className="flex items-center gap-1 text-muted-foreground">
-                  <HugeiconsIcon icon={Clock01Icon} className="size-3" />
-                  <span>Last Updated</span>
-                </span>
-                <span className="text-foreground">{formatDateTime(currentUser.updated_at)}</span>
-              </div>
             </div>
+
+            <DetailsTimestamps
+              createdAt={currentUser.created_at}
+              updatedAt={currentUser.updated_at}
+              createdLabel="Member since"
+            />
 
             <FormProvider {...form}>
               <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">

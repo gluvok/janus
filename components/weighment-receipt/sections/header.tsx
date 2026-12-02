@@ -35,7 +35,7 @@ export function ReceiptDirectionBadge({ type }: { type: WeighmentType }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-md border font-heading text-3xs font-semibold px-2 py-0.5 leading-none",
+        "inline-flex items-center gap-1 rounded-md border font-heading text-2xs font-semibold px-2 py-0.5 leading-none",
         config.className,
       )}
     >
@@ -49,7 +49,7 @@ export function ReceiptModeBadge({ mode }: { mode: EntityMode }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-md border font-heading text-3xs font-semibold px-2 py-0.5 leading-none",
+        "inline-flex items-center rounded-md border font-heading text-2xs font-semibold px-2 py-0.5 leading-none",
         config.className,
       )}
     >
@@ -77,18 +77,18 @@ export function ReceiptBranding({
         <span
           className={cn(
             "font-heading font-semibold tracking-tight text-[#1f241d] whitespace-normal",
-            compact ? "text-xs" : "text-lg sm:text-xl leading-tight",
+            compact ? "text-xs" : "text-xl leading-tight",
           )}
         >
-          Mesto Automations
+          {factoryName}
         </span>
         <span
           className={cn(
             "font-heading font-semibold text-[#5f6558] whitespace-normal",
-            compact ? "text-3xs" : "text-xs leading-snug",
+            compact ? "text-2xs" : "text-xs leading-snug",
           )}
         >
-          {factoryName}
+          Mesto Automations
         </span>
       </div>
     </div>
@@ -97,26 +97,38 @@ export function ReceiptBranding({
 
 interface BaseReceiptHeaderProps {
   factory: Factory;
+  /** Kind of document, shown in the title band, e.g. "Weighment Slip". */
+  documentTitle: string;
   titleLabel: string;
   createdAt: string;
   badges: React.ReactNode;
 }
 
-function BaseReceiptHeader({ factory, titleLabel, createdAt, badges }: BaseReceiptHeaderProps) {
+function BaseReceiptHeader({
+  factory,
+  documentTitle,
+  titleLabel,
+  createdAt,
+  badges,
+}: BaseReceiptHeaderProps) {
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-[#dfddd2] pb-3.5">
-      <ReceiptBranding factoryName={factory.name} />
+    <div className="flex flex-col gap-3">
+      <div className="flex items-start justify-between gap-4">
+        <ReceiptBranding factoryName={factory.name} />
 
-      <div className="flex flex-col items-end text-right shrink-0 gap-1.5">
-        <div className="flex items-center gap-2">
-          <span className="font-mono text-xs font-bold text-[#4a6741] tabular-nums">
-            {titleLabel}
-          </span>
+        <div className="flex flex-col items-end text-right shrink-0 gap-1.5">
           {badges}
+          <span className="text-2xs font-mono text-[#5f6558] tabular-nums">
+            Recorded: {formatDateTime(createdAt)}
+          </span>
         </div>
-        <span className="text-3xs font-mono text-[#5f6558] tabular-nums">
-          Recorded: {formatDateTime(createdAt)}
+      </div>
+
+      <div className="flex items-center justify-between gap-4 rounded-md bg-[#4a6741] px-4 py-2 text-white">
+        <span className="font-heading text-sm font-bold tracking-[0.18em] uppercase">
+          {documentTitle}
         </span>
+        <span className="font-mono text-sm font-bold tabular-nums">{titleLabel}</span>
       </div>
     </div>
   );
@@ -140,6 +152,7 @@ export function WeighmentReceiptHeader({
   return (
     <BaseReceiptHeader
       factory={factory}
+      documentTitle="Weighment Slip"
       titleLabel={`Slip #${id}`}
       createdAt={createdAt}
       badges={
@@ -163,6 +176,7 @@ export function EntryReceiptHeader({ id, mode, createdAt, factory }: EntryReceip
   return (
     <BaseReceiptHeader
       factory={factory}
+      documentTitle="Entry Slip"
       titleLabel={`Entry #${id}`}
       createdAt={createdAt}
       badges={<ReceiptModeBadge mode={mode} />}
@@ -189,16 +203,16 @@ export function WeighmentReceiptContinuationHeader({
     <div className="flex items-center justify-between border-b border-[#dfddd2] pb-3">
       <div className="flex items-center gap-2 min-w-0">
         <ReceiptBranding factoryName={factory.name} compact />
-        <span className="text-3xs font-heading font-medium text-[#5f6558] shrink-0 flex items-center gap-1.5">
+        <span className="text-2xs font-heading font-medium text-[#5f6558] shrink-0 flex items-center gap-1.5">
           <span className="text-[#c8c5b8]">&bull;</span>
           <span>{subtitle}</span>
         </span>
       </div>
       <div className="flex items-center gap-2 text-right shrink-0">
-        <span className="font-mono text-3xs font-semibold text-[#1f241d] tabular-nums">
+        <span className="font-mono text-2xs font-semibold text-[#1f241d] tabular-nums">
           {idPrefix} #{id}
         </span>
-        <span className="font-mono text-3xs font-semibold text-[#1f241d] bg-[#fcfbf8] border border-[#dfddd2] px-2 py-0.5 rounded-md">
+        <span className="font-mono text-2xs font-semibold text-[#1f241d] bg-[#fcfbf8] border border-[#dfddd2] px-2 py-0.5 rounded-md">
           {vehicleNumber}
         </span>
       </div>

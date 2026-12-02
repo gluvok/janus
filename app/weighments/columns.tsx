@@ -339,6 +339,7 @@ const weighmentsActionsColumn = createCopyActionsColumn<Weighment>(helper, ({ ro
 
   return {
     detailsTitle: `Weighment #${row.original.id}`,
+    detailsIcon: appIcons.weighments,
     renderDetails: (printAction?: ReactNode) => (
       <WeighmentDetails
         printAction={printAction}

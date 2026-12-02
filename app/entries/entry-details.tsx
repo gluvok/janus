@@ -5,6 +5,7 @@ import { EntryPairing } from "@/components/entry-pairing";
 import { ChangelogList } from "@/components/changelog-dialog";
 import {
   DetailLine,
+  DetailsFieldGroup,
   DetailsHeadline,
   DetailsSectionTitle,
   DetailsTimestamps,
@@ -38,7 +39,7 @@ export function EntryDetails({
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <StatTile label="Weight" value={formatKg(entry.weight)} unit="kg" emphasis />
-        <div className="flex flex-col justify-center gap-2 rounded-lg border border-border/75 bg-muted/30 px-3 py-2">
+        <DetailsFieldGroup className="justify-center">
           <DetailLine icon={Building02Icon} label="Center">
             <IdName id={entry.center_id} name={entry.center_name} />
           </DetailLine>
@@ -47,7 +48,7 @@ export function EntryDetails({
               <IdName id={entry.creator_id} name={entry.creator_name} />
             </DetailLine>
           )}
-        </div>
+        </DetailsFieldGroup>
       </div>
 
       <div className="flex flex-col gap-2">

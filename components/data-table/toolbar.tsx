@@ -3,6 +3,8 @@
 import * as React from "react";
 import type { RowData } from "@tanstack/react-table";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { FilterHorizontalIcon } from "@hugeicons/core-free-icons";
+import { Button } from "@/components/ui/button";
 import { DataTableSearchInput } from "./search-input";
 import { DataTableRefreshButton } from "./refresh-button";
 import { DataTableViewOptions } from "./view-options";
@@ -51,6 +53,8 @@ export function DataTableToolbar<TData extends RowData>({
     tableState,
     setFilter,
     hasActiveFilters,
+    filtersHidden,
+    setFiltersHidden,
     resetAllFilters,
     hasActiveSorts,
     sorting,
@@ -63,6 +67,7 @@ export function DataTableToolbar<TData extends RowData>({
   const filters = tableState.filters;
 
   const filtersReady = hasHydrated && !filtersLoading;
+  const filtersId = React.useId();
 
   return (
     <div className="flex shrink-0 flex-col gap-2">
@@ -82,13 +87,32 @@ export function DataTableToolbar<TData extends RowData>({
             </div>
           )}
           <div className="ml-auto flex shrink-0 items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setFiltersHidden(!filtersHidden)}
+              aria-expanded={!filtersHidden}
+              aria-controls={filtersId}
+              className="relative h-7 shrink-0 gap-1 px-2 text-2xs text-muted-foreground hover:text-foreground"
+            >
+              <HugeiconsIcon icon={FilterHorizontalIcon} className="size-3.5 shrink-0" />
+              <span className="max-sm:sr-only">
+                {filtersHidden ? "Show filters" : "Hide filters"}
+              </span>
+              {filtersHidden && hasActiveFilters && (
+                <span
+                  aria-label="Filters are applied"
+                  className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-primary"
+                />
+              )}
+            </Button>
             <DataTableRefreshButton onClick={refresh} loading={loading} />
             <DataTableViewOptions table={table} />
           </div>
         </div>
       </div>
 
-      <div className="relative">
+      <div id={filtersId} className="relative" hidden={filtersHidden && !hasActiveSorts}>
         {/* Until saved filters and their options are known, the row keeps its real size but
             stays hidden under a spinner, so a saved choice never flashes as "All ..." and
             nothing below shifts. */}
@@ -96,7 +120,9 @@ export function DataTableToolbar<TData extends RowData>({
           inert={!filtersReady}
           className={cn("flex flex-wrap items-center gap-2", !filtersReady && "invisible")}
         >
-          <div className="grid w-full grid-cols-2 gap-2 sm:contents">
+          <div
+            className={cn("grid w-full grid-cols-2 gap-2 sm:contents", filtersHidden && "hidden!")}
+          >
             <div className="col-span-2 sm:col-auto">
               <DatePickerWithRange date={dateRange} onDateChange={setDateRange} />
             </div>
@@ -112,7 +138,9 @@ export function DataTableToolbar<TData extends RowData>({
             ))}
           </div>
 
-          {hasActiveFilters && <DataTableClearButton label="Clear all" onClick={resetAllFilters} />}
+          {hasActiveFilters && !filtersHidden && (
+            <DataTableClearButton label="Clear all" onClick={resetAllFilters} />
+          )}
 
           <DataTableCriteriaBar
             hasActiveSorts={hasActiveSorts}

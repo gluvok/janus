@@ -187,6 +187,7 @@ export const changelogColumns: ColumnDef<DataTableFeatures, Changelog, any>[] = 
   }),
   createEditableActionsColumn<Changelog>(helper, ({ row }) => ({
     detailsTitle: `Change #${row.original.id}`,
+    detailsIcon: appIcons.changelog,
     renderDetails: () => <ChangelogDetails change={row.original} />,
     copyText: row.original.reason,
     copyLabel: "Copy Reason",

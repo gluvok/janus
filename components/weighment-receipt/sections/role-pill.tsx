@@ -22,7 +22,7 @@ export function ReceiptRolePill({ role, className }: { role: UserRole; className
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-md border px-1.5 py-0.5 font-heading text-3xs font-semibold leading-none shrink-0",
+        "inline-flex items-center rounded-md border px-1.5 py-0.5 font-heading text-2xs font-semibold leading-none shrink-0",
         config.className,
         className,
       )}

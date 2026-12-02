@@ -32,7 +32,7 @@ export function DataTablePagination<TData extends RowData>({
   loading,
 }: DataTablePaginationProps<TData>) {
   const selectedCount = table.getFilteredSelectedRowModel().rows.length;
-  const currentRowsCount = table.getRowModel().rows.length;
+  const totalCount = table.getRowCount();
   const currentPage = table.state.pagination.pageIndex + 1;
   const totalPages = Math.max(1, table.getPageCount());
 
@@ -53,8 +53,13 @@ export function DataTablePagination<TData extends RowData>({
       )}
     >
       <div className="w-full text-center text-xs text-muted-foreground lg:w-auto lg:min-w-48 lg:text-left tabular-nums">
-        <span className="font-medium tabular-nums">{selectedCount}</span> of{" "}
-        <span className="font-medium tabular-nums">{currentRowsCount}</span> row(s) selected.
+        {selectedCount > 0 && (
+          <>
+            <span className="font-medium text-foreground">{selectedCount}</span> selected of{" "}
+          </>
+        )}
+        <span className="font-medium text-foreground">{totalCount.toLocaleString()}</span>{" "}
+        {totalCount === 1 ? "result" : "results"}
       </div>
       <div className="flex w-full items-center justify-between gap-2 lg:w-auto lg:justify-end lg:gap-6">
         <div className="flex items-center gap-2">

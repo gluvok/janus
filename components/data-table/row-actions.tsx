@@ -114,6 +114,8 @@ function RowActionsMenu({
 export interface RowDetailsButtonProps {
   /** Short record name, e.g. "Weighment #26". */
   title: string;
+  /** Icon for the kind of record, shown beside the title. */
+  icon?: React.ComponentProps<typeof HugeiconsIcon>["icon"];
   /**
    * Renders the record's details view; only called while the dialog is open. Receives the
    * Print PDF button (when printing applies) to place beside the record's headline.
@@ -152,6 +154,7 @@ export function RowDetailsDialog({
   open,
   onOpenChange,
   title,
+  icon,
   renderDetails,
   onPrint,
   isPrinting = false,
@@ -173,8 +176,9 @@ export function RowDetailsDialog({
           <DialogTitle
             ref={titleRef}
             tabIndex={-1}
-            className="pr-8 text-xs font-medium text-muted-foreground outline-none"
+            className="flex items-center gap-1.5 pr-8 text-xs font-medium text-muted-foreground outline-none"
           >
+            {icon && <HugeiconsIcon icon={icon} className="size-3.5 shrink-0" />}
             {title}
           </DialogTitle>
           <DialogDescription className="sr-only">Details for {title}.</DialogDescription>

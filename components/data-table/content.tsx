@@ -16,6 +16,10 @@ import { AlertCircleIcon, RefreshIcon, SearchVisualIcon } from "@hugeicons/core-
 import { cn } from "@/lib/utils";
 import { type DataTableFeatures } from "./features";
 
+/** On phones the actions column stays pinned so View and the row menu never scroll away. */
+const PINNED_ACTIONS_CLASS =
+  "max-md:sticky max-md:right-0 max-md:bg-card max-md:px-1.5 max-md:shadow-[-1px_0_0_var(--border)]";
+
 /** Soft tint for rows whose record was edited after it was captured. */
 export const EDITED_ROW_CLASS = "bg-warning/10 hover:bg-warning/15";
 
@@ -73,7 +77,10 @@ export function DataTableContent<TData extends RowData>({
                     {headerGroup.headers.map((header) => (
                       <TableHead
                         key={header.id}
-                        className="h-9 px-3.5 text-xs font-semibold text-foreground/90 bg-card/95"
+                        className={cn(
+                          "h-9 px-3.5 text-xs font-semibold text-foreground/90 bg-card/95",
+                          header.column.id === "actions" && PINNED_ACTIONS_CLASS,
+                        )}
                       >
                         {header.isPlaceholder ? null : <table.FlexRender header={header} />}
                       </TableHead>
@@ -93,7 +100,13 @@ export function DataTableContent<TData extends RowData>({
                       )}
                     >
                       {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id} className="px-3.5 py-1.5 text-xs">
+                        <TableCell
+                          key={cell.id}
+                          className={cn(
+                            "px-3.5 py-1.5 text-xs",
+                            cell.column.id === "actions" && PINNED_ACTIONS_CLASS,
+                          )}
+                        >
                           <table.FlexRender cell={cell} />
                         </TableCell>
                       ))}

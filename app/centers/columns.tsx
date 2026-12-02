@@ -1,5 +1,6 @@
 "use client";
 
+import { appIcons } from "@/lib/icons";
 import { createColumnHelper } from "@tanstack/react-table";
 import {
   createCreatedAtColumn,
@@ -31,6 +32,7 @@ export const columns = columnHelper.columns([
 
     return {
       detailsTitle: `Center #${center.id}`,
+      detailsIcon: appIcons.centers,
       renderDetails: () => <CenterDetails center={center} />,
       copyText: center.name,
       copyLabel: "Copy Center Name",

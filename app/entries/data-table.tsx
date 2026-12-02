@@ -1,5 +1,6 @@
 "use client";
 
+import { appIcons } from "@/lib/icons";
 import { useCallback, useMemo, useState } from "react";
 import {
   DataTableContent,
@@ -354,6 +355,7 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
           open={isLinkedWeighmentOpen}
           onOpenChange={setIsLinkedWeighmentOpen}
           title={`Weighment #${linkedWeighment.id}`}
+          icon={appIcons.weighments}
           renderDetails={(printAction) => (
             <WeighmentDetails printAction={printAction} weighment={linkedWeighment} mode={mode} />
           )}

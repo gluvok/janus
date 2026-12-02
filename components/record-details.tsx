@@ -1,6 +1,6 @@
 import * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Edit01Icon } from "@hugeicons/core-free-icons";
+import { Calendar01Icon, Clock01Icon, Edit01Icon } from "@hugeicons/core-free-icons";
 import { usePhotoZoom } from "@/components/photo-zoom";
 import { cn, formatDateTime } from "@/lib/utils";
 
@@ -52,7 +52,7 @@ export function StatTile({
   return (
     <div
       className={cn(
-        "flex min-w-0 flex-col gap-0.5 rounded-lg border px-3 py-2",
+        "flex min-w-0 flex-col gap-0.5 rounded-lg border px-2.5 py-2 sm:px-3",
         emphasis ? "border-primary/25 bg-primary/10" : "border-border/75 bg-muted/30",
       )}
     >
@@ -165,7 +165,91 @@ export function DetailsSectionTitle({ children }: { children: React.ReactNode })
   return <h3 className="text-xs font-medium text-foreground">{children}</h3>;
 }
 
-/** Closing line with the record's created and last-updated times. */
+/** Bordered group of `DetailLine`s. */
+export function DetailsFieldGroup({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex flex-col gap-2 rounded-lg border border-border/75 bg-muted/30 px-3 py-2",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Opening block for a person or place: an icon or initials tile beside the name. */
+export function DetailsHero({
+  icon,
+  initials,
+  title,
+  children,
+}: {
+  icon?: IconType;
+  /** Shown in a round tile when there is no icon. */
+  initials?: string;
+  title: React.ReactNode;
+  /** Line under the title, e.g. a username and role badge. */
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      <span
+        aria-hidden="true"
+        className={cn(
+          "flex size-12 shrink-0 items-center justify-center border border-primary/25 bg-primary/10 text-sm font-semibold text-primary",
+          icon ? "rounded-lg" : "rounded-full",
+        )}
+      >
+        {icon ? <HugeiconsIcon icon={icon} className="size-5" /> : initials}
+      </span>
+      <div className="flex min-w-0 flex-col gap-1">
+        <p className="text-base font-semibold tracking-tight text-foreground wrap-break-word">
+          {title}
+        </p>
+        {children && (
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            {children}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Closing row of a details view: two labelled facts side by side at every width. */
+export function DetailsFooter({ children }: { children: React.ReactNode }) {
+  return <dl className="grid grid-cols-2 gap-3 border-t border-border/60 pt-3">{children}</dl>;
+}
+
+export function DetailsFooterItem({
+  icon,
+  label,
+  children,
+}: {
+  icon: IconType;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <dt className="flex items-center gap-1.5 text-2xs text-muted-foreground">
+        <HugeiconsIcon icon={icon} className="size-3 shrink-0" />
+        <span className="truncate">{label}</span>
+      </dt>
+      <dd className="text-2xs font-medium text-foreground tabular-nums sm:text-xs">{children}</dd>
+    </div>
+  );
+}
+
+/** Closing row with the record's created and last-updated times. */
 export function DetailsTimestamps({
   createdAt,
   updatedAt,
@@ -176,15 +260,13 @@ export function DetailsTimestamps({
   createdLabel?: string;
 }) {
   return (
-    <dl className="flex flex-col gap-1 border-t border-border/60 pt-3 text-2xs text-muted-foreground sm:flex-row sm:justify-between">
-      <div className="flex gap-1.5">
-        <dt>{createdLabel}</dt>
-        <dd className="text-foreground">{formatDateTime(createdAt)}</dd>
-      </div>
-      <div className="flex gap-1.5">
-        <dt>Last updated</dt>
-        <dd className="text-foreground">{formatDateTime(updatedAt)}</dd>
-      </div>
-    </dl>
+    <DetailsFooter>
+      <DetailsFooterItem icon={Calendar01Icon} label={createdLabel}>
+        {formatDateTime(createdAt)}
+      </DetailsFooterItem>
+      <DetailsFooterItem icon={Clock01Icon} label="Last updated">
+        {formatDateTime(updatedAt)}
+      </DetailsFooterItem>
+    </DetailsFooter>
   );
 }

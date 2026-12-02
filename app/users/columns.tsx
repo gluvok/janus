@@ -1,5 +1,6 @@
 "use client";
 
+import { appIcons } from "@/lib/icons";
 import { createColumnHelper } from "@tanstack/react-table";
 import {
   DataTableColumnHeader,
@@ -63,6 +64,7 @@ export function getColumns({ canManage }: { canManage: boolean }) {
 
       return {
         detailsTitle: `User #${user.id}`,
+        detailsIcon: appIcons.users,
         renderDetails: () => <UserDetails user={user} />,
         copyText: user.username,
         copyLabel: "Copy Username",

@@ -9,6 +9,7 @@ export interface BaseTableState {
   pagination: PaginationState;
   columnVisibility: ColumnVisibilityState;
   filters: Record<string, string>;
+  filtersHidden: boolean;
 }
 
 export type TableItemState = BaseTableState;
@@ -20,6 +21,7 @@ export const DEFAULT_TABLE_ITEM_STATE: TableItemState = {
   pagination: { pageIndex: 0, pageSize: DEFAULT_PAGE_SIZE },
   columnVisibility: {},
   filters: {},
+  filtersHidden: false,
 };
 
 export interface TableStrategy<TState = BaseTableState> {

@@ -82,7 +82,7 @@ export function SupportDialog({ open, onOpenChange }: SupportDialogProps) {
       <DialogContent className="sm:max-w-lg pb-3">
         <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
           <DialogHeader>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               <DialogIconBadge icon={appIcons.support} />
               <DialogTitle>Contact Support</DialogTitle>
             </div>

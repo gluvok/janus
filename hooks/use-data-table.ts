@@ -144,6 +144,10 @@ export function useDataTable<TData extends RowData>({
       useDataTableStore.getState().setTableColumnVisibility(tableId, updater),
     [tableId],
   );
+  const setFiltersHidden = useCallback(
+    (hidden: boolean) => useDataTableStore.getState().setTableFiltersHidden(tableId, hidden),
+    [tableId],
+  );
   const resetAllFilters = useCallback(() => {
     useDataTableStore.getState().resetTableFilters(tableId);
   }, [tableId]);
@@ -303,6 +307,8 @@ export function useDataTable<TData extends RowData>({
     resetAllCriteria,
     resetAllFilters,
     setFilter,
+    filtersHidden: tableState.filtersHidden,
+    setFiltersHidden,
     refresh: fetchTableData,
     tableState,
   };

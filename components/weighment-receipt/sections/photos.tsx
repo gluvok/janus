@@ -32,7 +32,7 @@ export function ReceiptPhotos({
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex items-center justify-between border-b border-[#dfddd2] pb-1.5">
-        <span className="font-heading text-3xs font-semibold text-[#4a6741]">
+        <span className="font-heading text-2xs font-semibold text-[#4a6741]">
           {heading} ({effectiveTotal})
         </span>
       </div>
@@ -61,7 +61,7 @@ export function ReceiptPhotos({
                 <div className="absolute top-2 left-2 flex items-center gap-1">
                   <span
                     className={cn(
-                      "font-heading text-3xs font-semibold px-2 py-0.5 rounded-md",
+                      "font-heading text-2xs font-semibold px-2 py-0.5 rounded-md",
                       resolvedDirection === "in"
                         ? "bg-[#4a6741] text-[#f7f6f2]"
                         : "bg-[#9c4a2d] text-[#f7f6f2]",

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import html2canvas from "html2canvas-pro";
 import jsPDF from "jspdf";
@@ -12,7 +13,7 @@ export async function generateReceiptPdf(
   offscreenContainer.style.left = "-9999px";
   offscreenContainer.style.top = "0";
   offscreenContainer.style.zIndex = "-9999";
-  offscreenContainer.style.backgroundColor = "#f7f6f2";
+  offscreenContainer.style.backgroundColor = "#ffffff";
   offscreenContainer.style.color = "#1f241d";
   offscreenContainer.style.colorScheme = "light";
   offscreenContainer.className = "font-sans antialiased";
@@ -20,26 +21,14 @@ export async function generateReceiptPdf(
 
   const root = createRoot(offscreenContainer);
   try {
-    root.render(receiptElement);
+    // Commit synchronously so the pages and their images exist before we wait on them.
+    flushSync(() => root.render(receiptElement));
 
     await document.fonts.ready;
 
     const images = Array.from(offscreenContainer.querySelectorAll("img"));
-    await Promise.all(
-      images.map(
-        (img) =>
-          new Promise((resolve) => {
-            if (img.complete) {
-              resolve(true);
-            } else {
-              img.onload = () => resolve(true);
-              img.onerror = () => resolve(false);
-            }
-          }),
-      ),
-    );
-
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    // decode() settles once each image is ready to paint; a broken image must not block the slip.
+    await Promise.all(images.map((img) => img.decode().catch(() => undefined)));
 
     const pageElements = offscreenContainer.querySelectorAll<HTMLElement>(".receipt-page");
     if (pageElements.length === 0) {
@@ -47,16 +36,22 @@ export async function generateReceiptPdf(
     }
 
     const pdf = new jsPDF("p", "mm", "a4");
+    // Shown by the browser's print preview and PDF viewer in place of the blob address.
+    pdf.setProperties({
+      title: fileName.replace(/\.pdf$/, ""),
+      subject: "Scale slip",
+      creator: "Mesto Automations",
+    });
     const pdfWidth = 210;
     const pdfHeight = 297;
 
     for (let i = 0; i < pageElements.length; i++) {
       const pageEl = pageElements[i];
       const canvas = await html2canvas(pageEl, {
-        scale: 2,
+        scale: 3,
         useCORS: true,
         allowTaint: true,
-        backgroundColor: "#f7f6f2",
+        backgroundColor: "#ffffff",
         logging: false,
       });
 

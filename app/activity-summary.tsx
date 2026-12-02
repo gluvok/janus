@@ -299,9 +299,9 @@ export function ActivitySummary() {
   return (
     <section aria-labelledby="activity-heading" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 id="activity-heading" className="font-heading text-sm font-semibold text-foreground">
+        <h2 id="activity-heading" className="font-heading text-sm font-semibold text-foreground">
           {describeRange(range)}
-        </h3>
+        </h2>
         <div className="w-full sm:w-auto">
           <DatePickerWithRange
             date={range}

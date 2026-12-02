@@ -153,7 +153,7 @@ export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeP
             </Button>
           }
         />
-        <PopoverContent className="w-auto max-w-full sm:max-w-none p-0" align="start">
+        <PopoverContent className="w-auto max-w-[calc(100vw-1rem)] p-0 md:max-w-none" align="start">
           <div
             className={cn(
               "flex divide-border",
@@ -164,7 +164,7 @@ export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeP
               className={cn(
                 "flex p-2",
                 isMobile
-                  ? "items-center gap-1.5 overflow-x-auto no-scrollbar"
+                  ? "w-0 min-w-full items-center gap-1.5 overflow-x-auto mask-r-from-90% pr-6 no-scrollbar"
                   : "w-32 shrink-0 flex-col gap-1",
               )}
             >
@@ -205,6 +205,7 @@ export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeP
                 selected={date}
                 onSelect={handleSelect}
                 numberOfMonths={isMobile ? 1 : 2}
+                className={isMobile ? "mx-auto [--cell-size:--spacing(9)]" : undefined}
               />
 
               {date?.from && (

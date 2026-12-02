@@ -1,7 +1,15 @@
-import { Building02Icon, UserEdit01Icon } from "@hugeicons/core-free-icons";
+import {
+  ArrowLeftRightIcon,
+  Building02Icon,
+  Clock01Icon,
+  UserEdit01Icon,
+} from "@hugeicons/core-free-icons";
 import { ChangelogActionBadge, ChangelogPlate } from "@/components/changelog-dialog";
 import {
   DetailLine,
+  DetailsFieldGroup,
+  DetailsFooter,
+  DetailsFooterItem,
   DetailsHeadline,
   DetailsSectionTitle,
   IdName,
@@ -30,14 +38,14 @@ export function ChangelogDetails({ change }: { change: Changelog }) {
         />
       </div>
 
-      <div className="flex flex-col gap-2 rounded-lg border border-border/75 bg-muted/30 px-3 py-2">
+      <DetailsFieldGroup>
         <DetailLine icon={Building02Icon} label="Center">
           <IdName id={change.center_id} name={change.center_name} />
         </DetailLine>
         <DetailLine icon={UserEdit01Icon} label="Changed by">
           <IdName id={change.actor_id} name={change.actor_name} />
         </DetailLine>
-      </div>
+      </DetailsFieldGroup>
 
       <div className="flex flex-col gap-2">
         <DetailsSectionTitle>Reason</DetailsSectionTitle>
@@ -46,14 +54,14 @@ export function ChangelogDetails({ change }: { change: Changelog }) {
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3 text-2xs text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5">
-          Entry type before the change <EntryTypeBadge type={change.entry_type} />
-        </span>
-        <span>
-          Changed <span className="text-foreground">{formatDateTime(change.created_at)}</span>
-        </span>
-      </div>
+      <DetailsFooter>
+        <DetailsFooterItem icon={ArrowLeftRightIcon} label="Type before change">
+          <EntryTypeBadge type={change.entry_type} />
+        </DetailsFooterItem>
+        <DetailsFooterItem icon={Clock01Icon} label="Changed">
+          {formatDateTime(change.created_at)}
+        </DetailsFooterItem>
+      </DetailsFooter>
     </div>
   );
 }

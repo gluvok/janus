@@ -92,7 +92,7 @@ export function PhotosDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl gap-4 p-5 border-border/75 bg-card shadow-md">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader className="flex flex-row items-center justify-between gap-2 pr-6">
           <div className="flex items-center gap-2.5 min-w-0">
             <DialogIconBadge icon={Image01Icon} />

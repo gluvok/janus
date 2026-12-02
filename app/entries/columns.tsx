@@ -1,5 +1,6 @@
 "use client";
 
+import { appIcons } from "@/lib/icons";
 import type { ReactNode } from "react";
 import { createColumnHelper, type ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
@@ -230,6 +231,7 @@ const trailingSharedColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
 
     return {
       detailsTitle: `Entry #${row.original.id}`,
+      detailsIcon: appIcons.entries,
       renderDetails: (printAction?: ReactNode) => (
         <EntryDetails
           printAction={printAction}

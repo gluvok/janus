@@ -1,25 +1,28 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-import { DetailsTimestamps } from "@/components/record-details";
+import { HashtagIcon, Tag01Icon } from "@hugeicons/core-free-icons";
+import {
+  DetailLine,
+  DetailsFieldGroup,
+  DetailsHero,
+  DetailsTimestamps,
+} from "@/components/record-details";
 import { appIcons } from "@/lib/icons";
 import type { Center } from "./types";
 
 export function CenterDetails({ center }: { center: Center }) {
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-3">
-        <span
-          aria-hidden="true"
-          className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 text-primary"
-        >
-          <HugeiconsIcon icon={appIcons.centers} className="size-5" />
-        </span>
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <p className="text-base font-semibold tracking-tight text-foreground wrap-break-word">
-            {center.name}
-          </p>
-          <span className="text-xs text-muted-foreground">Weighing center</span>
-        </div>
-      </div>
+      <DetailsHero icon={appIcons.centers} title={center.name}>
+        Weighing center
+      </DetailsHero>
+
+      <DetailsFieldGroup className="grid grid-cols-2 gap-3">
+        <DetailLine icon={HashtagIcon} label="Center ID">
+          <span className="font-mono">#{center.id}</span>
+        </DetailLine>
+        <DetailLine icon={Tag01Icon} label="Name">
+          {center.name}
+        </DetailLine>
+      </DetailsFieldGroup>
 
       <DetailsTimestamps createdAt={center.created_at} updatedAt={center.updated_at} />
     </div>

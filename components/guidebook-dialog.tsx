@@ -279,19 +279,19 @@ export function GuidebookDialog({ open, onOpenChange }: GuidebookDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-4 sm:max-w-3xl">
+      <DialogContent className="flex h-[min(36rem,calc(100dvh-2rem))] flex-col gap-4 overflow-hidden sm:h-auto sm:max-w-3xl">
         <DialogHeader>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <DialogIconBadge icon={appIcons.guidebook} />
             <DialogTitle>Guidebook</DialogTitle>
           </div>
           <DialogDescription>How to use Mesto, one topic at a time.</DialogDescription>
         </DialogHeader>
 
-        <div className="flex min-h-0 flex-col gap-4 sm:flex-row sm:gap-6">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 sm:flex-row sm:gap-6">
           <nav
             aria-label="Guidebook topics"
-            className="no-scrollbar -mx-1 flex shrink-0 gap-1 overflow-x-auto px-1 sm:mx-0 sm:w-48 sm:flex-col sm:overflow-visible sm:px-0"
+            className="no-scrollbar -mx-1 flex shrink-0 gap-1 overflow-x-auto mask-r-from-90% px-1 pr-6 sm:mx-0 sm:w-48 sm:flex-col sm:overflow-visible sm:mask-none sm:px-0"
           >
             {SECTIONS.map((section) => {
               const isActive = section.id === active.id;
@@ -300,7 +300,10 @@ export function GuidebookDialog({ open, onOpenChange }: GuidebookDialogProps) {
                   key={section.id}
                   type="button"
                   aria-current={isActive ? "true" : undefined}
-                  onClick={() => setActiveId(section.id)}
+                  onClick={(event) => {
+                    setActiveId(section.id);
+                    event.currentTarget.scrollIntoView({ inline: "center", block: "nearest" });
+                  }}
                   className={cn(
                     "flex shrink-0 cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:whitespace-normal",
                     isActive
@@ -317,7 +320,7 @@ export function GuidebookDialog({ open, onOpenChange }: GuidebookDialogProps) {
 
           <section
             aria-labelledby="guidebook-topic"
-            className="flex min-w-0 flex-1 flex-col gap-4 text-xs/relaxed text-muted-foreground sm:min-h-80"
+            className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto text-xs/relaxed text-muted-foreground sm:min-h-80"
           >
             <div className="flex items-center gap-3">
               <DialogIconBadge icon={active.icon} />

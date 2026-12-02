@@ -75,7 +75,7 @@ export function UserDialogShell<T extends FieldValues>({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg pb-3">
         <DialogHeader>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <DialogIconBadge icon={headerIcon} />
             <DialogTitle>{title}</DialogTitle>
           </div>
