@@ -1,6 +1,5 @@
 /**
- * @file scripts/test-seed/index.ts
- * @description Master orchestrator for the modular high-volume test database seeder.
+ * Master orchestrator for the modular high-volume test database seeder.
  */
 
 import { SUPABASE_URL } from "../supabase.ts";

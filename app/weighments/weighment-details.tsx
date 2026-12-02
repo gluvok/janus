@@ -20,11 +20,9 @@ import {
   StatTile,
 } from "@/components/record-details";
 import { isAutomaticWeighmentEdited } from "@/lib/rbac";
-import { cn, formatDateTime } from "@/lib/utils";
+import { cn, formatDateTime, formatKg } from "@/lib/utils";
 import type { EntityMode } from "@/stores/use-mode-store";
 import type { Weighment } from "./types";
-
-const formatKg = (value: number) => Number(value).toLocaleString();
 
 function ReadingCard({
   direction,
@@ -43,7 +41,7 @@ function ReadingCard({
 }) {
   const isIn = direction === "in";
   return (
-    <section className="flex min-w-0 flex-col gap-2.5 rounded-lg border border-border/75 bg-card p-3">
+    <section className="flex min-w-0 flex-col gap-2 rounded-lg border border-border/75 bg-card px-3 py-2.5">
       <header className="flex items-center justify-between gap-2">
         <span
           className={cn(
@@ -95,7 +93,7 @@ export function WeighmentDetails({
   const outWeight = weighment.type === "outbound" ? weighment.gross : weighment.tare;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <DetailsHeadline
         mono
         badge={<WeighmentTypeBadge type={weighment.type} />}

@@ -35,7 +35,7 @@ import { PlateEditUnavailableDialog } from "@/components/plate-edit-dialogs";
 import {
   canCorrectPlate,
   evaluateEntryPlateEdit,
-  isAutomaticEntryEdited,
+  isEntryChanged,
   hasRoleAccess,
   RBAC_MATRIX,
   type PlateEditUnavailableReason,
@@ -304,11 +304,7 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
         error={dataTable.error}
         onRetry={dataTable.refresh}
 
-        getRowClassName={
-          mode === "automatic"
-            ? (entry) => (isAutomaticEntryEdited(entry) ? EDITED_ROW_CLASS : undefined)
-            : undefined
-        }
+        getRowClassName={(entry) => (isEntryChanged(entry) ? EDITED_ROW_CLASS : undefined)}
       />
 
       <DataTablePagination table={dataTable.table} loading={dataTable.loading} />

@@ -17,8 +17,7 @@ import {
 import { isAutomaticEntryEdited } from "@/lib/rbac";
 import type { EntityMode } from "@/stores/use-mode-store";
 import type { AutomaticEntry, ManualEntry } from "./types";
-
-const formatKg = (value: number) => Number(value).toLocaleString();
+import { formatKg } from "@/lib/utils";
 
 export function EntryDetails({
   entry,
@@ -30,7 +29,7 @@ export function EntryDetails({
   printAction?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <DetailsHeadline mono badge={<EntryTypeBadge type={entry.type} />} action={printAction}>
         {entry.vehicle_number}
       </DetailsHeadline>

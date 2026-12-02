@@ -1,6 +1,5 @@
 /**
- * @file scripts/build-schema.ts
- * @description Joins the numbered files in schema/ (in filename order) into schema.sql, the
+ * Joins the numbered files in schema/ (in filename order) into schema.sql, the
  * single paste-ready file for the Supabase SQL editor. Edit schema/*.sql, then run
  * `pnpm schema:build`.
  */

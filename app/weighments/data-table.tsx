@@ -41,7 +41,7 @@ import {
 import { PlateEditUnavailableDialog } from "@/components/plate-edit-dialogs";
 import {
   canCorrectPlate,
-  isAutomaticWeighmentEdited,
+  isWeighmentChanged,
   evaluateWeighmentPlateEdit,
   hasRoleAccess,
   RBAC_MATRIX,
@@ -339,10 +339,8 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
         loading={dataTable.loading}
         error={dataTable.error}
         onRetry={dataTable.refresh}
-        getRowClassName={
-          mode === "automatic"
-            ? (weighment) => (isAutomaticWeighmentEdited(weighment) ? EDITED_ROW_CLASS : undefined)
-            : undefined
+        getRowClassName={(weighment) =>
+          isWeighmentChanged(weighment) ? EDITED_ROW_CLASS : undefined
         }
       />
 

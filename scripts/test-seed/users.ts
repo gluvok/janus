@@ -1,6 +1,5 @@
 /**
- * @file scripts/test-seed/users.ts
- * @description Provisions tenant users covering all 3 role_enum variants.
+ * Provisions tenant users covering all 3 role_enum variants.
  */
 
 import argon2 from "argon2";

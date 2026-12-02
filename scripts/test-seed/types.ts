@@ -1,6 +1,5 @@
 /**
- * @file scripts/test-seed/types.ts
- * @description Strongly-typed interfaces for the test seed pipeline.
+ * Strongly-typed interfaces for the test seed pipeline.
  */
 
 export interface FactoryConfig {

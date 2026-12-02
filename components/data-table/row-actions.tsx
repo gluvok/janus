@@ -114,6 +114,8 @@ function RowActionsMenu({
 export interface RowDetailsButtonProps {
   /** Short record name, e.g. "Weighment #26". */
   title: string;
+  /** Narrow dialog for records with only a few facts, e.g. a center or a user. */
+  compact?: boolean;
   /** Icon for the kind of record, shown beside the title. */
   icon?: React.ComponentProps<typeof HugeiconsIcon>["icon"];
   /**
@@ -155,6 +157,7 @@ export function RowDetailsDialog({
   onOpenChange,
   title,
   icon,
+  compact = false,
   renderDetails,
   onPrint,
   isPrinting = false,
@@ -171,7 +174,10 @@ export function RowDetailsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-3 sm:max-w-xl md:max-w-2xl" initialFocus={titleRef}>
+      <DialogContent
+        className={cn("gap-3", compact ? "sm:max-w-md" : "sm:max-w-xl")}
+        initialFocus={titleRef}
+      >
         <DialogHeader>
           <DialogTitle
             ref={titleRef}

@@ -1,11 +1,10 @@
 /**
- * @file scripts/test-seed/entries.ts
- * @description Generates tenant-isolated automatic and manual scale entries with verified open-license photos in Supabase Storage.
+ * Generates tenant-isolated automatic and manual scale entries with verified open-license photos in Supabase Storage.
  */
 
 import crypto from "node:crypto";
 import { supabase } from "../supabase.ts";
-import { SAMPLE_PLATES, daysAgo } from "./constants.ts";
+import { SAMPLE_PLATES, daysAgo, requireUserId } from "./constants.ts";
 import { buildStoragePath, uploadAndVerifyPhotos, type PhotoTarget } from "./photos.ts";
 import type { SeedContext } from "./types.ts";
 
@@ -73,14 +72,6 @@ function uuidv7FromIso(iso: string): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-function getRequiredUserId(userMap: Map<string, number>, username: string): number {
-  const id = userMap.get(username);
-  if (id === undefined) {
-    throw new Error(`Missing required seeded user '${username}' in userMap.`);
-  }
-  return id;
-}
-
 function pairOutWeight(inWeight: number, index: number, deltaIn: number, deltaOut: number): number {
   const scenario = index % 3;
   if (scenario === 0) return inWeight - deltaIn;
@@ -121,9 +112,9 @@ export async function seedEntries(ctx: SeedContext): Promise<SeededEntriesResult
     return buildStoragePath(target);
   }
 
-  const operator1Id = getRequiredUserId(userMap, "operator1");
-  const operator2Id = getRequiredUserId(userMap, "operator2");
-  const operatorApexId = getRequiredUserId(userMap, "operatorApex1");
+  const operator1Id = requireUserId(userMap, "operator1");
+  const operator2Id = requireUserId(userMap, "operator2");
+  const operatorApexId = requireUserId(userMap, "operatorApex1");
 
   const specs: BaseEntrySpec[] = [];
   let globalEntryIndex = 0;
@@ -284,6 +275,9 @@ export async function seedEntries(ctx: SeedContext): Promise<SeededEntriesResult
         creator_id: spec.creator_id!,
         vehicle_number: spec.vehicle_number,
         weight: spec.weight,
+        // Set here so pairing has nothing to rewrite: any later write to a manual entry
+        // moves its updated_at, which would make every out entry look edited.
+        type: spec.role === "pairedOut" ? "out" : "in",
         images: spec.photoPaths.map((p) => resolvedPhotoUrls.get(p) ?? p),
         created_at: spec.created_at,
         updated_at: spec.updated_at,

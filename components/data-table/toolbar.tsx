@@ -68,11 +68,15 @@ export function DataTableToolbar<TData extends RowData>({
 
   const filtersReady = hasHydrated && !filtersLoading;
   const filtersId = React.useId();
+  // Sort chips share the row, so it stays open while there are any.
+  const filtersCollapsed = filtersHidden && !hasActiveSorts;
 
   return (
-    <div className="flex shrink-0 flex-col gap-2">
+    // A container, so the first row lays out by the room the table really has: beside the
+    // sidebar a tablet is narrower than its viewport breakpoint suggests.
+    <div className="@container flex shrink-0 flex-col">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="w-full sm:w-auto sm:max-w-md sm:min-w-56 sm:flex-1">
+        <div className="w-full @2xl:w-auto @2xl:max-w-md @2xl:min-w-56 @2xl:flex-1">
           <DataTableSearchInput
             placeholder={searchPlaceholder}
             value={search}
@@ -80,25 +84,28 @@ export function DataTableToolbar<TData extends RowData>({
           />
         </div>
 
-        <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
+        <div className="flex w-full items-center gap-2 @2xl:ml-auto @2xl:w-auto">
           {actions && (
-            <div className="flex-1 sm:flex-none [&>button]:w-full sm:[&>button]:w-auto">
+            <div className="flex-1 @md:flex-none [&>button]:w-full @md:[&>button]:w-auto">
               {actions}
             </div>
           )}
           <div className="ml-auto flex shrink-0 items-center gap-2">
+            {/* The label never changes, so toggling moves nothing beside it. */}
             <Button
               variant="outline"
               size="sm"
               onClick={() => setFiltersHidden(!filtersHidden)}
-              aria-expanded={!filtersHidden}
+              aria-pressed={!filtersHidden}
               aria-controls={filtersId}
-              className="relative h-7 shrink-0 gap-1 px-2 text-2xs text-muted-foreground hover:text-foreground"
+              title={filtersHidden ? "Show filters" : "Hide filters"}
+              className={cn(
+                "relative h-7 shrink-0 gap-1 px-2 text-2xs text-muted-foreground hover:text-foreground",
+                !filtersHidden && "bg-accent text-foreground",
+              )}
             >
               <HugeiconsIcon icon={FilterHorizontalIcon} className="size-3.5 shrink-0" />
-              <span className="max-sm:sr-only">
-                {filtersHidden ? "Show filters" : "Hide filters"}
-              </span>
+              <span className="sr-only @md:not-sr-only">Filters</span>
               {filtersHidden && hasActiveFilters && (
                 <span
                   aria-label="Filters are applied"
@@ -112,54 +119,68 @@ export function DataTableToolbar<TData extends RowData>({
         </div>
       </div>
 
-      <div id={filtersId} className="relative" hidden={filtersHidden && !hasActiveSorts}>
-        {/* Until saved filters and their options are known, the row keeps its real size but
+      {/* Collapses by animating its row height, so the table slides instead of jumping. */}
+      <div
+        id={filtersId}
+        inert={filtersCollapsed}
+        className={cn(
+          "grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none",
+          filtersCollapsed ? "grid-rows-[0fr]" : "grid-rows-[1fr]",
+        )}
+      >
+        {/* The padding, cancelled by the margin, keeps focus rings from being clipped. */}
+        <div className="-m-0.5 min-h-0 overflow-hidden p-0.5">
+          <div className="relative mt-2">
+            {/* Until saved filters and their options are known, the row keeps its real size but
             stays hidden under a spinner, so a saved choice never flashes as "All ..." and
             nothing below shifts. */}
-        <div
-          inert={!filtersReady}
-          className={cn("flex flex-wrap items-center gap-2", !filtersReady && "invisible")}
-        >
-          <div
-            className={cn("grid w-full grid-cols-2 gap-2 sm:contents", filtersHidden && "hidden!")}
-          >
-            <div className="col-span-2 sm:col-auto">
-              <DatePickerWithRange date={dateRange} onDateChange={setDateRange} />
-            </div>
-            {filterConfigs.map((config) => (
-              <DataTableFacetedFilter
-                key={config.key}
-                title={config.title}
-                icon={config.categoryIcon}
-                options={config.options}
-                value={filters[config.key] ?? "all"}
-                onValueChange={(val: string) => setFilter(config.key, val)}
+            <div
+              inert={!filtersReady}
+              className={cn("flex flex-wrap items-center gap-2", !filtersReady && "invisible")}
+            >
+              <div
+                className={cn(
+                  "grid w-full grid-cols-2 gap-2 sm:contents",
+                  filtersHidden && hasActiveSorts && "hidden!",
+                )}
+              >
+                <DatePickerWithRange date={dateRange} onDateChange={setDateRange} />
+                {filterConfigs.map((config) => (
+                  <DataTableFacetedFilter
+                    key={config.key}
+                    title={config.title}
+                    icon={config.categoryIcon}
+                    options={config.options}
+                    value={filters[config.key] ?? "all"}
+                    onValueChange={(val: string) => setFilter(config.key, val)}
+                  />
+                ))}
+              </div>
+
+              {hasActiveFilters && !(filtersHidden && hasActiveSorts) && (
+                <DataTableClearButton label="Clear all" onClick={resetAllFilters} />
+              )}
+
+              <DataTableCriteriaBar
+                hasActiveSorts={hasActiveSorts}
+                sorting={sorting}
+                onSortingChange={setSorting}
+                onRemoveSort={removeSort}
+                onResetSorts={resetSorting}
               />
-            ))}
+            </div>
+
+            {!filtersReady && (
+              <div
+                role="status"
+                aria-label="Loading filters"
+                className="absolute inset-0 flex items-center justify-center rounded-md border border-dashed border-border bg-muted/40"
+              >
+                <Spinner className="size-3.5 text-primary" />
+              </div>
+            )}
           </div>
-
-          {hasActiveFilters && !filtersHidden && (
-            <DataTableClearButton label="Clear all" onClick={resetAllFilters} />
-          )}
-
-          <DataTableCriteriaBar
-            hasActiveSorts={hasActiveSorts}
-            sorting={sorting}
-            onSortingChange={setSorting}
-            onRemoveSort={removeSort}
-            onResetSorts={resetSorting}
-          />
         </div>
-
-        {!filtersReady && (
-          <div
-            role="status"
-            aria-label="Loading filters"
-            className="absolute inset-0 flex items-center justify-center rounded-md border border-dashed border-border bg-muted/40"
-          >
-            <Spinner className="size-3.5 text-primary" />
-          </div>
-        )}
       </div>
     </div>
   );

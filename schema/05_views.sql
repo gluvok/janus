@@ -40,6 +40,8 @@ SELECT
         'reason', l.reason,
         'actor_id', l.actor_id,
         'actor_name', lu.name,
+        'actor_username', lu.username,
+        'actor_role', lu.role,
         'created_at', l.created_at
       )
       ORDER BY l.created_at DESC, l.id DESC
@@ -98,6 +100,8 @@ SELECT
         'reason', l.reason,
         'actor_id', l.actor_id,
         'actor_name', lu.name,
+        'actor_username', lu.username,
+        'actor_role', lu.role,
         'created_at', l.created_at
       )
       ORDER BY l.created_at DESC, l.id DESC
@@ -161,6 +165,8 @@ SELECT
         'reason', l.reason,
         'actor_id', l.actor_id,
         'actor_name', lu.name,
+        'actor_username', lu.username,
+        'actor_role', lu.role,
         'created_at', l.created_at
       )
       ORDER BY l.created_at DESC, l.id DESC
@@ -224,6 +230,8 @@ SELECT
         'reason', l.reason,
         'actor_id', l.actor_id,
         'actor_name', lu.name,
+        'actor_username', lu.username,
+        'actor_role', lu.role,
         'created_at', l.created_at
       )
       ORDER BY l.created_at DESC, l.id DESC

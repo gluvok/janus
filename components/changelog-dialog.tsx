@@ -10,15 +10,20 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { DialogIconBadge } from "@/components/form-primitives";
 import { IdName } from "@/components/record-details";
+import { RoleBadge } from "@/components/role-badge";
 import { EntryTypeBadge } from "@/components/weighment-type-badge";
 import { formatDateTime } from "@/lib/utils";
 import type { ChangelogAction, RecordChange } from "@/app/changelog/types";
+import type { UserRole } from "@/app/users/types";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowRight02Icon,
   CircleMinusIcon,
+  Clock01Icon,
   Edit01Icon,
+  Message01Icon,
   TransactionHistoryIcon,
+  UserEdit01Icon,
 } from "@hugeicons/core-free-icons";
 
 const ACTION_CONFIGS: Record<
@@ -63,6 +68,30 @@ export function ChangelogPlate({
   );
 }
 
+/** Who made a change: id and name, then username and role. */
+export function ChangelogActor({
+  id,
+  name,
+  username,
+  role,
+}: {
+  id: number;
+  name: string;
+  username: string;
+  role: UserRole;
+}) {
+  return (
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs text-muted-foreground">
+      <HugeiconsIcon icon={UserEdit01Icon} className="size-3.5 shrink-0" />
+      <span className="text-xs font-medium text-foreground">
+        <IdName id={id} name={name} />
+      </span>
+      <span className="font-mono">@{username}</span>
+      <RoleBadge role={role} />
+    </span>
+  );
+}
+
 /** The voids and plate corrections recorded for one entry or weighment, in the order given. */
 export function ChangelogList({ changes }: { changes: RecordChange[] }) {
   return (
@@ -80,15 +109,25 @@ export function ChangelogList({ changes }: { changes: RecordChange[] }) {
               </span>
               <EntryTypeBadge type={change.entry_type} />
             </div>
-            <span className="text-2xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1 text-2xs text-muted-foreground">
+              <HugeiconsIcon icon={Clock01Icon} className="size-3 shrink-0" />
               {formatDateTime(change.created_at)}
             </span>
           </div>
           <ChangelogPlate change={change} />
-          <p className="wrap-break-word text-foreground">{change.reason}</p>
-          <span className="text-2xs text-muted-foreground">
-            By <IdName id={change.actor_id} name={change.actor_name} />
-          </span>
+          <p className="flex items-start gap-1.5 text-foreground">
+            <HugeiconsIcon
+              icon={Message01Icon}
+              className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+            />
+            <span className="min-w-0 wrap-break-word">{change.reason}</span>
+          </p>
+          <ChangelogActor
+            id={change.actor_id}
+            name={change.actor_name}
+            username={change.actor_username}
+            role={change.actor_role}
+          />
         </li>
       ))}
     </ol>

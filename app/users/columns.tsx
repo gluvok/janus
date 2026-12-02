@@ -65,6 +65,7 @@ export function getColumns({ canManage }: { canManage: boolean }) {
       return {
         detailsTitle: `User #${user.id}`,
         detailsIcon: appIcons.users,
+        detailsCompact: true,
         renderDetails: () => <UserDetails user={user} />,
         copyText: user.username,
         copyLabel: "Copy Username",

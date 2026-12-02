@@ -21,7 +21,6 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { DatePickerWithRange } from "@/components/data-table/date-range-picker";
 import { cn, getErrorMessage } from "@/lib/utils";
@@ -156,11 +155,7 @@ function ChartPanel({
       <div className="grid grid-cols-1 items-center justify-items-center gap-5 sm:grid-cols-[auto_1fr] sm:justify-items-stretch">
         <div className={cn(CHART_BOX, "relative")}>
           <div className={cn("transition-opacity", loading && series && "opacity-40")}>
-            {!series ? (
-              <div className={cn(CHART_BOX, "p-2")}>
-                <Skeleton className="size-full rounded-full" />
-              </div>
-            ) : total === 0 ? (
+            {!series ? null : total === 0 ? (
               <div
                 className={cn(
                   CHART_BOX,

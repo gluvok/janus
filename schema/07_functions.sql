@@ -294,7 +294,7 @@ BEGIN
   END IF;
 
   UPDATE public.automatic_entries
-  SET type = 'void'::entry_type
+  SET type = 'void'::entry_type, updated_at = now()
   WHERE id = p_entry_id;
 
   INSERT INTO public.automatic_changelogs (entry_id, action, entry_type, reason, actor_id)
@@ -391,7 +391,7 @@ BEGIN
   WHERE e.id IN (v_weighment.in_entry_id, v_weighment.out_entry_id);
 
   UPDATE public.automatic_entries
-  SET type = 'void'::entry_type
+  SET type = 'void'::entry_type, updated_at = now()
   WHERE id IN (v_weighment.in_entry_id, v_weighment.out_entry_id);
 END;
 $$;

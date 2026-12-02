@@ -1,6 +1,5 @@
 /**
- * @file scripts/test-seed/constants.ts
- * @description Invariant database table clear order and sample vehicle registrations.
+ * Invariant database table clear order and sample vehicle registrations.
  */
 
 export const TABLES_IN_CLEAR_ORDER = [
@@ -37,4 +36,12 @@ export function daysAgo(days: number, minutesOffset = 0): string {
   d.setDate(d.getDate() - days);
   d.setMinutes(d.getMinutes() - minutesOffset);
   return d.toISOString();
+}
+
+export function requireUserId(userMap: Map<string, number>, username: string): number {
+  const id = userMap.get(username);
+  if (id === undefined) {
+    throw new Error(`Missing required seeded user '${username}' in userMap.`);
+  }
+  return id;
 }

@@ -6,25 +6,17 @@ import {
   DetailsHero,
   DetailsTimestamps,
 } from "@/components/record-details";
+import { getInitials } from "@/lib/utils";
 import type { User } from "./types";
-
-function getInitials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
 
 export function UserDetails({ user }: { user: User }) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <DetailsHero initials={getInitials(user.name)} title={user.name}>
         <span className="font-mono">@{user.username}</span>
       </DetailsHero>
 
-      <DetailsFieldGroup className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <DetailsFieldGroup className="grid grid-cols-3 gap-3">
         <DetailLine icon={HashtagIcon} label="User ID">
           <span className="font-mono">#{user.id}</span>
         </DetailLine>

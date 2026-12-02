@@ -1,6 +1,5 @@
 /**
- * @file scripts/test-seed/factories.ts
- * @description Provisions core tenant factories strictly validating constraints and auto-generating API keys.
+ * Provisions core tenant factories strictly validating constraints and auto-generating API keys.
  */
 
 import crypto from "node:crypto";

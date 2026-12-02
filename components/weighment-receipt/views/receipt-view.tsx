@@ -7,7 +7,7 @@ import {
 import { ReceiptTransitDetails, EntryReceiptDetails } from "../sections/transit-details";
 import { WeighmentReceiptWeights, EntryReceiptWeight } from "../sections/weights";
 import { ReceiptPhotos, type ReceiptPhotoItem } from "../sections/photos";
-import { cn, formatDateTime } from "@/lib/utils";
+import { formatDateTime } from "@/lib/utils";
 import { useUserStore } from "@/stores/use-user-store";
 import type { Factory } from "@/app/settings/types";
 import type { EntityMode } from "@/stores/use-mode-store";
@@ -35,35 +35,6 @@ function partitionPhotos(photos: ReceiptPhotoItem[], imagesPerRow: number): Rece
   }
 
   return pages;
-}
-
-/** Ruled space for handwritten notes; fills the page when there are no photos. */
-function ReceiptRemarks() {
-  return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2">
-      <span className="font-heading text-2xs font-bold tracking-wider text-[#1f241d] uppercase">
-        Remarks
-      </span>
-      <div className="flex-1 rounded-lg border border-[#cfccbf] bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_31px,#dfddd2_31px,#dfddd2_32px)]" />
-    </div>
-  );
-}
-
-const SIGNATORIES = ["Weighbridge Operator", "Driver", "Authorised Signatory"];
-
-function ReceiptSignatures() {
-  return (
-    <div className="mt-auto grid grid-cols-3 gap-8 pt-10">
-      {SIGNATORIES.map((label) => (
-        <div
-          key={label}
-          className="border-t border-[#1f241d] pt-1.5 text-center font-heading text-2xs font-semibold text-[#5f6558]"
-        >
-          {label}
-        </div>
-      ))}
-    </div>
-  );
 }
 
 export const CommonReceiptLayout = React.forwardRef<HTMLDivElement, CommonReceiptLayoutProps>(
@@ -110,8 +81,6 @@ export const CommonReceiptLayout = React.forwardRef<HTMLDivElement, CommonReceip
                     startIndex={currentStartIndex}
                     heading={photosHeading}
                   />
-                  {pagePhotos.length === 0 && <ReceiptRemarks />}
-                  <ReceiptSignatures />
                 </>
               ) : (
                 <>
@@ -126,13 +95,7 @@ export const CommonReceiptLayout = React.forwardRef<HTMLDivElement, CommonReceip
                 </>
               )}
 
-              <div
-                className={cn(
-                  "pt-3 border-t border-[#cfccbf] flex items-center justify-between gap-3 text-2xs text-[#5f6558]",
-                  // On the first page the signature block already pushes down to the bottom.
-                  !isFirstPage && "mt-auto",
-                )}
-              >
+              <div className="mt-auto pt-3 border-t border-[#cfccbf] flex items-center justify-between gap-3 text-2xs text-[#5f6558]">
                 <span className="font-heading font-semibold text-[#4a6741]">{footerLabel}</span>
                 <span>
                   Printed {formatDateTime(printedAt)}

@@ -44,6 +44,8 @@ export const recordChangeSchema = changelogSchema.pick({
   reason: true,
   actor_id: true,
   actor_name: true,
+  actor_username: true,
+  actor_role: true,
   created_at: true,
 });
 

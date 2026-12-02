@@ -1,6 +1,5 @@
 /**
- * @file scripts/test-seed/clear.ts
- * @description Clears existing records in topological order, resets sequences,
+ * Clears existing records in topological order, resets sequences,
  * and clears test storage assets in the 'mesto' bucket.
  */
 

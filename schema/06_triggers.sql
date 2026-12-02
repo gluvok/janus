@@ -120,7 +120,7 @@ BEGIN
   -- Sync paired entry types, writing only the rows whose type actually changes
   IF NEW.type = 'void'::weighment_type THEN
     EXECUTE format(
-      'UPDATE public.%I SET type = ''void''::entry_type
+      'UPDATE public.%I SET type = ''void''::entry_type, updated_at = now()
         WHERE id IN ($1, $2) AND type <> ''void''::entry_type',
       entry_table
     ) USING NEW.in_entry_id, NEW.out_entry_id;

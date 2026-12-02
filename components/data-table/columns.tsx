@@ -49,6 +49,7 @@ export interface ColumnMetaConfig {
 export interface RowDetailsMeta {
   detailsTitle: string;
   detailsIcon?: RowDetailsButtonProps["icon"];
+  detailsCompact?: boolean;
   renderDetails: (printAction?: ReactNode) => ReactNode;
 }
 
@@ -222,12 +223,16 @@ export function createCopyActionsColumn<TData extends RowData>(
     id: "actions",
     header: () => <span className="sr-only">Actions</span>,
     cell: ({ row, table }) => {
-      const { renderDetails, detailsIcon, ...copyProps } = getActionProps({ row, table });
+      const { renderDetails, detailsIcon, detailsCompact, ...copyProps } = getActionProps({
+        row,
+        table,
+      });
       return (
         <div className="flex items-center justify-end gap-0.5">
           <RowDetailsButton
             title={copyProps.detailsTitle}
             icon={detailsIcon}
+            compact={detailsCompact}
             renderDetails={renderDetails}
             onPrint={copyProps.onDownloadPdf}
             isPrinting={copyProps.isDownloadingPdf}
@@ -253,13 +258,16 @@ export function createEditableActionsColumn<TData extends RowData>(
     id: "actions",
     header: () => <span className="sr-only">Actions</span>,
     cell: ({ row, table }) => {
-      const { detailsTitle, detailsIcon, renderDetails, ...menuProps } = getActionProps({
-        row,
-        table,
-      });
+      const { detailsTitle, detailsIcon, detailsCompact, renderDetails, ...menuProps } =
+        getActionProps({ row, table });
       return (
         <div className="flex items-center justify-end gap-0.5">
-          <RowDetailsButton title={detailsTitle} icon={detailsIcon} renderDetails={renderDetails} />
+          <RowDetailsButton
+            title={detailsTitle}
+            icon={detailsIcon}
+            compact={detailsCompact}
+            renderDetails={renderDetails}
+          />
           <EditableRowActions {...menuProps} />
         </div>
       );
@@ -280,13 +288,16 @@ export function createFullActionsColumn<TData extends RowData>(
     id: "actions",
     header: () => <span className="sr-only">Actions</span>,
     cell: ({ row, table }) => {
-      const { detailsTitle, detailsIcon, renderDetails, ...menuProps } = getActionProps({
-        row,
-        table,
-      });
+      const { detailsTitle, detailsIcon, detailsCompact, renderDetails, ...menuProps } =
+        getActionProps({ row, table });
       return (
         <div className="flex items-center justify-end gap-0.5">
-          <RowDetailsButton title={detailsTitle} icon={detailsIcon} renderDetails={renderDetails} />
+          <RowDetailsButton
+            title={detailsTitle}
+            icon={detailsIcon}
+            compact={detailsCompact}
+            renderDetails={renderDetails}
+          />
           <FullRowActions {...menuProps} />
         </div>
       );

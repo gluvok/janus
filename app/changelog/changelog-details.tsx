@@ -15,13 +15,14 @@ import {
   IdName,
   StatTile,
 } from "@/components/record-details";
+import { RoleBadge } from "@/components/role-badge";
 import { EntryTypeBadge } from "@/components/weighment-type-badge";
 import { formatDateTime } from "@/lib/utils";
 import type { Changelog } from "./types";
 
 export function ChangelogDetails({ change }: { change: Changelog }) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <DetailsHeadline badge={<ChangelogActionBadge action={change.action} />}>
         {change.action === "void" ? (
           `Entry #${change.entry_id}`
@@ -43,7 +44,15 @@ export function ChangelogDetails({ change }: { change: Changelog }) {
           <IdName id={change.center_id} name={change.center_name} />
         </DetailLine>
         <DetailLine icon={UserEdit01Icon} label="Changed by">
-          <IdName id={change.actor_id} name={change.actor_name} />
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>
+              <IdName id={change.actor_id} name={change.actor_name} />
+            </span>
+            <span className="font-mono text-2xs font-normal text-muted-foreground">
+              @{change.actor_username}
+            </span>
+            <RoleBadge role={change.actor_role} />
+          </span>
         </DetailLine>
       </DetailsFieldGroup>
 

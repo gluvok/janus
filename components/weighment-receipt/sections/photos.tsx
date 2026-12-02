@@ -1,3 +1,4 @@
+import { InkStroke } from "@/components/ink";
 import { cn } from "@/lib/utils";
 
 export interface ReceiptPhotoItem {
@@ -31,10 +32,11 @@ export function ReceiptPhotos({
 
   return (
     <div className="flex flex-col gap-2.5">
-      <div className="flex items-center justify-between border-b border-[#dfddd2] pb-1.5">
-        <span className="font-heading text-2xs font-semibold text-[#4a6741]">
+      <div className="flex flex-col gap-0.5">
+        <span className="font-heading text-xs font-bold text-[#1f241d]">
           {heading} ({effectiveTotal})
         </span>
+        <InkStroke className="h-1.5 w-12 text-[#4a6741]" />
       </div>
 
       <div className={cn("grid gap-3", isSingleColumn ? "grid-cols-1" : "grid-cols-2")}>

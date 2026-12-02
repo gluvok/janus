@@ -126,7 +126,7 @@ export function PhotoStrip({ photos }: { photos: DetailPhoto[] }) {
   }
 
   return (
-    <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+    <ul className="grid grid-cols-4 gap-2 sm:grid-cols-6">
       {photos.map((photo, idx) => (
         <li key={`${photo.url}-${idx}`}>
           <button
@@ -224,9 +224,13 @@ export function DetailsHero({
   );
 }
 
-/** Closing row of a details view: two labelled facts side by side at every width. */
+/** Closing row of a details view: two labelled facts, one at each end, at every width. */
 export function DetailsFooter({ children }: { children: React.ReactNode }) {
-  return <dl className="grid grid-cols-2 gap-3 border-t border-border/60 pt-3">{children}</dl>;
+  return (
+    <dl className="flex items-start justify-between gap-3 border-t border-border/60 pt-3 *:last:items-end *:last:text-right">
+      {children}
+    </dl>
+  );
 }
 
 export function DetailsFooterItem({

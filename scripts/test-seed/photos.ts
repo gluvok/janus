@@ -1,6 +1,5 @@
 /**
- * @file scripts/test-seed/photos.ts
- * @description Curated Wikimedia Commons open-license transport photos with Supabase Storage
+ * Curated Wikimedia Commons open-license transport photos with Supabase Storage
  * upload, live HTTP verification, and resilient fallback.
  */
 

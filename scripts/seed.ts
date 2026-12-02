@@ -1,6 +1,5 @@
 /**
- * @file scripts/seed.ts
- * @description Client onboarding seed script for GluVok strictly adhering to schema.sql.
+ * Client onboarding seed script for GluVok strictly adhering to schema.sql.
  * Provisions core infrastructure required to onboard a new client:
  * 1. A new Factory (with receipt_images_per_row constraint validation: 1-2, auto-generated api_key)
  * 2. A new Admin user (dynamically numbered based on existing admins)
@@ -126,7 +125,7 @@ async function main() {
   console.log(`📡 Supabase Endpoint: ${SUPABASE_URL}`);
   console.log("=================================================");
 
-  // 1. QUERY EXISTING DATA COUNTS & SUFFIXES IN SINGLE BATCH
+  // Existing counts and name suffixes, in one batch
   console.log("\n🔍 Inspecting existing database state...");
 
   const [factoriesRes, adminsRes] = await Promise.all([
@@ -163,7 +162,7 @@ async function main() {
     `  • Existing Admins:    ${existingAdmins.length} → Next Admin:   '${adminUsername}'`,
   );
 
-  // 2. CREATE FACTORY
+  // Factory
   console.log(
     `\n🏭 Creating factory '${factoryName}' (receipt images per row: ${args.receipt_images_per_row})...`,
   );
@@ -185,7 +184,7 @@ async function main() {
     `  ✓ Factory created (ID: ${createdFactory.id}, Name: '${createdFactory.name}', API Key: ${createdFactory.api_key})`,
   );
 
-  // 3. CREATE ADMIN USER
+  // Admin user
   console.log(`\n👤 Provisioning admin user '${adminUsername}'...`);
   const adminHash = await argon2.hash(args.admin_password);
   const { data: createdAdmin, error: adminError } = await supabase
@@ -207,7 +206,7 @@ async function main() {
     `  ✓ Admin user created (ID: ${createdAdmin.id}, Username: '${createdAdmin.username}')`,
   );
 
-  // 4. CREATE CENTERS WITH API KEYS IN O(1) BULK INSERT
+  // Centers with API keys, in one insert
   console.log(`\n⚖️ Provisioning ${args.centers} center(s) with dedicated API keys...`);
 
   const centersToInsert = Array.from({ length: args.centers }, (_, i) => {
@@ -240,7 +239,7 @@ async function main() {
     console.log(`  ✓ Center '${center.name}' (ID: ${center.id}, API Key: ${center.api_key})`);
   }
 
-  // 5. SUMMARY
+  // Summary
   console.log("\n=================================================");
   console.log("🎉 Client Onboarding Completed Successfully!");
   console.log("=================================================");

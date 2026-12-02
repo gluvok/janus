@@ -33,13 +33,13 @@ export function BootingScreen({
   const router = useRouter();
   const pathname = usePathname();
 
-  // 1. Sync SSR User & Factory into stores after mount without render-phase setState
+  // Sync SSR User & Factory into stores after mount without render-phase setState
   useEffect(() => {
     useUserStore.setState({ user: initialUser, isInitialized: true });
     useFactoryStore.setState({ factory: initialFactory, isInitialized: true });
   }, [initialUser, initialFactory]);
 
-  // 2. Load everything saved in the browser (table state, automatic/manual, filter lists)
+  // Load everything saved in the browser (table state, automatic/manual, filter lists)
   // before any page mounts, so nothing renders with defaults and then changes.
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -63,7 +63,7 @@ export function BootingScreen({
     // Runs once: later factory changes are handled by the filter options store itself.
   }, []);
 
-  // 3. An expired session sends the user to the login page, keeping where they were.
+  // An expired session sends the user to the login page, keeping where they were.
   useEffect(() => {
     setUnauthorizedHandler(() => {
       const { pathname: path, search } = window.location;

@@ -33,6 +33,7 @@ export const columns = columnHelper.columns([
     return {
       detailsTitle: `Center #${center.id}`,
       detailsIcon: appIcons.centers,
+      detailsCompact: true,
       renderDetails: () => <CenterDetails center={center} />,
       copyText: center.name,
       copyLabel: "Copy Center Name",

@@ -27,12 +27,12 @@ const ROLE_FILTER_OPTIONS = [{ value: "all", label: "All Roles" }, ...ROLE_OPTIO
 export function UsersDataTable() {
   const currentUser = useUserStore((s) => s.user);
   const setCurrentUser = useUserStore((s) => s.setUser);
-  const [createUserOpen, setCreateUserOpen] = useState<boolean>(false);
+  const [createUserOpen, setCreateUserOpen] = useState(false);
   const [userToEdit, setUserToEdit] = useState<User | null>(null);
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
   const [batchUsersToDelete, setBatchUsersToDelete] = useState<User[]>([]);
 
-  const [accountOpen, setAccountOpen] = useState<boolean>(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const canManage = hasRoleAccess(currentUser?.role, RBAC_MATRIX.users.manage);
 
   // Any user (including admins) edits their own account via AccountDialog.

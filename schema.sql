@@ -344,6 +344,8 @@ SELECT
         'reason', l.reason,
         'actor_id', l.actor_id,
         'actor_name', lu.name,
+        'actor_username', lu.username,
+        'actor_role', lu.role,
         'created_at', l.created_at
       )
       ORDER BY l.created_at DESC, l.id DESC
@@ -402,6 +404,8 @@ SELECT
         'reason', l.reason,
         'actor_id', l.actor_id,
         'actor_name', lu.name,
+        'actor_username', lu.username,
+        'actor_role', lu.role,
         'created_at', l.created_at
       )
       ORDER BY l.created_at DESC, l.id DESC
@@ -465,6 +469,8 @@ SELECT
         'reason', l.reason,
         'actor_id', l.actor_id,
         'actor_name', lu.name,
+        'actor_username', lu.username,
+        'actor_role', lu.role,
         'created_at', l.created_at
       )
       ORDER BY l.created_at DESC, l.id DESC
@@ -528,6 +534,8 @@ SELECT
         'reason', l.reason,
         'actor_id', l.actor_id,
         'actor_name', lu.name,
+        'actor_username', lu.username,
+        'actor_role', lu.role,
         'created_at', l.created_at
       )
       ORDER BY l.created_at DESC, l.id DESC
@@ -724,7 +732,7 @@ BEGIN
   -- Sync paired entry types, writing only the rows whose type actually changes
   IF NEW.type = 'void'::weighment_type THEN
     EXECUTE format(
-      'UPDATE public.%I SET type = ''void''::entry_type
+      'UPDATE public.%I SET type = ''void''::entry_type, updated_at = now()
         WHERE id IN ($1, $2) AND type <> ''void''::entry_type',
       entry_table
     ) USING NEW.in_entry_id, NEW.out_entry_id;
@@ -1048,7 +1056,7 @@ BEGIN
   END IF;
 
   UPDATE public.automatic_entries
-  SET type = 'void'::entry_type
+  SET type = 'void'::entry_type, updated_at = now()
   WHERE id = p_entry_id;
 
   INSERT INTO public.automatic_changelogs (entry_id, action, entry_type, reason, actor_id)
@@ -1145,7 +1153,7 @@ BEGIN
   WHERE e.id IN (v_weighment.in_entry_id, v_weighment.out_entry_id);
 
   UPDATE public.automatic_entries
-  SET type = 'void'::entry_type
+  SET type = 'void'::entry_type, updated_at = now()
   WHERE id IN (v_weighment.in_entry_id, v_weighment.out_entry_id);
 END;
 $$;

@@ -6,8 +6,7 @@ import {
   type EntryType,
   type ManualEntry,
 } from "@/app/entries/types";
-
-const formatKg = (value: number) => Number(value).toLocaleString();
+import { formatKg } from "@/lib/utils";
 
 function PairedEntryCard({
   label,

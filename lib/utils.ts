@@ -15,19 +15,30 @@ export function getErrorMessage(err: unknown, fallback: string): string {
   return fallback;
 }
 
-/**
- * Standardizes ISO date-time string formatting across tables, cards, and audit logs.
- */
+/** One date-time format for tables, cards and audit logs. */
 export function formatDateTime(isoString: string | null): string {
   if (!isoString) return "—";
-  try {
-    return new Intl.DateTimeFormat("en-US", {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(new Date(isoString));
-  } catch {
-    return isoString;
+  const date = new Date(isoString);
+  // format() throws on an invalid date; show the raw value instead.
+  if (Number.isNaN(date.getTime())) return isoString;
+  return new Intl.DateTimeFormat("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
+/** A weight in kilograms with thousands separators; the unit is shown separately. */
+export function formatKg(value: number): string {
+  return Number(value).toLocaleString();
+}
+
+/** Up to two initials for an avatar: one from each of the first two words of a name. */
+export function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
   }
+  return name.slice(0, 2).toUpperCase() || "OP";
 }
 
 /**

@@ -1,6 +1,5 @@
 /**
- * @file scripts/supabase.ts
- * @description Dedicated Supabase client for CLI scripts and database seeding.
+ * Dedicated Supabase client for CLI scripts and database seeding.
  * Loads local environment variables before client instantiation.
  */
 

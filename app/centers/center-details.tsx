@@ -10,7 +10,7 @@ import type { Center } from "./types";
 
 export function CenterDetails({ center }: { center: Center }) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <DetailsHero icon={appIcons.centers} title={center.name}>
         Weighing center
       </DetailsHero>

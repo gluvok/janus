@@ -1,6 +1,5 @@
 /**
- * @file scripts/test-validation.ts
- * @description Invariant and validation test suite strictly enforcing schema.sql rules.
+ * Invariant and validation test suite strictly enforcing schema.sql rules.
  * Runs under 'pnpm test' to verify:
  * 1. Indian vehicle registration plate normalization and regex validation
  * 2. Generated column calculations and trigger derivations (gross, tare, net, type)
@@ -827,6 +826,8 @@ const sampleRecordChange = {
   reason: "Duplicate reading",
   actor_id: 2,
   actor_name: "Jane Doe",
+  actor_username: "jane.doe",
+  actor_role: "manager",
   created_at: "2026-11-30T10:00:00.000Z",
 };
 assert.ok(

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { InkStroke } from "@/components/ink";
 import { formatDateTime, cn } from "@/lib/utils";
 import type { Factory } from "@/app/settings/types";
 import type { WeighmentType } from "@/app/weighments/types";
@@ -124,11 +125,16 @@ function BaseReceiptHeader({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-4 rounded-md bg-[#4a6741] px-4 py-2 text-white">
-        <span className="font-heading text-sm font-bold tracking-[0.18em] uppercase">
-          {documentTitle}
+      <div className="flex items-end justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <span className="font-heading text-lg leading-tight font-bold tracking-tight text-[#1f241d]">
+            {documentTitle}
+          </span>
+          <InkStroke className="w-28 text-[#4a6741]" />
+        </div>
+        <span className="font-mono text-sm font-bold text-[#4a6741] tabular-nums">
+          {titleLabel}
         </span>
-        <span className="font-mono text-sm font-bold tabular-nums">{titleLabel}</span>
       </div>
     </div>
   );

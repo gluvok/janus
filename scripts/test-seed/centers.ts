@@ -1,6 +1,5 @@
 /**
- * @file scripts/test-seed/centers.ts
- * @description Provisions weighing centers with dedicated API keys partitioned by factory.
+ * Provisions weighing centers with dedicated API keys partitioned by factory.
  */
 
 import crypto from "node:crypto";

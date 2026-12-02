@@ -20,7 +20,7 @@ import { type DataTableFeatures } from "./features";
 const PINNED_ACTIONS_CLASS =
   "max-md:sticky max-md:right-0 max-md:bg-card max-md:px-1.5 max-md:shadow-[-1px_0_0_var(--border)]";
 
-/** Soft tint for rows whose record was edited after it was captured. */
+/** Soft tint for rows whose record was changed after capture: plate corrected or voided. */
 export const EDITED_ROW_CLASS = "bg-warning/10 hover:bg-warning/15";
 
 export interface DataTableContentProps<TData extends RowData> {

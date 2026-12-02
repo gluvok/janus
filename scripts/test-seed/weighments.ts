@@ -1,6 +1,5 @@
 /**
- * @file scripts/test-seed/weighments.ts
- * @description Generates completed automatic and manual weighments pairing in/out entries and invoking triggers.
+ * Generates completed automatic and manual weighments pairing in/out entries and invoking triggers.
  */
 
 import { supabase } from "../supabase.ts";

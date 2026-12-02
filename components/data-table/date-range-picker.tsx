@@ -6,6 +6,7 @@ import {
   endOfMonth,
   format,
   isSameDay,
+  isSameYear,
   startOfDay,
   startOfMonth,
   subDays,
@@ -69,6 +70,13 @@ const PRESETS: DatePreset[] = [
     getValue: () => {
       const today = new Date();
       return createNormalizedRange(subDays(today, 29), today);
+    },
+  },
+  {
+    label: "Last 90 days",
+    getValue: () => {
+      const today = new Date();
+      return createNormalizedRange(subDays(today, 89), today);
     },
   },
   {
@@ -141,7 +149,11 @@ export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeP
                 {date?.from ? (
                   date.to ? (
                     <>
-                      {format(date.from, "LLL dd, y")} - {format(date.to, "LLL dd, y")}
+                      {/* The year is said once when both ends share it, so the range fits
+                          the half-width cell it gets on phones. */}
+                      {format(date.from, isSameYear(date.from, date.to) ? "LLL dd" : "LLL dd, y")}
+                      {" - "}
+                      {format(date.to, "LLL dd, y")}
                     </>
                   ) : (
                     format(date.from, "LLL dd, y")
@@ -170,7 +182,7 @@ export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeP
             >
               <span
                 className={cn(
-                  "text-2xs font-semibold tracking-wider text-muted-foreground uppercase",
+                  "text-2xs font-semibold text-muted-foreground",
                   isMobile ? "shrink-0 px-1" : "px-2 py-1",
                 )}
               >

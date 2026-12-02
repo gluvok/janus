@@ -29,8 +29,6 @@ export interface UseDataTableOptions<TData extends RowData> {
   fetchData: (params: Record<string, unknown>) => Promise<{ data: TData[]; totalCount: number }>;
   extraParams?: Record<string, unknown>;
   meta?: TableMeta<DataTableFeatures, TData>;
-  enabled?: boolean;
-  initialData?: { data: TData[]; totalCount: number };
 }
 
 export function endpointFetcher<TData>(endpoint: string) {
@@ -48,28 +46,16 @@ export function useDataTable<TData extends RowData>({
   fetchData,
   extraParams,
   meta,
-  enabled = true,
-  initialData,
 }: UseDataTableOptions<TData>) {
   const hasHydrated = useTableHydrated();
   const storedTableState = useDataTableStore((s) => s.tables[tableId]);
   const tableState = storedTableState ?? getDefaultTableState(tableId);
 
-  const [data, setData] = useState<TData[]>(initialData?.data ?? []);
-  const [totalCount, setTotalCount] = useState<number>(initialData?.totalCount ?? 0);
-  const [loading, setLoading] = useState<boolean>(enabled && !initialData);
+  const [data, setData] = useState<TData[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const consumedInitialDataRef = useRef<typeof initialData>(undefined);
-  const requestIdRef = useRef<number>(0);
-
-  // Sync state synchronously during render when initialData changes to eliminate 1-frame empty table flash
-  const [prevInitialData, setPrevInitialData] = useState(initialData);
-  if (initialData && initialData !== prevInitialData) {
-    setPrevInitialData(initialData);
-    setData(initialData.data);
-    setTotalCount(initialData.totalCount);
-    setLoading(false);
-  }
+  const requestIdRef = useRef(0);
 
   const search = tableState.search;
   const fromIso = tableState.dateRange?.from;
@@ -223,13 +209,8 @@ export function useDataTable<TData extends RowData>({
   ]);
 
   useEffect(() => {
-    if (!hasHydrated || !enabled) return;
-    if (initialData && consumedInitialDataRef.current !== initialData) {
-      consumedInitialDataRef.current = initialData;
-      return;
-    }
-    fetchTableData();
-  }, [hasHydrated, enabled, initialData, fetchTableData]);
+    if (hasHydrated) fetchTableData();
+  }, [hasHydrated, fetchTableData]);
 
   const table = useTable({
     features,
@@ -280,8 +261,6 @@ export function useDataTable<TData extends RowData>({
     table,
     data,
     totalCount,
-    setData,
-    setTotalCount,
     loading,
     error,
     hasHydrated,

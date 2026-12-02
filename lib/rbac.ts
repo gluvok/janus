@@ -112,39 +112,47 @@ export function hasTimestampBeenEdited(
   updatedAt: string | null | undefined,
 ): boolean {
   if (!createdAt || !updatedAt) return false;
-  const createdMs = Date.parse(createdAt);
-  const updatedMs = Date.parse(updatedAt);
-  if (Number.isNaN(createdMs) || Number.isNaN(updatedMs)) {
-    return createdAt !== updatedAt;
-  }
-  return createdMs !== updatedMs;
+  return Date.parse(createdAt) !== Date.parse(updatedAt);
 }
 
-/** True when an automatic entry's plate (or other reading data) was changed after capture. */
-export function isAutomaticEntryEdited(entry: {
-  type: "in" | "out" | "void";
+interface EntryTimestamps {
   created_at: string;
   updated_at: string;
-}): boolean {
-  return entry.type !== "void" && hasTimestampBeenEdited(entry.created_at, entry.updated_at);
 }
 
-/** True when an automatic weighment, or either of its entries, had its plate corrected. */
-export function isAutomaticWeighmentEdited(weighment: {
-  type: "inbound" | "outbound" | "void";
-  created_at: string;
-  updated_at: string;
+interface WeighmentTimestamps extends EntryTimestamps {
   in_entry_created_at?: string;
   in_entry_updated_at?: string;
   out_entry_created_at?: string;
   out_entry_updated_at?: string;
-}): boolean {
-  if (weighment.type === "void") return false;
+}
+
+/** True when an entry was changed after capture: its plate was corrected or it was voided. */
+export function isEntryChanged(entry: EntryTimestamps): boolean {
+  return hasTimestampBeenEdited(entry.created_at, entry.updated_at);
+}
+
+/** True when a weighment, or either of its entries, was changed after capture. */
+export function isWeighmentChanged(weighment: WeighmentTimestamps): boolean {
   return (
     hasTimestampBeenEdited(weighment.created_at, weighment.updated_at) ||
     hasTimestampBeenEdited(weighment.in_entry_created_at, weighment.in_entry_updated_at) ||
     hasTimestampBeenEdited(weighment.out_entry_created_at, weighment.out_entry_updated_at)
   );
+}
+
+/** True when an automatic entry's plate was corrected; a void changes it too but is not one. */
+export function isAutomaticEntryEdited(
+  entry: EntryTimestamps & { type: "in" | "out" | "void" },
+): boolean {
+  return entry.type !== "void" && isEntryChanged(entry);
+}
+
+/** True when an automatic weighment, or either of its entries, had its plate corrected. */
+export function isAutomaticWeighmentEdited(
+  weighment: WeighmentTimestamps & { type: "inbound" | "outbound" | "void" },
+): boolean {
+  return weighment.type !== "void" && isWeighmentChanged(weighment);
 }
 
 export type PlateEditUnavailableReason =

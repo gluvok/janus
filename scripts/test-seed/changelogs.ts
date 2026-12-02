@@ -1,10 +1,10 @@
 /**
- * @file scripts/test-seed/changelogs.ts
- * @description Voids and plate corrections made through the same database functions the app
+ * Voids and plate corrections made through the same database functions the app
  * calls, so every seeded changelog row matches the state of the record it describes.
  */
 
 import { supabase } from "../supabase.ts";
+import { requireUserId } from "./constants.ts";
 import type { EntryGroup, SeededAutomaticEntry, SeededManualEntry } from "./entries.ts";
 import type { SeededWeighmentRow } from "./weighments.ts";
 import type { SeedContext } from "./types.ts";
@@ -12,14 +12,6 @@ import type { SeedContext } from "./types.ts";
 interface ChangeStep {
   rpc: string;
   args: Record<string, unknown>;
-}
-
-function requireUserId(userMap: Map<string, number>, username: string): number {
-  const id = userMap.get(username);
-  if (id === undefined) {
-    throw new Error(`Missing required seeded user '${username}' in userMap.`);
-  }
-  return id;
 }
 
 /** The changeable weighments and unpaired entries of one factory, picked out by its centers. */
