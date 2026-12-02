@@ -8,7 +8,6 @@
 import * as React from "react";
 import { useForm, type FieldValues, type Path, type Resolver } from "react-hook-form";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
-import { z } from "zod";
 import { toast } from "sonner";
 import { DialogMode, ProjectSlug } from "@/lib/constants/enums";
 import { getSingularName } from "@/lib/fields";
@@ -39,7 +38,6 @@ export function useEntityForm({
   item,
 }: UseEntityFormProps) {
   const isEdit = mode === DialogMode.EDIT;
-  const isView = mode === DialogMode.VIEW;
 
   const addEntity = useEntitiesStore((state) => state.addEntity);
   const updateEntity = useEntitiesStore((state) => state.updateEntity);
@@ -57,11 +55,10 @@ export function useEntityForm({
   }, [projectSlug, isEdit, item]);
 
   const formSchema = React.useMemo(() => {
-    if (isView) return z.object({});
     return isEdit
       ? (ENTITY_EDIT_SCHEMAS as Record<string, EntityEditSchema>)[projectSlug]
       : (ENTITY_ADD_SCHEMAS as Record<string, EntityAddSchema>)[projectSlug];
-  }, [isEdit, isView, projectSlug]);
+  }, [isEdit, projectSlug]);
 
   const form = useForm<FieldValues>({
     resolver: standardSchemaResolver(formSchema as never) as unknown as Resolver<FieldValues>,
@@ -80,7 +77,7 @@ export function useEntityForm({
         const defaults = buildEditDefaults(fields, item);
         if (active) form.reset(defaults);
       } else {
-        const defaultVals = await buildCreateDefaults(fields, projectSlug, userFactoryId, item);
+        const defaultVals = await buildCreateDefaults(fields, projectSlug, userFactoryId);
         if (active) form.reset(defaultVals);
       }
 
@@ -152,11 +149,7 @@ export function useEntityForm({
         );
       } else {
         await addEntity(projectSlug as ProjectSlug, payload);
-        toast.success(
-          projectSlug === ProjectSlug.TICKETS
-            ? "Ticket raised successfully"
-            : `${singularName} created successfully`,
-        );
+        toast.success(`${singularName} created successfully`);
       }
       onOpenChange(false);
     } catch (err) {
@@ -204,7 +197,6 @@ export function useEntityForm({
     fields,
     onSubmit,
     isEdit,
-    isView,
     isUnchanged,
     item,
     linkedWeighment,

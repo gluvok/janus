@@ -16,12 +16,6 @@ export enum EntryStatus {
   REJECTED = "rejected",
 }
 
-export enum TicketStatus {
-  PENDING = "pending",
-  APPROVED = "approved",
-  REJECTED = "rejected",
-}
-
 export enum EntrySource {
   DEVICE = "device",
   MANUAL = "manual",
@@ -33,7 +27,6 @@ export enum ProjectSlug {
   WEIGHMENTS = "weighments",
   USERS = "users",
   SETTINGS = "settings",
-  TICKETS = "tickets",
 }
 
 export enum PermissionKey {
@@ -67,7 +60,6 @@ export enum FieldSpan {
 export enum DialogMode {
   CREATE = "create",
   EDIT = "edit",
-  VIEW = "view",
 }
 
 export enum DatePreset {

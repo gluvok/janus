@@ -33,7 +33,7 @@ For a new database instance, run the following SQL scripts in your Supabase SQL 
 1. `schema.sql` — provisions tables, enums, triggers, RLS (no open access policies; the server uses the service role), the Factory Data API stored procedures, and revokes RPC access from `anon`/`authenticated`. It drops and recreates every table, so never run it on a database that holds data.
 2. `storage.sql` — provisions the `gluvok` storage bucket and file access policies.
 
-For an existing database that predates the removal of customers, commodities, rates, notifications and the `base` role, take a backup and run `migration.sql` once instead. It keeps all remaining data, runs in a single transaction, and is safe to re-run. It drops the `customers`, `commodities`, `rates` and `notifications` tables, `entries.customer_id`, `entries.approved_by`, `weighments.type`, `weighments.rate_id`, `weighments.unit`, and the `base` value of `role_enum` (it aborts if any user still has that role).
+For an existing database that predates the removal of customers, commodities, rates, notifications, tickets and the `base` role, take a backup and run `migration.sql` once instead. It keeps all remaining data, runs in a single transaction, and is safe to re-run. It drops the `customers`, `commodities`, `rates`, `notifications` and `tickets` tables (ticket rows are deleted), `entries.customer_id`, `entries.approved_by`, `weighments.type`, `weighments.rate_id`, `weighments.unit`, and the `base` value of `role_enum` (it aborts if any user still has that role).
 
 ### Start Development Server
 
@@ -103,7 +103,7 @@ pnpm seed:admin 3
 
 ### Optional: Full QA / Test Dataset
 
-To seed full rich multi-factory fixtures (entries, tickets, weighments):
+To seed full rich multi-factory fixtures (entries, weighments):
 
 ```bash
 pnpm seed:test
@@ -170,8 +170,8 @@ Configurable via the **Settings** page (admin-only):
 ## 7. Role-Based Access Control (RBAC) & Account Management
 
 - **Admin**: Full administrative management (manages Operator users, soft-deletes users, updates factory settings).
-- **Manager**: Operational management (views Users, Settings, Tickets, Entries, Weighments; can create/edit Operator users; user deletion disabled).
-- **Operator**: Operational execution (shares Manager view access across Users, Settings, Tickets, Entries, Weighments; can edit self; user creation/deletion disabled; settings read-only).
+- **Manager**: Operational management (views Users, Settings, Entries, Weighments; can create/edit Operator users; user deletion disabled).
+- **Operator**: Operational execution (shares Manager view access across Users, Settings, Entries, Weighments; can edit self; user creation/deletion disabled; settings read-only).
 - **Hardware**: Edge device integration (API-only for automated entry creation).
 
 ### Self-Service Account Management (`/account`)

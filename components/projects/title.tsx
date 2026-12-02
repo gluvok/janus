@@ -7,7 +7,6 @@ import * as React from "react";
 
 import { LayoutDashboard } from "lucide-react";
 import { PROJECTS, PROJECT_REGISTRY } from "@/lib/projects";
-import { ProjectSlug } from "@/lib/constants/enums";
 import { cn } from "@/lib/utils";
 
 interface ProjectTitleProps {
@@ -40,23 +39,15 @@ export function ProjectTitle({
     projectMeta?.desc ||
     `Manage the directory of ${projectName.toLowerCase()}, edit records, and configure settings.`;
 
-  const theme =
-    projectMeta?.theme ||
-    (projectSlug === ProjectSlug.TICKETS
-      ? {
-          iconColor: "text-purple-600 dark:text-purple-400",
-          badgeBg: "bg-purple-500/10 dark:bg-purple-500/15",
-          badgeBorder: "border-purple-500/20 dark:border-purple-500/30",
-        }
-      : undefined);
+  const theme = projectMeta?.theme;
   const iconColor = theme?.iconColor || "text-primary";
   const badgeBg = theme?.badgeBg || "bg-primary/10";
   const badgeBorder = theme?.badgeBorder || "border-primary/20";
 
   return (
-    <div className="flex flex-col gap-1.5 mb-6">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-2.5 text-foreground min-w-0">
+    <div className="flex items-center justify-between gap-3 mb-6">
+      <div className="flex items-center gap-3 min-w-0">
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-2.5 text-foreground shrink-0">
           <div
             className={cn(
               "p-1.5 rounded-lg border shrink-0 flex items-center justify-center shadow-2xs",
@@ -67,11 +58,11 @@ export function ProjectTitle({
           >
             <Icon className="h-5 w-5" />
           </div>
-          <span className="truncate">{projectName}</span>
+          <span>{projectName}</span>
         </h1>
-        {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
+        <p className="hidden sm:block truncate text-sm text-muted-foreground">{description}</p>
       </div>
-      <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">{description}</p>
+      {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
     </div>
   );
 }

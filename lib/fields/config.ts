@@ -6,17 +6,7 @@
 import { ProjectSlug, FieldType, FieldSpan, Role } from "@/lib/constants/enums";
 import { getSelectPlaceholder } from "./helpers";
 import { type FieldConfig } from "./types";
-import {
-  Tag,
-  Building,
-  Weight,
-  Truck,
-  AtSign,
-  KeyRound,
-  ShieldCheck,
-  Image,
-  CircleAlert,
-} from "lucide-react";
+import { Tag, Building, Weight, Truck, AtSign, KeyRound, ShieldCheck, Image } from "lucide-react";
 
 export const PROJECT_FIELDS: Record<string, FieldConfig[]> = {
   [ProjectSlug.CENTERS]: [
@@ -148,22 +138,10 @@ export const PROJECT_FIELDS: Record<string, FieldConfig[]> = {
       editableRoles: [Role.ADMIN],
     },
   ],
-  [ProjectSlug.TICKETS]: [
-    {
-      key: "concern",
-      label: "Concern",
-      placeholder: "Describe the issue or discrepancy in detail...",
-      type: FieldType.TEXTAREA,
-      required: true,
-      icon: CircleAlert,
-      span: FieldSpan.FULL,
-    },
-  ],
 };
 
 export const REQUIRED_CREATE_FIELDS: Record<string, string[]> = {
   [ProjectSlug.CENTERS]: ["name"],
   [ProjectSlug.ENTRIES]: ["vehicle_number", "weight", "center_id"],
   [ProjectSlug.USERS]: ["name", "username", "role", "password", "confirmPassword"],
-  [ProjectSlug.TICKETS]: ["concern"],
 };

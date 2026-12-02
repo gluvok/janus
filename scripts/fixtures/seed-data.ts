@@ -3,12 +3,11 @@
  * @description Static datasets, test scenarios, and fixture generators for database seeding.
  */
 
-import { Role, EntryStatus, TicketStatus } from "../../lib/constants/enums";
+import { Role, EntryStatus } from "../../lib/constants/enums";
 
 // Tables in reverse dependency order for clearing
 export const TABLES_IN_CLEAR_ORDER = [
   "sessions",
-  "tickets",
   "weighments",
   "entries",
   "users",
@@ -389,47 +388,6 @@ export function getStandaloneEntries(ctx: {
       created_by: ctx.apexHardwareUserId,
       images: MOCK_IMAGES,
       created_at: getRelativeDate(1, 3),
-    },
-  ];
-}
-
-export function getSampleTickets(ctx: {
-  sampleEntryIds: number[];
-  sampleWeighmentIds: number[];
-  userMap: Map<string, number>;
-}) {
-  return [
-    {
-      entry_id: ctx.sampleEntryIds[0] || null,
-      weighment_id: null,
-      user_id: ctx.userMap.get("operator_bob")!,
-      concern:
-        "Camera OCR misread rear vehicle plate due to dried mud; requested manual number correction.",
-      status: TicketStatus.PENDING,
-      reply: null,
-      created_at: getRelativeDate(1, 2),
-    },
-    {
-      entry_id: null,
-      weighment_id: ctx.sampleWeighmentIds[0] || null,
-      user_id: ctx.userMap.get("operator_charlie")!,
-      concern:
-        "Discrepancy in tare weight recorded on double-axle trailer vs printed scale ticket.",
-      status: TicketStatus.APPROVED,
-      reply:
-        "Verified scale calibration log for 09:30 AM; tare adjusted and approved by DB administrator.",
-      created_at: getRelativeDate(3, 4),
-    },
-    {
-      entry_id: ctx.sampleEntryIds[1] || null,
-      weighment_id: null,
-      user_id: ctx.userMap.get("manager_alice")!,
-      concern:
-        "Suspected duplicate entry created due to network reconnect loop on weighbridge sensor.",
-      status: TicketStatus.REJECTED,
-      reply:
-        "Reviewed scale camera stills; two distinct vehicles crossed the sensor within 45 seconds. Rejected.",
-      created_at: getRelativeDate(7, 5),
     },
   ];
 }

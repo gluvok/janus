@@ -18,7 +18,6 @@ import {
   getCenterConfigs,
   getWeighmentPairScenarios,
   getStandaloneEntries,
-  getSampleTickets,
   getRelativeDate,
 } from "./fixtures/seed-data";
 
@@ -77,7 +76,7 @@ async function main() {
   }
 
   // 1. FACTORIES
-  console.log("\n🏭 [1/6] Seeding Factories...");
+  console.log("\n🏭 [1/5] Seeding Factories...");
   const factoryMap = new Map<string, number>();
 
   for (const f of FACTORY_CONFIGS) {
@@ -106,7 +105,7 @@ async function main() {
   const secondaryFactoryId = factoryMap.get("Apex Agro Logistics")!;
 
   // 2. USERS
-  console.log("\n👥 [2/6] Seeding Users across all personnel roles (Admin, Manager, Operator)...");
+  console.log("\n👥 [2/5] Seeding Users across all personnel roles (Admin, Manager, Operator)...");
   console.log("  🔒 Hashing passwords with Argon2id...");
   const [adminPassHash, managerPassHash, operatorPassHash] = await Promise.all([
     hashPassword("admin123"),
@@ -151,7 +150,7 @@ async function main() {
   }
 
   // 3. CENTERS
-  console.log("\n🏢 [3/6] Seeding Centers (Auto-Approve & Manual)...");
+  console.log("\n🏢 [3/5] Seeding Centers (Auto-Approve & Manual)...");
   const centerConfigs = getCenterConfigs(primaryFactoryId, secondaryFactoryId);
   const centerMap = new Map<string, number>();
   const centerFactoryMap = new Map<string, number>();
@@ -231,7 +230,7 @@ async function main() {
   }
 
   // 7. ENTRIES & WEIGHMENTS
-  console.log("\n🚛 [4/6] Seeding Paired Entries and Weighments across date presets...");
+  console.log("\n🚛 [4/5] Seeding Paired Entries and Weighments across date presets...");
   const defaultOperatorId = userMap.get("operator_bob") || userMap.get("admin1")!;
   const charlieOperatorId = userMap.get("operator_charlie") || defaultOperatorId;
   const defaultHardwareUserId = hardwareUserMap.get("hardware123") || 1;
@@ -253,8 +252,6 @@ async function main() {
   });
 
   let seededWeighmentsCount = 0;
-  const sampleEntryIds: number[] = [];
-  const sampleWeighmentIds: number[] = [];
 
   for (const pair of weighmentPairScenarios) {
     const inCreatedAt = getRelativeDate(pair.daysAgo, pair.inHoursAgo);
@@ -286,7 +283,6 @@ async function main() {
       console.warn(`  ⚠️ Failed to create In Entry for ${pair.vehicleNumber}:`, inErr?.message);
       continue;
     }
-    sampleEntryIds.push(inEntry.id);
 
     // Insert Out Entry
     const { data: outEntry, error: outErr } = await supabase
@@ -312,7 +308,7 @@ async function main() {
     }
 
     // Insert Weighment linking In + Out
-    const { data: createdW, error: wErr } = await supabase
+    const { error: wErr } = await supabase
       .from("weighments")
       .insert({
         in_entry_id: inEntry.id,
@@ -327,7 +323,6 @@ async function main() {
       console.warn(`  ⚠️ Failed to link weighment for ${pair.vehicleNumber}:`, wErr.message);
     } else {
       seededWeighmentsCount++;
-      if (createdW) sampleWeighmentIds.push(createdW.id);
     }
   }
 
@@ -335,7 +330,7 @@ async function main() {
 
   // 8. UNPAIRED ENTRIES
   console.log(
-    "\n📋 [5/6] Seeding Standalone Unpaired Entries (Pending, Rejected, Active On-Site)...",
+    "\n📋 [5/5] Seeding Standalone Unpaired Entries (Pending, Rejected, Active On-Site)...",
   );
 
   const standaloneEntries = getStandaloneEntries({
@@ -362,27 +357,6 @@ async function main() {
     if (!error) standaloneCount++;
   }
   console.log(`  ✓ Seeded ${standaloneCount} standalone and edge-case entries.`);
-
-  // 9. SUPPORT TICKETS
-  console.log("\n🎫 [6/6] Seeding Support Tickets (Pending, Approved, Rejected)...");
-  const sampleTickets = getSampleTickets({
-    sampleEntryIds,
-    sampleWeighmentIds,
-    userMap,
-  });
-
-  let seededTicketsCount = 0;
-  for (const t of sampleTickets) {
-    const { error } = await supabase.from("tickets").insert({
-      ...t,
-      updated_at: t.created_at,
-    });
-    if (!error) seededTicketsCount++;
-    else console.warn("  ⚠️ Ticket seed warning:", error.message);
-  }
-  console.log(
-    `  ✓ Seeded ${seededTicketsCount} support tickets across pending, approved, and rejected states.`,
-  );
 
   console.log("\n=================================================");
   console.log("🎉 Test Database Seeding Completed Successfully!");

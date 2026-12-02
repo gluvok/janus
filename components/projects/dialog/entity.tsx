@@ -10,7 +10,7 @@ import { type EntityRecord } from "@/types";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { DialogMode } from "@/lib/constants/enums";
 import { useEntityForm } from "./use-entity-form";
-import { EntityDialogContent } from "./entity-content";
+import { EntityFormContent } from "./entity-form-content";
 import { TripDecisionContent } from "./trip-decision-content";
 
 export interface EntityDialogProps {
@@ -25,7 +25,7 @@ export interface EntityDialogProps {
 
 /**
  * EntityDialog Component
- * Mounts standard form overlay dialog wrapping EntityDialogContent and integrating useEntityForm hook.
+ * Mounts standard form overlay dialog wrapping EntityFormContent and integrating useEntityForm hook.
  * When an entry edit requires trip disambiguation, transitions smoothly within the same dialog container.
  */
 export function EntityDialog(props: EntityDialogProps) {
@@ -50,7 +50,7 @@ export function EntityDialog(props: EntityDialogProps) {
             formState={formState}
           />
         ) : (
-          <EntityDialogContent
+          <EntityFormContent
             mode={props.mode}
             onOpenChange={props.onOpenChange}
             projectName={props.projectName}

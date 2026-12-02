@@ -6,7 +6,6 @@
 -- 0. DESTRUCTIVE CLEANUP (Drop existing tables, types, and views to ensure a fresh schema build)
 DROP TABLE IF EXISTS factory_processed_entries CASCADE;
 DROP TABLE IF EXISTS factory_processed_weighments CASCADE;
-DROP TABLE IF EXISTS tickets CASCADE;
 DROP TABLE IF EXISTS weighments CASCADE;
 DROP TABLE IF EXISTS entries CASCADE;
 DROP TABLE IF EXISTS sessions CASCADE;
@@ -14,7 +13,6 @@ DROP TABLE IF EXISTS centers CASCADE;
 DROP TABLE IF EXISTS users CASCADE;
 DROP TABLE IF EXISTS factories CASCADE;
 
-DROP TYPE IF EXISTS ticket_status CASCADE;
 
 DROP TYPE IF EXISTS entry_status CASCADE;
 DROP TYPE IF EXISTS field_requirement_mode CASCADE;
@@ -31,9 +29,6 @@ BEGIN
     END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'entry_status') THEN
         CREATE TYPE entry_status AS ENUM ('pending', 'approved', 'rejected');
-    END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'ticket_status') THEN
-        CREATE TYPE ticket_status AS ENUM ('pending', 'approved', 'rejected');
     END IF;
 END $$;
 
@@ -167,24 +162,6 @@ CREATE INDEX IF NOT EXISTS idx_weighments_created
 ON weighments (created_at DESC)
 WHERE deleted_at IS NULL;
 
--- TICKETS TABLE (Support tickets linked to either an entry or a weighment)
-CREATE TABLE IF NOT EXISTS tickets (
-    id SERIAL PRIMARY KEY,
-    concern TEXT NOT NULL,
-    reply TEXT,
-    status ticket_status NOT NULL DEFAULT 'pending',
-    entry_id INT REFERENCES entries(id) ON DELETE CASCADE,
-    weighment_id INT REFERENCES weighments(id) ON DELETE CASCADE,
-    user_id INT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    deleted_at TIMESTAMPTZ,
-    CONSTRAINT chk_ticket_link_one_only CHECK (
-        (entry_id IS NOT NULL AND weighment_id IS NULL) OR
-        (entry_id IS NULL AND weighment_id IS NOT NULL)
-    )
-);
-
 -- FACTORY PROCESSED WEIGHMENTS TABLE (Tracks statefully processed weighment IDs per factory)
 CREATE TABLE IF NOT EXISTS factory_processed_weighments (
     id SERIAL PRIMARY KEY,
@@ -208,26 +185,6 @@ CREATE TABLE IF NOT EXISTS factory_processed_entries (
 
 CREATE INDEX IF NOT EXISTS idx_factory_processed_entries_factory
 ON factory_processed_entries (factory_id);
-
-CREATE INDEX IF NOT EXISTS idx_tickets_user_status 
-ON tickets (user_id, status, created_at DESC) 
-WHERE deleted_at IS NULL;
-
-CREATE INDEX IF NOT EXISTS idx_tickets_entry 
-ON tickets (entry_id) 
-WHERE deleted_at IS NULL;
-
-CREATE INDEX IF NOT EXISTS idx_tickets_weighment 
-ON tickets (weighment_id) 
-WHERE deleted_at IS NULL;
-
-CREATE INDEX IF NOT EXISTS idx_tickets_created_desc
-ON tickets (created_at DESC)
-WHERE deleted_at IS NULL;
-
-CREATE INDEX IF NOT EXISTS idx_tickets_search_trgm
-ON tickets USING gin (concern gin_trgm_ops, reply gin_trgm_ops)
-WHERE deleted_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_users_search_trgm
 ON users USING gin (name gin_trgm_ops, username gin_trgm_ops)
@@ -310,11 +267,6 @@ CREATE TRIGGER trg_weighments_updated_at
 BEFORE UPDATE ON weighments
 FOR EACH ROW EXECUTE FUNCTION trigger_set_timestamp();
 
-DROP TRIGGER IF EXISTS trg_tickets_updated_at ON tickets;
-CREATE TRIGGER trg_tickets_updated_at
-BEFORE UPDATE ON tickets
-FOR EACH ROW EXECUTE FUNCTION trigger_set_timestamp();
-
 -- 3. ENABLE ROW LEVEL SECURITY (RLS)
 ALTER TABLE IF EXISTS factories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE IF EXISTS users ENABLE ROW LEVEL SECURITY;
@@ -322,7 +274,6 @@ ALTER TABLE IF EXISTS sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE IF EXISTS centers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE IF EXISTS weighments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE IF EXISTS entries ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS tickets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE IF EXISTS factory_processed_weighments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE IF EXISTS factory_processed_entries ENABLE ROW LEVEL SECURITY;
 
@@ -333,7 +284,6 @@ DROP POLICY IF EXISTS "Allow access sessions" ON sessions;
 DROP POLICY IF EXISTS "Allow access centers" ON centers;
 DROP POLICY IF EXISTS "Allow access weighments" ON weighments;
 DROP POLICY IF EXISTS "Allow access entries" ON entries;
-DROP POLICY IF EXISTS "Allow access tickets" ON tickets;
 DROP POLICY IF EXISTS "Allow access factory_processed_weighments" ON factory_processed_weighments;
 
 -- 5. AUTO-INCREMENT SEQUENCE RESET FUNCTIONS
@@ -363,7 +313,7 @@ SECURITY DEFINER
 AS $$
 DECLARE
     t text;
-    tbls text[] := ARRAY['factory_processed_entries', 'factory_processed_weighments', 'tickets', 'weighments', 'entries', 'sessions', 'centers', 'users', 'factories'];
+    tbls text[] := ARRAY['factory_processed_entries', 'factory_processed_weighments', 'weighments', 'entries', 'sessions', 'centers', 'users', 'factories'];
     seq_name text;
 BEGIN
     FOREACH t IN ARRAY tbls LOOP

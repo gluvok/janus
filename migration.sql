@@ -4,7 +4,7 @@
 -- Safe to re-run: every step is guarded. Runs in one transaction; any failure
 -- rolls everything back. Take a backup before running.
 --
--- Removes: customers, commodities, rates, notifications, the 'base' role,
+-- Removes: customers, commodities, rates, notifications, tickets, the 'base' role,
 --          entries.customer_id, entries.approved_by,
 --          weighments.type, weighments.rate_id, weighments.unit.
 -- ==============================================================================
@@ -63,10 +63,12 @@ ALTER TABLE weighments DROP COLUMN IF EXISTS unit;
 DROP TABLE IF EXISTS rates;
 DROP TABLE IF EXISTS customers;
 DROP TABLE IF EXISTS commodities;
+DROP TABLE IF EXISTS tickets;
 
 -- 6. REMOVED ENUM TYPES
 DROP TYPE IF EXISTS weighment_type;
 DROP TYPE IF EXISTS unit_enum;
+DROP TYPE IF EXISTS ticket_status;
 
 -- 7. ROLE ENUM: remove 'base'. Postgres cannot drop an enum value, so swap the type.
 DO $$
@@ -96,7 +98,7 @@ SECURITY DEFINER
 AS $$
 DECLARE
     t text;
-    tbls text[] := ARRAY['factory_processed_entries', 'factory_processed_weighments', 'tickets', 'weighments', 'entries', 'sessions', 'centers', 'users', 'factories'];
+    tbls text[] := ARRAY['factory_processed_entries', 'factory_processed_weighments', 'weighments', 'entries', 'sessions', 'centers', 'users', 'factories'];
     seq_name text;
 BEGIN
     FOREACH t IN ARRAY tbls LOOP

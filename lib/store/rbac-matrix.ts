@@ -72,14 +72,6 @@ export const RBAC_MATRIX: RbacMatrix = {
       filter: false,
       editableFields: ["name", "check_center_on_merge"],
     },
-    [ProjectSlug.TICKETS]: {
-      read: true,
-      write: true,
-      delete: true,
-      create: true,
-      show: true,
-      filter: true,
-    },
   },
   [Role.MANAGER]: {
     [ProjectSlug.USERS]: {
@@ -123,14 +115,6 @@ export const RBAC_MATRIX: RbacMatrix = {
       show: true,
       filter: false,
       editableFields: [],
-    },
-    [ProjectSlug.TICKETS]: {
-      read: true,
-      write: true,
-      delete: true,
-      create: true,
-      show: true,
-      filter: true,
     },
   },
   [Role.OPERATOR]: {
@@ -176,14 +160,6 @@ export const RBAC_MATRIX: RbacMatrix = {
       filter: false,
       editableFields: [],
     },
-    [ProjectSlug.TICKETS]: {
-      read: true,
-      write: true,
-      delete: true,
-      create: true,
-      show: true,
-      filter: true,
-    },
   },
   [Role.HARDWARE]: {
     [ProjectSlug.USERS]: {
@@ -219,14 +195,6 @@ export const RBAC_MATRIX: RbacMatrix = {
       filter: false,
     },
     [ProjectSlug.SETTINGS]: {
-      read: false,
-      write: false,
-      delete: false,
-      create: false,
-      show: false,
-      filter: false,
-    },
-    [ProjectSlug.TICKETS]: {
       read: false,
       write: false,
       delete: false,

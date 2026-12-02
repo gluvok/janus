@@ -53,9 +53,11 @@ export default function Page() {
       </header>
 
       <main className="p-8 w-full min-w-0 space-y-8">
-        <div className="space-y-2 flex flex-col items-start text-left">
-          <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Dashboard</h1>
-          <p className="text-muted-foreground text-sm max-w-xl">
+        <div className="flex items-center gap-3 min-w-0">
+          <h1 className="text-3xl font-extrabold tracking-tight text-foreground shrink-0">
+            Dashboard
+          </h1>
+          <p className="hidden sm:block truncate text-muted-foreground text-sm">
             Welcome back. Access the platform tools, manage entities, and track operations.
           </p>
         </div>

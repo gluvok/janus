@@ -8,7 +8,6 @@ export const AppRoutes = {
   LOGIN: "/login",
   ACCOUNT: "/account",
   SERVICES: "/services",
-  TICKETS: "/tickets",
   SUPPORT: "/support",
   FEEDBACK: "/support",
 } as const;
@@ -25,7 +24,6 @@ export const ApiRoutes = {
   WEIGHMENTS: "/api/weighments",
   USERS: "/api/users",
   SETTINGS: "/api/settings",
-  TICKETS: "/api/tickets",
   HEALTH: "/api/health",
   DATA_WEIGHMENTS: "/api/data/weighments",
   DATA_ENTRIES: "/api/data/entries",

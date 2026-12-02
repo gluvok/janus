@@ -8,6 +8,5 @@ export * from "./centers";
 export * from "./entries";
 export * from "./users";
 export * from "./settings";
-export * from "./tickets";
 export * from "./registry";
 export * from "./uniqueness";

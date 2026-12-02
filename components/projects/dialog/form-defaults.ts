@@ -47,7 +47,6 @@ export async function buildCreateDefaults(
   fields: FieldConfig[],
   projectSlug: string,
   userFactoryId: string,
-  item?: EntityRecord | null,
 ): Promise<Record<string, unknown>> {
   const defaultVals: Record<string, unknown> = {};
 
@@ -67,17 +66,6 @@ export async function buildCreateDefaults(
 
     if (fetchedCenters.length === 1) {
       defaultVals["center_id"] = String(fetchedCenters[0].id);
-    }
-  } else if (projectSlug === ProjectSlug.TICKETS && item) {
-    const itemId = Number(getField(item, "id"));
-    const isWeighment =
-      getField(item, "net_weight") !== undefined ||
-      getField(item, "in_entry_id") !== undefined ||
-      getField(item, "gross_weight") !== undefined;
-    if (isWeighment) {
-      defaultVals["weighment_id"] = itemId;
-    } else {
-      defaultVals["entry_id"] = itemId;
     }
   }
 

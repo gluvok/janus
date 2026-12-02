@@ -1,22 +1,18 @@
 /**
  * @file components/projects/header.tsx
  * @description Header component for project/table view pages.
- * Displays breadcrumb navigation and the sidebar toggle button.
+ * Displays the current page in the breadcrumb and the sidebar toggle button.
  */
 
 import * as React from "react";
 import {
   Breadcrumb,
   BreadcrumbItem,
-  BreadcrumbLink,
   BreadcrumbList,
   BreadcrumbPage,
-  BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import Link from "next/link";
-import { LayoutDashboard } from "lucide-react";
 
 interface ProjectHeaderProps {
   projectSlug: string;
@@ -26,7 +22,7 @@ interface ProjectHeaderProps {
 
 /**
  * ProjectHeader Component
- * Renders the top navigation bar for dynamic tables, featuring breadcrumbs back to dashboard and icons.
+ * Renders the top navigation bar for dynamic tables with the current page name and icon.
  */
 export function ProjectHeader({ projectSlug, projectName, Icon }: ProjectHeaderProps) {
   return (
@@ -40,20 +36,9 @@ export function ProjectHeader({ projectSlug, projectName, Icon }: ProjectHeaderP
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
-              <BreadcrumbLink asChild>
-                <Link
-                  id={`breadcrumb-home-${projectSlug}`}
-                  href="/"
-                  className="flex items-center gap-1"
-                >
-                  <LayoutDashboard className="h-3 w-3" /> Home
-                </Link>
-              </BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage className="flex items-center gap-1 font-medium text-foreground">
-                <Icon className="h-3 w-3" /> {projectName}
+              <BreadcrumbPage className="flex items-center gap-1.5 font-medium">
+                <Icon className="h-3.5 w-3.5" />
+                {projectName}
               </BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>

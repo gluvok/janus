@@ -181,23 +181,6 @@ describe("RBAC Access Controls", () => {
     });
   });
 
-  describe("Tickets Access", () => {
-    it("disallows ad-hoc create button on toolbar for all roles", () => {
-      const roles = [Role.ADMIN, Role.MANAGER, Role.OPERATOR];
-      for (const role of roles) {
-        expect(hasCreateAccess(role, ProjectSlug.TICKETS)).toBe(false);
-      }
-    });
-
-    it("grants ticket read and write permissions to Admin, Manager, and Operator", () => {
-      expect(hasPermission(Role.ADMIN, ProjectSlug.TICKETS, PermissionKey.READ)).toBe(true);
-      expect(hasPermission(Role.MANAGER, ProjectSlug.TICKETS, PermissionKey.READ)).toBe(true);
-      expect(hasPermission(Role.OPERATOR, ProjectSlug.TICKETS, PermissionKey.READ)).toBe(true);
-
-      expect(hasPermission(Role.OPERATOR, ProjectSlug.TICKETS, PermissionKey.CREATE)).toBe(true);
-    });
-  });
-
   describe("Centers Access", () => {
     it("disallows create and delete for all roles", () => {
       const roles = [Role.ADMIN, Role.MANAGER, Role.OPERATOR, Role.HARDWARE];

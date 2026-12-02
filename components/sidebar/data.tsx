@@ -3,7 +3,7 @@
  * @description Static navigation configuration data for mapping user navigation and project routes in the sidebar.
  */
 
-import { Ticket, LifeBuoy, Layers } from "lucide-react";
+import { LifeBuoy, Layers } from "lucide-react";
 import { PROJECTS } from "@/lib/projects";
 import { DEFAULT_AVATAR, AppRoutes } from "@/lib/constants";
 import { Role } from "@/lib/constants/enums";
@@ -20,11 +20,6 @@ export const SIDEBAR_DATA = {
     avatar: DEFAULT_AVATAR,
   },
   navSecondary: [
-    {
-      title: "Tickets",
-      url: AppRoutes.TICKETS,
-      icon: <Ticket />,
-    },
     {
       title: "Support",
       url: AppRoutes.SUPPORT,

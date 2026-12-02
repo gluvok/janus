@@ -41,8 +41,7 @@ export function hasCreateAccess(role: Role | null | undefined, projectSlug: stri
   if (
     projectSlug === ProjectSlug.CENTERS ||
     projectSlug === ProjectSlug.WEIGHMENTS ||
-    projectSlug === ProjectSlug.SETTINGS ||
-    projectSlug === ProjectSlug.TICKETS
+    projectSlug === ProjectSlug.SETTINGS
   ) {
     return false;
   }

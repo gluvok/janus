@@ -2,7 +2,7 @@
 
 /**
  * @file components/projects/columns/actions/action-menu.tsx
- * @description Dropdown menu content for row action triggers (copy, pdf, approve, reject, edit, delete, tickets).
+ * @description Dropdown menu content for row action triggers (copy, pdf, approve, reject, edit, delete).
  */
 
 import * as React from "react";
@@ -25,12 +25,9 @@ import {
   CheckCircle2,
   XCircle,
   FileDown,
-  Ticket,
-  Eye,
 } from "lucide-react";
 import { toast } from "sonner";
 import { downloadPDF } from "@/lib/pdf";
-import { ProjectSlug } from "@/lib/constants/enums";
 import { type EntityRecord } from "@/types";
 import { type ColumnActionsCallbacks } from "../index";
 
@@ -42,13 +39,10 @@ interface ActionMenuProps<T extends EntityRecord> {
   itemId: string;
   projectName: string;
   callbacks: ColumnActionsCallbacks<T>;
-  canRaiseTicket: boolean;
   canApproveEntry: boolean;
   canRejectEntry: boolean;
   hasRowWrite: boolean;
   hasRowDelete: boolean;
-  onViewTicket: () => void;
-  onRaiseTicket: () => void;
   onApproveEntry: () => void;
   onRejectEntry: () => void;
 }
@@ -61,13 +55,10 @@ export function ActionMenu<T extends EntityRecord>({
   itemId,
   projectName,
   callbacks,
-  canRaiseTicket,
   canApproveEntry,
   canRejectEntry,
   hasRowWrite,
   hasRowDelete,
-  onViewTicket,
-  onRaiseTicket,
   onApproveEntry,
   onRejectEntry,
 }: ActionMenuProps<T>) {
@@ -106,24 +97,6 @@ export function ActionMenu<T extends EntityRecord>({
         >
           <FileDown className="h-3.5 w-3.5 text-rose-500 dark:text-rose-400" /> Download PDF
         </DropdownMenuItem>
-        {projectSlug === ProjectSlug.TICKETS && (
-          <DropdownMenuItem
-            id={`actions-view-ticket-${itemId}`}
-            className="text-xs cursor-pointer gap-2 py-1.5 px-2 rounded-lg transition-colors focus:bg-blue-500/10 focus:text-foreground"
-            onClick={onViewTicket}
-          >
-            <Eye className="h-3.5 w-3.5 text-blue-500 dark:text-blue-400" /> View Details
-          </DropdownMenuItem>
-        )}
-        {canRaiseTicket && (
-          <DropdownMenuItem
-            id={`actions-ticket-${projectSlug}-${itemId}`}
-            className="text-xs cursor-pointer gap-2 py-1.5 px-2 rounded-lg text-amber-600 dark:text-amber-400 focus:bg-amber-500/10 focus:text-amber-700 dark:focus:text-amber-300 transition-colors"
-            onClick={onRaiseTicket}
-          >
-            <Ticket className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400" /> Raise Ticket
-          </DropdownMenuItem>
-        )}
         {canApproveEntry && (
           <>
             <DropdownMenuSeparator className="my-1 bg-border/50" />

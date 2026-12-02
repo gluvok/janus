@@ -31,12 +31,6 @@ export function hasRowWritePermission<T extends EntityRecord>(
       return isOwnUser || canDeleteUserRole(currentUser.role, itemRole);
     }
 
-    case ProjectSlug.TICKETS: {
-      if (currentUser.role === Role.ADMIN) return true;
-      const authorId = getField(item, "user_id");
-      return String(authorId) === String(currentUser.id);
-    }
-
     default:
       return true;
   }
@@ -64,12 +58,6 @@ export function hasRowDeletePermission<T extends EntityRecord>(
       const isOwnUser = String(itemId) === String(currentUser.id);
       if (isOwnUser) return false;
       return canDeleteUserRole(currentUser.role, itemRole);
-    }
-
-    case ProjectSlug.TICKETS: {
-      if (currentUser.role === Role.ADMIN) return true;
-      const authorId = getField(item, "user_id");
-      return String(authorId) === String(currentUser.id);
     }
 
     default:

@@ -4,7 +4,7 @@ import { ENTITY_ADD_SCHEMAS, ENTITY_EDIT_SCHEMAS } from "./registry";
 
 describe("validation registry", () => {
   it("registers add schemas for all creatable project entities", () => {
-    const creatableSlugs = [ProjectSlug.ENTRIES, ProjectSlug.USERS, ProjectSlug.TICKETS] as const;
+    const creatableSlugs = [ProjectSlug.ENTRIES, ProjectSlug.USERS] as const;
 
     for (const slug of creatableSlugs) {
       expect(ENTITY_ADD_SCHEMAS[slug]).toBeDefined();
@@ -22,7 +22,6 @@ describe("validation registry", () => {
       ProjectSlug.ENTRIES,
       ProjectSlug.USERS,
       ProjectSlug.SETTINGS,
-      ProjectSlug.TICKETS,
     ] as const;
 
     for (const slug of editableSlugs) {

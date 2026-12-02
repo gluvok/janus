@@ -8,7 +8,6 @@ import { editCenterSchema } from "./centers";
 import { addEntrySchema, editEntrySchema } from "./entries";
 import { addUserSchema, editUserSchema } from "./users";
 import { editSettingsSchema } from "./settings";
-import { createTicketSchema, updateTicketConcernSchema } from "./tickets";
 
 export type CreatableProjectSlug = Exclude<
   ProjectSlug,
@@ -17,22 +16,17 @@ export type CreatableProjectSlug = Exclude<
 
 export type EditableProjectSlug = Exclude<ProjectSlug, ProjectSlug.WEIGHMENTS>;
 
-export type EntityAddSchema =
-  | typeof addEntrySchema
-  | typeof addUserSchema
-  | typeof createTicketSchema;
+export type EntityAddSchema = typeof addEntrySchema | typeof addUserSchema;
 
 export type EntityEditSchema =
   | typeof editCenterSchema
   | typeof editEntrySchema
   | typeof editUserSchema
-  | typeof editSettingsSchema
-  | typeof updateTicketConcernSchema;
+  | typeof editSettingsSchema;
 
 export const ENTITY_ADD_SCHEMAS: Record<CreatableProjectSlug, EntityAddSchema> = {
   [ProjectSlug.ENTRIES]: addEntrySchema,
   [ProjectSlug.USERS]: addUserSchema,
-  [ProjectSlug.TICKETS]: createTicketSchema,
 };
 
 export const ENTITY_EDIT_SCHEMAS: Record<EditableProjectSlug, EntityEditSchema> = {
@@ -40,5 +34,4 @@ export const ENTITY_EDIT_SCHEMAS: Record<EditableProjectSlug, EntityEditSchema> 
   [ProjectSlug.ENTRIES]: editEntrySchema,
   [ProjectSlug.USERS]: editUserSchema,
   [ProjectSlug.SETTINGS]: editSettingsSchema,
-  [ProjectSlug.TICKETS]: updateTicketConcernSchema,
 };

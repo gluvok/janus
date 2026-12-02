@@ -5,15 +5,12 @@
  * @description User account profile and credentials management page.
  */
 
-import { UserCircle, LayoutDashboard } from "lucide-react";
-import Link from "next/link";
+import { UserCircle } from "lucide-react";
 import {
   Breadcrumb,
   BreadcrumbItem,
-  BreadcrumbLink,
   BreadcrumbList,
   BreadcrumbPage,
-  BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
@@ -32,16 +29,9 @@ export default function AccountPage() {
           <Breadcrumb>
             <BreadcrumbList>
               <BreadcrumbItem>
-                <BreadcrumbLink asChild>
-                  <Link id="breadcrumb-home-account" href="/" className="flex items-center gap-1">
-                    <LayoutDashboard className="h-3 w-3" /> Home
-                  </Link>
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbPage className="flex items-center gap-1 font-medium text-foreground">
-                  <UserCircle className="h-3 w-3" /> Account
+                <BreadcrumbPage className="flex items-center gap-1.5 font-medium">
+                  <UserCircle className="h-3.5 w-3.5" />
+                  Account
                 </BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
@@ -50,9 +40,9 @@ export default function AccountPage() {
       </header>
       <div className="flex flex-1 flex-col items-center justify-center p-6 md:p-10">
         <div className="w-full max-w-2xl space-y-6 my-auto">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">Account Settings</h1>
-            <p className="text-sm text-muted-foreground mt-1">
+          <div className="flex items-center gap-3 min-w-0">
+            <h1 className="text-2xl font-bold tracking-tight shrink-0">Account Settings</h1>
+            <p className="hidden sm:block truncate text-sm text-muted-foreground">
               Manage your personal profile and security credentials.
             </p>
           </div>

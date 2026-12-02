@@ -9,10 +9,10 @@ import * as React from "react";
 import { type Row, type Table } from "@tanstack/react-table";
 import { type ProjectTableFeatures } from "@/components/data-table/features";
 import { toast } from "sonner";
-import { getField, useEntitiesStore, useAuthStore, hasPermission } from "@/lib/store";
+import { getField, useEntitiesStore, useAuthStore } from "@/lib/store";
 import { type EntityRecord } from "@/types";
 import { type ColumnActionsCallbacks } from "../index";
-import { ProjectSlug, EntryStatus, PermissionKey } from "@/lib/constants/enums";
+import { ProjectSlug, EntryStatus } from "@/lib/constants/enums";
 import { isValidIndianPlate } from "@/lib/validation";
 import { hasRowWritePermission, hasRowDeletePermission } from "./permissions";
 import { ActionMenu } from "./action-menu";
@@ -46,14 +46,7 @@ export function ActionCell<T extends EntityRecord>({
   const [approving, setApproving] = React.useState(false);
   const [rejecting, setRejecting] = React.useState(false);
   const [statusLoading, setStatusLoading] = React.useState(false);
-  const [ticketDialogOpen, setTicketDialogOpen] = React.useState(false);
-  const [viewTicketOpen, setViewTicketOpen] = React.useState(false);
   const vehicleNumber = String(getField(item, "vehicle_number") || "");
-
-  const canRaiseTicket =
-    (projectSlug === ProjectSlug.ENTRIES || projectSlug === ProjectSlug.WEIGHMENTS) &&
-    currentUser !== null &&
-    hasPermission(currentUser, ProjectSlug.TICKETS, PermissionKey.CREATE);
 
   const canWriteRow = hasRowWritePermission(item, projectSlug, currentUser);
   const canDeleteRow = hasRowDeletePermission(item, projectSlug, currentUser);
@@ -126,33 +119,23 @@ export function ActionCell<T extends EntityRecord>({
         itemId={itemId}
         projectName={projectName}
         callbacks={callbacks}
-        canRaiseTicket={canRaiseTicket}
         canApproveEntry={canApproveEntry}
         canRejectEntry={canRejectEntry}
         hasRowWrite={hasRowWrite}
         hasRowDelete={hasRowDelete}
-        onViewTicket={() => setViewTicketOpen(true)}
-        onRaiseTicket={() => setTicketDialogOpen(true)}
         onApproveEntry={() => setApproving(true)}
         onRejectEntry={() => setRejecting(true)}
       />
 
       <ActionCellDialogs
-        item={item}
         itemId={itemId}
         vehicleNumber={vehicleNumber}
-        projectSlug={projectSlug}
         canApproveEntry={canApproveEntry}
         canRejectEntry={canRejectEntry}
-        canRaiseTicket={canRaiseTicket}
         approving={approving}
         setApproving={setApproving}
         rejecting={rejecting}
         setRejecting={setRejecting}
-        ticketDialogOpen={ticketDialogOpen}
-        setTicketDialogOpen={setTicketDialogOpen}
-        viewTicketOpen={viewTicketOpen}
-        setViewTicketOpen={setViewTicketOpen}
         statusLoading={statusLoading}
         confirmApprove={confirmApprove}
         confirmReject={confirmReject}
