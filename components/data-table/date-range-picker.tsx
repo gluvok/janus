@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import {
+  addDays,
   endOfDay,
   endOfMonth,
   format,
@@ -79,6 +80,7 @@ const PRESETS: DatePreset[] = [
       return createNormalizedRange(subDays(today, 89), today);
     },
   },
+
   {
     label: "This month",
     getValue: () => {
@@ -91,6 +93,13 @@ const PRESETS: DatePreset[] = [
     getValue: () => {
       const prevMonth = subMonths(new Date(), 1);
       return createNormalizedRange(startOfMonth(prevMonth), endOfMonth(prevMonth));
+    },
+  },
+  {
+    label: "Last 3 months",
+    getValue: () => {
+      const today = new Date();
+      return createNormalizedRange(addDays(subMonths(today, 3), 1), today);
     },
   },
 ];

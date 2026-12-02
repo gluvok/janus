@@ -13,21 +13,23 @@ export default function Home() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
-        <header className="flex items-center gap-4">
-          <Enso className="size-14 shrink-0 sm:size-16" />
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <h1 className="font-heading text-2xl font-bold tracking-tight wrap-break-word text-foreground">
-              {factory.name}
-            </h1>
-            <InkStroke className="w-28" />
-            <p className="text-xs text-muted-foreground">
-              Vehicles in and out across your weighbridges.
-            </p>
-          </div>
-        </header>
-
-        <ActivitySummary />
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col">
+        <ActivitySummary
+          heading={
+            <header className="flex min-w-0 items-center gap-3">
+              <Enso className="size-11 shrink-0 sm:size-12" />
+              <div className="flex min-w-0 flex-col gap-1">
+                <h1 className="font-heading text-xl font-bold tracking-tight wrap-break-word text-foreground">
+                  {factory.name}
+                </h1>
+                <InkStroke className="w-24" />
+                <p className="text-xs text-muted-foreground">
+                  Vehicles in and out across your weighbridges.
+                </p>
+              </div>
+            </header>
+          }
+        />
       </div>
     </div>
   );
