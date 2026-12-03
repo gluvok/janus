@@ -66,10 +66,12 @@ export function ConfirmActionDialog({
   const handleConfirm = async () => {
     setActionError(null);
     setIsSubmitting(true);
-    const failure = await onConfirm().then(
-      () => null,
-      (err: unknown) => getErrorMessage(err, errorFallback),
-    );
+    const failure = await Promise.resolve()
+      .then(onConfirm)
+      .then(
+        () => null,
+        (err: unknown) => getErrorMessage(err, errorFallback),
+      );
     setIsSubmitting(false);
 
     if (failure === null) {

@@ -128,11 +128,12 @@ export async function proxy(request: NextRequest) {
     } catch (err: unknown) {
       // The session store could not be read. Keep the cookie: the session may be fine.
       console.error("[proxy] Session lookup failed:", err);
+      const message = "Service temporarily unavailable. Please try again.";
+      const init = { status: StatusCodes.SERVICE_UNAVAILABLE, headers: { "Retry-After": "5" } };
       return applySecurityHeaders(
-        NextResponse.json(
-          { error: "Service temporarily unavailable. Please try again." },
-          { status: StatusCodes.SERVICE_UNAVAILABLE, headers: { "Retry-After": "5" } },
-        ),
+        pathname.startsWith("/api")
+          ? NextResponse.json({ error: message }, init)
+          : new NextResponse(message, init),
       );
     }
   }

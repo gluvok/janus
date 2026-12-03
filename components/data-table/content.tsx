@@ -78,7 +78,8 @@ export function DataTableContent<TData extends RowData>({
             aria-busy={isRefreshing}
             className={cn(
               "min-h-0 overflow-auto transition-opacity",
-              isRefreshing && "pointer-events-none opacity-60",
+              // Rows of the previous page can't be acted on, but the table still scrolls.
+              isRefreshing && "opacity-60 [&_tbody]:pointer-events-none",
             )}
           >
             <Table className="min-w-full w-max">
