@@ -5,7 +5,6 @@ import dynamic from "next/dynamic";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { http } from "@/lib/http";
 import { endOfDay, format, isSameDay, startOfDay } from "date-fns";
-import type { DateRange } from "react-day-picker";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AlertCircleIcon, RefreshIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
@@ -24,13 +23,16 @@ const ChartPanel = dynamic(() => import("./activity-chart-panel").then((m) => m.
   ),
 });
 
-function todayRange(): DateRange {
+/** A chosen range always has a start day; clearing the picker goes back to today. */
+type DayRange = { from: Date; to?: Date };
+
+function todayRange(): DayRange {
   const today = new Date();
   return { from: today, to: today };
 }
 
-function describeRange(range: DateRange): string {
-  const from = range.from ?? new Date();
+function describeRange(range: DayRange): string {
+  const { from } = range;
   const to = range.to ?? from;
   const today = new Date();
   if (isSameDay(from, today) && isSameDay(to, today)) return "Today";
@@ -46,10 +48,10 @@ const WEIGHMENTS_CONFIG = buildConfig("Inbound", "Outbound");
  * the weighments they formed. Defaults to today.
  */
 export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
-  const [range, setRange] = React.useState<DateRange>(todayRange);
+  const [range, setRange] = React.useState<DayRange>(todayRange);
 
-  const from = startOfDay(range.from ?? new Date()).toISOString();
-  const to = endOfDay(range.to ?? range.from ?? new Date()).toISOString();
+  const from = startOfDay(range.from).toISOString();
+  const to = endOfDay(range.to ?? range.from).toISOString();
   const query = useQuery({
     queryKey: queryKeys.dashboard(from, to),
     queryFn: async ({ signal }) => {
@@ -81,7 +83,9 @@ export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
           <div className="flex min-w-0 items-center gap-2">
             <DatePickerWithRange
               date={range}
-              onDateChange={(next) => setRange(next?.from ? next : todayRange())}
+              onDateChange={(next) =>
+                setRange(next?.from ? { from: next.from, to: next.to } : todayRange())
+              }
             />
             <Button
               variant="outline"

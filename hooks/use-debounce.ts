@@ -6,20 +6,15 @@ import { useEffect, useState } from "react";
 export function useDebounce<T>(value: T, delay = 300): T {
   const [debouncedValue, setDebouncedValue] = useState<T>(value);
 
+  // Clearing the value applies at once: there is nothing to wait for.
+  if (!value && !Object.is(debouncedValue, value)) {
+    setDebouncedValue(value);
+  }
+
   useEffect(() => {
-    // Clearing the value applies at once: there is nothing to wait for.
-    if (!value) {
-      setDebouncedValue(value);
-      return;
-    }
-
-    const handler = setTimeout(() => {
-      setDebouncedValue(value);
-    }, delay);
-
-    return () => {
-      clearTimeout(handler);
-    };
+    if (!value) return;
+    const handler = setTimeout(() => setDebouncedValue(value), delay);
+    return () => clearTimeout(handler);
   }, [value, delay]);
 
   return debouncedValue;

@@ -58,31 +58,28 @@ export function PhotosDialog({
   entityLabel = "Weighment",
 }: PhotosDialogProps) {
   const [api, setApi] = React.useState<CarouselApi>();
-  const [current, setCurrent] = React.useState(1);
-  const [count, setCount] = React.useState(0);
   const zoom = usePhotoZoom(images);
 
-  React.useEffect(() => {
-    if (!api) return;
-
-    setCount(api.scrollSnapList().length);
-    setCurrent(api.selectedScrollSnap() + 1);
-
-    const onSelect = () => {
-      setCurrent(api.selectedScrollSnap() + 1);
-    };
-
-    api.on("select", onSelect);
+  const subscribe = (onChange: () => void) => {
+    if (!api) return () => {};
+    api.on("select", onChange).on("reInit", onChange);
     return () => {
-      api.off("select", onSelect);
+      api.off("select", onChange).off("reInit", onChange);
     };
-  }, [api]);
+  };
+  const current = React.useSyncExternalStore(
+    subscribe,
+    () => (api ? api.selectedScrollSnap() + 1 : 1),
+    () => 1,
+  );
+  const count = React.useSyncExternalStore(
+    subscribe,
+    () => api?.scrollSnapList().length ?? 0,
+    () => 0,
+  );
 
   React.useEffect(() => {
-    if (open && api) {
-      api.scrollTo(0, true);
-      setCurrent(1);
-    }
+    if (open && api) api.scrollTo(0, true);
   }, [open, api, images]);
 
   const activePhoto = images[current - 1] ?? images[0];

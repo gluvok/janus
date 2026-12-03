@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  reactCompiler: true,
+  reactCompiler: {
+    // Fail the build on code the compiler cannot safely compile, rather than skipping it.
+    panicThreshold: "critical_errors",
+  },
   poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,

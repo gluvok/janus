@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { http } from "@/lib/http";
 import {
@@ -194,11 +194,7 @@ export function useDataTable<TData extends RowData>({
     dateRange?.from || Object.values(tableState.filters).some((v) => v !== "all" && v !== ""),
   );
 
-  // `table` changes when the rows or table state change; the selection is listed for clarity.
-  const selectedRows = useMemo(
-    () => table.getSelectedRowModel().rows.map((r) => r.original),
-    [table, rowSelection],
-  );
+  const selectedRows = table.getSelectedRowModel().rows.map((r) => r.original);
   const selectedCount = selectedRows.length;
 
   return {

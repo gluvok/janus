@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import type {
@@ -194,25 +194,27 @@ export const useDataTableStore = create<DataTableStoreState>()(
   ),
 );
 
+function subscribeToHydration(onChange: () => void) {
+  const unsubHydrate = useDataTableStore.persist.onHydrate(onChange);
+  const unsubFinishHydration = useDataTableStore.persist.onFinishHydration(onChange);
+  return () => {
+    unsubHydrate();
+    unsubFinishHydration();
+  };
+}
+
 export function useTableHydrated(): boolean {
-  const [hydrated, setHydrated] = useState(() => useDataTableStore.persist.hasHydrated());
+  const hydrated = useSyncExternalStore(
+    subscribeToHydration,
+    () => useDataTableStore.persist.hasHydrated(),
+    // Hydration is skipped on the server (`skipHydration`).
+    () => false,
+  );
 
   useEffect(() => {
-    const unsubHydrate = useDataTableStore.persist.onHydrate(() => setHydrated(false));
-    const unsubFinishHydration = useDataTableStore.persist.onFinishHydration(() =>
-      setHydrated(true),
-    );
-
-    if (useDataTableStore.persist.hasHydrated()) {
-      setHydrated(true);
-    } else {
+    if (!useDataTableStore.persist.hasHydrated()) {
       void useDataTableStore.persist.rehydrate();
     }
-
-    return () => {
-      unsubHydrate();
-      unsubFinishHydration();
-    };
   }, []);
 
   return hydrated;
