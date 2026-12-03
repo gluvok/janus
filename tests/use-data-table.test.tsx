@@ -4,6 +4,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useDataTable } from "@/hooks/data-table/use-data-table";
 import { useDataTableStore } from "@/stores/data-table";
+import { toast } from "@/components/ui/toast";
+
+vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
 
 interface Row {
   id: number;
@@ -132,4 +135,48 @@ test("a failed request is reported and refresh asks again", async () => {
 
   await waitFor(() => expect(result.current.data).toEqual([{ id: 1 }]));
   expect(result.current.error).toBeNull();
+});
+
+test("the error stays on screen while a retry is running", async () => {
+  let resolveRetry: (page: Page) => void = () => {};
+  const fetchData = vi
+    .fn<() => Promise<Page>>()
+    .mockRejectedValueOnce(new Error("Too many requests."))
+    .mockImplementationOnce(() => new Promise((resolve) => (resolveRetry = resolve)));
+
+  const { result } = renderWithClient(() =>
+    useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
+  );
+  await waitFor(() => expect(result.current.error).toBe("Too many requests."));
+
+  act(() => result.current.refresh());
+  await waitFor(() => expect(result.current.isRefreshing).toBe(true));
+  expect(result.current.error).toBe("Too many requests.");
+
+  act(() => resolveRetry({ data: [{ id: 1 }], totalCount: 1 }));
+  await waitFor(() => expect(result.current.error).toBeNull());
+  expect(result.current.data).toEqual([{ id: 1 }]);
+});
+
+test("a failed refresh keeps the rows on screen and says why in a toast", async () => {
+  vi.mocked(toast.add).mockClear();
+  const fetchData = vi
+    .fn<() => Promise<Page>>()
+    .mockResolvedValueOnce({ data: [{ id: 1 }], totalCount: 1 })
+    .mockRejectedValueOnce(new Error("Too many requests."));
+
+  const { result } = renderWithClient(() =>
+    useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
+  );
+  await waitFor(() => expect(result.current.data).toEqual([{ id: 1 }]));
+
+  act(() => result.current.refresh());
+  await waitFor(() => expect(toast.add).toHaveBeenCalledTimes(1));
+  expect(vi.mocked(toast.add).mock.calls[0][0]).toMatchObject({
+    type: "error",
+    description: "Too many requests.",
+  });
+  expect(result.current.error).toBeNull();
+  expect(result.current.isRefreshing).toBe(false);
+  expect(result.current.data).toEqual([{ id: 1 }]);
 });

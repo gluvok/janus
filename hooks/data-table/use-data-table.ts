@@ -4,7 +4,6 @@ import type { DateRange } from "react-day-picker";
 import { features, type DataTableFeatures } from "@/components/data-table/features";
 import { useDebounce } from "@/hooks/use-debounce";
 import { queryKeys } from "@/lib/query-keys";
-import { getErrorMessage } from "@/lib/utils";
 import { getDefaultTableState } from "@/lib/table/strategy";
 import { useDataTableStore, useTableHydrated } from "@/stores/data-table";
 import { buildQueryParams } from "./build-query-params";
@@ -12,6 +11,7 @@ import { tableActions } from "./table-actions";
 import { getRowId } from "./get-row-id";
 import { useClampPage } from "./use-clamp-page";
 import { useSelectionReset } from "./use-selection-reset";
+import { useTableFetchState } from "./use-table-fetch-state";
 
 interface UseDataTableOptions<TData extends RowData> {
   tableId: string;
@@ -93,15 +93,10 @@ export function useDataTable<TData extends RowData>({
 
   const data = query.data?.data ?? NO_ROWS;
   const totalCount = query.data?.totalCount ?? 0;
-  // No rows to show yet. A later fetch keeps the current rows on screen: see `isRefreshing`.
-  const loading = query.isPending;
-  const isRefreshing = query.isFetching && !query.isPending;
-  const error =
-    query.error && !query.isFetching
-      ? getErrorMessage(query.error, "An unexpected error occurred.")
-      : null;
-
-  const refresh = () => void query.refetch();
+  const { loading, isRefreshing, error, refresh } = useTableFetchState(
+    query,
+    JSON.stringify(queryParams),
+  );
 
   // Only a count that was just fetched for this page says rows were removed; one cached from an
   // earlier visit may be old.

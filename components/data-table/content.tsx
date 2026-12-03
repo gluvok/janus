@@ -64,8 +64,18 @@ export function DataTableContent<TData extends RowData>({
               <HugeiconsIcon icon={AlertCircleIcon} className="size-5" />
               <span className="text-xs">{error}</span>
               {onRetry && (
-                <Button variant="outline" size="sm" onClick={onRetry} className="mt-1 gap-1.5">
-                  <HugeiconsIcon icon={RefreshIcon} className="size-3.5" data-icon="inline-start" />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={onRetry}
+                  disabled={isRefreshing}
+                  className="mt-1 gap-1.5"
+                >
+                  <HugeiconsIcon
+                    icon={RefreshIcon}
+                    className={cn("size-3.5", isRefreshing && "animate-spin")}
+                    data-icon="inline-start"
+                  />
                   Try again
                 </Button>
               )}
