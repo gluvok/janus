@@ -86,23 +86,24 @@ export function useDataTable<TData extends RowData>({
 
   const debouncedSearch = useDebounce(search, 300);
 
-  const store = useDataTableStore.getState();
-  const setSearch = (val: string) => store.setTableSearch(tableId, val);
-  const setFilter = (key: string, val: string) => store.setTableFilter(tableId, key, val);
+  const actions = () => useDataTableStore.getState();
+  const setSearch = (val: string) => actions().setTableSearch(tableId, val);
+  const setFilter = (key: string, val: string) => actions().setTableFilter(tableId, key, val);
   const setDateRange = (range: DateRange | undefined) =>
-    store.setTableDateRange(
+    actions().setTableDateRange(
       tableId,
       range ? { from: range.from?.toISOString(), to: range.to?.toISOString() } : undefined,
     );
-  const setSorting = (updater: Updater<SortingState>) => store.setTableSorting(tableId, updater);
-  const removeSort = (columnId: string) => store.removeTableSort(tableId, columnId);
-  const resetSorting = () => store.resetTableSorting(tableId);
+  const setSorting = (updater: Updater<SortingState>) =>
+    actions().setTableSorting(tableId, updater);
+  const removeSort = (columnId: string) => actions().removeTableSort(tableId, columnId);
+  const resetSorting = () => actions().resetTableSorting(tableId);
   const setPagination = (updater: Updater<PaginationState>) =>
-    store.setTablePagination(tableId, updater);
+    actions().setTablePagination(tableId, updater);
   const setColumnVisibility = (updater: Updater<ColumnVisibilityState>) =>
-    store.setTableColumnVisibility(tableId, updater);
-  const setFiltersHidden = (hidden: boolean) => store.setTableFiltersHidden(tableId, hidden);
-  const resetAllFilters = () => store.resetTableFilters(tableId);
+    actions().setTableColumnVisibility(tableId, updater);
+  const setFiltersHidden = (hidden: boolean) => actions().setTableFiltersHidden(tableId, hidden);
+  const resetAllFilters = () => actions().resetTableFilters(tableId);
 
   // Typing resets the page at once but the search itself is debounced: wait for it, or a page
   // past the first would fetch twice (old search, then new).

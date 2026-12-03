@@ -23,17 +23,14 @@ interface CommonReceiptLayoutProps {
   footerLabel: string;
 }
 
-function partitionPhotos(photos: ReceiptPhotoItem[], imagesPerRow: number): ReceiptPhotoItem[][] {
+/** Splits the photos into pages. A receipt always has one page, even without photos. */
+function partitionPhotos(photos: ReceiptPhotoItem[], photosPerPage: number): ReceiptPhotoItem[][] {
   if (photos.length === 0) return [[]];
 
-  const pageLimit = imagesPerRow === 1 ? 2 : 6;
   const pages: ReceiptPhotoItem[][] = [];
-  let remaining = [...photos];
-  while (remaining.length > 0) {
-    pages.push(remaining.slice(0, pageLimit));
-    remaining = remaining.slice(pageLimit);
+  for (let start = 0; start < photos.length; start += photosPerPage) {
+    pages.push(photos.slice(start, start + photosPerPage));
   }
-
   return pages;
 }
 
@@ -46,19 +43,17 @@ function CommonReceiptLayout({
   photosHeading,
   footerLabel,
 }: CommonReceiptLayoutProps) {
-  const photoPages = partitionPhotos(photos, factory.receipt_images_per_row);
+  const photosPerPage = factory.receipt_images_per_row === 1 ? 2 : 6;
+  const photoPages = partitionPhotos(photos, photosPerPage);
   const printedBy = useUserStore((state) => state.user?.name);
   const [printedAt] = React.useState(() => new Date().toISOString());
   const totalPages = photoPages.length;
-
-  let cumulativePhotoIndex = 0;
 
   return (
     <div className="flex flex-col gap-6">
       {photoPages.map((pagePhotos, pageIdx) => {
         const isFirstPage = pageIdx === 0;
-        const currentStartIndex = cumulativePhotoIndex;
-        cumulativePhotoIndex += pagePhotos.length;
+        const currentStartIndex = pageIdx * photosPerPage;
 
         return (
           <div

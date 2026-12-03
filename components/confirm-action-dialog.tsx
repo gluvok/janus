@@ -1,7 +1,7 @@
 "use client";
 
 import type * as React from "react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -57,34 +57,31 @@ export function ConfirmActionDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (open) {
-      setActionError(null);
-    }
-  }, [open]);
+  // A failure is shown until the dialog closes, so the next opening starts clean.
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) setActionError(null);
+    onOpenChange(nextOpen);
+  };
 
   const handleConfirm = async () => {
     setActionError(null);
     setIsSubmitting(true);
+    const failure = await onConfirm().then(
+      () => null,
+      (err: unknown) => getErrorMessage(err, errorFallback),
+    );
+    setIsSubmitting(false);
 
-    try {
-      await onConfirm();
+    if (failure === null) {
       onOpenChange(false);
-    } catch (err: unknown) {
-      const msg = getErrorMessage(err, errorFallback);
-      setActionError(msg);
-      toast.add({
-        type: "error",
-        title: errorToastTitle,
-        description: msg,
-      });
-    } finally {
-      setIsSubmitting(false);
+      return;
     }
+    setActionError(failure);
+    toast.add({ type: "error", title: errorToastTitle, description: failure });
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md pb-3">
         <DialogHeader>
           <div className="flex items-center gap-2.5">
@@ -121,7 +118,7 @@ export function ConfirmActionDialog({
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => onOpenChange(false)}
+            onClick={() => handleOpenChange(false)}
             disabled={isSubmitting}
             className="h-8 text-xs"
           >

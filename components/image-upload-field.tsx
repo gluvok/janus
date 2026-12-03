@@ -39,6 +39,15 @@ function describeRejections(rejections: FileRejection[]): string {
   return messages.join(" ");
 }
 
+/** One photo at a time: compressing several at once can exhaust memory on a phone. */
+async function compressAll(files: File[]): Promise<File[]> {
+  const compressed: File[] = [];
+  for (const file of files) {
+    compressed.push(await compressImage(file));
+  }
+  return compressed;
+}
+
 interface ImageUploadFieldProps {
   id: string;
   label: string;
@@ -84,18 +93,13 @@ export function ImageUploadField({
 
     setIsCompressing(true);
     onCompressingChange?.(true);
-    try {
-      const compressed: File[] = [];
-      for (const file of accepted) {
-        compressed.push(await compressImage(file));
-      }
-      onChange([...value, ...compressed]);
-    } catch (err: unknown) {
+    const compressed = await compressAll(accepted).catch((err: unknown) => {
       setLocalError(err instanceof Error ? err.message : "Failed to process photo.");
-    } finally {
-      setIsCompressing(false);
-      onCompressingChange?.(false);
-    }
+      return null;
+    });
+    setIsCompressing(false);
+    onCompressingChange?.(false);
+    if (compressed) onChange([...value, ...compressed]);
   };
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({

@@ -87,24 +87,28 @@ function AddManualEntryForm({
   const [isCompressing, setIsCompressing] = useState(false);
 
   const onSubmit = async (values: CreateManualEntryInput) => {
+    let created: { entry_id: number; type: EntryType; weighment_id: number | null };
     try {
-      const { data: response } = await http.post<{
-        data: { entry_id: number; type: EntryType; weighment_id: number | null };
-      }>("/api/entries/manual", toFormData(values));
-      const { entry_id, weighment_id } = response.data;
-      toast.add({
-        type: "success",
-        title: "Manual entry added",
-        description: weighment_id
-          ? `Entry #${entry_id} recorded as out and paired into Weighment #${weighment_id}.`
-          : `Entry #${entry_id} recorded as an in entry for ${values.vehicle_number}.`,
-      });
-      onClose();
-      onSuccess();
+      const response = await http.post<{ data: typeof created }>(
+        "/api/entries/manual",
+        toFormData(values),
+      );
+      created = response.data.data;
     } catch (err: unknown) {
       const message = setFormServerError(setError, err, "Failed to add manual entry.");
       toast.add({ type: "error", title: "Failed to add manual entry", description: message });
+      return;
     }
+
+    toast.add({
+      type: "success",
+      title: "Manual entry added",
+      description: created.weighment_id
+        ? `Entry #${created.entry_id} recorded as out and paired into Weighment #${created.weighment_id}.`
+        : `Entry #${created.entry_id} recorded as an in entry for ${values.vehicle_number}.`,
+    });
+    onClose();
+    onSuccess();
   };
 
   return (

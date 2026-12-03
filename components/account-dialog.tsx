@@ -103,26 +103,28 @@ function AccountForm({
       ...(values.password ? { password: values.password } : {}),
     };
 
+    let updatedUser: User;
     try {
       const res = await http.patch<{ data: User }>("/api/users/me", payload);
-      invalidateUsers();
-      userStore.getState().setUser(res.data.data);
-      onSaved?.();
-
-      toast.add({
-        type: "success",
-        title: "Profile updated",
-        description: "Your profile details have been saved successfully.",
-      });
-
-      onClose();
+      updatedUser = res.data.data;
     } catch (err: unknown) {
       toast.add({
         type: "error",
         title: "Update failed",
         description: setFormServerError(setError, err, "Failed to update profile."),
       });
+      return;
     }
+
+    invalidateUsers();
+    userStore.getState().setUser(updatedUser);
+    onSaved?.();
+    toast.add({
+      type: "success",
+      title: "Profile updated",
+      description: "Your profile details have been saved successfully.",
+    });
+    onClose();
   };
 
   return (
