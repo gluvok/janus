@@ -41,14 +41,10 @@ import { RoleBadge } from "@/components/role-badge";
 import { WeighmentTypeBadge } from "@/components/weighment-type-badge";
 import { EmptyPhotosPill, type PhotoItem } from "@/components/photos-dialog";
 import type { EntityMode } from "@/stores/use-mode-store";
-import type { UserRole } from "@/app/users/types";
-import type { ManualWeighment, Weighment } from "./types";
+import type { UserRole } from "@/lib/schemas/users";
+import { isManualWeighment, type Weighment } from "@/lib/schemas/weighments";
 import { WeighmentDetails } from "./weighment-details";
 import { entryFromWeighment } from "./entry-from-weighment";
-
-function isManualWeighment(row: Weighment): row is ManualWeighment {
-  return "in_creator_id" in row;
-}
 
 export interface WeighmentsTableMeta {
   onViewPhotos: (payload: {

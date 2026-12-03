@@ -12,7 +12,7 @@ import { ReceiptRolePill } from "../sections/role-pill";
 import { ReceiptIcon } from "../sections/section";
 import { formatDateTime } from "@/lib/utils";
 import { useUserStore } from "@/stores/use-user-store";
-import type { Factory } from "@/app/settings/types";
+import type { Factory } from "@/lib/schemas/factory";
 import type { EntityMode } from "@/stores/use-mode-store";
 import type { WeighmentReceiptData, EntryReceiptData } from "../types";
 

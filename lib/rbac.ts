@@ -1,4 +1,4 @@
-import type { UserRole } from "../app/users/types.ts";
+import type { UserRole } from "./schemas/users.ts";
 
 type PlateEditPolicy = "none" | "once" | "multiple";
 export type OperationalMode = "automatic" | "manual";

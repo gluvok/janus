@@ -8,7 +8,9 @@ import {
 } from "@hugeicons/core-free-icons";
 import { appIcons, type AppIcon } from "@/lib/icons";
 import { cn, formatDateTime } from "@/lib/utils";
-import type { UserRole } from "@/app/users/types";
+import type { UserRole } from "@/lib/schemas/users";
+import { isManualEntry } from "@/lib/schemas/entries";
+import { isManualWeighment } from "@/lib/schemas/weighments";
 import type { WeighmentReceiptData, EntryReceiptData } from "../types";
 import { ReceiptRolePill } from "./role-pill";
 import { ReceiptIcon, ReceiptSection } from "./section";
@@ -133,7 +135,7 @@ function ScaleLocationColumn({
 }
 
 export function ReceiptTransitDetails({ weighment }: { weighment: WeighmentReceiptData }) {
-  const isManual = "in_creator_id" in weighment;
+  const isManual = isManualWeighment(weighment);
 
   const inCreator: CreatorMeta | undefined = isManual
     ? {
@@ -189,15 +191,14 @@ export function ReceiptTransitDetails({ weighment }: { weighment: WeighmentRecei
 }
 
 export function EntryReceiptDetails({ entry }: { entry: EntryReceiptData }) {
-  const creator: CreatorMeta | undefined =
-    "creator_id" in entry
-      ? {
-          id: entry.creator_id,
-          name: entry.creator_name,
-          username: entry.creator_username,
-          role: entry.creator_role,
-        }
-      : undefined;
+  const creator: CreatorMeta | undefined = isManualEntry(entry)
+    ? {
+        id: entry.creator_id,
+        name: entry.creator_name,
+        username: entry.creator_username,
+        role: entry.creator_role,
+      }
+    : undefined;
 
   return (
     <ReceiptDetailsFrame

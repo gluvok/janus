@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Briefcase01Icon, CrownIcon, HeadsetIcon } from "@hugeicons/core-free-icons";
-import type { UserRole } from "@/app/users/types";
+import type { UserRole } from "@/lib/schemas/users";
 
 interface RoleConfig {
   label: string;

@@ -3,9 +3,9 @@
 import { http } from "@/lib/http";
 import { toast } from "@/components/ui/toast";
 import { CorrectPlateDialogShell } from "@/components/correct-plate-dialog";
-import type { UserRole } from "@/app/users/types";
+import type { UserRole } from "@/lib/schemas/users";
 import { EntryPairing } from "@/components/entry-pairing";
-import type { AutomaticEntry } from "./types";
+import type { AutomaticEntry } from "@/lib/schemas/entries";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AlertCircleIcon } from "@hugeicons/core-free-icons";
 

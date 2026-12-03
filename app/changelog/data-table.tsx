@@ -22,7 +22,7 @@ import { useFilterOptions } from "@/hooks/use-filter-options";
 import { formatCenterOptions, formatUserOptions } from "@/lib/table-filter-helpers";
 import type { EntityMode } from "@/stores/use-mode-store";
 import { changelogColumns } from "./columns";
-import type { Changelog } from "./types";
+import type { Changelog } from "@/lib/schemas/changelog";
 
 const ACTION_OPTIONS: FacetedFilterOption[] = [
   { label: "All actions", value: "all", icon: Layers01Icon },

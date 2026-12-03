@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
-import { updateFactorySchema } from "@/app/settings/types";
+import { updateFactorySchema } from "@/lib/schemas/factory";
 import {
   handleApiRoute,
   parseJsonBody,

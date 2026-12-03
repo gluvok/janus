@@ -21,7 +21,7 @@ import {
   setFormServerError,
 } from "@/components/form-primitives";
 import { Building01Icon } from "@hugeicons/core-free-icons";
-import { updateCenterSchema, type UpdateCenterInput, type Center } from "@/app/centers/types";
+import { updateCenterSchema, type UpdateCenterInput, type Center } from "@/lib/schemas/centers";
 import { useUpdateFilterOptions } from "@/hooks/use-filter-options";
 
 interface CenterEditDialogProps {

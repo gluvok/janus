@@ -49,7 +49,7 @@ import {
 } from "@/lib/rbac";
 import { useWeighmentPdfDownload } from "@/hooks/use-weighment-pdf-download";
 import { getWeighmentColumns, type WeighmentsTableMeta } from "./columns";
-import type { Weighment } from "./types";
+import type { Weighment } from "@/lib/schemas/weighments";
 import { CorrectPlateDialog } from "./weighment-action-dialogs";
 
 const PhotosDialog = dynamic(() =>

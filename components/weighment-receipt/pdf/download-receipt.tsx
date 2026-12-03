@@ -4,9 +4,9 @@ import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/utils";
 import { factoryStore } from "@/stores/use-factory-store";
 import type { EntityMode } from "@/stores/use-mode-store";
-import type { Factory } from "@/app/settings/types";
-import { automaticWeighmentSchema, manualWeighmentSchema } from "@/app/weighments/types";
-import { automaticEntrySchema, manualEntrySchema } from "@/app/entries/types";
+import type { Factory } from "@/lib/schemas/factory";
+import { automaticWeighmentSchema, manualWeighmentSchema } from "@/lib/schemas/weighments";
+import { automaticEntrySchema, manualEntrySchema } from "@/lib/schemas/entries";
 import { WeighmentReceiptView, EntryReceiptView } from "../views/receipt-view";
 import type { WeighmentReceiptData, EntryReceiptData } from "../types";
 

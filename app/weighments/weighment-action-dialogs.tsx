@@ -4,8 +4,8 @@ import { http } from "@/lib/http";
 import { toast } from "@/components/ui/toast";
 import { CorrectPlateDialogShell } from "@/components/correct-plate-dialog";
 import { formatDateTime, formatKg } from "@/lib/utils";
-import type { UserRole } from "@/app/users/types";
-import type { Weighment } from "./types";
+import type { UserRole } from "@/lib/schemas/users";
+import type { Weighment } from "@/lib/schemas/weighments";
 
 interface CorrectPlateDialogProps {
   open: boolean;

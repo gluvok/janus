@@ -4,7 +4,7 @@ import { useState } from "react";
 import { DataTableLayout, useDataTable, endpointFetcher } from "@/components/data-table";
 import { columns } from "./columns";
 import { CenterEditDialog } from "./edit-dialog";
-import { type Center } from "./types";
+import { type Center } from "@/lib/schemas/centers";
 import { useUserStore } from "@/stores/use-user-store";
 import { hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
 

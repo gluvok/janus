@@ -22,7 +22,7 @@ import {
 } from "@/components/record-details";
 import { isAutomaticEntryEdited } from "@/lib/rbac";
 import type { EntityMode } from "@/stores/use-mode-store";
-import type { AutomaticEntry, ManualEntry } from "./types";
+import { isManualEntry, type AutomaticEntry, type ManualEntry } from "@/lib/schemas/entries";
 import { appIcons } from "@/lib/icons";
 import { formatKg } from "@/lib/utils";
 
@@ -44,12 +44,18 @@ export function EntryDetails({
       {mode === "automatic" && isAutomaticEntryEdited(entry) && <PlateEditedNote />}
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <StatTile label="Weight" icon={WeightScale01Icon} value={formatKg(entry.weight)} unit="kg" emphasis />
+        <StatTile
+          label="Weight"
+          icon={WeightScale01Icon}
+          value={formatKg(entry.weight)}
+          unit="kg"
+          emphasis
+        />
         <DetailsFieldGroup className="justify-center">
           <DetailLine icon={Building02Icon} label="Center">
             <IdName id={entry.center_id} name={entry.center_name} />
           </DetailLine>
-          {"creator_id" in entry && (
+          {isManualEntry(entry) && (
             <DetailLine icon={UserEdit01Icon} label="Created by">
               <IdName id={entry.creator_id} name={entry.creator_name} />
             </DetailLine>

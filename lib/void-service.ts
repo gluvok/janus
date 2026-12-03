@@ -9,7 +9,7 @@ import {
 } from "@/lib/api-handler";
 import { RBAC_MATRIX } from "@/lib/rbac";
 import { supabase } from "@/lib/supabase";
-import { voidRecordSchema } from "@/app/entries/types";
+import { voidRecordSchema } from "@/lib/validation/void";
 
 type VoidRpcName =
   | "void_automatic_entry"

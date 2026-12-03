@@ -1,7 +1,7 @@
 import type { FacetedFilterOption } from "@/components/data-table";
 import { appIcons } from "@/lib/icons";
-import type { Center } from "@/app/centers/types";
-import type { User } from "@/app/users/types";
+import type { Center } from "@/lib/schemas/centers";
+import type { User } from "@/lib/schemas/users";
 
 function formatEntityOptions<T extends { id: number; name: string }>(
   items: T[],

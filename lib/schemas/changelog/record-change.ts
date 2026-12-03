@@ -1,7 +1,7 @@
 import * as z from "zod";
-import { userRoleEnum } from "../users/types.ts";
+import { userRoleEnum } from "../users.ts";
 
-// Kept apart from ./types.ts, whose changelog row embeds an entry: the entry and weighment
+// Kept apart from ./changelog.ts, whose changelog row embeds an entry: the entry and weighment
 // schemas embed these changes, so they can't import that file back.
 
 export const CHANGELOG_ACTIONS = ["void", "plate_correction"] as const;

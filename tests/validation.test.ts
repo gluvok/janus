@@ -34,7 +34,7 @@ import {
   usernameSchema,
   createUpdateMeSchema,
   type UserRole,
-} from "../app/users/types.ts";
+} from "../lib/schemas/users.ts";
 import {
   RBAC_MATRIX,
   getUserRowPermissions,
@@ -43,8 +43,8 @@ import {
   evaluateWeighmentPlateEdit,
   hasRoleAccess,
 } from "../lib/rbac.ts";
-import { centerNameSchema, centerSchema, updateCenterSchema } from "../app/centers/types.ts";
-import { factoryFormSchema, factorySchema, updateFactorySchema } from "../app/settings/types.ts";
+import { centerNameSchema, centerSchema, updateCenterSchema } from "../lib/schemas/centers.ts";
+import { factoryFormSchema, factorySchema, updateFactorySchema } from "../lib/schemas/factory.ts";
 import {
   automaticEntrySchema,
   createManualEntrySchema,
@@ -52,23 +52,23 @@ import {
   manualEntrySchema,
   NO_PLATE_DETECTED,
   postAutomaticEntrySchema,
-  voidRecordSchema,
-} from "../app/entries/types.ts";
+} from "../lib/schemas/entries/index.ts";
+import { voidRecordSchema } from "../lib/validation/void.ts";
+import { MAX_WEIGHT } from "../lib/validation/weights.ts";
 import {
   detectImageType,
   IMAGE_EXTENSIONS,
   imageFilesSchema,
   MAX_IMAGE_BYTES,
 } from "../lib/validation/images.ts";
-import { changelogSchema } from "../app/changelog/types.ts";
+import { changelogSchema } from "../lib/schemas/changelog/index.ts";
 import {
   automaticWeighmentSchema,
   createManualWeighmentSchema,
   manualWeighmentSchema,
-  MAX_WEIGHT,
   weighmentTypeSchema,
-} from "../app/weighments/types.ts";
-import { createSupportRequestSchema } from "../app/support/types.ts";
+} from "../lib/schemas/weighments/index.ts";
+import { createSupportRequestSchema } from "../lib/schemas/support.ts";
 import { paginationQuerySchema, sanitizePostgrestSearch } from "../lib/api-query-params.ts";
 import { sanitizeRedirectPath } from "../lib/utils.ts";
 

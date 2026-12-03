@@ -5,8 +5,8 @@ import { StatusCodes } from "http-status-codes";
 import { LRUCache } from "lru-cache";
 import { supabase } from "@/lib/supabase";
 import { apiKeySchema } from "@/lib/validation/helpers";
-import { type User } from "@/app/users/types";
-import { type Factory } from "@/app/settings/types";
+import { type User } from "@/lib/schemas/users";
+import { type Factory } from "@/lib/schemas/factory";
 
 export const SESSION_COOKIE_NAME = "mesto_session";
 const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;

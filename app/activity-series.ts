@@ -1,5 +1,5 @@
 import type { ChartConfig } from "@/components/ui/chart";
-import type { DashboardStats, ModeStats } from "./dashboard-types";
+import type { DashboardStats, ModeStats } from "@/lib/schemas/dashboard";
 
 export type SeriesKey = "inAutomatic" | "inManual" | "outAutomatic" | "outManual";
 

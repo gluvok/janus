@@ -3,7 +3,7 @@ import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
 import { updateUserSessionCache, invalidateAllUserSessionCache } from "@/lib/auth";
 import { ServiceError } from "@/lib/api-handler";
-import { type CreateUserInput, type UpdateUserInput } from "@/app/users/types";
+import { type CreateUserInput, type UpdateUserInput } from "@/lib/schemas/users";
 
 export const ALLOWED_SORT_COLUMNS = [
   "id",

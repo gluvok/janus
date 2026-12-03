@@ -24,7 +24,7 @@ import { appIcons } from "@/lib/icons";
 import { isAutomaticWeighmentEdited } from "@/lib/rbac";
 import { cn, formatDateTime, formatKg } from "@/lib/utils";
 import type { EntityMode } from "@/stores/use-mode-store";
-import type { Weighment } from "./types";
+import { isManualWeighment, type Weighment } from "@/lib/schemas/weighments";
 
 function ReadingCard({
   direction,
@@ -92,7 +92,7 @@ export function WeighmentDetails({
   mode: EntityMode;
   printAction?: ReactNode;
 }) {
-  const isManual = "in_creator_id" in weighment;
+  const isManual = isManualWeighment(weighment);
 
   return (
     <div className="flex flex-col gap-3">

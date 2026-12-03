@@ -23,8 +23,8 @@ import {
   createManualEntrySchema,
   entryTypeSchema,
   type ManualEntry,
-} from "@/app/entries/types";
-import { USER_ROLES } from "@/app/users/types";
+} from "@/lib/schemas/entries";
+import { USER_ROLES } from "@/lib/schemas/users";
 
 const ALLOWED_SORT_COLUMNS = [
   "id",

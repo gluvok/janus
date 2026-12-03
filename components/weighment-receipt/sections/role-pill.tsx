@@ -1,4 +1,4 @@
-import type { UserRole } from "@/app/users/types";
+import type { UserRole } from "@/lib/schemas/users";
 import { cn } from "@/lib/utils";
 
 const RECEIPT_ROLE_CONFIG: Record<UserRole, { label: string; className: string }> = {

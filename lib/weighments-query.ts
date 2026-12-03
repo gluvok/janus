@@ -13,8 +13,8 @@ import {
   MANUAL_WEIGHMENT_SELECT_PROJECTION,
   type AutomaticWeighment,
   type ManualWeighment,
-} from "@/app/weighments/types";
-import { USER_ROLES } from "@/app/users/types";
+} from "@/lib/schemas/weighments";
+import { USER_ROLES } from "@/lib/schemas/users";
 
 const ALLOWED_AUTOMATIC_WEIGHMENT_SORT_COLUMNS = [
   "id",

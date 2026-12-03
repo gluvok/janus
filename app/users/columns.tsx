@@ -15,7 +15,7 @@ import {
 import { RoleBadge } from "@/components/role-badge";
 import { getUserDeleteBlockedReason, getUserRowPermissions } from "@/lib/rbac";
 import { AtIcon, SecurityCheckIcon } from "@hugeicons/core-free-icons";
-import { type User, type UserRow } from "./types";
+import { type User, type UserRow } from "@/lib/schemas/users";
 import { UserDetails } from "./user-details";
 
 export interface UsersTableMeta {

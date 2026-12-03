@@ -9,7 +9,7 @@ import {
 } from "@/lib/api-handler";
 import { supportLimiter } from "@/lib/rate-limit";
 import { supabase } from "@/lib/supabase";
-import { createSupportRequestSchema } from "@/app/support/types";
+import { createSupportRequestSchema } from "@/lib/schemas/support";
 
 export const POST = handleApiRoute(async (request: Request, context: ApiContext) => {
   const body = await parseJsonBody(request);

@@ -29,8 +29,8 @@ import {
   correctPlateSchema,
   plateCorrectionSchema,
 } from "@/lib/validation/helpers";
-import { NO_PLATE_DETECTED } from "@/app/entries/types";
-import type { UserRole } from "@/app/users/types";
+import { NO_PLATE_DETECTED } from "@/lib/schemas/entries";
+import type { UserRole } from "@/lib/schemas/users";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Cancel01Icon,

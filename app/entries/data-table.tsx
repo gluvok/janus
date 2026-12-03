@@ -47,8 +47,8 @@ import type { EntityMode } from "@/stores/use-mode-store";
 import { useUserStore } from "@/stores/use-user-store";
 import { getEntryColumns, type EntriesTableMeta, type EntryRow } from "./columns";
 import { CorrectEntryPlateDialog } from "./entry-action-dialogs";
-import type { AutomaticEntry } from "./types";
-import type { Weighment } from "@/app/weighments/types";
+import type { AutomaticEntry } from "@/lib/schemas/entries";
+import type { Weighment } from "@/lib/schemas/weighments";
 import { WeighmentDetails } from "@/app/weighments/weighment-details";
 
 const PhotosDialog = dynamic(() =>

@@ -24,7 +24,7 @@ import {
   setFormServerError,
 } from "@/components/form-primitives";
 import { CHANGE_REASON_MAX_LENGTH } from "@/lib/validation/helpers";
-import { voidRecordSchema } from "@/app/entries/types";
+import { voidRecordSchema } from "@/lib/validation/void";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   AlertCircleIcon,

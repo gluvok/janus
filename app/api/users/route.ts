@@ -23,7 +23,7 @@ import {
   updateUserSchema,
   deleteUserSchema,
   type UserRow,
-} from "@/app/users/types";
+} from "@/lib/schemas/users";
 import {
   ALLOWED_SORT_COLUMNS,
   USER_ROW_SELECT_PROJECTION,

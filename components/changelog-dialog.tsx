@@ -13,8 +13,8 @@ import { IdName } from "@/components/record-details";
 import { RoleBadge } from "@/components/role-badge";
 import { EntryTypeBadge } from "@/components/weighment-type-badge";
 import { formatDateTime } from "@/lib/utils";
-import type { ChangelogAction, RecordChange } from "@/app/changelog/types";
-import type { UserRole } from "@/app/users/types";
+import type { ChangelogAction, RecordChange } from "@/lib/schemas/changelog";
+import type { UserRole } from "@/lib/schemas/users";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowRight02Icon,

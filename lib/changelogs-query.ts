@@ -7,8 +7,8 @@ import {
   changelogActionSchema,
   changelogEntryTypeSchema,
   type Changelog,
-} from "@/app/changelog/types";
-import { USER_ROLES } from "@/app/users/types";
+} from "@/lib/schemas/changelog";
+import { USER_ROLES } from "@/lib/schemas/users";
 import type { EntityMode } from "@/stores/use-mode-store";
 
 const ALLOWED_SORT_COLUMNS = [

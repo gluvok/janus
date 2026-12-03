@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 import { create, useStore } from "zustand";
-import type { Factory } from "@/app/settings/types";
+import type { Factory } from "@/lib/schemas/factory";
 
 interface FactoryState {
   factory: Factory | null;

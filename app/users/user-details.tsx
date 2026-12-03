@@ -7,7 +7,7 @@ import {
   DetailsTimestamps,
 } from "@/components/record-details";
 import { getInitials } from "@/lib/utils";
-import type { User } from "./types";
+import type { User } from "@/lib/schemas/users";
 
 export function UserDetails({ user }: { user: User }) {
   return (

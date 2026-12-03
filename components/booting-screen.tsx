@@ -15,8 +15,8 @@ import { Separator } from "@/components/ui/separator";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { AppBreadcrumb } from "@/components/layout/app-breadcrumb";
 import { AppModeSwitcher } from "@/components/layout/app-mode-switcher";
-import type { User } from "@/app/users/types";
-import type { Factory } from "@/app/settings/types";
+import type { User } from "@/lib/schemas/users";
+import type { Factory } from "@/lib/schemas/factory";
 
 interface BootingScreenProps {
   initialUser: User | null;

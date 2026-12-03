@@ -21,7 +21,7 @@ import {
   type BlockedUser,
 } from "./delete-dialog";
 import { ROLE_OPTIONS } from "./dialog-primitives";
-import { type User, type UserRow } from "./types";
+import { type User, type UserRow } from "@/lib/schemas/users";
 import { useUserStore } from "@/stores/use-user-store";
 import { getUserDeleteBlockedReason, hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
 import { AccountDialog } from "@/components/account-dialog";

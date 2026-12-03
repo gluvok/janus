@@ -15,7 +15,7 @@ import {
   centerNames,
   createFactorySchema,
   type CreatedFactory,
-} from "@/app/quiet-harbor-gate/types";
+} from "@/lib/schemas/onboarding";
 
 function newApiKey(): string {
   return crypto.randomBytes(32).toString("hex");

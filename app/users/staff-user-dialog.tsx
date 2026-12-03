@@ -13,7 +13,7 @@ import {
   type CreateUserInput,
   type UpdateUserInput,
   type User,
-} from "./types";
+} from "@/lib/schemas/users";
 import { useUpdateFilterOptions } from "@/hooks/use-filter-options";
 
 interface CreateUserDialogProps {

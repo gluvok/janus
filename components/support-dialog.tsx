@@ -30,7 +30,7 @@ import {
   createSupportRequestSchema,
   SUPPORT_MESSAGE_MAX_LENGTH,
   type CreateSupportRequestInput,
-} from "@/app/support/types";
+} from "@/lib/schemas/support";
 
 interface SupportDialogProps {
   open: boolean;

@@ -1,5 +1,5 @@
-import type { Weighment } from "@/app/weighments/types";
-import type { AutomaticEntry, ManualEntry } from "@/app/entries/types";
+import type { Weighment } from "@/lib/schemas/weighments";
+import type { AutomaticEntry, ManualEntry } from "@/lib/schemas/entries";
 
 export type WeighmentReceiptData = Weighment;
 

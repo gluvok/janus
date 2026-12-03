@@ -28,7 +28,11 @@ import { ImageUploadField, imagesErrorMessage } from "@/components/image-upload-
 import { WeightInput } from "@/components/weight-input";
 import { toFormData } from "@/lib/form-data";
 import { appIcons } from "@/lib/icons";
-import { createManualEntrySchema, type CreateManualEntryInput, type EntryType } from "./types";
+import {
+  createManualEntrySchema,
+  type CreateManualEntryInput,
+  type EntryType,
+} from "@/lib/schemas/entries";
 
 interface AddManualEntryDialogProps {
   open: boolean;

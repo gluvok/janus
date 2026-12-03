@@ -20,8 +20,8 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
-import { loginSchema, type LoginInput, type User } from "@/app/users/types";
-import type { Factory } from "@/app/settings/types";
+import { loginSchema, type LoginInput, type User } from "@/lib/schemas/users";
+import type { Factory } from "@/lib/schemas/factory";
 import { userStore } from "@/stores/use-user-store";
 import { factoryStore } from "@/stores/use-factory-store";
 

@@ -28,7 +28,9 @@ import {
   UserEdit01Icon,
 } from "@hugeicons/core-free-icons";
 import { ChangelogDetails } from "./changelog-details";
-import type { Changelog } from "./types";
+import type { Changelog } from "@/lib/schemas/changelog";
+import { isManualEntry } from "@/lib/schemas/entries";
+import { isManualWeighment } from "@/lib/schemas/weighments";
 
 const helper = createColumnHelper<DataTableFeatures, Changelog>();
 
@@ -97,7 +99,7 @@ export const changelogColumns: ColumnDef<DataTableFeatures, Changelog, any>[] = 
           title={`Entry #${entry.id}`}
           icon={appIcons.entries}
           renderDetails={() => (
-            <EntryDetails entry={entry} mode={"creator_id" in entry ? "manual" : "automatic"} />
+            <EntryDetails entry={entry} mode={isManualEntry(entry) ? "manual" : "automatic"} />
           )}
         >
           #{entry.id}
@@ -137,7 +139,7 @@ export const changelogColumns: ColumnDef<DataTableFeatures, Changelog, any>[] = 
           renderDetails={() => (
             <WeighmentDetails
               weighment={weighment}
-              mode={"in_creator_id" in weighment ? "manual" : "automatic"}
+              mode={isManualWeighment(weighment) ? "manual" : "automatic"}
             />
           )}
         >

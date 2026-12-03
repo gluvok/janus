@@ -19,8 +19,8 @@ import {
   FormRootError,
   setFormServerError,
 } from "@/components/form-primitives";
-import { type Factory, factoryFormSchema, type FactoryFormInput } from "@/app/settings/types";
-import { FactoryForm } from "@/app/settings/factory-form";
+import { type Factory, factoryFormSchema, type FactoryFormInput } from "@/lib/schemas/factory";
+import { FactoryForm } from "@/components/settings/factory-form";
 import { useFactoryStore, factoryStore } from "@/stores/use-factory-store";
 import { useUserStore } from "@/stores/use-user-store";
 import { hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";

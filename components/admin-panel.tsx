@@ -27,7 +27,7 @@ import {
   createFactorySchema,
   type CreateFactoryInput,
   type CreatedFactory,
-} from "@/app/quiet-harbor-gate/types";
+} from "@/lib/schemas/onboarding";
 
 function csvCell(value: string): string {
   return `"${value.replaceAll('"', '""')}"`;

@@ -13,7 +13,7 @@ import { cn, getErrorMessage } from "@/lib/utils";
 import { appIcons } from "@/lib/icons";
 import { queryKeys } from "@/lib/query-keys";
 import { buildConfig, buildSeries } from "./activity-series";
-import type { DashboardStats } from "./dashboard-types";
+import type { DashboardStats } from "@/lib/schemas/dashboard";
 
 // The charting library is large and only this page draws charts, so it loads on its own.
 const ChartPanel = dynamic(() => import("./activity-chart-panel").then((m) => m.ChartPanel), {

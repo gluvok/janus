@@ -8,7 +8,7 @@ import {
   type AutomaticEntry,
   type EntryType,
   type ManualEntry,
-} from "@/app/entries/types";
+} from "@/lib/schemas/entries";
 import { formatKg } from "@/lib/utils";
 
 function PairedEntryCard({
@@ -100,7 +100,10 @@ export function EntryPairing({ entry }: { entry: AutomaticEntry | ManualEntry })
       <div className="flex flex-col gap-2 rounded-lg border border-border/75 bg-card p-3">
         <div className="flex items-center justify-between gap-2">
           <span className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-            <HugeiconsIcon icon={appIcons.weighments} className="size-3.5 shrink-0 text-muted-foreground" />
+            <HugeiconsIcon
+              icon={appIcons.weighments}
+              className="size-3.5 shrink-0 text-muted-foreground"
+            />
             <span>
               Weighment <span className="font-mono">#{weighment.id}</span>
             </span>

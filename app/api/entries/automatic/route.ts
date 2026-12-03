@@ -25,7 +25,7 @@ import {
   postAutomaticEntrySchema,
   type AutomaticEntry,
   type EntryType,
-} from "@/app/entries/types";
+} from "@/lib/schemas/entries";
 
 const idempotencyKeySchema = z.uuidv7({ error: "Idempotency-Key header must be a UUIDv7." });
 

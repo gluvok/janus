@@ -14,7 +14,7 @@ import {
   TextFontIcon,
 } from "@hugeicons/core-free-icons";
 import { cn, formatDateTime } from "@/lib/utils";
-import { type Factory, type FactoryFormInput } from "./types";
+import { type Factory, type FactoryFormInput } from "@/lib/schemas/factory";
 
 const RECEIPT_IMAGE_OPTIONS = [
   {

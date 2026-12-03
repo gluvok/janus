@@ -6,7 +6,7 @@ import {
   DetailsTimestamps,
 } from "@/components/record-details";
 import { appIcons } from "@/lib/icons";
-import type { Center } from "./types";
+import type { Center } from "@/lib/schemas/centers";
 
 export function CenterDetails({ center }: { center: Center }) {
   return (

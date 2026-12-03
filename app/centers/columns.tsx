@@ -11,7 +11,7 @@ import {
   createEditableActionsColumn,
   type DataTableFeatures,
 } from "@/components/data-table";
-import { type Center } from "./types";
+import { type Center } from "@/lib/schemas/centers";
 import { CenterDetails } from "./center-details";
 
 interface CentersTableMeta {

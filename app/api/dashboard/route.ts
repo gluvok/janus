@@ -4,7 +4,7 @@ import * as z from "zod";
 import { handleApiRoute, ServiceError, validationErrorResponse } from "@/lib/api-handler";
 import { dashboardReadLimiter } from "@/lib/rate-limit";
 import { supabase } from "@/lib/supabase";
-import type { DashboardStats } from "@/app/dashboard-types";
+import type { DashboardStats } from "@/lib/schemas/dashboard";
 
 // The browser sends exact instants (start of the first day, end of the last day in its own
 // time zone), so "today" means the viewer's today rather than the server's.

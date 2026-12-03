@@ -1,5 +1,5 @@
-import type { AutomaticEntry, ManualEntry } from "@/app/entries/types";
-import type { Weighment } from "./types";
+import type { AutomaticEntry, ManualEntry } from "@/lib/schemas/entries";
+import { isManualWeighment, type Weighment } from "@/lib/schemas/weighments";
 
 /**
  * One of a weighment's two entries, rebuilt from the weighment row as the entries views would
@@ -38,7 +38,7 @@ export function entryFromWeighment(
     updated_at: isIn ? weighment.in_entry_updated_at : weighment.out_entry_updated_at,
   };
 
-  if (!("in_creator_id" in weighment)) return { ...shared, weighment };
+  if (!isManualWeighment(weighment)) return { ...shared, weighment };
 
   return {
     ...shared,

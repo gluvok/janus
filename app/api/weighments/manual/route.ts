@@ -13,7 +13,7 @@ import { getFormFiles, removeEntryImages, uploadEntryImages } from "@/lib/entry-
 import { RBAC_MATRIX } from "@/lib/rbac";
 import { supabase } from "@/lib/supabase";
 import { executeManualWeighmentsQuery } from "@/lib/weighments-query";
-import { createManualWeighmentSchema } from "@/app/weighments/types";
+import { createManualWeighmentSchema } from "@/lib/schemas/weighments";
 
 export const GET = handleApiRoute(async (request: Request, context: ApiContext) => {
   return executeManualWeighmentsQuery(request, context.factory.id);

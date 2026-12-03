@@ -1,8 +1,6 @@
 import * as z from "zod";
-import { automaticEntrySchema, manualEntrySchema } from "../entries/types.ts";
+import { automaticEntrySchema, manualEntrySchema } from "../entries/schemas.ts";
 import { recordChangeSchema } from "./record-change.ts";
-
-export * from "./record-change.ts";
 
 export const changelogSchema = recordChangeSchema.extend({
   factory_id: z.int32().positive(),

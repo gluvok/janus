@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
 import { executePaginatedEntityQuery, executeAllEntityQuery } from "@/lib/api-query";
-import { updateCenterSchema, type Center } from "@/app/centers/types";
+import { updateCenterSchema, type Center } from "@/lib/schemas/centers";
 import {
   handleApiRoute,
   parseJsonBody,

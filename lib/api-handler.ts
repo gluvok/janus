@@ -24,8 +24,8 @@ import {
   getClientIp,
   recordFailure,
 } from "@/lib/rate-limit";
-import type { User, UserRole } from "@/app/users/types";
-import type { Factory } from "@/app/settings/types";
+import type { User, UserRole } from "@/lib/schemas/users";
+import type { Factory } from "@/lib/schemas/factory";
 
 export interface ApiContext {
   user: User;

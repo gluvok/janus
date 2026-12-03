@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 import { create, useStore } from "zustand";
-import type { User } from "@/app/users/types";
+import type { User } from "@/lib/schemas/users";
 
 interface UserState {
   user: User | null;

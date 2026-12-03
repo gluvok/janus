@@ -3,7 +3,7 @@ import { DetailLine, DetailsFieldGroup, DetailsHero } from "@/components/record-
 import { RoleBadge } from "@/components/role-badge";
 import { appIcons } from "@/lib/icons";
 import { getInitials } from "@/lib/utils";
-import type { UserRole } from "@/app/users/types";
+import type { UserRole } from "@/lib/schemas/users";
 
 /** A center as another record refers to it: only the id and name that record carries. */
 export function CenterReferenceDetails({ id, name }: { id: number; name: string }) {

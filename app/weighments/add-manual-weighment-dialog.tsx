@@ -31,7 +31,10 @@ import { appIcons } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDownRight01Icon, ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
-import { createManualWeighmentSchema, type CreateManualWeighmentInput } from "./types";
+import {
+  createManualWeighmentSchema,
+  type CreateManualWeighmentInput,
+} from "@/lib/schemas/weighments";
 
 interface AddManualWeighmentDialogProps {
   open: boolean;

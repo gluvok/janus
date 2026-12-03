@@ -30,8 +30,8 @@ import {
 } from "@hugeicons/core-free-icons";
 import { EmptyPhotosPill, type PhotoItem } from "@/components/photos-dialog";
 import type { EntityMode } from "@/stores/use-mode-store";
-import type { AutomaticEntry, ManualEntry } from "./types";
-import type { Weighment } from "@/app/weighments/types";
+import { isManualEntry, type AutomaticEntry, type ManualEntry } from "@/lib/schemas/entries";
+import type { Weighment } from "@/lib/schemas/weighments";
 import { EntryDetails } from "./entry-details";
 import { formatKg } from "@/lib/utils";
 
@@ -74,7 +74,7 @@ function entryDetailsProps({
       <EntryDetails
         printAction={printAction}
         entry={row.original}
-        mode={"creator_id" in row.original ? "manual" : "automatic"}
+        mode={isManualEntry(row.original) ? "manual" : "automatic"}
       />
     ),
     onPrint: () => meta.onDownloadPdf(row.original),
@@ -238,14 +238,14 @@ const manualCreatorColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
     },
     meta: { title: "Created By", icon: UserEdit01Icon },
   }),
-  helper.accessor((row) => ("creator_id" in row ? row.creator_id : 0), {
+  helper.accessor((row) => (isManualEntry(row) ? row.creator_id : 0), {
     id: "creator_id",
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Creator ID" icon={UserEdit01Icon} />
     ),
     cell: ({ row }) => {
       const entry = row.original;
-      if (!("creator_id" in entry)) return null;
+      if (!isManualEntry(entry)) return null;
       return (
         <DetailsCellButton
           title={`User #${entry.creator_id}`}

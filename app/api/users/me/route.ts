@@ -20,7 +20,7 @@ import {
 import { supabase } from "@/lib/supabase";
 import { createSession, getSessionCookieOptions } from "@/lib/auth";
 import { updateUserAccount } from "@/app/api/users/service";
-import { createUpdateMeSchema } from "@/app/users/types";
+import { createUpdateMeSchema } from "@/lib/schemas/users";
 
 export const GET = handleApiRoute(async (_request: Request, context: ApiContext) => {
   return NextResponse.json({

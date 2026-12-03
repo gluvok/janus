@@ -39,7 +39,7 @@ import {
   FormRootError,
 } from "@/components/form-primitives";
 import { FullNameField, PasswordField, UsernameField } from "@/components/user-fields";
-import { type UserRole } from "./types";
+import { type UserRole } from "@/lib/schemas/users";
 
 export const ROLE_OPTIONS = [
   { value: "admin", label: "Admin", icon: CrownIcon },

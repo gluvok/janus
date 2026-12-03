@@ -2,8 +2,8 @@ import * as React from "react";
 import { Calendar01Icon } from "@hugeicons/core-free-icons";
 import { InkStroke } from "@/components/ink";
 import { formatDateTime, cn } from "@/lib/utils";
-import type { Factory } from "@/app/settings/types";
-import type { WeighmentType } from "@/app/weighments/types";
+import type { Factory } from "@/lib/schemas/factory";
+import type { WeighmentType } from "@/lib/schemas/weighments";
 import type { EntityMode } from "@/stores/use-mode-store";
 import { ReceiptIcon } from "./section";
 

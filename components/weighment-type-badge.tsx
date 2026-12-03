@@ -5,8 +5,8 @@ import {
   ArrowUpRight01Icon,
   CircleMinusIcon,
 } from "@hugeicons/core-free-icons";
-import type { WeighmentType } from "@/app/weighments/types";
-import type { EntryType } from "@/app/entries/types";
+import type { WeighmentType } from "@/lib/schemas/weighments";
+import type { EntryType } from "@/lib/schemas/entries";
 
 interface TypeBadgeConfig {
   label: string;

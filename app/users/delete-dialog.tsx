@@ -4,7 +4,7 @@ import { http } from "@/lib/http";
 import { Delete02Icon } from "@hugeicons/core-free-icons";
 import { toast } from "@/components/ui/toast";
 import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
-import { type User, type UserRow } from "./types";
+import { type User, type UserRow } from "@/lib/schemas/users";
 import { useUpdateFilterOptions } from "@/hooks/use-filter-options";
 
 interface SingleUserDeleteDialogProps {

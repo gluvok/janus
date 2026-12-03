@@ -20,7 +20,7 @@ import { RoleBadge } from "@/components/role-badge";
 import { EntryTypeBadge } from "@/components/weighment-type-badge";
 import { appIcons } from "@/lib/icons";
 import { formatDateTime } from "@/lib/utils";
-import type { Changelog } from "./types";
+import type { Changelog } from "@/lib/schemas/changelog";
 
 export function ChangelogDetails({ change }: { change: Changelog }) {
   return (
