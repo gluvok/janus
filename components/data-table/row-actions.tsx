@@ -271,6 +271,50 @@ export interface CopyRowActionProps {
   onViewChangelog?: () => void;
 }
 
+/** Explains why a row action is unavailable; opened from its item in the "Not available" group. */
+export function UnavailableActionDialog({
+  open,
+  onOpenChange,
+  icon,
+  title,
+  description,
+  children,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  icon: React.ComponentProps<typeof HugeiconsIcon>["icon"];
+  title: string;
+  description: React.ReactNode;
+  /** Shown under the description, e.g. a list of the records it applies to. */
+  children?: React.ReactNode;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md pb-3">
+        <DialogHeader>
+          <div className="flex items-center gap-2.5">
+            <DialogIconBadge icon={icon} />
+            <DialogTitle>{title}</DialogTitle>
+          </div>
+          <DialogDescription className="text-xs leading-relaxed">{description}</DialogDescription>
+        </DialogHeader>
+        {children}
+        <DialogFooter className="pt-2">
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => onOpenChange(false)}
+            className="h-8 gap-1.5 text-xs"
+          >
+            <HugeiconsIcon icon={Tick02Icon} className="size-3.5" data-icon="inline-start" />
+            <span>Understood</span>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 const UNAVAILABLE_ITEM_CLASS =
   "text-muted-foreground hover:bg-muted/40 focus:bg-muted/40 focus:text-muted-foreground focus:**:text-muted-foreground";
 
@@ -370,31 +414,13 @@ export function CopyRowAction({
         {availableItems}
       </RowActionsMenu>
 
-      <Dialog open={printInfoOpen} onOpenChange={setPrintInfoOpen}>
-        <DialogContent className="sm:max-w-md pb-3">
-          <DialogHeader>
-            <div className="flex items-center gap-2.5">
-              <DialogIconBadge icon={PrinterIcon} />
-              <DialogTitle>Printing Unavailable</DialogTitle>
-            </div>
-            <DialogDescription className="text-xs leading-relaxed">
-              {detailsTitle} is marked as void. Slips can only be printed for records that are not
-              void.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="pt-2">
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => setPrintInfoOpen(false)}
-              className="h-8 gap-1.5 text-xs"
-            >
-              <HugeiconsIcon icon={Tick02Icon} className="size-3.5" data-icon="inline-start" />
-              <span>Understood</span>
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <UnavailableActionDialog
+        open={printInfoOpen}
+        onOpenChange={setPrintInfoOpen}
+        icon={PrinterIcon}
+        title="Printing Unavailable"
+        description={`${detailsTitle} is marked as void. Slips can only be printed for records that are not void.`}
+      />
     </>
   );
 }
@@ -431,6 +457,8 @@ export interface FullRowActionsProps {
   editLabel: string;
   onDelete?: () => void;
   deleteLabel: string;
+  /** Why the record can't be deleted: Delete moves to "Not available" and explains this. */
+  deleteUnavailableReason?: string | null;
 }
 
 export function FullRowActions({
@@ -440,24 +468,55 @@ export function FullRowActions({
   editLabel,
   onDelete,
   deleteLabel,
+  deleteUnavailableReason,
 }: FullRowActionsProps) {
+  const [deleteInfoOpen, setDeleteInfoOpen] = React.useState(false);
+
+  const unavailableDeleteItem = deleteUnavailableReason && (
+    <DropdownMenuItem
+      key="delete"
+      onClick={() => setDeleteInfoOpen(true)}
+      aria-disabled
+      className={cn("gap-2 text-xs cursor-pointer", UNAVAILABLE_ITEM_CLASS)}
+    >
+      <HugeiconsIcon icon={Delete02Icon} className="size-3.5" />
+      <span>{deleteLabel}</span>
+    </DropdownMenuItem>
+  );
+
   return (
-    <RowActionsMenu copyText={copyText} copyLabel={copyLabel}>
-      {onEdit && (
-        <DropdownMenuItem onClick={onEdit} className="gap-2 text-xs cursor-pointer">
-          <HugeiconsIcon icon={Edit01Icon} className="size-3.5 text-muted-foreground" />
-          <span>{editLabel}</span>
-        </DropdownMenuItem>
+    <>
+      <RowActionsMenu
+        copyText={copyText}
+        copyLabel={copyLabel}
+        unavailableItems={unavailableDeleteItem ? [unavailableDeleteItem] : undefined}
+      >
+        {onEdit && (
+          <DropdownMenuItem onClick={onEdit} className="gap-2 text-xs cursor-pointer">
+            <HugeiconsIcon icon={Edit01Icon} className="size-3.5 text-muted-foreground" />
+            <span>{editLabel}</span>
+          </DropdownMenuItem>
+        )}
+        {onDelete && !deleteUnavailableReason && (
+          <DropdownMenuItem
+            onClick={onDelete}
+            className="gap-2 text-xs text-destructive focus:text-destructive cursor-pointer"
+          >
+            <HugeiconsIcon icon={Delete02Icon} className="size-3.5" />
+            <span>{deleteLabel}</span>
+          </DropdownMenuItem>
+        )}
+      </RowActionsMenu>
+
+      {deleteUnavailableReason && (
+        <UnavailableActionDialog
+          open={deleteInfoOpen}
+          onOpenChange={setDeleteInfoOpen}
+          icon={Delete02Icon}
+          title="Deletion Unavailable"
+          description={deleteUnavailableReason}
+        />
       )}
-      {onDelete && (
-        <DropdownMenuItem
-          onClick={onDelete}
-          className="gap-2 text-xs text-destructive focus:text-destructive cursor-pointer"
-        >
-          <HugeiconsIcon icon={Delete02Icon} className="size-3.5" />
-          <span>{deleteLabel}</span>
-        </DropdownMenuItem>
-      )}
-    </RowActionsMenu>
+    </>
   );
 }

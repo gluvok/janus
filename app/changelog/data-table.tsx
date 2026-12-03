@@ -4,6 +4,7 @@ import {
   DataTableLayout,
   useDataTable,
   endpointFetcher,
+  VOID_ROW_CLASS,
   type FacetedFilterOption,
   type DataTableFilterConfig,
 } from "@/components/data-table";
@@ -73,6 +74,7 @@ export function ChangelogDataTable({ mode }: { mode: EntityMode }) {
       searchPlaceholder={`Search ${mode} changelog...`}
       filterConfigs={filterConfigs}
       filtersLoading={filterOptions.loading}
+      getRowClassName={(log) => (log.action === "void" ? VOID_ROW_CLASS : undefined)}
     />
   );
 }

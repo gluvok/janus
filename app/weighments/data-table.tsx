@@ -6,6 +6,7 @@ import {
   DataTableBulkActionsBar,
   DataTableLayout,
   EDITED_ROW_CLASS,
+  VOID_ROW_CLASS,
   endpointFetcher,
   useDataTable,
   type FacetedFilterOption,
@@ -237,7 +238,11 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
       filterConfigs={filterConfigs}
       filtersLoading={filterOptions.loading}
       getRowClassName={(weighment) =>
-        isWeighmentChanged(weighment) ? EDITED_ROW_CLASS : undefined
+        weighment.type === "void"
+          ? VOID_ROW_CLASS
+          : isWeighmentChanged(weighment)
+            ? EDITED_ROW_CLASS
+            : undefined
       }
       actions={
         canAddManual ? (

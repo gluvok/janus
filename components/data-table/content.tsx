@@ -25,8 +25,11 @@ function isIdColumn(title: string | undefined): boolean {
   return title !== undefined && /\bID\b/.test(title);
 }
 
-/** Soft tint for rows whose record was changed after capture: plate corrected or voided. */
+/** Soft tint for rows whose record was changed after capture and is not void: plate corrected. */
 export const EDITED_ROW_CLASS = "bg-warning/10 hover:bg-warning/15";
+
+/** Subtle grey for void records: a muted background with the cells' content dimmed. */
+export const VOID_ROW_CLASS = "bg-muted/50 hover:bg-muted/60 *:opacity-60";
 
 interface DataTableContentProps<TData extends RowData> {
   table: ReactTable<DataTableFeatures, TData>;

@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import {
   DataTableLayout,
   EDITED_ROW_CLASS,
+  VOID_ROW_CLASS,
   useDataTable,
   endpointFetcher,
   type FacetedFilterOption,
@@ -225,7 +226,13 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
       searchPlaceholder={`Search ${mode} entries...`}
       filterConfigs={filterConfigs}
       filtersLoading={filterOptions.loading}
-      getRowClassName={(entry) => (isEntryChanged(entry) ? EDITED_ROW_CLASS : undefined)}
+      getRowClassName={(entry) =>
+        entry.type === "void"
+          ? VOID_ROW_CLASS
+          : isEntryChanged(entry)
+            ? EDITED_ROW_CLASS
+            : undefined
+      }
       actions={
         canAddManual ? (
           <Button
