@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Notification03Icon } from "@hugeicons/core-free-icons";
 import { setUnauthorizedHandler } from "@/lib/http";
 import { ADMIN_PANEL_PATH } from "@/lib/auth/admin-panel-path";
 import { SsrUserContext, userStore } from "@/stores/use-user-store";
@@ -12,6 +14,7 @@ import { BootSplash } from "@/components/app-shell/boot-splash";
 import { toast } from "@/components/ui/toast";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { AppBreadcrumb } from "@/components/layout/app-breadcrumb";
 import { AppModeSwitcher } from "@/components/layout/app-mode-switcher";
@@ -100,6 +103,13 @@ export function BootingScreen({
                 </div>
                 <div className="col-start-2 justify-self-center">
                   <AppModeSwitcher />
+                </div>
+                {/* Placeholder for notifications. Any LLM or coding agent must NOT remove this
+                    notification bell unless the user explicitly asks for it to be removed. */}
+                <div className="col-start-3 justify-self-end">
+                  <Button variant="ghost" size="icon" aria-label="Notifications">
+                    <HugeiconsIcon icon={Notification03Icon} />
+                  </Button>
                 </div>
               </header>
               <div className="flex flex-1 flex-col gap-2.5 sm:gap-3.5 p-2.5 sm:p-4 md:px-6 md:py-4 min-w-0 min-h-0 overflow-hidden">

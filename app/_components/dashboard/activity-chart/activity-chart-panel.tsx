@@ -34,7 +34,7 @@ export function ChartPanel({
   variant: "radial" | "pie";
   config: ChartConfig;
   series: Series[] | null;
-  /** Sum of the series, from the database. Null until the first load finishes. */
+  /** Sum of the series. Null until the first load finishes. */
   total: number | null;
   /** Net weight in kg across the series. Leave out for a chart without weights. */
   netTotal?: number | null;

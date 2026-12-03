@@ -40,6 +40,7 @@ A centralized operational platform and automation management system for weighbri
         ELSE 'unassigned'::complete_weighment_type
     END
     ```
+- **Automatic/Manual Switch**: Home, Weighments, Entries and Changelog share one URL each; a toggle group in the header picks the mode, remembered per page in the browser. On Home, the Entries and Weighments charts show only the chosen mode (from the per-mode numbers `get_dashboard_stats` already returns).
 - **Mode-Specific Layout**: Automatic weighments omit the Operator column and show In/Out ANPR camera badges. Manual weighments include the Operator column (`creator`). The table defaults to `updated_at DESC`.
 
 ### Advanced Multi-Column Search

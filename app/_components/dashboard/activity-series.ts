@@ -1,5 +1,6 @@
 import type { ChartConfig } from "@/components/ui/chart";
 import type { DashboardStats, ModeStats } from "@/lib/schemas/dashboard";
+import type { EntityMode } from "@/stores/use-mode-store";
 
 export type SeriesKey = "inAutomatic" | "inManual" | "outAutomatic" | "outManual";
 
@@ -25,8 +26,15 @@ export const SERIES_COLORS: Record<SeriesKey, string> = {
   outManual: "var(--warning)",
 };
 
+/** The series key for one direction in one mode, e.g. `inManual`. */
+function seriesKey(direction: "in" | "out", mode: EntityMode): SeriesKey {
+  return `${direction}${mode === "automatic" ? "Automatic" : "Manual"}`;
+}
+
+/** The two series (in and out) for one capture mode. */
 export function buildSeries(
   stats: DashboardStats,
+  mode: EntityMode,
   /** Words for the two directions, drawn on the chart: "In"/"Out" or "Inbound"/"Outbound". */
   [inWord, outWord]: [string, string],
   inKey: keyof ModeStats,
@@ -34,28 +42,26 @@ export function buildSeries(
   inNetKey?: keyof ModeStats,
   outNetKey?: keyof ModeStats,
 ): Series[] {
-  const values: Array<
-    [SeriesKey, string, ModeStats, keyof ModeStats, keyof ModeStats | undefined]
-  > = [
-    ["inAutomatic", `${inWord} Auto`, stats.automatic, inKey, inNetKey],
-    ["inManual", `${inWord} Manual`, stats.manual, inKey, inNetKey],
-    ["outAutomatic", `${outWord} Auto`, stats.automatic, outKey, outNetKey],
-    ["outManual", `${outWord} Manual`, stats.manual, outKey, outNetKey],
+  const modeStats = stats[mode];
+  const values: Array<[SeriesKey, string, keyof ModeStats, keyof ModeStats | undefined]> = [
+    [seriesKey("in", mode), inWord, inKey, inNetKey],
+    [seriesKey("out", mode), outWord, outKey, outNetKey],
   ];
-  return values.map(([key, name, mode, countKey, netKey]) => ({
+  return values.map(([key, name, countKey, netKey]) => ({
     key,
     name,
-    value: mode[countKey],
-    net: netKey && mode[netKey],
+    value: modeStats[countKey],
+    net: netKey && modeStats[netKey],
     fill: `var(--color-${key})`,
   }));
 }
 
-export function buildConfig(inLabel: string, outLabel: string): ChartConfig {
+/** Chart config for one capture mode's two series. */
+export function buildConfig(inLabel: string, outLabel: string, mode: EntityMode): ChartConfig {
+  const inSeries = seriesKey("in", mode);
+  const outSeries = seriesKey("out", mode);
   return {
-    inAutomatic: { label: `${inLabel}, automatic`, color: SERIES_COLORS.inAutomatic },
-    inManual: { label: `${inLabel}, manual`, color: SERIES_COLORS.inManual },
-    outAutomatic: { label: `${outLabel}, automatic`, color: SERIES_COLORS.outAutomatic },
-    outManual: { label: `${outLabel}, manual`, color: SERIES_COLORS.outManual },
+    [inSeries]: { label: inLabel, color: SERIES_COLORS[inSeries] },
+    [outSeries]: { label: outLabel, color: SERIES_COLORS[outSeries] },
   };
 }

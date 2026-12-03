@@ -2,8 +2,6 @@ import type { ChartConfig } from "@/components/ui/chart";
 import { cn, formatKg } from "@/lib/utils";
 import { SERIES_COLORS, type Series, type SeriesKey } from "../activity-series";
 
-const LEGEND_KEYS = Object.keys(SERIES_COLORS) as SeriesKey[];
-
 /** Every series with its exact count and share (and net weight), even when it is zero. */
 export function ChartLegend({
   config,
@@ -25,7 +23,7 @@ export function ChartLegend({
         dimmed && "opacity-60",
       )}
     >
-      {LEGEND_KEYS.map((key) => {
+      {(Object.keys(config) as SeriesKey[]).map((key) => {
         const item = series?.find((entry) => entry.key === key);
         const value = item?.value;
         return (

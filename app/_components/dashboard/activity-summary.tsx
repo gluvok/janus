@@ -9,6 +9,7 @@ import { InkStroke } from "@/components/app-shell/ink";
 import { DatePickerWithRange } from "@/components/data-table/date-range-picker/date-range-picker";
 import { cn, getErrorMessage } from "@/lib/utils";
 import { appIcons } from "@/lib/icons";
+import { useModeStore } from "@/stores/use-mode-store";
 import { buildConfig, buildSeries } from "./activity-series";
 import { ActivityError } from "./activity-error";
 import { describeRange, todayRange, type DayRange } from "./day-range";
@@ -25,9 +26,6 @@ const ChartPanel = dynamic(
   },
 );
 
-const ENTRIES_CONFIG = buildConfig("In", "Out");
-const WEIGHMENTS_CONFIG = buildConfig("Inbound", "Outbound");
-
 /**
  * Vehicle movements across the weighbridges in the chosen days: entries in and out, and
  * the weighments they formed. Defaults to today.
@@ -35,8 +33,11 @@ const WEIGHMENTS_CONFIG = buildConfig("Inbound", "Outbound");
 export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
   const [range, setRange] = React.useState<DayRange>(todayRange);
 
+  const mode = useModeStore((state) => state.modes.dashboard);
   const query = useDashboardStats(range);
   const stats = query.data ?? null;
+  // Both modes arrive in one response, so switching mode redraws without refetching.
+  const modeStats = stats?.[mode] ?? null;
   const isLoading = query.isFetching;
   const error =
     query.isError && !isLoading
@@ -91,20 +92,21 @@ export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
             title="Entries"
             icon={appIcons.entries}
             variant="radial"
-            config={ENTRIES_CONFIG}
-            series={stats && buildSeries(stats, ["In", "Out"], "inEntries", "outEntries")}
-            total={stats && stats.totals.entries}
+            config={buildConfig("In", "Out", mode)}
+            series={stats && buildSeries(stats, mode, ["In", "Out"], "inEntries", "outEntries")}
+            total={modeStats && modeStats.inEntries + modeStats.outEntries}
             loading={isLoading}
           />
           <ChartPanel
             title="Weighments"
             icon={appIcons.weighments}
             variant="pie"
-            config={WEIGHMENTS_CONFIG}
+            config={buildConfig("Inbound", "Outbound", mode)}
             series={
               stats &&
               buildSeries(
                 stats,
+                mode,
                 ["Inbound", "Outbound"],
                 "inbound",
                 "outbound",
@@ -112,8 +114,8 @@ export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
                 "outboundNet",
               )
             }
-            total={stats && stats.totals.weighments}
-            netTotal={stats && stats.totals.net}
+            total={modeStats && modeStats.inbound + modeStats.outbound}
+            netTotal={modeStats && modeStats.inboundNet + modeStats.outboundNet}
             loading={isLoading}
           />
         </div>

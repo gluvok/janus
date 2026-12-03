@@ -4,7 +4,7 @@ import { browserStorage } from "./browser-storage";
 import type { OperationalMode } from "@/lib/rbac";
 
 export type EntityMode = OperationalMode;
-export type ModeEntity = "entries" | "weighments" | "changelog";
+export type ModeEntity = "dashboard" | "entries" | "weighments" | "changelog";
 
 interface ModeStoreState {
   modes: Record<ModeEntity, EntityMode>;
@@ -15,6 +15,7 @@ export const useModeStore = create<ModeStoreState>()(
   persist(
     (set) => ({
       modes: {
+        dashboard: "automatic",
         entries: "automatic",
         weighments: "automatic",
         changelog: "automatic",
