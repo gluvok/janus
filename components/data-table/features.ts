@@ -6,10 +6,11 @@ import {
   rowSortingFeature,
   tableFeatures,
 } from "@tanstack/react-table";
+import type { AppIcon } from "@/lib/icons";
 
 interface DataTableColumnMeta {
   title?: string;
-  icon?: unknown;
+  icon?: AppIcon;
 }
 
 export const features = tableFeatures({

@@ -1,3 +1,5 @@
+import type { ComponentProps } from "react";
+import type { HugeiconsIcon } from "@hugeicons/react";
 import {
   BookOpen01Icon,
   Building01Icon,
@@ -10,6 +12,9 @@ import {
   WeightScaleIcon,
   Search01Icon,
 } from "@hugeicons/core-free-icons";
+
+/** An icon from the icon set, as HugeiconsIcon takes it. */
+export type AppIcon = ComponentProps<typeof HugeiconsIcon>["icon"];
 
 export const appIcons = {
   centers: Building01Icon,

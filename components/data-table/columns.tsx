@@ -15,7 +15,7 @@ import {
   type FullRowActionsProps,
   type RowDetailsButtonProps,
 } from "./row-actions";
-import { appIcons } from "@/lib/icons";
+import { appIcons, type AppIcon } from "@/lib/icons";
 import { formatDateTime } from "@/lib/utils";
 import {
   AtIcon,
@@ -43,7 +43,7 @@ import type { DataTableFeatures } from "./features";
 
 export interface ColumnMetaConfig {
   label: string;
-  icon: unknown;
+  icon: AppIcon;
 }
 
 interface RowDetailsMeta {

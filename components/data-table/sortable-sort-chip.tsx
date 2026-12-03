@@ -1,3 +1,4 @@
+import type { AppIcon } from "@/lib/icons";
 import * as React from "react";
 import type { ColumnSort } from "@tanstack/react-table";
 import { useSortable } from "@dnd-kit/sortable";
@@ -17,7 +18,7 @@ interface SortableSortChipProps {
   sortRule: ColumnSort;
   index: number;
   colTitle: string;
-  colIcon?: unknown;
+  colIcon?: AppIcon;
   isDraggable: boolean;
   onRemove: (columnId: string) => void;
 }
@@ -60,7 +61,7 @@ export function SortableSortChip({
       </span>
       {colIcon ? (
         <HugeiconsIcon
-          icon={colIcon as Parameters<typeof HugeiconsIcon>[0]["icon"]}
+          icon={colIcon}
           className="size-2.5 text-primary shrink-0"
           data-icon="inline-start"
         />
@@ -96,7 +97,7 @@ export function SortChipOverlay({
   sortRule: ColumnSort;
   index: number;
   colTitle: string;
-  colIcon?: unknown;
+  colIcon?: AppIcon;
 }) {
   return (
     <Badge
@@ -109,7 +110,7 @@ export function SortChipOverlay({
       </span>
       {colIcon ? (
         <HugeiconsIcon
-          icon={colIcon as Parameters<typeof HugeiconsIcon>[0]["icon"]}
+          icon={colIcon}
           className="size-2.5 text-primary shrink-0"
           data-icon="inline-start"
         />

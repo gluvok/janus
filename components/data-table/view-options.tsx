@@ -38,7 +38,7 @@ export function DataTableViewOptions<TData extends RowData>({
             .getAllColumns()
             .filter((column) => typeof column.accessorFn !== "undefined" && column.getCanHide())
             .map((column) => {
-              const meta = column.columnDef.meta as { title?: string; icon?: unknown } | undefined;
+              const meta = column.columnDef.meta;
               const title = meta?.title ?? column.id.replace(/_/g, " ");
               const icon = meta?.icon;
 
@@ -49,10 +49,7 @@ export function DataTableViewOptions<TData extends RowData>({
                   onCheckedChange={(value) => column.toggleVisibility(!!value)}
                 >
                   {icon ? (
-                    <HugeiconsIcon
-                      icon={icon as Parameters<typeof HugeiconsIcon>[0]["icon"]}
-                      className="size-3.5 text-muted-foreground"
-                    />
+                    <HugeiconsIcon icon={icon} className="size-3.5 text-muted-foreground" />
                   ) : null}
                   <span>{title}</span>
                 </DropdownMenuCheckboxItem>

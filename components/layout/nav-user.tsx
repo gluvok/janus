@@ -64,7 +64,6 @@ export function NavUser({ user, onOpenAccount }: NavUserProps) {
 
     const toastId = toast.add({
       title: "Signing you out...",
-      description: "Clearing active workspace and securing session",
       type: "loading",
     });
 

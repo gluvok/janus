@@ -33,7 +33,7 @@ export const columns = columnHelper.columns([
   createUpdatedAtColumn(columnHelper),
   createEditableActionsColumn(columnHelper, ({ row, table }) => {
     const center = row.original;
-    const meta = table.options.meta as CentersTableMeta | undefined;
+    const onEditCenter = (table.options.meta as CentersTableMeta | undefined)?.onEditCenter;
 
     return {
       detailsTitle: `Center #${center.id}`,
@@ -42,7 +42,7 @@ export const columns = columnHelper.columns([
       renderDetails: () => <CenterDetails center={center} />,
       copyText: center.name,
       copyLabel: "Copy Center Name",
-      onEdit: meta?.onEditCenter ? () => meta.onEditCenter?.(center) : undefined,
+      onEdit: onEditCenter ? () => onEditCenter(center) : undefined,
       editLabel: "Edit Center",
     };
   }),

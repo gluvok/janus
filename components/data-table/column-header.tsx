@@ -1,3 +1,4 @@
+import type { AppIcon } from "@/lib/icons";
 import type { Column, RowData } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,7 +22,7 @@ import { type DataTableFeatures } from "./features";
 interface DataTableColumnHeaderProps<TData extends RowData, TValue = unknown> {
   column: Column<DataTableFeatures, TData, TValue>;
   title: string;
-  icon?: unknown;
+  icon?: AppIcon;
 }
 
 export function DataTableColumnHeader<TData extends RowData, TValue = unknown>({
@@ -36,7 +37,7 @@ export function DataTableColumnHeader<TData extends RowData, TValue = unknown>({
       <div className="flex items-center gap-1.5 text-xs font-medium">
         {icon ? (
           <HugeiconsIcon
-            icon={icon as Parameters<typeof HugeiconsIcon>[0]["icon"]}
+            icon={icon}
             className="size-3.5 text-muted-foreground"
             data-icon="inline-start"
           />
@@ -69,7 +70,7 @@ export function DataTableColumnHeader<TData extends RowData, TValue = unknown>({
             >
               {icon ? (
                 <HugeiconsIcon
-                  icon={icon as Parameters<typeof HugeiconsIcon>[0]["icon"]}
+                  icon={icon}
                   className="size-3.5 text-muted-foreground"
                   data-icon="inline-start"
                 />
