@@ -47,9 +47,12 @@ function UserAvatarInfo({ user }: { user: UserProps }) {
       <Avatar>
         <AvatarFallback className="font-medium text-xs">{user.initials}</AvatarFallback>
       </Avatar>
-      <div className="grid min-w-0 flex-1 leading-tight">
+      <div className="grid min-w-0 flex-1 gap-1 leading-tight">
         <span className="truncate font-semibold">{user.name}</span>
-        <span className="truncate text-xs text-current/60">@{user.username}</span>
+        <div className="flex items-center justify-between gap-2">
+          <span className="truncate text-xs text-current/60">@{user.username}</span>
+          <RoleBadge role={user.role} />
+        </div>
       </div>
     </>
   );
@@ -108,7 +111,6 @@ export function NavUser({ user, onOpenAccount }: NavUserProps) {
               <DropdownMenuGroup>
                 <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                   <UserAvatarInfo user={user} />
-                  <RoleBadge role={user.role} />
                 </div>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />

@@ -38,7 +38,14 @@ export function SeriesChart({
             background={{ fill: "var(--muted)" }}
             cornerRadius={ringSize / 2}
           >
-            <LabelList position="insideStart" dataKey="barLabel" className={ON_CHART_LABEL} />
+            {/* recharts paints each label in its ring's colour with an inline style, which beats
+                the class; an explicit fill is the one thing it lets win. */}
+            <LabelList
+              position="insideStart"
+              dataKey="barLabel"
+              fill="var(--background)"
+              className={ON_CHART_LABEL}
+            />
           </RadialBar>
         </RadialBarChart>
       ) : (

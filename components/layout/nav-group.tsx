@@ -28,7 +28,10 @@ export function NavGroup({ label, items, onItemClick, className }: NavGroupProps
 
   return (
     <SidebarGroup className={className}>
-      <SidebarGroupLabel>{label}</SidebarGroupLabel>
+      {/* Collapsed, the label fades and slides up over the item above it; let clicks through. */}
+      <SidebarGroupLabel className="group-data-[collapsible=icon]:pointer-events-none">
+        {label}
+      </SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu>
           {items.map((item) => {

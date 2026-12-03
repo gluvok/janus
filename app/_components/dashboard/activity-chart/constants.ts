@@ -8,7 +8,7 @@ export const ON_CHART_LABEL = "fill-background text-[11px] font-medium lg:text-x
 
 export const ON_CHART_DETAIL = "fill-background text-[10px] tabular-nums opacity-90 lg:text-[11px]";
 
-/** Charts narrower than this (px) leave the series name off the ring labels so they fit. */
+/** Pies narrower than this (px) wrap each slice's name onto two lines so it fits. */
 export const COMPACT_LABEL_BELOW = 280;
 
 /** Gap in px between stacked lines of a pie slice label. */
