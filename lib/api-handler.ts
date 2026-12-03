@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
-import { type z } from "zod";
+import type * as z from "zod";
 import {
   AuthError,
   authenticateCenter,

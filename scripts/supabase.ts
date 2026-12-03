@@ -5,7 +5,7 @@
 
 import fs from "node:fs";
 import { createClient } from "@supabase/supabase-js";
-import { z } from "zod";
+import * as z from "zod";
 
 // Use the first env file that exists; the variables may also come from the shell.
 const envFile = [".env.local", ".env"].find((file) => fs.existsSync(file));
@@ -28,9 +28,7 @@ const parsedEnv = envSchema.safeParse({
 
 if (!parsedEnv.success) {
   console.error("❌ Environment configuration error:");
-  for (const issue of parsedEnv.error.issues) {
-    console.error(`   • ${issue.path.join(".")}: ${issue.message}`);
-  }
+  console.error(z.prettifyError(parsedEnv.error));
   process.exit(1);
 }
 

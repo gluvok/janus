@@ -1,9 +1,10 @@
-import { z } from "zod";
+import * as z from "zod";
 import { userRoleEnum } from "../users/types.ts";
 import {
   automaticWeighmentSchema,
   manualWeighmentSchema,
   MAX_WEIGHT,
+  manualWeightSchema,
   weighmentTypeSchema,
 } from "../weighments/types.ts";
 import { recordChangeSchema } from "../changelog/record-change.ts";
@@ -118,14 +119,7 @@ export const MANUAL_ENTRY_SELECT_PROJECTION = `
 export const createManualEntrySchema = z.strictObject({
   vehicle_number: correctPlateSchema,
   center_id: z.int32().positive({ error: "Select a center." }),
-  weight: z
-    .number({ error: "Enter the weight." })
-    .positive({
-      error: "Weight must be greater than 0.",
-    })
-    .max(MAX_WEIGHT, {
-      error: "Weight must not exceed 99,999,999.99.",
-    }),
+  weight: manualWeightSchema("Enter the weight."),
   images: imageFilesSchema,
 });
 

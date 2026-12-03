@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import { userRoleEnum } from "../users/types.ts";
 import { recordChangeSchema } from "../changelog/record-change.ts";
 import { correctPlateSchema } from "../../lib/validation/helpers.ts";
@@ -9,6 +9,14 @@ export type WeighmentType = (typeof WEIGHMENT_TYPES)[number];
 export const weighmentTypeSchema = z.enum(WEIGHMENT_TYPES);
 
 export const MAX_WEIGHT = 99_999_999.99;
+
+/** A weight typed into a manual form; `requiredError` is shown when the field is left empty. */
+export function manualWeightSchema(requiredError: string) {
+  return z
+    .number({ error: requiredError })
+    .positive({ error: "Weight must be greater than 0." })
+    .max(MAX_WEIGHT, { error: "Weight must not exceed 99,999,999.99." });
+}
 
 const baseWeighmentFields = {
   id: z.int32().positive(),
@@ -134,22 +142,8 @@ export const createManualWeighmentSchema = z
     vehicle_number: correctPlateSchema,
     in_center_id: z.int32().positive({ error: "Select the in center." }),
     out_center_id: z.int32().positive({ error: "Select the out center." }),
-    in_weight: z
-      .number({ error: "Enter the in weight." })
-      .positive({
-        error: "Weight must be greater than 0.",
-      })
-      .max(MAX_WEIGHT, {
-        error: "Weight must not exceed 99,999,999.99.",
-      }),
-    out_weight: z
-      .number({ error: "Enter the out weight." })
-      .positive({
-        error: "Weight must be greater than 0.",
-      })
-      .max(MAX_WEIGHT, {
-        error: "Weight must not exceed 99,999,999.99.",
-      }),
+    in_weight: manualWeightSchema("Enter the in weight."),
+    out_weight: manualWeightSchema("Enter the out weight."),
     in_images: imageFilesSchema,
     out_images: imageFilesSchema,
   })

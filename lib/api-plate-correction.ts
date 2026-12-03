@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
-import { z } from "zod";
+import * as z from "zod";
 import {
   parseJsonBody,
   ServiceError,
@@ -9,12 +9,10 @@ import {
 } from "@/lib/api-handler";
 import { getPlateEditPolicy } from "@/lib/rbac";
 import { supabase } from "@/lib/supabase";
-import { changeReasonSchema, correctPlateSchema } from "@/lib/validation/helpers";
+import { plateCorrectionSchema } from "@/lib/validation/helpers";
 
-const correctPlateBodySchema = z.strictObject({
+const correctPlateBodySchema = plateCorrectionSchema.extend({
   id: z.int32().positive({ error: "Record ID must be a positive 32-bit integer." }),
-  vehicle_number: correctPlateSchema,
-  reason: changeReasonSchema,
 });
 
 type AutomaticPlateCorrectionTarget = "entries" | "weighments";

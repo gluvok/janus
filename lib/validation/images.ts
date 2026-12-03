@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 
 export const MAX_IMAGE_BYTES = 1_000_000;
 export const MAX_IMAGES_PER_READING = 3;

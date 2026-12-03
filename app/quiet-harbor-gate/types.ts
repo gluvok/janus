@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 
 export const MAX_CENTERS_PER_FACTORY = 50;
 

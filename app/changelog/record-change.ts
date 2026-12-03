@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import { userRoleEnum } from "../users/types.ts";
 
 // Kept apart from ./types.ts, whose changelog row embeds an entry: the entry and weighment

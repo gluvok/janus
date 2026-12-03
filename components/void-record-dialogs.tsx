@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { http } from "@/lib/http";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import type * as z from "zod";
 import {
   Dialog,
   DialogContent,
@@ -25,7 +25,8 @@ import {
   FormRootError,
   setFormServerError,
 } from "@/components/form-primitives";
-import { CHANGE_REASON_MAX_LENGTH, changeReasonSchema } from "@/lib/validation/helpers";
+import { CHANGE_REASON_MAX_LENGTH } from "@/lib/validation/helpers";
+import { voidRecordSchema } from "@/app/entries/types";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   AlertCircleIcon,
@@ -104,7 +105,7 @@ export function VoidUnavailableDialog({
   );
 }
 
-const voidReasonFormSchema = z.strictObject({ reason: changeReasonSchema });
+const voidReasonFormSchema = voidRecordSchema.pick({ reason: true });
 type VoidReasonForm = z.infer<typeof voidReasonFormSchema>;
 
 interface VoidRecordDialogProps {

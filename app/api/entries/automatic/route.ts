@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
-import { z } from "zod";
+import * as z from "zod";
 import {
   executePaginatedEntityQuery,
   applyCommaSeparatedIdFilter,

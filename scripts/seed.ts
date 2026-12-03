@@ -8,10 +8,10 @@
 
 import crypto from "node:crypto";
 import argon2 from "argon2";
-import { z } from "zod";
+import * as z from "zod";
 import { SUPABASE_URL, supabase } from "./supabase.ts";
 
-const cliOptionsSchema = z.object({
+const cliOptionsSchema = z.strictObject({
   factory: z.string().trim().min(1).optional(),
   receipt_images_per_row: z.coerce
     .number()
@@ -64,9 +64,7 @@ function parseCliArgs(argv: string[]): CliOptions {
   const result = cliOptionsSchema.safeParse(raw);
   if (!result.success) {
     console.error("❌ Invalid CLI arguments:");
-    for (const issue of result.error.issues) {
-      console.error(`   • --${issue.path.join(".")}: ${issue.message}`);
-    }
+    console.error(z.prettifyError(result.error));
     process.exit(1);
   }
 

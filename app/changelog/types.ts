@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import { automaticEntrySchema, manualEntrySchema } from "../entries/types.ts";
 import { recordChangeSchema } from "./record-change.ts";
 

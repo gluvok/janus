@@ -4,7 +4,7 @@ import type * as React from "react";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import type * as z from "zod";
 import {
   Dialog,
   DialogContent,
@@ -28,8 +28,8 @@ import {
 } from "@/components/form-primitives";
 import {
   CHANGE_REASON_MAX_LENGTH,
-  changeReasonSchema,
   correctPlateSchema,
+  plateCorrectionSchema,
 } from "@/lib/validation/helpers";
 import { NO_PLATE_DETECTED } from "@/app/entries/types";
 import type { UserRole } from "@/app/users/types";
@@ -42,11 +42,10 @@ import {
 } from "@hugeicons/core-free-icons";
 
 function createCorrectPlateFormSchema(currentPlate: string | null) {
-  return z.strictObject({
+  return plateCorrectionSchema.extend({
     vehicle_number: correctPlateSchema.refine((plate) => plate !== currentPlate, {
       error: "New vehicle number must be different from the current plate.",
     }),
-    reason: changeReasonSchema,
   });
 }
 

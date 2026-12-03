@@ -11,7 +11,7 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { test } from "vitest";
-import { z } from "zod";
+import * as z from "zod";
 import {
   apiKeySchema,
   CHANGE_REASON_MAX_LENGTH,

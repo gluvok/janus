@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 
 const STATE_CODES = [
   "AN",
@@ -46,7 +46,6 @@ const STATE_CODES = [
 export const apiKeySchema = z
   .string()
   .trim()
-  .length(64)
   .regex(/^[a-f0-9]{64}$/);
 
 const INDIAN_PLATE_REGEX = /^([A-Z]{2})(\d{1,2})([A-Z]{0,3})(\d{1,4})$/i;
@@ -91,3 +90,9 @@ export const changeReasonSchema = z
   .refine((reason) => Array.from(reason).length <= CHANGE_REASON_MAX_LENGTH, {
     error: `Reason must be at most ${CHANGE_REASON_MAX_LENGTH} characters.`,
   });
+
+/** A plate correction as submitted by the dialog; the API adds the record id. */
+export const plateCorrectionSchema = z.strictObject({
+  vehicle_number: correctPlateSchema,
+  reason: changeReasonSchema,
+});

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 
 export const SUPPORT_MESSAGE_MAX_LENGTH = 2000;
 

@@ -10,7 +10,7 @@
 
 import fs from "node:fs";
 import { createClient } from "@supabase/supabase-js";
-import { z } from "zod";
+import * as z from "zod";
 import { supabase } from "../supabase.ts";
 import { type GluvokData, toSql, transform } from "./transform.ts";
 
@@ -30,7 +30,7 @@ const env = z
 
 if (!env.success) {
   console.error("❌ Environment configuration error:");
-  for (const issue of env.error.issues) console.error(`   • ${issue.message}`);
+  console.error(z.prettifyError(env.error));
   process.exit(1);
 }
 
