@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import {
   DataTableBulkActionsBar,
   DataTableLayout,
@@ -29,7 +30,7 @@ import { useFilterOptions } from "@/hooks/use-filter-options";
 import { formatCenterOptions, formatUserOptions } from "@/lib/table-filter-helpers";
 import type { EntityMode } from "@/stores/use-mode-store";
 import { useUserStore } from "@/stores/use-user-store";
-import { PhotosDialog, type PhotoItem } from "@/components/photos-dialog";
+import type { PhotoItem } from "@/components/photos-dialog";
 import { ChangelogDialog, type ChangelogRecord } from "@/components/changelog-dialog";
 import {
   VoidRecordDialog,
@@ -47,9 +48,15 @@ import {
 } from "@/lib/rbac";
 import { useWeighmentPdfDownload } from "@/hooks/use-weighment-pdf-download";
 import { getWeighmentColumns, type WeighmentsTableMeta } from "./columns";
-import { AddManualWeighmentDialog } from "./add-manual-weighment-dialog";
 import type { Weighment } from "./types";
 import { CorrectPlateDialog } from "./weighment-action-dialogs";
+
+const PhotosDialog = dynamic(() =>
+  import("@/components/photos-dialog").then((m) => m.PhotosDialog),
+);
+const AddManualWeighmentDialog = dynamic(() =>
+  import("./add-manual-weighment-dialog").then((m) => m.AddManualWeighmentDialog),
+);
 
 const WEIGHMENT_TYPE_OPTIONS: FacetedFilterOption[] = [
   { label: "All types", value: "all", icon: Layers01Icon },

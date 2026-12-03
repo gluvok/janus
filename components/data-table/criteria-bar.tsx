@@ -36,7 +36,6 @@ function getColumnMetadata(columnId: string): ColumnMetaConfig {
 }
 
 interface DataTableCriteriaBarProps {
-  hasActiveSorts: boolean;
   sorting: SortingState;
   onSortingChange: (updater: Updater<SortingState>) => void;
   onRemoveSort: (columnId: string) => void;
@@ -44,7 +43,6 @@ interface DataTableCriteriaBarProps {
 }
 
 export function DataTableCriteriaBar({
-  hasActiveSorts,
   sorting,
   onSortingChange,
   onRemoveSort,
@@ -69,42 +67,24 @@ export function DataTableCriteriaBar({
     }),
   );
 
-  const handleDragStart = React.useCallback((event: DragStartEvent) => {
-    setActiveSortId(String(event.active.id));
-  }, []);
+  const handleDragStart = (event: DragStartEvent) => setActiveSortId(String(event.active.id));
 
-  const handleDragEnd = React.useCallback(
-    (event: DragEndEvent) => {
-      const { active, over } = event;
-      setActiveSortId(null);
-
-      if (!over || active.id === over.id) return;
-
-      onSortingChange((prev) => {
-        const oldIndex = prev.findIndex((s) => s.id === active.id);
-        const newIndex = prev.findIndex((s) => s.id === over.id);
-        if (oldIndex === -1 || newIndex === -1) return prev;
-        return arrayMove(prev, oldIndex, newIndex);
-      });
-    },
-    [onSortingChange],
-  );
-
-  const handleDragCancel = React.useCallback(() => {
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
     setActiveSortId(null);
-  }, []);
+    if (!over || active.id === over.id) return;
 
-  const activeSortRule = React.useMemo(() => {
-    if (!activeSortId) return null;
-    return sorting.find((s) => s.id === activeSortId) ?? null;
-  }, [activeSortId, sorting]);
+    onSortingChange((prev) => {
+      const oldIndex = prev.findIndex((s) => s.id === active.id);
+      const newIndex = prev.findIndex((s) => s.id === over.id);
+      if (oldIndex === -1 || newIndex === -1) return prev;
+      return arrayMove(prev, oldIndex, newIndex);
+    });
+  };
 
-  const activeSortIndex = React.useMemo(() => {
-    if (!activeSortId) return -1;
-    return sorting.findIndex((s) => s.id === activeSortId);
-  }, [activeSortId, sorting]);
+  const handleDragCancel = () => setActiveSortId(null);
 
-  if (!hasActiveSorts) return null;
+  const activeSortIndex = sorting.findIndex((s) => s.id === activeSortId);
+  const activeSortRule = sorting[activeSortIndex] ?? null;
 
   return (
     <div className="flex flex-col gap-1 min-w-0">

@@ -37,14 +37,14 @@ import {
 } from "@hugeicons/core-free-icons";
 
 function useCopyAction(text: string, label: string) {
-  return React.useCallback(() => {
-    navigator.clipboard.writeText(text);
+  return () => {
+    void navigator.clipboard.writeText(text);
     toast.add({
       type: "success",
       title: "Copied to Clipboard",
       description: `${label} copied.`,
     });
-  }, [text, label]);
+  };
 }
 
 function ActionsTrigger() {

@@ -51,6 +51,8 @@ async function openSecondPhoto() {
   );
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: /Photo 2/ }));
+    // The viewer is loaded on first use.
+    await vi.dynamicImportSettled();
     await vi.runAllTimersAsync();
   });
   return onOpenChange;

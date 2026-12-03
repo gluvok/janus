@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
-import Lightbox from "yet-another-react-lightbox";
-import Zoom from "yet-another-react-lightbox/plugins/zoom";
-import "yet-another-react-lightbox/styles.css";
+import dynamic from "next/dynamic";
+
+// Most visits never enlarge a photo, so the viewer loads the first time one is opened.
+const PhotoLightbox = dynamic(() => import("./photo-lightbox"), { ssr: false });
 
 /**
  * Enlarged photos: pass the photos, call `open(index)` from a photo's click handler and render
@@ -13,6 +14,8 @@ import "yet-another-react-lightbox/styles.css";
 export function usePhotoZoom(photos: readonly { url: string }[]) {
   const [index, setIndex] = React.useState(0);
   const [isOpen, setIsOpen] = React.useState(false);
+  // Stays mounted after the first opening, so closing can animate.
+  const [hasOpened, setHasOpened] = React.useState(false);
 
   // The lightbox jumps back to `index` whenever it is handed a new slides array.
   const slides = React.useMemo(() => photos.map(({ url }) => ({ src: url })), [photos]);
@@ -20,20 +23,16 @@ export function usePhotoZoom(photos: readonly { url: string }[]) {
   const open = (photoIndex: number) => {
     setIndex(photoIndex);
     setIsOpen(true);
+    setHasOpened(true);
   };
 
-  const dialog = (
-    <Lightbox
+  const dialog = hasOpened && (
+    <PhotoLightbox
       open={isOpen}
-      close={() => setIsOpen(false)}
+      onClose={() => setIsOpen(false)}
       index={index}
+      onIndexChange={setIndex}
       slides={slides}
-      plugins={[Zoom]}
-      // Photos are stored at 1600px at most, so allow enlarging past their own pixels.
-      zoom={{ scrollToZoom: true, maxZoomPixelRatio: 4 }}
-      carousel={{ finite: true }}
-      controller={{ closeOnBackdropClick: true }}
-      on={{ view: ({ index: viewed }) => setIndex(viewed) }}
     />
   );
 

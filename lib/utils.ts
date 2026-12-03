@@ -15,12 +15,14 @@ export function getErrorMessage(err: unknown, fallback: string): string {
   return fallback;
 }
 
+const dateTimeFormat = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+
 /** One date-time format for tables, cards and audit logs. */
 export function formatDateTime(isoString: string): string {
-  return new Intl.DateTimeFormat("en-US", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(isoString));
+  return dateTimeFormat.format(new Date(isoString));
 }
 
 /** A weight in kilograms with thousands separators; the unit is shown separately. */

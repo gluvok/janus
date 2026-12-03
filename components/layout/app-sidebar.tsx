@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -16,13 +17,23 @@ import {
 } from "@/components/ui/sidebar";
 import { NavGroup } from "./nav-group";
 import { NavUser } from "./nav-user";
-import { SettingsDialog } from "@/components/settings-dialog";
-import { AccountDialog } from "@/components/account-dialog";
-import { GuidebookDialog } from "@/components/guidebook-dialog";
-import { SupportDialog } from "@/components/support-dialog";
 import { operationsNavItems, managementNavItems, systemNavItems } from "@/lib/navigation";
 import { useUserStore } from "@/stores/use-user-store";
 import { getInitials } from "@/lib/utils";
+
+// Opened from the sidebar on any page, so they stay out of every page's first load.
+const SettingsDialog = dynamic(() =>
+  import("@/components/settings-dialog").then((m) => m.SettingsDialog),
+);
+const AccountDialog = dynamic(() =>
+  import("@/components/account-dialog").then((m) => m.AccountDialog),
+);
+const GuidebookDialog = dynamic(() =>
+  import("@/components/guidebook-dialog").then((m) => m.GuidebookDialog),
+);
+const SupportDialog = dynamic(() =>
+  import("@/components/support-dialog").then((m) => m.SupportDialog),
+);
 
 const SYSTEM_DIALOGS = ["#settings", "#guidebook", "#support"] as const;
 type SystemDialog = (typeof SYSTEM_DIALOGS)[number];

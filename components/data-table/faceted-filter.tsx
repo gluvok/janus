@@ -44,35 +44,21 @@ export function DataTableFacetedFilter({
   const [isFocused, setIsFocused] = React.useState(false);
   const anchor = useComboboxAnchor();
 
-  const selectableOptions = React.useMemo(() => {
-    return options.filter((opt) => opt.value !== "all");
-  }, [options]);
-
-  const selectedOptions = React.useMemo(() => {
-    if (!value || value === "all") return [];
-    const idSet = new Set(value.split(",").filter(Boolean));
-    return selectableOptions.filter((opt) => idSet.has(opt.value));
-  }, [selectableOptions, value]);
+  const selectableOptions = options.filter((opt) => opt.value !== "all");
+  const selectedIds = new Set(value && value !== "all" ? value.split(",").filter(Boolean) : []);
+  const selectedOptions = selectableOptions.filter((opt) => selectedIds.has(opt.value));
 
   const isActive = open || isFocused;
-  const placeholderText = React.useMemo(() => {
-    const pluralTitle = title.endsWith("s") ? title : `${title}s`;
-    if (selectedOptions.length === 0) {
-      return isActive ? `Search ${pluralTitle.toLowerCase()}...` : `All ${pluralTitle}`;
-    }
-    return isActive ? `Add ${title.toLowerCase()}...` : "";
-  }, [isActive, selectedOptions.length, title]);
+  const pluralTitle = title.endsWith("s") ? title : `${title}s`;
+  let placeholderText = "";
+  if (selectedOptions.length === 0) {
+    placeholderText = isActive ? `Search ${pluralTitle.toLowerCase()}...` : `All ${pluralTitle}`;
+  } else if (isActive) {
+    placeholderText = `Add ${title.toLowerCase()}...`;
+  }
 
-  const handleSelectedChange = React.useCallback(
-    (newItems: FacetedFilterOption[]) => {
-      if (!newItems || newItems.length === 0) {
-        onValueChange("all");
-      } else {
-        onValueChange(newItems.map((item) => item.value).join(","));
-      }
-    },
-    [onValueChange],
-  );
+  const handleSelectedChange = (newItems: FacetedFilterOption[]) =>
+    onValueChange(newItems.length === 0 ? "all" : newItems.map((item) => item.value).join(","));
 
   const triggerIcon = isActive ? appIcons.search : selectedOptions.length === 0 ? icon : null;
 

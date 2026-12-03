@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import type { ReactTable, RowData } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -36,14 +35,10 @@ export function DataTablePagination<TData extends RowData>({
   const currentPage = table.state.pagination.pageIndex + 1;
   const totalPages = Math.max(1, table.getPageCount());
 
-  const pageOptions = useMemo(
-    () =>
-      Array.from({ length: totalPages }, (_, i) => ({
-        label: String(i + 1),
-        value: i + 1,
-      })),
-    [totalPages],
-  );
+  const pageOptions = Array.from({ length: totalPages }, (_, i) => ({
+    label: String(i + 1),
+    value: i + 1,
+  }));
 
   return (
     <div

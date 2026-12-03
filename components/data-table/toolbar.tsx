@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import * as React from "react";
 import type { RowData } from "@tanstack/react-table";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -10,11 +11,15 @@ import { DataTableRefreshButton } from "./refresh-button";
 import { DataTableViewOptions } from "./view-options";
 import { DataTableFacetedFilter, type FacetedFilterOption } from "./faceted-filter";
 import { DataTableClearButton } from "./clear-button";
-import { DataTableCriteriaBar } from "./criteria-bar";
 import { DatePickerWithRange } from "./date-range-picker";
 import type { UseDataTableReturn } from "@/hooks/use-data-table";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
+
+// Drag-and-drop sort chips, shown only when two or more sorts are active.
+const DataTableCriteriaBar = dynamic(() =>
+  import("./criteria-bar").then((m) => m.DataTableCriteriaBar),
+);
 
 export interface DataTableFilterConfig {
   key: string;
@@ -159,13 +164,14 @@ export function DataTableToolbar<TData extends RowData>({
                 <DataTableClearButton label="Clear all" onClick={resetAllFilters} />
               )}
 
-              <DataTableCriteriaBar
-                hasActiveSorts={hasActiveSorts}
-                sorting={sorting}
-                onSortingChange={setSorting}
-                onRemoveSort={removeSort}
-                onResetSorts={resetSorting}
-              />
+              {hasActiveSorts && (
+                <DataTableCriteriaBar
+                  sorting={sorting}
+                  onSortingChange={setSorting}
+                  onRemoveSort={removeSort}
+                  onResetSorts={resetSorting}
+                />
+              )}
             </div>
 
             {!filtersReady && (

@@ -2,6 +2,7 @@
 
 import { appIcons } from "@/lib/icons";
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import {
   DataTableLayout,
   EDITED_ROW_CLASS,
@@ -22,7 +23,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
-import { PhotosDialog, type PhotoItem } from "@/components/photos-dialog";
+import type { PhotoItem } from "@/components/photos-dialog";
 import { ChangelogDialog, type ChangelogRecord } from "@/components/changelog-dialog";
 import {
   VoidRecordDialog,
@@ -45,10 +46,16 @@ import type { EntityMode } from "@/stores/use-mode-store";
 import { useUserStore } from "@/stores/use-user-store";
 import { getEntryColumns, type EntriesTableMeta, type EntryRow } from "./columns";
 import { CorrectEntryPlateDialog } from "./entry-action-dialogs";
-import { AddManualEntryDialog } from "./add-manual-entry-dialog";
 import type { AutomaticEntry } from "./types";
 import type { Weighment } from "@/app/weighments/types";
 import { WeighmentDetails } from "@/app/weighments/weighment-details";
+
+const PhotosDialog = dynamic(() =>
+  import("@/components/photos-dialog").then((m) => m.PhotosDialog),
+);
+const AddManualEntryDialog = dynamic(() =>
+  import("./add-manual-entry-dialog").then((m) => m.AddManualEntryDialog),
+);
 
 const ENTRY_TYPE_OPTIONS: FacetedFilterOption[] = [
   { label: "All types", value: "all", icon: Layers01Icon },
