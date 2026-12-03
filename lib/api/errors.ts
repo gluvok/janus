@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import type * as z from "zod";
@@ -21,6 +22,8 @@ export function validationErrorResponse(error: z.ZodError): NextResponse {
 }
 
 export function toErrorResponse(err: unknown): NextResponse {
+  // Let Next's own control-flow errors (e.g. the build-time prerender bailout) through.
+  unstable_rethrow(err);
   if (err instanceof RateLimitError) {
     return rateLimitResponse(err);
   }
