@@ -4,7 +4,7 @@ import { queryKeys } from "@/lib/query-keys";
 
 type OptionKind = "centers" | "users";
 
-export interface FilterOption {
+interface FilterOption {
   id: number;
   name: string;
 }

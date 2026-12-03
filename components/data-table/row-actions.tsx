@@ -37,8 +37,18 @@ import {
 } from "@hugeicons/core-free-icons";
 
 function useCopyAction(text: string, label: string) {
-  return () => {
-    void navigator.clipboard.writeText(text);
+  return async () => {
+    try {
+      // Undefined outside a secure context (e.g. plain http on a LAN address).
+      await navigator.clipboard.writeText(text);
+    } catch {
+      toast.add({
+        type: "error",
+        title: "Couldn't Copy",
+        description: `${label} could not be copied. Copy it by hand instead.`,
+      });
+      return;
+    }
     toast.add({
       type: "success",
       title: "Copied to Clipboard",

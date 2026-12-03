@@ -194,7 +194,7 @@ export function useDataTable<TData extends RowData>({
     dateRange?.from || Object.values(tableState.filters).some((v) => v !== "all" && v !== ""),
   );
 
-  // `table` keeps its identity across renders, so the selection is what this depends on.
+  // `table` changes when the rows or table state change; the selection is listed for clarity.
   const selectedRows = useMemo(
     () => table.getSelectedRowModel().rows.map((r) => r.original),
     [table, rowSelection],

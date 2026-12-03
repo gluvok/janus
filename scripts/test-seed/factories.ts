@@ -1,5 +1,5 @@
 /**
- * Provisions core tenant factories strictly validating constraints and auto-generating API keys.
+ * Creates the test factories, each with a generated API key.
  */
 
 import crypto from "node:crypto";

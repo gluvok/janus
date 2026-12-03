@@ -1,5 +1,5 @@
 /**
- * Client onboarding seed script for GluVok strictly adhering to schema.sql.
+ * Client onboarding seed script for GluVok, following the rules in schema.sql.
  * Provisions core infrastructure required to onboard a new client:
  * 1. A new Factory (with receipt_images_per_row constraint validation: 1-2, auto-generated API key)
  * 2. A new Admin user (dynamically numbered based on existing admins)
@@ -75,7 +75,7 @@ function printHelp() {
   console.log(`
 Client Onboarding Seeder (scripts/seed.ts)
 
-Provisions the minimal required entities to onboard a new client strictly adhering to schema.sql:
+Provisions the minimal entities to onboard a new client, following schema.sql:
   • 1 New Factory (receipt_images_per_row: 1 to 2, auto-generated API key)
   • 1 New Admin user (username auto-indexed from current admin count)
   • N New Centers with dedicated API keys and unique factory constraints

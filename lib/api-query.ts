@@ -31,11 +31,19 @@ function applySortingAndPagination<
     range(from: number, to: number): TQuery;
   },
 >(query: TQuery, sortRules: readonly SortRule<string>[], pagination: PaginationParams): TQuery {
-  return applySorting(query, sortRules).range(
+  // Ties (or no sort at all) would come back in any order, so pages could repeat or skip rows:
+  // the unique id always breaks them.
+  const stableRules = sortRules.some((rule) => rule.col === "id")
+    ? sortRules
+    : [...sortRules, { col: "id", ascending: false }];
+  return applySorting(query, stableRules).range(
     pagination.offset,
     pagination.offset + pagination.pageSize - 1,
   );
 }
+
+/** A filterable read of one table or view, as `supabase.from(...).select(...)` returns it. */
+export type TableQuery = ReturnType<ReturnType<typeof supabase.from>["select"]>;
 
 /** Every table and view these queries may read; each one is filtered by the caller's factory. */
 type TenantTable =
@@ -69,20 +77,20 @@ export function parseIdFilter(paramValue: string | null | undefined): number[] |
 }
 
 export function applyCommaSeparatedIdFilter(
-  query: any,
+  query: TableQuery,
   paramValue: string | null | undefined,
   column: string,
-): any {
+): TableQuery {
   const ids = parseIdFilter(paramValue);
   return ids === null ? query : query.in(column, ids);
 }
 
 export function applyCommaSeparatedEnumFilter<T extends string>(
-  query: any,
+  query: TableQuery,
   paramValue: string | null | undefined,
   column: string,
   schema: z.ZodType<T>,
-): any {
+): TableQuery {
   const trimmed = paramValue?.trim();
   if (!trimmed || trimmed === "all") return query;
   const values = trimmed
@@ -114,7 +122,7 @@ interface BaseEntityQueryConfig {
   numericColumns?: readonly string[];
   enumColumns?: readonly EnumColumnConfig[];
   integerFilterColumns?: readonly string[];
-  applyCustomFilters?: (query: any, searchParams: URLSearchParams) => any;
+  applyCustomFilters?: (query: TableQuery, searchParams: URLSearchParams) => TableQuery;
 }
 
 export interface PaginatedEntityQueryOptions<TCol extends string> extends BaseEntityQueryConfig {
@@ -142,7 +150,7 @@ function buildBaseEntityQuery({
   searchParams: URLSearchParams;
   countExact: boolean;
 }) {
-  let query: any = countExact
+  let query: TableQuery = countExact
     ? supabase.from(table).select(select, { count: "exact" })
     : supabase.from(table).select(select);
 

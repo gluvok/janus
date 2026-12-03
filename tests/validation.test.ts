@@ -1,5 +1,5 @@
 /**
- * Invariant and validation test suite strictly enforcing schema.sql rules.
+ * Checks that the app's validation matches the rules in schema.sql.
  * Runs under 'pnpm test' to verify:
  * 1. Indian vehicle registration plate normalization and regex validation
  * 2. Generated column calculations and trigger derivations (gross, tare, net, type)
@@ -903,6 +903,16 @@ test("Shared Zod v4 API & Form Schemas", () => {
     !createManualWeighmentSchema.safeParse({ ...manualWeighment, in_weight: Number.NaN }).success,
   );
   assert.ok(!createManualWeighmentSchema.safeParse({ ...manualWeighment, extra: 1 }).success);
+  // More than two decimals would be rounded by the database after these checks: 1000.001 and
+  // 1000.004 would both be stored as 1000.00 and void the weighment.
+  assert.ok(
+    !createManualWeighmentSchema.safeParse({
+      ...manualWeighment,
+      in_weight: 1000.001,
+      out_weight: 1000.004,
+    }).success,
+  );
+  assert.ok(createManualWeighmentSchema.safeParse({ ...manualWeighment, in_weight: 1.1 }).success);
 
   // imageFilesSchema: <= 1 MB each, image MIME only, max 3 per reading
   const jpeg = (bytes: number) =>

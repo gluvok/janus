@@ -40,7 +40,7 @@ export function parsePagination(searchParams: URLSearchParams): PaginationParams
 }
 
 /**
- * Creates a reusable Zod schema to parse and validate multi-column sort queries.
+ * Parses "col.asc,col.desc", keeping only the allowed columns.
  */
 function createSortRulesSchema<T extends string>(allowedColumns: readonly T[]) {
   const allowedSet = new Set<string>(allowedColumns);
@@ -124,7 +124,7 @@ export function applyDateRange<
 }
 
 /**
- * Formats a standardized JSON response envelope with data and pagination metadata.
+ * The body of a paginated table read: the rows plus paging totals.
  */
 export function formatPaginatedResponse<T>(
   data: T[],

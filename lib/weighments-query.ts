@@ -4,6 +4,7 @@ import {
   parseIdFilter,
   applyCommaSeparatedIdFilter,
   applyCommaSeparatedEnumFilter,
+  type TableQuery,
 } from "@/lib/api-query";
 import {
   WEIGHMENT_TYPES,
@@ -50,7 +51,7 @@ const ALLOWED_MANUAL_WEIGHMENT_SORT_COLUMNS = [
 
 type ManualWeighmentSortColumn = (typeof ALLOWED_MANUAL_WEIGHMENT_SORT_COLUMNS)[number];
 
-function applyCommonWeighmentFilters(query: any, searchParams: URLSearchParams): any {
+function applyCommonWeighmentFilters(query: TableQuery, searchParams: URLSearchParams): TableQuery {
   let filtered = query;
   for (const column of ["id", "in_center_id", "out_center_id"]) {
     filtered = applyCommaSeparatedIdFilter(filtered, searchParams.get(column), column);
@@ -71,7 +72,7 @@ function applyCommonWeighmentFilters(query: any, searchParams: URLSearchParams):
   );
 }
 
-function applyManualWeighmentFilters(query: any, searchParams: URLSearchParams): any {
+function applyManualWeighmentFilters(query: TableQuery, searchParams: URLSearchParams): TableQuery {
   let filtered = applyCommonWeighmentFilters(query, searchParams);
   for (const column of ["in_creator_id", "out_creator_id"]) {
     filtered = applyCommaSeparatedIdFilter(filtered, searchParams.get(column), column);

@@ -111,7 +111,7 @@ export async function createSession(userId: number): Promise<{ token: string; ex
 
 /**
  * Validates a session token using short-TTL in-memory LRU cache and database verification.
- * Enforces 7-day session expiration and filters out soft-deleted users.
+ * Enforces 7-day session expiration.
  */
 export async function getSessionUser(token: string): Promise<SessionData | null> {
   const cached = sessionCache.get(token);

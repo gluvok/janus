@@ -20,11 +20,6 @@ import { type DataTableFeatures } from "./features";
 const PINNED_ACTIONS_CLASS =
   "max-md:sticky max-md:right-0 max-md:bg-card max-md:px-1.5 max-md:shadow-[-1px_0_0_var(--border)]";
 
-/** Columns whose label has the word ID are centred, header and cells. */
-function isIdColumn(title: string | undefined): boolean {
-  return title !== undefined && /\bID\b/.test(title);
-}
-
 /** Soft tint for rows whose record was changed after capture and is not void: plate corrected. */
 export const EDITED_ROW_CLASS = "bg-warning/10 hover:bg-warning/15";
 
@@ -98,8 +93,6 @@ export function DataTableContent<TData extends RowData>({
                         className={cn(
                           "h-9 px-3.5 text-xs font-semibold text-foreground/90 bg-card/95",
                           header.column.id === "actions" && PINNED_ACTIONS_CLASS,
-                          isIdColumn(header.column.columnDef.meta?.title) &&
-                            "*:justify-center *:*:ml-0",
                         )}
                       >
                         {header.isPlaceholder ? null : <table.FlexRender header={header} />}
@@ -125,7 +118,6 @@ export function DataTableContent<TData extends RowData>({
                           className={cn(
                             "px-3.5 py-1.5 text-xs",
                             cell.column.id === "actions" && PINNED_ACTIONS_CLASS,
-                            isIdColumn(cell.column.columnDef.meta?.title) && "text-center",
                           )}
                         >
                           <table.FlexRender cell={cell} />

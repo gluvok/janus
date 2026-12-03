@@ -101,10 +101,9 @@ export function rateLimitResponse(err: RateLimitError): NextResponse {
 }
 
 /**
- * Standardized higher-order wrapper for API route handlers.
- * Verifies the caller's session cookie server-side, injects verified ApiContext,
- * spends one request from `limiter` for the signed-in user, and ensures 500 errors never
- * leak internal stack or database details. The limiter is required, so every route picks
+ * Wraps an API route handler: verifies the caller's session cookie, passes the signed-in
+ * user and factory to the handler, spends one request from `limiter` for that user, and
+ * keeps 500 errors from leaking stack traces or database details. The limiter is required, so every route picks
  * its own limit (see lib/rate-limit.ts).
  */
 export function handleApiRoute(

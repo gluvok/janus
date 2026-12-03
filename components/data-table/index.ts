@@ -16,7 +16,7 @@ export {
   DEFAULT_COLUMN_METADATA,
 } from "./columns";
 
-export { DataTableContent, EDITED_ROW_CLASS, VOID_ROW_CLASS } from "./content";
+export { EDITED_ROW_CLASS, VOID_ROW_CLASS } from "./content";
 
 export {
   DetailsCellButton,
@@ -30,6 +30,6 @@ export { type DataTableFeatures } from "./features";
 
 export { DataTableLayout } from "./layout";
 
-export { DataTableToolbar, type DataTableFilterConfig } from "./toolbar";
+export { type DataTableFilterConfig } from "./toolbar";
 
 export { useDataTable, endpointFetcher } from "@/hooks/use-data-table";

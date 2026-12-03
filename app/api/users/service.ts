@@ -14,15 +14,15 @@ export const ALLOWED_SORT_COLUMNS = [
   "updated_at",
 ] as const;
 
-export const USER_SELECT_PROJECTION =
+const USER_SELECT_PROJECTION =
   "id, username, name, role, factory_id, created_at, updated_at" as const;
 
 /** What the users table reads from users_view: the user plus whether it can be deleted. */
 export const USER_ROW_SELECT_PROJECTION = `${USER_SELECT_PROJECTION}, is_linked` as const;
 
 /**
- * Creates a new staff user account with mandatory credentials and dynamic factory_id.
- * Relies directly on PostgreSQL UNIQUE constraint for atomic concurrency protection.
+ * Creates a staff user in the given factory. A taken username is caught by the UNIQUE
+ * constraint and reported as a 409.
  */
 export async function createUserAccount(data: CreateUserInput, factoryId: number) {
   const { username, name, role, password } = data;
@@ -52,7 +52,8 @@ export async function createUserAccount(data: CreateUserInput, factoryId: number
 }
 
 /**
- * Updates an existing user account and mirrors DB session invalidation in LRU cache.
+ * Updates a user account, then drops or refreshes their cached sessions to match what the
+ * database trigger did to the stored ones.
  * Omit `role` to leave it untouched: self-updates must never write a role, because the
  * caller's own role comes from a session cache that can lag behind a demotion.
  */
