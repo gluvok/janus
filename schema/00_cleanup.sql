@@ -5,6 +5,7 @@
 -- 0. Safe Idempotent Cleanup (Reverse Dependency Order)
 -- Safe to execute on both fresh (empty) and existing databases.
 -- ----------------------------------------------------------------------------
+DROP VIEW IF EXISTS public.users_view CASCADE;
 DROP VIEW IF EXISTS public.manual_changelogs_view CASCADE;
 DROP VIEW IF EXISTS public.automatic_changelogs_view CASCADE;
 DROP VIEW IF EXISTS public.manual_weighments_view CASCADE;

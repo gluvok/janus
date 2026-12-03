@@ -33,7 +33,7 @@ import { createUpdateMeSchema, type UpdateMeInput, type User } from "@/app/users
 import { type Factory } from "@/app/settings/types";
 import { userStore } from "@/stores/use-user-store";
 import { factoryStore } from "@/stores/use-factory-store";
-import { useInvalidateFilterOptions } from "@/hooks/use-filter-options";
+import { useUpdateFilterOptions } from "@/hooks/use-filter-options";
 
 interface AccountDialogProps {
   open: boolean;
@@ -66,7 +66,7 @@ function AccountForm({
   onSaved,
   onClose,
 }: Pick<AccountDialogProps, "user" | "onSaved"> & { onClose: () => void }) {
-  const invalidateUsers = useInvalidateFilterOptions("users");
+  const userOptions = useUpdateFilterOptions("users");
 
   const profile = useQuery({
     queryKey: queryKeys.me,
@@ -116,7 +116,7 @@ function AccountForm({
       return;
     }
 
-    invalidateUsers();
+    userOptions.upsert(updatedUser);
     userStore.getState().setUser(updatedUser);
     onSaved?.();
     toast.add({

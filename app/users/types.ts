@@ -54,6 +54,9 @@ export const userSchema = z.strictObject({
 
 export type User = z.infer<typeof userSchema>;
 
+/** A row of the users table: true `is_linked` means other records reference the account. */
+export type UserRow = User & { is_linked: boolean };
+
 export const createUserSchema = z.strictObject({
   name: nameSchema,
   role: userRoleEnum,

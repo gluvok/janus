@@ -14,7 +14,7 @@ import {
   type UpdateUserInput,
   type User,
 } from "./types";
-import { useInvalidateFilterOptions } from "@/hooks/use-filter-options";
+import { useUpdateFilterOptions } from "@/hooks/use-filter-options";
 
 interface CreateUserDialogProps {
   open: boolean;
@@ -44,7 +44,7 @@ const INITIAL_CREATE_VALUES: CreateUserInput = {
 };
 
 function CreateUserForm({ onSuccess, onClose }: { onSuccess: () => void; onClose: () => void }) {
-  const invalidateUsers = useInvalidateFilterOptions("users");
+  const userOptions = useUpdateFilterOptions("users");
   const form = useForm({
     resolver: zodResolver(createUserSchema),
     defaultValues: INITIAL_CREATE_VALUES,
@@ -52,8 +52,8 @@ function CreateUserForm({ onSuccess, onClose }: { onSuccess: () => void; onClose
 
   const onSubmit = async (values: CreateUserInput) => {
     try {
-      await http.post("/api/users", values);
-      invalidateUsers();
+      const res = await http.post<{ data: User }>("/api/users", values);
+      userOptions.upsert(res.data.data);
 
       toast.add({
         type: "success",
@@ -109,7 +109,7 @@ function EditUserForm({
   onSuccess: () => void;
   onClose: () => void;
 }) {
-  const invalidateUsers = useInvalidateFilterOptions("users");
+  const userOptions = useUpdateFilterOptions("users");
   const form = useForm({
     resolver: zodResolver(updateUserSchema),
     defaultValues: {
@@ -126,8 +126,8 @@ function EditUserForm({
     const payload: UpdateUserInput = { ...values, ...(password ? { password } : {}) };
 
     try {
-      await http.patch("/api/users", payload);
-      invalidateUsers();
+      const res = await http.patch<{ data: User }>("/api/users", payload);
+      userOptions.upsert(res.data.data);
 
       toast.add({
         type: "success",

@@ -22,11 +22,11 @@ import {
   createUserSchema,
   updateUserSchema,
   deleteUserSchema,
-  type User,
+  type UserRow,
 } from "@/app/users/types";
 import {
   ALLOWED_SORT_COLUMNS,
-  USER_SELECT_PROJECTION,
+  USER_ROW_SELECT_PROJECTION,
   createUserAccount,
   updateUserAccount,
   deleteUserAccounts,
@@ -39,8 +39,8 @@ export const GET = handleApiRoute(async (request: Request, context: ApiContext) 
   const options: PaginatedEntityQueryOptions<(typeof ALLOWED_SORT_COLUMNS)[number]> = {
     request,
     factoryId: context.factory.id,
-    table: "users",
-    select: USER_SELECT_PROJECTION,
+    table: "users_view",
+    select: USER_ROW_SELECT_PROJECTION,
     allowedSortColumns: ALLOWED_SORT_COLUMNS,
     defaultSort: { col: "id", ascending: false },
     searchColumns: ["name", "username"],
@@ -51,10 +51,10 @@ export const GET = handleApiRoute(async (request: Request, context: ApiContext) 
   };
 
   if (isAll) {
-    return executeAllEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], User>(options);
+    return executeAllEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], UserRow>(options);
   }
 
-  return executePaginatedEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], User>(options);
+  return executePaginatedEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], UserRow>(options);
 }, tableReadLimiters.users);
 
 export const POST = handleApiRoute(async (request: Request, context: ApiContext) => {

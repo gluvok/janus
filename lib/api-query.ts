@@ -40,7 +40,7 @@ function applySortingAndPagination<
 /** Every table and view these queries may read; each one is filtered by the caller's factory. */
 type TenantTable =
   | "centers"
-  | "users"
+  | "users_view"
   | `${"automatic" | "manual"}_${"entries" | "weighments" | "changelogs"}_view`;
 
 const MAX_INT4 = 2_147_483_647;
@@ -147,10 +147,6 @@ function buildBaseEntityQuery({
     : supabase.from(table).select(select);
 
   query = query.eq("factory_id", factoryId);
-
-  if (table === "users") {
-    query = query.is("deleted_at", null);
-  }
 
   const rawSearch = searchParams.get("search")?.trim() ?? "";
   const search = sanitizePostgrestSearch(rawSearch);

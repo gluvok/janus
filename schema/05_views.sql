@@ -333,3 +333,24 @@ FROM public.manual_changelogs l
 JOIN public.manual_entries e ON e.id = l.entry_id
 JOIN public.centers c ON c.id = e.center_id
 JOIN public.users u ON u.id = l.actor_id;
+
+-- Users with is_linked: true when another record references the user through an ON DELETE
+-- RESTRICT key (a manual entry they created, a changelog they wrote, or a support request), so
+-- the account can't be deleted. The users table reads this so it can explain that up front
+-- instead of sending a delete the database refuses.
+CREATE OR REPLACE VIEW users_view WITH (security_invoker = true) AS
+SELECT
+  u.id,
+  u.factory_id,
+  u.username,
+  u.name,
+  u.role,
+  u.created_at,
+  u.updated_at,
+  (
+    EXISTS (SELECT 1 FROM public.manual_entries e WHERE e.creator_id = u.id)
+    OR EXISTS (SELECT 1 FROM public.automatic_changelogs l WHERE l.actor_id = u.id)
+    OR EXISTS (SELECT 1 FROM public.manual_changelogs l WHERE l.actor_id = u.id)
+    OR EXISTS (SELECT 1 FROM public.support_requests s WHERE s.created_by = u.id)
+  ) AS is_linked
+FROM public.users u;

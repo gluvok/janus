@@ -6,6 +6,7 @@ import {
   DataTableBulkActionsBar,
   DataTableLayout,
   type DataTableFilterConfig,
+  UnavailableActionDialog,
   useDataTable,
   endpointFetcher,
 } from "@/components/data-table";
@@ -13,11 +14,16 @@ import { Delete02Icon, SecurityCheckIcon, UserAdd01Icon } from "@hugeicons/core-
 import { HugeiconsIcon } from "@hugeicons/react";
 import { getColumns, type UsersTableMeta } from "./columns";
 import { CreateUserDialog, EditUserDialog } from "./staff-user-dialog";
-import { SingleUserDeleteDialog, BatchUsersDeleteDialog } from "./delete-dialog";
+import {
+  SingleUserDeleteDialog,
+  BatchUsersDeleteDialog,
+  BlockedUsersList,
+  type BlockedUser,
+} from "./delete-dialog";
 import { ROLE_OPTIONS } from "./dialog-primitives";
-import { type User } from "./types";
+import { type User, type UserRow } from "./types";
 import { useUserStore } from "@/stores/use-user-store";
-import { getUserRowPermissions, hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
+import { getUserDeleteBlockedReason, hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
 import { AccountDialog } from "@/components/account-dialog";
 
 const FILTER_CONFIGS: DataTableFilterConfig[] = [
@@ -33,13 +39,16 @@ export function UsersDataTable() {
   const currentUser = useUserStore((s) => s.user);
   const [createUserOpen, setCreateUserOpen] = useState(false);
   const [userToEdit, setUserToEdit] = useState<User | null>(null);
-  const [userToDelete, setUserToDelete] = useState<User | null>(null);
-  const [batchUsersToDelete, setBatchUsersToDelete] = useState<User[]>([]);
+  const [userToDelete, setUserToDelete] = useState<UserRow | null>(null);
+  const [batchDelete, setBatchDelete] = useState<{
+    users: UserRow[];
+    blocked: BlockedUser[];
+  } | null>(null);
 
   const [accountOpen, setAccountOpen] = useState(false);
   const canManage = hasRoleAccess(currentUser?.role, RBAC_MATRIX.users.manage);
 
-  const dataTable = useDataTable<User>({
+  const dataTable = useDataTable<UserRow>({
     tableId: "users",
     columns: getColumns({ canManage }),
     fetchData: endpointFetcher("/api/users"),
@@ -54,9 +63,16 @@ export function UsersDataTable() {
     } satisfies UsersTableMeta,
   });
 
-  const deletableSelectedUsers = dataTable.selectedRows.filter(
-    (u) => getUserRowPermissions(currentUser, u).canDelete,
-  );
+  const openBatchDelete = () => {
+    const users: UserRow[] = [];
+    const blocked: BlockedUser[] = [];
+    for (const user of dataTable.selectedRows) {
+      const reason = getUserDeleteBlockedReason(currentUser, user);
+      if (reason) blocked.push({ user, reason });
+      else users.push(user);
+    }
+    setBatchDelete({ users, blocked });
+  };
 
   const handleMutationSuccess = () => {
     dataTable.setRowSelection({});
@@ -90,13 +106,7 @@ export function UsersDataTable() {
             <Button
               variant="destructive"
               size="xs"
-              disabled={deletableSelectedUsers.length === 0}
-              onClick={() => setBatchUsersToDelete(deletableSelectedUsers)}
-              title={
-                deletableSelectedUsers.length === 0
-                  ? "You cannot delete your own account or another administrator"
-                  : undefined
-              }
+              onClick={openBatchDelete}
               className="h-6 gap-1.5 text-2xs"
             >
               <HugeiconsIcon icon={Delete02Icon} className="size-3.5" />
@@ -142,13 +152,30 @@ export function UsersDataTable() {
       />
 
       <BatchUsersDeleteDialog
-        open={batchUsersToDelete.length > 0}
+        open={Boolean(batchDelete && batchDelete.users.length > 0)}
         onOpenChange={(open) => {
-          if (!open) setBatchUsersToDelete([]);
+          if (!open) setBatchDelete(null);
         }}
-        users={batchUsersToDelete}
+        users={batchDelete?.users ?? []}
+        blocked={batchDelete?.blocked ?? []}
         onSuccess={handleMutationSuccess}
       />
+
+      <UnavailableActionDialog
+        open={Boolean(batchDelete && batchDelete.users.length === 0)}
+        onOpenChange={(open) => {
+          if (!open) setBatchDelete(null);
+        }}
+        icon={Delete02Icon}
+        title="Deletion Unavailable"
+        description={
+          batchDelete?.blocked.length === 1
+            ? "The selected account can't be deleted."
+            : "None of the selected accounts can be deleted."
+        }
+      >
+        <BlockedUsersList blocked={batchDelete?.blocked ?? []} />
+      </UnavailableActionDialog>
     </DataTableLayout>
   );
 }

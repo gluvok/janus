@@ -137,7 +137,6 @@ export async function getSessionUser(token: string): Promise<SessionData | null>
         name,
         role,
         factory_id,
-        deleted_at,
         created_at,
         updated_at,
         factory:factories!factory_id(
@@ -168,14 +167,7 @@ export async function getSessionUser(token: string): Promise<SessionData | null>
 
   // The untyped client can't infer the embedded relations, so the row shape is stated here.
   // sessions.user_id and users.factory_id are NOT NULL foreign keys, so both rows exist.
-  const { deleted_at, factory, ...user } = data.user as unknown as User & {
-    deleted_at: string | null;
-    factory: Factory;
-  };
-
-  if (deleted_at !== null) {
-    return null;
-  }
+  const { factory, ...user } = data.user as unknown as User & { factory: Factory };
 
   const sessionData: SessionData = { user, factory };
   const remainingMs = Math.min(SESSION_CACHE_TTL_MS, expiresAtMs - Date.now());

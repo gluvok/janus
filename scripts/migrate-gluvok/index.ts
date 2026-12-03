@@ -112,7 +112,7 @@ async function main() {
   }
   console.log(`   ${"photos to copy".padEnd(22)} ${result.imagePaths.length}`);
   console.log(
-    `   skipped: ${users.length - result.data.users.length} hardware user(s), all sessions and factory_processed_* rows`,
+    `   skipped: ${users.length - result.data.users.length - result.skippedDeletedUsers} hardware user(s), ${result.skippedDeletedUsers} deleted user(s) no entry references, all sessions and factory_processed_* rows`,
   );
 
   if (result.errors.length > 0) {

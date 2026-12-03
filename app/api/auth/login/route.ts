@@ -44,7 +44,6 @@ export async function POST(request: Request) {
       .from("users")
       .select("id, username, password_hash, name, role, factory_id, created_at, updated_at")
       .eq("username", username)
-      .is("deleted_at", null)
       .maybeSingle();
 
     if (userError) {

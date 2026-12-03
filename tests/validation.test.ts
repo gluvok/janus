@@ -33,10 +33,12 @@ import {
   userSchema,
   usernameSchema,
   createUpdateMeSchema,
+  type UserRole,
 } from "../app/users/types.ts";
 import {
   RBAC_MATRIX,
   getUserRowPermissions,
+  getUserDeleteBlockedReason,
   evaluateEntryPlateEdit,
   evaluateWeighmentPlateEdit,
   hasRoleAccess,
@@ -1073,6 +1075,25 @@ test("Centralized RBAC Matrix & Plate Editing Rules", () => {
   assert.deepEqual(getUserRowPermissions(rbacAdmin, rbacOtherAdmin), none);
   assert.deepEqual(getUserRowPermissions(rbacAdmin, rbacAdmin), selfOnly);
   assert.deepEqual(getUserRowPermissions(null, rbacOperator), none);
+
+  // Delete blocked reasons: only for admins, for themselves, other admins and linked accounts
+  const target = (user: { id: number; role: UserRole }, is_linked = false) => ({
+    ...user,
+    name: "Asha Rao",
+    is_linked,
+  });
+  assert.equal(getUserDeleteBlockedReason(rbacAdmin, target(rbacOperator)), null);
+  assert.match(getUserDeleteBlockedReason(rbacAdmin, target(rbacAdmin)) ?? "", /own account/);
+  assert.match(
+    getUserDeleteBlockedReason(rbacAdmin, target(rbacOtherAdmin)) ?? "",
+    /Administrator accounts/,
+  );
+  assert.match(
+    getUserDeleteBlockedReason(rbacAdmin, target(rbacOperator, true)) ?? "",
+    /^Asha Rao has created/,
+  );
+  assert.equal(getUserDeleteBlockedReason(rbacManager, target(rbacOperator, true)), null);
+  assert.equal(getUserDeleteBlockedReason(null, target(rbacOperator, true)), null);
   assert.ok(hasRoleAccess("manager", RBAC_MATRIX.entries.void));
   assert.ok(!hasRoleAccess("operator", RBAC_MATRIX.entries.void));
   assert.ok(hasRoleAccess("admin", RBAC_MATRIX.centers.update));

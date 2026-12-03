@@ -37,7 +37,6 @@ CREATE TABLE users (
   role role_enum NOT NULL DEFAULT 'operator',
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  deleted_at TIMESTAMPTZ,
   CONSTRAINT chk_users_username CHECK (length(trim(username)) BETWEEN 3 AND 50),
   CONSTRAINT chk_users_name CHECK (length(trim(name)) BETWEEN 3 AND 50)
 );

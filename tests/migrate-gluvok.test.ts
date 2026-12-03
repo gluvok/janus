@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   type GluvokData,
   type GluvokEntry,
+  LOCKED_PASSWORD_HASH,
   normalizePlate,
   toSql,
   transform,
@@ -76,6 +77,37 @@ function data(overrides: Partial<GluvokData> = {}): GluvokData {
 }
 
 describe("migrate-gluvok transform", () => {
+  it("leaves out deleted users nothing references and locks the rest", () => {
+    const deleted = (id: number) => ({
+      id,
+      username: `gone${id}`,
+      password_hash: "$argon2id$z",
+      name: `Gone ${id}`,
+      role: "operator" as const,
+      factory_id: 1,
+      created_at: T,
+      updated_at: T,
+      deleted_at: T,
+    });
+    const base = data();
+    const result = transform(
+      data({
+        users: [...base.users, deleted(30), deleted(31)],
+        entries: [entry(1, { created_by: 31 })],
+      }),
+      options,
+    );
+    expect(result.data.users.map((u) => u.id)).toEqual([10, 31]);
+    expect(result.data.users[1].password_hash).toBe(LOCKED_PASSWORD_HASH);
+    expect(result.data.users[0]).not.toHaveProperty("deleted_at");
+    expect(result.skippedDeletedUsers).toBe(1);
+  });
+
+  it("locks with a valid hash that no password matches", async () => {
+    const argon2 = await import("argon2");
+    await expect(argon2.verify(LOCKED_PASSWORD_HASH, "password")).resolves.toBe(false);
+  });
+
   it("normalizes plates and fails on ones that are still the wrong length", () => {
     expect(normalizePlate("od 02 ab-1234")).toBe("OD02AB1234");
     const result = transform(

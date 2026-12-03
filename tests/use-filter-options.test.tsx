@@ -2,7 +2,7 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { useFilterOptions, useInvalidateFilterOptions } from "@/hooks/use-filter-options";
+import { useFilterOptions, useUpdateFilterOptions } from "@/hooks/use-filter-options";
 import { http } from "@/lib/http";
 
 vi.mock("@/lib/http", () => ({ http: { get: vi.fn() } }));
@@ -56,15 +56,42 @@ test("a failed load stops loading and leaves the lists empty", async () => {
   expect(result.current).toMatchObject({ centers: [], users: [] });
 });
 
-test("invalidating a list fetches that list again", async () => {
+test("saved records patch the cached list in name order without fetching again", async () => {
   const { result } = renderWithClient(() => ({
     options: useFilterOptions({ includeUsers: true }),
-    invalidateUsers: useInvalidateFilterOptions("users"),
+    users: useUpdateFilterOptions("users"),
+    centers: useUpdateFilterOptions("centers"),
   }));
   await waitFor(() => expect(result.current.options.loading).toBe(false));
 
-  act(() => result.current.invalidateUsers());
+  act(() => result.current.users.upsert({ id: 8, name: "Zoya" }));
+  act(() => result.current.users.upsert({ id: 9, name: "Bilal" }));
+  act(() => result.current.users.upsert({ id: 7, name: "Yusuf" }));
+  // Query observers are notified on the next tick, so the hook re-renders after the patch.
+  await waitFor(() =>
+    expect(result.current.options.users).toEqual([
+      { id: 9, name: "Bilal" },
+      { id: 7, name: "Yusuf" },
+      { id: 8, name: "Zoya" },
+    ]),
+  );
 
-  await waitFor(() => expect(requestsFor("users")).toBe(2));
+  act(() => result.current.users.remove([7, 8]));
+  await waitFor(() => expect(result.current.options.users).toEqual([{ id: 9, name: "Bilal" }]));
+
+  act(() => result.current.centers.upsert({ id: 1, name: "South gate" }));
+  await waitFor(() =>
+    expect(result.current.options.centers).toEqual([{ id: 1, name: "South gate" }]),
+  );
+
+  expect(requestsFor("users")).toBe(1);
   expect(requestsFor("centers")).toBe(1);
+});
+
+test("a list that isn't cached yet is left alone", () => {
+  const { result } = renderWithClient(() => useUpdateFilterOptions("users"));
+
+  act(() => result.current.upsert({ id: 8, name: "Zoya" }));
+
+  expect(requestsFor("users")).toBe(0);
 });

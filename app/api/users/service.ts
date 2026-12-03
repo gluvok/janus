@@ -17,6 +17,9 @@ export const ALLOWED_SORT_COLUMNS = [
 export const USER_SELECT_PROJECTION =
   "id, username, name, role, factory_id, created_at, updated_at" as const;
 
+/** What the users table reads from users_view: the user plus whether it can be deleted. */
+export const USER_ROW_SELECT_PROJECTION = `${USER_SELECT_PROJECTION}, is_linked` as const;
+
 /**
  * Creates a new staff user account with mandatory credentials and dynamic factory_id.
  * Relies directly on PostgreSQL UNIQUE constraint for atomic concurrency protection.
@@ -65,7 +68,6 @@ export async function updateUserAccount(
     .select("id, username, role")
     .eq("id", id)
     .eq("factory_id", factoryId)
-    .is("deleted_at", null)
     .maybeSingle();
 
   if (fetchError) {
@@ -100,7 +102,6 @@ export async function updateUserAccount(
     .update(updates)
     .eq("id", id)
     .eq("factory_id", factoryId)
-    .is("deleted_at", null)
     .select(USER_SELECT_PROJECTION)
     .maybeSingle();
 
@@ -156,7 +157,6 @@ export async function deleteUserAccounts(targetIds: number[], factoryId: number)
     .delete()
     .in("id", targetIds)
     .eq("factory_id", factoryId)
-    .is("deleted_at", null)
     .select("id");
 
   if (deleteErr) {

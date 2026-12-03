@@ -39,17 +39,16 @@ CREATE TRIGGER trg_automatic_weighments_timestamp
 CREATE TRIGGER trg_manual_weighments_timestamp
   BEFORE UPDATE ON manual_weighments FOR EACH ROW EXECUTE FUNCTION trigger_set_timestamp();
 
--- Invalidate user sessions when password, username, role, or deletion status changes
+-- Invalidate user sessions when password, username, or role changes
 CREATE OR REPLACE FUNCTION trigger_invalidate_sessions()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SET search_path = public
 AS $$
 BEGIN
-  IF NEW.password_hash <> OLD.password_hash 
-     OR NEW.username <> OLD.username 
-     OR NEW.role <> OLD.role 
-     OR (NEW.deleted_at IS NOT NULL AND OLD.deleted_at IS NULL) THEN
+  IF NEW.password_hash <> OLD.password_hash
+     OR NEW.username <> OLD.username
+     OR NEW.role <> OLD.role THEN
     DELETE FROM public.sessions WHERE user_id = NEW.id;
   END IF;
   RETURN NEW;
@@ -57,7 +56,7 @@ END;
 $$;
 
 CREATE TRIGGER trg_invalidate_sessions
-  AFTER UPDATE OF password_hash, username, role, deleted_at ON users
+  AFTER UPDATE OF password_hash, username, role ON users
   FOR EACH ROW EXECUTE FUNCTION trigger_invalidate_sessions();
 
 -- Enforce cross-tenant isolation, reject voided entries, compute weighment metrics, and update entry types

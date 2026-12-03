@@ -47,7 +47,6 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
     .select("id, username, password_hash")
     .eq("id", context.user.id)
     .eq("factory_id", context.factory.id)
-    .is("deleted_at", null)
     .maybeSingle();
 
   if (userFetchError) {

@@ -13,18 +13,18 @@ import {
   type DataTableFeatures,
 } from "@/components/data-table";
 import { RoleBadge } from "@/components/role-badge";
-import { getUserRowPermissions } from "@/lib/rbac";
+import { getUserDeleteBlockedReason, getUserRowPermissions } from "@/lib/rbac";
 import { AtIcon, SecurityCheckIcon } from "@hugeicons/core-free-icons";
-import { type User } from "./types";
+import { type User, type UserRow } from "./types";
 import { UserDetails } from "./user-details";
 
 export interface UsersTableMeta {
   currentUser?: User | null;
   onEditUser: (user: User) => void;
-  onDeleteUser: (user: User) => void;
+  onDeleteUser: (user: UserRow) => void;
 }
 
-const columnHelper = createColumnHelper<DataTableFeatures, User>();
+const columnHelper = createColumnHelper<DataTableFeatures, UserRow>();
 
 export function getColumns({ canManage }: { canManage: boolean }) {
   const allColumns = [
@@ -66,6 +66,7 @@ export function getColumns({ canManage }: { canManage: boolean }) {
       const user = row.original;
       const meta = table.options.meta as UsersTableMeta;
       const { canEdit, canDelete } = getUserRowPermissions(meta.currentUser, user);
+      const deleteUnavailableReason = getUserDeleteBlockedReason(meta.currentUser, user);
 
       return {
         detailsTitle: `User #${user.id}`,
@@ -78,6 +79,7 @@ export function getColumns({ canManage }: { canManage: boolean }) {
         editLabel: "Edit User",
         onDelete: canDelete ? () => meta.onDeleteUser(user) : undefined,
         deleteLabel: "Delete User",
+        deleteUnavailableReason,
       };
     }),
   ];

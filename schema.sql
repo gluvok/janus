@@ -7,6 +7,7 @@
 -- 0. Safe Idempotent Cleanup (Reverse Dependency Order)
 -- Safe to execute on both fresh (empty) and existing databases.
 -- ----------------------------------------------------------------------------
+DROP VIEW IF EXISTS public.users_view CASCADE;
 DROP VIEW IF EXISTS public.manual_changelogs_view CASCADE;
 DROP VIEW IF EXISTS public.automatic_changelogs_view CASCADE;
 DROP VIEW IF EXISTS public.manual_weighments_view CASCADE;
@@ -110,7 +111,6 @@ CREATE TABLE users (
   role role_enum NOT NULL DEFAULT 'operator',
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  deleted_at TIMESTAMPTZ,
   CONSTRAINT chk_users_username CHECK (length(trim(username)) BETWEEN 3 AND 50),
   CONSTRAINT chk_users_name CHECK (length(trim(name)) BETWEEN 3 AND 50)
 );
@@ -637,6 +637,27 @@ FROM public.manual_changelogs l
 JOIN public.manual_entries e ON e.id = l.entry_id
 JOIN public.centers c ON c.id = e.center_id
 JOIN public.users u ON u.id = l.actor_id;
+
+-- Users with is_linked: true when another record references the user through an ON DELETE
+-- RESTRICT key (a manual entry they created, a changelog they wrote, or a support request), so
+-- the account can't be deleted. The users table reads this so it can explain that up front
+-- instead of sending a delete the database refuses.
+CREATE OR REPLACE VIEW users_view WITH (security_invoker = true) AS
+SELECT
+  u.id,
+  u.factory_id,
+  u.username,
+  u.name,
+  u.role,
+  u.created_at,
+  u.updated_at,
+  (
+    EXISTS (SELECT 1 FROM public.manual_entries e WHERE e.creator_id = u.id)
+    OR EXISTS (SELECT 1 FROM public.automatic_changelogs l WHERE l.actor_id = u.id)
+    OR EXISTS (SELECT 1 FROM public.manual_changelogs l WHERE l.actor_id = u.id)
+    OR EXISTS (SELECT 1 FROM public.support_requests s WHERE s.created_by = u.id)
+  ) AS is_linked
+FROM public.users u;
 -- ----------------------------------------------------------------------------
 -- 6. Triggers & Stored Procedures
 -- ----------------------------------------------------------------------------
@@ -678,17 +699,16 @@ CREATE TRIGGER trg_automatic_weighments_timestamp
 CREATE TRIGGER trg_manual_weighments_timestamp
   BEFORE UPDATE ON manual_weighments FOR EACH ROW EXECUTE FUNCTION trigger_set_timestamp();
 
--- Invalidate user sessions when password, username, role, or deletion status changes
+-- Invalidate user sessions when password, username, or role changes
 CREATE OR REPLACE FUNCTION trigger_invalidate_sessions()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SET search_path = public
 AS $$
 BEGIN
-  IF NEW.password_hash <> OLD.password_hash 
-     OR NEW.username <> OLD.username 
-     OR NEW.role <> OLD.role 
-     OR (NEW.deleted_at IS NOT NULL AND OLD.deleted_at IS NULL) THEN
+  IF NEW.password_hash <> OLD.password_hash
+     OR NEW.username <> OLD.username
+     OR NEW.role <> OLD.role THEN
     DELETE FROM public.sessions WHERE user_id = NEW.id;
   END IF;
   RETURN NEW;
@@ -696,7 +716,7 @@ END;
 $$;
 
 CREATE TRIGGER trg_invalidate_sessions
-  AFTER UPDATE OF password_hash, username, role, deleted_at ON users
+  AFTER UPDATE OF password_hash, username, role ON users
   FOR EACH ROW EXECUTE FUNCTION trigger_invalidate_sessions();
 
 -- Enforce cross-tenant isolation, reject voided entries, compute weighment metrics, and update entry types

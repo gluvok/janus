@@ -7,6 +7,14 @@ import crypto from "node:crypto";
 
 const NO_PLATE = "NO_PLATE_DETECTED";
 
+/**
+ * Password hash for a user that was deleted but is kept because records reference it. It hashes
+ * a random secret that was thrown away, so no password matches it and nobody can sign in.
+ * migrations/2026-12-03_users_hard_delete.sql uses the same value.
+ */
+export const LOCKED_PASSWORD_HASH =
+  "$argon2id$v=19$m=65536,t=3,p=4$EOiaJ3eSReZTkdLZGNg+tw$9t72VlFnNOzyfq6wapqZHoL747wT5lDhGQWAar3kJNY";
+
 // gluvok rows as PostgREST returns them
 type GluvokFactory = {
   id: number;
@@ -91,7 +99,6 @@ type JanusData = {
     role: "admin" | "manager" | "operator";
     created_at: string;
     updated_at: string;
-    deleted_at: string | null;
   }[];
   automatic_entries: {
     id: number;
@@ -143,6 +150,8 @@ type TransformResult = {
   /** Keys created here, to show once (janus stores only their SHA-256 hash) */
   newFactoryKeys: { factoryId: number; apiKey: string }[];
   newCenterKeys: { centerId: number; centerName: string; apiKey: string }[];
+  /** Deleted gluvok users that no manual entry references, so they are left out */
+  skippedDeletedUsers: number;
   errors: string[];
 };
 
@@ -215,8 +224,17 @@ export function transform(gluvok: GluvokData, options: TransformOptions): Transf
     gluvok.users.filter((u) => u.role === "hardware").map((u) => u.id),
   );
   const users: JanusData["users"] = [];
+  // janus has no soft delete: a deleted user is left out, or locked if manual entries reference it
+  const manualCreatorIds = new Set(
+    gluvok.entries.filter((e) => !hardwareUserIds.has(e.created_by)).map((e) => e.created_by),
+  );
+  let skippedDeletedUsers = 0;
   for (const u of gluvok.users) {
     if (u.role === "hardware") continue;
+    if (u.deleted_at && !manualCreatorIds.has(u.id)) {
+      skippedDeletedUsers++;
+      continue;
+    }
     if (!nameOk(u.username)) {
       errors.push(`user ${u.id}: username "${u.username}" is not 3-50 characters`);
     }
@@ -225,12 +243,11 @@ export function transform(gluvok: GluvokData, options: TransformOptions): Transf
       id: u.id,
       factory_id: u.factory_id,
       username: u.username,
-      password_hash: u.password_hash,
+      password_hash: u.deleted_at ? LOCKED_PASSWORD_HASH : u.password_hash,
       name: u.name,
       role: u.role,
       created_at: u.created_at,
       updated_at: u.updated_at,
-      deleted_at: u.deleted_at,
     });
   }
 
@@ -341,6 +358,7 @@ export function transform(gluvok: GluvokData, options: TransformOptions): Transf
     imagePaths: [...imagePaths],
     newFactoryKeys,
     newCenterKeys,
+    skippedDeletedUsers,
     errors,
   };
 }
