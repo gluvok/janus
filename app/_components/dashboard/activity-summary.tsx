@@ -2,18 +2,16 @@
 
 import * as React from "react";
 import dynamic from "next/dynamic";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { http } from "@/lib/http";
-import { endOfDay, format, isSameDay, startOfDay } from "date-fns";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { AlertCircleIcon, RefreshIcon } from "@hugeicons/core-free-icons";
+import { RefreshIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { DatePickerWithRange } from "@/components/data-table/date-range-picker/date-range-picker";
 import { cn, getErrorMessage } from "@/lib/utils";
 import { appIcons } from "@/lib/icons";
-import { queryKeys } from "@/lib/query-keys";
 import { buildConfig, buildSeries } from "./activity-series";
-import type { DashboardStats } from "@/lib/schemas/dashboard";
+import { ActivityError } from "./activity-error";
+import { describeRange, todayRange, type DayRange } from "./day-range";
+import { useDashboardStats } from "./use-dashboard-stats";
 
 // The charting library is large and only this page draws charts, so it loads on its own.
 const ChartPanel = dynamic(
@@ -26,23 +24,6 @@ const ChartPanel = dynamic(
   },
 );
 
-/** A chosen range always has a start day; clearing the picker goes back to today. */
-type DayRange = { from: Date; to?: Date };
-
-function todayRange(): DayRange {
-  const today = new Date();
-  return { from: today, to: today };
-}
-
-function describeRange(range: DayRange): string {
-  const { from } = range;
-  const to = range.to ?? from;
-  const today = new Date();
-  if (isSameDay(from, today) && isSameDay(to, today)) return "Today";
-  if (isSameDay(from, to)) return format(from, "EEEE, d MMM yyyy");
-  return `${format(from, "d MMM")} to ${format(to, "d MMM yyyy")}`;
-}
-
 const ENTRIES_CONFIG = buildConfig("In", "Out");
 const WEIGHMENTS_CONFIG = buildConfig("Inbound", "Outbound");
 
@@ -53,20 +34,7 @@ const WEIGHMENTS_CONFIG = buildConfig("Inbound", "Outbound");
 export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
   const [range, setRange] = React.useState<DayRange>(todayRange);
 
-  const from = startOfDay(range.from).toISOString();
-  const to = endOfDay(range.to ?? range.from).toISOString();
-  const query = useQuery({
-    queryKey: queryKeys.dashboard(from, to),
-    queryFn: async ({ signal }) => {
-      const res = await http.get<{ data: DashboardStats }>("/api/dashboard", {
-        params: { from, to },
-        signal,
-      });
-      return res.data.data;
-    },
-    // The last numbers stay in the charts while another range loads.
-    placeholderData: keepPreviousData,
-  });
+  const query = useDashboardStats(range);
   const stats = query.data ?? null;
   const isLoading = query.isFetching;
   const error =
@@ -109,14 +77,7 @@ export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
       </div>
 
       {error ? (
-        <div className="flex min-h-60 flex-col items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-4 text-center shadow-xs">
-          <HugeiconsIcon icon={AlertCircleIcon} className="size-5 text-destructive" />
-          <p className="text-xs text-destructive">{error}</p>
-          <Button variant="outline" size="sm" onClick={reload} className="h-8 gap-1.5 text-xs">
-            <HugeiconsIcon icon={RefreshIcon} className="size-3.5" data-icon="inline-start" />
-            Try again
-          </Button>
-        </div>
+        <ActivityError message={error} onRetry={reload} />
       ) : (
         <div aria-busy={isLoading} className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
           <ChartPanel

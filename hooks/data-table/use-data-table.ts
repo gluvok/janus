@@ -1,12 +1,5 @@
-import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import {
-  useTable,
-  type RowData,
-  type RowSelectionState,
-  type TableMeta,
-  type TableOptions,
-} from "@tanstack/react-table";
+import { useTable, type RowData, type TableMeta, type TableOptions } from "@tanstack/react-table";
 import type { DateRange } from "react-day-picker";
 import { features, type DataTableFeatures } from "@/components/data-table/features";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -18,6 +11,7 @@ import { buildQueryParams } from "./build-query-params";
 import { tableActions } from "./table-actions";
 import { getRowId } from "./get-row-id";
 import { useClampPage } from "./use-clamp-page";
+import { useSelectionReset } from "./use-selection-reset";
 
 interface UseDataTableOptions<TData extends RowData> {
   tableId: string;
@@ -53,19 +47,11 @@ export function useDataTable<TData extends RowData>({
   const pagination = tableState.pagination;
   const columnVisibility = tableState.columnVisibility;
 
-  // Serialized so the selection reset below depends on the filters' values, not the object's
-  // identity.
-  const filtersKey = JSON.stringify(tableState.filters);
-
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-  const selectionResetKey = `${pagination.pageIndex}\0${search}\0${filtersKey}\0${fromIso ?? ""}\0${toIso ?? ""}`;
-  const [prevSelectionResetKey, setPrevSelectionResetKey] = useState(selectionResetKey);
-  if (selectionResetKey !== prevSelectionResetKey) {
-    setPrevSelectionResetKey(selectionResetKey);
-    if (Object.keys(rowSelection).length > 0) {
-      setRowSelection({});
-    }
-  }
+  // The filters are serialized, so the selection resets when their values change, not their
+  // object's identity.
+  const [rowSelection, setRowSelection] = useSelectionReset(
+    `${pagination.pageIndex}\0${search}\0${JSON.stringify(tableState.filters)}\0${fromIso ?? ""}\0${toIso ?? ""}`,
+  );
 
   const debouncedSearch = useDebounce(search, 300);
 

@@ -24,13 +24,10 @@ import {
   deleteUserSchema,
   type UserRow,
 } from "@/lib/schemas/users";
-import {
-  ALLOWED_SORT_COLUMNS,
-  USER_ROW_SELECT_PROJECTION,
-  createUserAccount,
-  updateUserAccount,
-  deleteUserAccounts,
-} from "./service";
+import { ALLOWED_SORT_COLUMNS, USER_ROW_SELECT_PROJECTION } from "@/app/api/users/_lib/projections";
+import { createUserAccount } from "@/app/api/users/_lib/create-user";
+import { updateUserAccount } from "@/app/api/users/_lib/update-user";
+import { deleteUserAccounts } from "@/app/api/users/_lib/delete-users";
 
 export const GET = handleApiRoute(async (request: Request, context: ApiContext) => {
   const { searchParams } = new URL(request.url);

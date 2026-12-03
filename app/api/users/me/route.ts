@@ -19,7 +19,7 @@ import {
 } from "@/lib/rate-limit";
 import { supabase } from "@/lib/supabase";
 import { createSession, getSessionCookieOptions } from "@/lib/auth";
-import { updateUserAccount } from "@/app/api/users/service";
+import { updateUserAccount } from "@/app/api/users/_lib/update-user";
 import { createUpdateMeSchema } from "@/lib/schemas/users";
 
 export const GET = handleApiRoute(async (_request: Request, context: ApiContext) => {

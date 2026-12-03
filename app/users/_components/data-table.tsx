@@ -3,23 +3,18 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
-  DataTableBulkActionsBar,
   DataTableLayout,
   type DataTableFilterConfig,
-  UnavailableActionDialog,
   useDataTable,
   endpointFetcher,
 } from "@/components/data-table";
-import { Delete02Icon, SecurityCheckIcon, UserAdd01Icon } from "@hugeicons/core-free-icons";
+import { SecurityCheckIcon, UserAdd01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { getColumns, type UsersTableMeta } from "./columns";
 import { CreateUserDialog, EditUserDialog } from "./staff-user-dialog";
-import {
-  SingleUserDeleteDialog,
-  BatchUsersDeleteDialog,
-  BlockedUsersList,
-  type BlockedUser,
-} from "./delete-dialog";
+import { BulkDeleteBar } from "./bulk-delete-bar";
+import type { BlockedUser } from "./delete-dialog";
+import { UsersDeleteDialogs, type BatchDelete } from "./users-delete-dialogs";
 import { ROLE_OPTIONS } from "@/lib/roles";
 import { type User, type UserRow } from "@/lib/schemas/users";
 import { useUserStore } from "@/stores/use-user-store";
@@ -40,10 +35,7 @@ export function UsersDataTable() {
   const [createUserOpen, setCreateUserOpen] = useState(false);
   const [userToEdit, setUserToEdit] = useState<User | null>(null);
   const [userToDelete, setUserToDelete] = useState<UserRow | null>(null);
-  const [batchDelete, setBatchDelete] = useState<{
-    users: UserRow[];
-    blocked: BlockedUser[];
-  } | null>(null);
+  const [batchDelete, setBatchDelete] = useState<BatchDelete | null>(null);
 
   const [accountOpen, setAccountOpen] = useState(false);
   const canManage = hasRoleAccess(currentUser?.role, RBAC_MATRIX.users.manage);
@@ -98,21 +90,11 @@ export function UsersDataTable() {
       }
       bulkActions={
         canManage && (
-          <DataTableBulkActionsBar
+          <BulkDeleteBar
             selectedCount={dataTable.selectedCount}
-            entityLabel="user"
             onClearSelection={() => dataTable.setRowSelection({})}
-          >
-            <Button
-              variant="destructive"
-              size="xs"
-              onClick={openBatchDelete}
-              className="h-6 gap-1.5 text-2xs"
-            >
-              <HugeiconsIcon icon={Delete02Icon} className="size-3.5" />
-              <span>Delete Selected</span>
-            </Button>
-          </DataTableBulkActionsBar>
+            onDelete={openBatchDelete}
+          />
         )
       }
     >
@@ -142,40 +124,13 @@ export function UsersDataTable() {
         />
       )}
 
-      <SingleUserDeleteDialog
-        open={Boolean(userToDelete)}
-        onOpenChange={(open) => {
-          if (!open) setUserToDelete(null);
-        }}
-        user={userToDelete}
+      <UsersDeleteDialogs
+        userToDelete={userToDelete}
+        onCloseSingle={() => setUserToDelete(null)}
+        batchDelete={batchDelete}
+        onCloseBatch={() => setBatchDelete(null)}
         onSuccess={handleMutationSuccess}
       />
-
-      <BatchUsersDeleteDialog
-        open={Boolean(batchDelete && batchDelete.users.length > 0)}
-        onOpenChange={(open) => {
-          if (!open) setBatchDelete(null);
-        }}
-        users={batchDelete?.users ?? []}
-        blocked={batchDelete?.blocked ?? []}
-        onSuccess={handleMutationSuccess}
-      />
-
-      <UnavailableActionDialog
-        open={Boolean(batchDelete && batchDelete.users.length === 0)}
-        onOpenChange={(open) => {
-          if (!open) setBatchDelete(null);
-        }}
-        icon={Delete02Icon}
-        title="Deletion Unavailable"
-        description={
-          batchDelete?.blocked.length === 1
-            ? "The selected account can't be deleted."
-            : "None of the selected accounts can be deleted."
-        }
-      >
-        <BlockedUsersList blocked={batchDelete?.blocked ?? []} />
-      </UnavailableActionDialog>
     </DataTableLayout>
   );
 }
