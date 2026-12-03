@@ -1,19 +1,18 @@
-import * as React from "react";
-import { http } from "@/lib/http";
-import { toast } from "@/components/ui/toast";
-import { getErrorMessage } from "@/lib/utils";
-import { factoryStore } from "@/stores/use-factory-store";
+import type * as React from "react";
 import type { EntityMode } from "@/stores/use-mode-store";
 import type { Factory } from "@/lib/schemas/factory";
 import { automaticWeighmentSchema, manualWeighmentSchema } from "@/lib/schemas/weighments";
 import { automaticEntrySchema, manualEntrySchema } from "@/lib/schemas/entries";
-import { WeighmentReceiptView, EntryReceiptView } from "../views/receipt-view";
+import { EntryReceiptView } from "../views/entry-receipt-view";
+import { WeighmentReceiptView } from "../views/weighment-receipt-view";
 import type { WeighmentReceiptData, EntryReceiptData } from "../types";
-
-interface ReceiptRecordIdentity {
-  id: number;
-  vehicle_number: string;
-}
+import {
+  fetchRecordsById,
+  getFactoryOrThrow,
+  parsePrintableRecord,
+  runPdfPrintJob,
+  type ReceiptRecordIdentity,
+} from "./print-job";
 
 interface DownloadWeighmentReceiptOptions {
   weighment: ReceiptRecordIdentity;
@@ -30,66 +29,11 @@ interface DownloadWeighmentsBatchReceiptOptions {
   mode: EntityMode;
 }
 
-function getFactoryOrThrow(): Factory {
-  const factory = factoryStore.getState().factory;
-  if (!factory) {
-    throw new Error("Factory configuration not found. Please log in again.");
-  }
-  return factory;
-}
+const weighmentSchemaFor = (mode: EntityMode) =>
+  mode === "automatic" ? automaticWeighmentSchema : manualWeighmentSchema;
 
-function parsePrintableRecord<T extends { type: string }>(
-  rawRecord: unknown,
-  parseRecord: (raw: unknown) => T,
-  entityLabel: string,
-  id: number,
-): T {
-  const verified = parseRecord(rawRecord);
-  if (verified.type === "void") {
-    throw new Error(`Cannot print receipt for voided ${entityLabel.toLowerCase()} #${id}.`);
-  }
-  return verified;
-}
-
-async function fetchRecordsById(endpoint: string, ids: number[]): Promise<Map<number, unknown>> {
-  const response = await http.get<{ data: { id: number }[] }>(endpoint, {
-    params: { id: ids.join(","), pageSize: ids.length },
-  });
-  return new Map(response.data.data.map((item) => [item.id, item]));
-}
-
-async function runPdfPrintJob({
-  preparingDescription,
-  readyDescription,
-  errorFallback,
-  render,
-}: {
-  preparingDescription: string;
-  readyDescription: string;
-  errorFallback: string;
-  render: () => Promise<void>;
-}): Promise<void> {
-  toast.add({
-    type: "info",
-    title: "Preparing Receipt for Print",
-    description: preparingDescription,
-  });
-
-  try {
-    await render();
-    toast.add({
-      type: "success",
-      title: "Print Dialog Opened",
-      description: readyDescription,
-    });
-  } catch (err) {
-    toast.add({
-      type: "error",
-      title: "Print Failed",
-      description: getErrorMessage(err, errorFallback),
-    });
-  }
-}
+const entrySchemaFor = (mode: EntityMode) =>
+  mode === "automatic" ? automaticEntrySchema : manualEntrySchema;
 
 async function executeReceiptPdfDownload<T extends ReceiptRecordIdentity & { type: string }>({
   endpoint,
@@ -133,8 +77,7 @@ export async function downloadWeighmentReceipt({
     endpoint: `/api/weighments/${mode}`,
     entityLabel: "Weighment",
     record: weighment,
-    parseRecord: (raw) =>
-      mode === "automatic" ? automaticWeighmentSchema.parse(raw) : manualWeighmentSchema.parse(raw),
+    parseRecord: (raw) => weighmentSchemaFor(mode).parse(raw),
     buildFileName: (verified) => `weighment-${verified.id}-${verified.vehicle_number}.pdf`,
     renderReceipt: (verified, factory) => (
       <WeighmentReceiptView weighment={verified} mode={mode} factory={factory} />
@@ -150,8 +93,7 @@ export async function downloadEntryReceipt({
     endpoint: `/api/entries/${mode}`,
     entityLabel: "Entry",
     record: entry,
-    parseRecord: (raw) =>
-      mode === "automatic" ? automaticEntrySchema.parse(raw) : manualEntrySchema.parse(raw),
+    parseRecord: (raw) => entrySchemaFor(mode).parse(raw),
     buildFileName: (verified) => `entry-${verified.id}-${verified.vehicle_number}.pdf`,
     renderReceipt: (verified, factory) => (
       <EntryReceiptView entry={verified} mode={mode} factory={factory} />
@@ -178,7 +120,7 @@ export async function downloadWeighmentsBatchReceipt({
         endpoint,
         weighments.map((w) => w.id),
       );
-      const schema = mode === "automatic" ? automaticWeighmentSchema : manualWeighmentSchema;
+      const schema = weighmentSchemaFor(mode);
       const verifiedItems: WeighmentReceiptData[] = weighments.map((w) => {
         const rawRecord = byId.get(w.id);
         if (!rawRecord) {

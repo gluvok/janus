@@ -1,0 +1,39 @@
+import { cn } from "@/lib/utils";
+
+/** The logo beside the factory name; `compact` for continuation pages. */
+export function ReceiptBranding({
+  factoryName,
+  compact = false,
+}: {
+  factoryName: string;
+  compact?: boolean;
+}) {
+  return (
+    <div className={cn("flex items-center min-w-0", compact ? "gap-2" : "gap-3")}>
+      <img
+        src="/logo.png"
+        alt="Mesto Logo"
+        crossOrigin="anonymous"
+        className={cn("object-contain shrink-0", compact ? "size-6" : "size-9")}
+      />
+      <div className={cn("flex min-w-0", compact ? "items-baseline gap-2" : "flex-col gap-0.5")}>
+        <span
+          className={cn(
+            "font-heading font-semibold tracking-tight text-[#1f241d] whitespace-normal",
+            compact ? "text-xs" : "text-xl leading-tight",
+          )}
+        >
+          {factoryName}
+        </span>
+        <span
+          className={cn(
+            "font-heading font-semibold text-[#5f6558] whitespace-normal",
+            compact ? "text-2xs" : "text-xs leading-snug",
+          )}
+        >
+          Mesto Automations
+        </span>
+      </div>
+    </div>
+  );
+}
