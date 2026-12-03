@@ -1,7 +1,8 @@
 import crypto from "node:crypto";
+import { DeleteObjectsCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { StatusCodes } from "http-status-codes";
 import { ServiceError } from "@/lib/api-handler";
-import { supabase } from "@/lib/supabase";
+import { R2_BUCKET, R2_PUBLIC_URL, r2 } from "@/lib/r2";
 import {
   type AllowedImageType,
   detectImageType,
@@ -9,8 +10,6 @@ import {
   IMAGE_SIGNATURE_BYTES,
   imageFilesSchema,
 } from "@/lib/validation/images";
-
-const BUCKET = "mesto";
 
 /** Reads all files under a multipart field name, ignoring empty file inputs. */
 export function getFormFiles(formData: FormData, field: string): File[] {
@@ -21,8 +20,9 @@ export function getFormFiles(formData: FormData, field: string): File[] {
 
 /**
  * Validates (≤ 1 MB each, image MIME, max per reading, content matches the declared MIME)
- * and uploads entry photos to the factory's storage folder. Returns their public URLs, the
- * format stored in entries.images.
+ * and uploads entry photos to the factory's folder in the R2 bucket. Returns their public URLs,
+ * the format stored in entries.images. Photos from before R2 stay in Supabase storage, under
+ * the URLs already stored.
  */
 export async function uploadEntryImages(factoryId: number, files: File[]): Promise<string[]> {
   const validation = imageFilesSchema.safeParse(files);
@@ -48,12 +48,15 @@ export async function uploadEntryImages(factoryId: number, files: File[]): Promi
     for (const file of validation.data) {
       const extension = IMAGE_EXTENSIONS[file.type as AllowedImageType];
       const path = `${factoryId}/${crypto.randomUUID()}.${extension}`;
-      const { error } = await supabase.storage.from(BUCKET).upload(path, file, {
-        contentType: file.type,
-        upsert: false,
-      });
-      if (error) throw error;
-      urls.push(supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl);
+      await r2.send(
+        new PutObjectCommand({
+          Bucket: R2_BUCKET,
+          Key: path,
+          Body: Buffer.from(await file.arrayBuffer()),
+          ContentType: file.type,
+        }),
+      );
+      urls.push(`${R2_PUBLIC_URL}/${path}`);
     }
   } catch (err: unknown) {
     await removeEntryImages(urls);
@@ -63,13 +66,20 @@ export async function uploadEntryImages(factoryId: number, files: File[]): Promi
   return urls;
 }
 
-/** Best-effort cleanup of uploaded photos when the database write fails. */
+/** Best-effort cleanup of photos just uploaded to R2, when the database write fails. */
 export async function removeEntryImages(urls: string[]): Promise<void> {
-  const marker = `/object/public/${BUCKET}/`;
-  const paths = urls
-    .map((url) => url.split(marker)[1])
-    .filter((path): path is string => Boolean(path));
-  if (paths.length === 0) return;
-  const { error } = await supabase.storage.from(BUCKET).remove(paths);
-  if (error) console.error("[removeEntryImages] Cleanup failed:", error);
+  const prefix = `${R2_PUBLIC_URL}/`;
+  const keys = urls.filter((url) => url.startsWith(prefix)).map((url) => url.slice(prefix.length));
+  if (keys.length === 0) return;
+  try {
+    const { Errors } = await r2.send(
+      new DeleteObjectsCommand({
+        Bucket: R2_BUCKET,
+        Delete: { Objects: keys.map((Key) => ({ Key })), Quiet: true },
+      }),
+    );
+    if (Errors?.length) console.error("[removeEntryImages] Cleanup failed:", Errors);
+  } catch (err: unknown) {
+    console.error("[removeEntryImages] Cleanup failed:", err);
+  }
 }

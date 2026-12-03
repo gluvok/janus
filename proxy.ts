@@ -19,17 +19,21 @@ const SECURITY_HEADERS: Record<string, string> = {
   "X-DNS-Prefetch-Control": "off",
 };
 
-// Photos are served from Supabase storage; everything else comes from this origin.
-const STORAGE_ORIGIN = process.env.SUPABASE_URL ? new URL(process.env.SUPABASE_URL).origin : "";
+// Photos are served from Supabase storage (older ones) and the R2 bucket (new ones); everything
+// else comes from this origin.
+const STORAGE_ORIGINS = [process.env.SUPABASE_URL, process.env.R2_PUBLIC_URL]
+  .filter((url): url is string => Boolean(url))
+  .map((url) => new URL(url).origin)
+  .join(" ");
 
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   // Next.js inlines its bootstrap scripts; development also evaluates code for fast refresh.
   `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: ${STORAGE_ORIGIN}`.trim(),
+  `img-src 'self' data: blob: ${STORAGE_ORIGINS}`.trim(),
   "font-src 'self' data:",
-  `connect-src 'self' ${STORAGE_ORIGIN}`.trim(),
+  `connect-src 'self' ${STORAGE_ORIGINS}`.trim(),
   "frame-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
