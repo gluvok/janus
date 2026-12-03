@@ -4,6 +4,7 @@ import {
   ArrowDownRight01Icon,
   ArrowUpRight01Icon,
   Building02Icon,
+  Camera01Icon,
   Clock01Icon,
   UserEdit01Icon,
 } from "@hugeicons/core-free-icons";
@@ -17,8 +18,9 @@ import {
   IdName,
   PhotoStrip,
   PlateEditedNote,
-  StatTile,
+  WeighmentWeights,
 } from "@/components/record-details";
+import { appIcons } from "@/lib/icons";
 import { isAutomaticWeighmentEdited } from "@/lib/rbac";
 import { cn, formatDateTime, formatKg } from "@/lib/utils";
 import type { EntityMode } from "@/stores/use-mode-store";
@@ -101,11 +103,7 @@ export function WeighmentDetails({
 
       {mode === "automatic" && isAutomaticWeighmentEdited(weighment) && <PlateEditedNote />}
 
-      <div className="grid grid-cols-3 gap-2">
-        <StatTile label="Net" value={formatKg(weighment.net)} unit="kg" emphasis />
-        <StatTile label="Gross" value={formatKg(weighment.gross)} unit="kg" />
-        <StatTile label="Tare" value={formatKg(weighment.tare)} unit="kg" />
-      </div>
+      <WeighmentWeights weighment={weighment} />
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <ReadingCard
@@ -133,7 +131,7 @@ export function WeighmentDetails({
       </div>
 
       <div className="flex flex-col gap-2">
-        <DetailsSectionTitle>Photos</DetailsSectionTitle>
+        <DetailsSectionTitle icon={Camera01Icon}>Photos</DetailsSectionTitle>
         <PhotoStrip
           photos={[
             ...weighment.in_images.map((url) => ({ url, direction: "in" as const })),
@@ -144,7 +142,7 @@ export function WeighmentDetails({
 
       {weighment.changelogs.length > 0 && (
         <div className="flex flex-col gap-2">
-          <DetailsSectionTitle>Changelog</DetailsSectionTitle>
+          <DetailsSectionTitle icon={appIcons.changelog}>Changelog</DetailsSectionTitle>
           <ChangelogList changes={weighment.changelogs} />
         </div>
       )}

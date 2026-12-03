@@ -1,5 +1,11 @@
 import type { ReactNode } from "react";
-import { Building02Icon, UserEdit01Icon } from "@hugeicons/core-free-icons";
+import {
+  Building02Icon,
+  Camera01Icon,
+  Link01Icon,
+  UserEdit01Icon,
+  WeightScale01Icon,
+} from "@hugeicons/core-free-icons";
 import { EntryTypeBadge } from "@/components/weighment-type-badge";
 import { EntryPairing } from "@/components/entry-pairing";
 import { ChangelogList } from "@/components/changelog-dialog";
@@ -17,6 +23,7 @@ import {
 import { isAutomaticEntryEdited } from "@/lib/rbac";
 import type { EntityMode } from "@/stores/use-mode-store";
 import type { AutomaticEntry, ManualEntry } from "./types";
+import { appIcons } from "@/lib/icons";
 import { formatKg } from "@/lib/utils";
 
 export function EntryDetails({
@@ -37,7 +44,7 @@ export function EntryDetails({
       {mode === "automatic" && isAutomaticEntryEdited(entry) && <PlateEditedNote />}
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <StatTile label="Weight" value={formatKg(entry.weight)} unit="kg" emphasis />
+        <StatTile label="Weight" icon={WeightScale01Icon} value={formatKg(entry.weight)} unit="kg" emphasis />
         <DetailsFieldGroup className="justify-center">
           <DetailLine icon={Building02Icon} label="Center">
             <IdName id={entry.center_id} name={entry.center_name} />
@@ -51,18 +58,18 @@ export function EntryDetails({
       </div>
 
       <div className="flex flex-col gap-2">
-        <DetailsSectionTitle>Pairing</DetailsSectionTitle>
+        <DetailsSectionTitle icon={Link01Icon}>Pairing</DetailsSectionTitle>
         <EntryPairing entry={entry} />
       </div>
 
       <div className="flex flex-col gap-2">
-        <DetailsSectionTitle>Photos</DetailsSectionTitle>
+        <DetailsSectionTitle icon={Camera01Icon}>Photos</DetailsSectionTitle>
         <PhotoStrip photos={entry.images.map((url) => ({ url }))} />
       </div>
 
       {entry.changelogs.length > 0 && (
         <div className="flex flex-col gap-2">
-          <DetailsSectionTitle>Changelog</DetailsSectionTitle>
+          <DetailsSectionTitle icon={appIcons.changelog}>Changelog</DetailsSectionTitle>
           <ChangelogList changes={entry.changelogs} />
         </div>
       )}

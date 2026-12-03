@@ -2,6 +2,7 @@ import {
   ArrowLeftRightIcon,
   Building02Icon,
   Clock01Icon,
+  NoteIcon,
   UserEdit01Icon,
 } from "@hugeicons/core-free-icons";
 import { ChangelogActionBadge, ChangelogPlate } from "@/components/changelog-dialog";
@@ -17,6 +18,7 @@ import {
 } from "@/components/record-details";
 import { RoleBadge } from "@/components/role-badge";
 import { EntryTypeBadge } from "@/components/weighment-type-badge";
+import { appIcons } from "@/lib/icons";
 import { formatDateTime } from "@/lib/utils";
 import type { Changelog } from "./types";
 
@@ -32,9 +34,10 @@ export function ChangelogDetails({ change }: { change: Changelog }) {
       </DetailsHeadline>
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <StatTile label="Entry" value={`#${change.entry_id}`} emphasis />
+        <StatTile label="Entry" icon={appIcons.entries} value={`#${change.entry_id}`} emphasis />
         <StatTile
           label="Weighment"
+          icon={appIcons.weighments}
           value={change.weighment_id === null ? "Unlinked" : `#${change.weighment_id}`}
         />
       </div>
@@ -57,7 +60,7 @@ export function ChangelogDetails({ change }: { change: Changelog }) {
       </DetailsFieldGroup>
 
       <div className="flex flex-col gap-2">
-        <DetailsSectionTitle>Reason</DetailsSectionTitle>
+        <DetailsSectionTitle icon={NoteIcon}>Reason</DetailsSectionTitle>
         <p className="rounded-lg border border-border/75 bg-muted/30 px-3 py-2 text-xs wrap-break-word text-foreground">
           {change.reason}
         </p>

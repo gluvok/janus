@@ -1,5 +1,8 @@
 import { EntryTypeBadge, WeighmentTypeBadge } from "@/components/weighment-type-badge";
-import { IdName, StatTile } from "@/components/record-details";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Building02Icon } from "@hugeicons/core-free-icons";
+import { IdName, WeighmentWeights } from "@/components/record-details";
+import { appIcons } from "@/lib/icons";
 import {
   NO_PLATE_DETECTED,
   type AutomaticEntry,
@@ -26,8 +29,11 @@ function PairedEntryCard({
   return (
     <section className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-border/75 bg-card p-3">
       <header className="flex items-center justify-between gap-2">
-        <span className="text-2xs text-muted-foreground">
-          {label} <span className="font-mono">#{entryId}</span>
+        <span className="flex items-center gap-1.5 text-2xs text-muted-foreground">
+          <HugeiconsIcon icon={appIcons.entries} className="size-3 shrink-0" />
+          <span>
+            {label} <span className="font-mono">#{entryId}</span>
+          </span>
         </span>
         <EntryTypeBadge type={type} />
       </header>
@@ -38,8 +44,11 @@ function PairedEntryCard({
         </span>
         <span className="text-2xs text-muted-foreground">kg</span>
       </p>
-      <p className="truncate text-xs font-medium text-foreground">
-        <IdName id={center.id} name={center.name} />
+      <p className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-foreground">
+        <HugeiconsIcon icon={Building02Icon} className="size-3.5 shrink-0 text-muted-foreground" />
+        <span className="truncate">
+          <IdName id={center.id} name={center.name} />
+        </span>
       </p>
     </section>
   );
@@ -90,16 +99,15 @@ export function EntryPairing({ entry }: { entry: AutomaticEntry | ManualEntry })
       </div>
       <div className="flex flex-col gap-2 rounded-lg border border-border/75 bg-card p-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-foreground">
-            Weighment <span className="font-mono">#{weighment.id}</span>
+          <span className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+            <HugeiconsIcon icon={appIcons.weighments} className="size-3.5 shrink-0 text-muted-foreground" />
+            <span>
+              Weighment <span className="font-mono">#{weighment.id}</span>
+            </span>
           </span>
           <WeighmentTypeBadge type={weighment.type} />
         </div>
-        <div className="grid grid-cols-3 gap-2">
-          <StatTile label="Net" value={formatKg(weighment.net)} unit="kg" emphasis />
-          <StatTile label="Gross" value={formatKg(weighment.gross)} unit="kg" />
-          <StatTile label="Tare" value={formatKg(weighment.tare)} unit="kg" />
-        </div>
+        <WeighmentWeights weighment={weighment} />
       </div>
     </div>
   );

@@ -1,10 +1,15 @@
 import * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Calendar01Icon, Clock01Icon, Edit01Icon } from "@hugeicons/core-free-icons";
+import {
+  Calendar01Icon,
+  Clock01Icon,
+  Edit01Icon,
+  PackageOpenIcon,
+  ScaleIcon,
+} from "@hugeicons/core-free-icons";
 import { usePhotoZoom } from "@/components/photo-zoom";
-import { cn, formatDateTime } from "@/lib/utils";
-
-type IconType = React.ComponentProps<typeof HugeiconsIcon>["icon"];
+import { cn, formatDateTime, formatKg } from "@/lib/utils";
+import { appIcons, type AppIcon } from "@/lib/icons";
 
 /** Large headline for a record (plate, person or place name) with an optional badge. */
 export function DetailsHeadline({
@@ -40,11 +45,13 @@ export function DetailsHeadline({
 /** A labelled figure, e.g. a weight. `emphasis` marks the one the record is about. */
 export function StatTile({
   label,
+  icon,
   value,
   unit,
   emphasis = false,
 }: {
   label: string;
+  icon?: AppIcon;
   value: React.ReactNode;
   unit?: string;
   emphasis?: boolean;
@@ -56,7 +63,15 @@ export function StatTile({
         emphasis ? "border-primary/25 bg-primary/10" : "border-border/75 bg-muted/30",
       )}
     >
-      <span className="text-2xs text-muted-foreground">{label}</span>
+      <span className="flex min-w-0 items-center gap-1 text-2xs text-muted-foreground">
+        {icon && (
+          <HugeiconsIcon
+            icon={icon}
+            className={cn("size-3 shrink-0", emphasis && "text-primary")}
+          />
+        )}
+        <span className="truncate">{label}</span>
+      </span>
       <span className="flex flex-wrap items-baseline gap-x-1">
         <span
           className={cn(
@@ -72,13 +87,28 @@ export function StatTile({
   );
 }
 
+/** A weighment's net, gross and tare weights, net first as the figure that matters. */
+export function WeighmentWeights({
+  weighment,
+}: {
+  weighment: { net: number; gross: number; tare: number };
+}) {
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      <StatTile label="Net" icon={ScaleIcon} value={formatKg(weighment.net)} unit="kg" emphasis />
+      <StatTile label="Gross" icon={appIcons.gross} value={formatKg(weighment.gross)} unit="kg" />
+      <StatTile label="Tare" icon={PackageOpenIcon} value={formatKg(weighment.tare)} unit="kg" />
+    </div>
+  );
+}
+
 /** One fact about the record: icon, what it is, and its value. */
 export function DetailLine({
   icon,
   label,
   children,
 }: {
-  icon: IconType;
+  icon: AppIcon;
   label: string;
   children: React.ReactNode;
 }) {
@@ -161,8 +191,19 @@ export function PhotoStrip({ photos }: { photos: DetailPhoto[] }) {
 }
 
 /** Small heading that separates groups inside a details view. */
-export function DetailsSectionTitle({ children }: { children: React.ReactNode }) {
-  return <h3 className="text-xs font-medium text-foreground">{children}</h3>;
+export function DetailsSectionTitle({
+  icon,
+  children,
+}: {
+  icon?: AppIcon;
+  children: React.ReactNode;
+}) {
+  return (
+    <h3 className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+      {icon && <HugeiconsIcon icon={icon} className="size-3.5 shrink-0 text-muted-foreground" />}
+      {children}
+    </h3>
+  );
 }
 
 /** Bordered group of `DetailLine`s. */
@@ -192,7 +233,7 @@ export function DetailsHero({
   title,
   children,
 }: {
-  icon?: IconType;
+  icon?: AppIcon;
   /** Shown in a round tile when there is no icon. */
   initials?: string;
   title: React.ReactNode;
@@ -238,7 +279,7 @@ export function DetailsFooterItem({
   label,
   children,
 }: {
-  icon: IconType;
+  icon: AppIcon;
   label: string;
   children: React.ReactNode;
 }) {
