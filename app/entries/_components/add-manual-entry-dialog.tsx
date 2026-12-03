@@ -2,25 +2,21 @@
 
 import { useState } from "react";
 import { http } from "@/lib/http";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "@/components/ui/toast";
 import { Dialog, DialogContent, DialogDescription, DialogHeader } from "@/components/ui/dialog";
 import { FieldGroup } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import type { FacetedFilterOption } from "@/components/data-table";
-import { CenterCombobox } from "@/components/forms/center-combobox";
 import {
   DialogActionFooter,
-  FormField,
   FormRootError,
   FormRequiredNotice,
   setFormServerError,
+  VehicleNumberField,
 } from "@/components/forms";
 import { IconDialogTitle } from "@/components/dialogs/icon-dialog-title";
-import { ImageUploadField } from "@/components/forms/image-upload/image-upload-field";
-import { imagesErrorMessage } from "@/components/forms/image-upload/upload-utils";
-import { WeightInput } from "@/components/forms/weight-input";
+import { ReadingFields } from "@/components/records/reading-fields";
 import { toFormData } from "@/lib/form-data";
 import { appIcons } from "@/lib/icons";
 import {
@@ -113,57 +109,14 @@ function AddManualEntryForm({
       <FormRequiredNotice />
 
       <FieldGroup className="gap-3">
-        <FormField control={control} name="vehicle_number" label="Vehicle Number">
-          {(field) => (
-            <Input
-              {...field}
-              placeholder="e.g. MH12AB1234"
-              autoComplete="off"
-              className="h-8 font-mono text-xs uppercase"
-            />
-          )}
-        </FormField>
-
-        <div className="grid grid-cols-3 gap-3">
-          <FormField
-            control={control}
-            name="center_id"
-            label="Center"
-            className="col-span-2 min-w-0"
-          >
-            {(field) => (
-              <CenterCombobox
-                id={field.id}
-                ref={field.ref}
-                options={centerOptions}
-                value={field.value}
-                onChange={field.onChange}
-                onBlur={field.onBlur}
-                invalid={field["aria-invalid"]}
-                disabled={isSubmitting}
-              />
-            )}
-          </FormField>
-
-          <FormField control={control} name="weight" label="Weight (kg)" className="min-w-0">
-            {(field) => <WeightInput {...field} />}
-          </FormField>
-        </div>
-
-        <Controller
+        <VehicleNumberField control={control} name="vehicle_number" />
+        <ReadingFields
           control={control}
-          name="images"
-          render={({ field, fieldState }) => (
-            <ImageUploadField
-              id="manual-entry-images"
-              label="Photos"
-              value={field.value}
-              onChange={field.onChange}
-              error={imagesErrorMessage(fieldState.error)}
-              disabled={isSubmitting}
-              onCompressingChange={setIsCompressing}
-            />
-          )}
+          names={{ center: "center_id", weight: "weight", images: "images" }}
+          imagesId="manual-entry-images"
+          centerOptions={centerOptions}
+          disabled={isSubmitting}
+          onCompressingChange={setIsCompressing}
         />
       </FieldGroup>
 

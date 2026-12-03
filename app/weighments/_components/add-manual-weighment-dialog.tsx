@@ -2,34 +2,26 @@
 
 import { useState } from "react";
 import { http } from "@/lib/http";
-import { Controller, useForm, type Control } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "@/components/ui/toast";
 import { Dialog, DialogContent, DialogDescription, DialogHeader } from "@/components/ui/dialog";
-import { FieldGroup } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import type { FacetedFilterOption } from "@/components/data-table";
-import { CenterCombobox } from "@/components/forms/center-combobox";
 import {
   DialogActionFooter,
-  FormField,
   FormRootError,
   FormRequiredNotice,
   setFormServerError,
+  VehicleNumberField,
 } from "@/components/forms";
 import { IconDialogTitle } from "@/components/dialogs/icon-dialog-title";
-import { ImageUploadField } from "@/components/forms/image-upload/image-upload-field";
-import { imagesErrorMessage } from "@/components/forms/image-upload/upload-utils";
-import { WeightInput } from "@/components/forms/weight-input";
 import { toFormData } from "@/lib/form-data";
 import { appIcons } from "@/lib/icons";
-import { cn } from "@/lib/utils";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowDownRight01Icon, ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 import {
   createManualWeighmentSchema,
   type CreateManualWeighmentInput,
 } from "@/lib/schemas/weighments";
+import { ReadingPanel } from "./reading-panel";
 
 interface AddManualWeighmentDialogProps {
   open: boolean;
@@ -69,103 +61,6 @@ const INITIAL_VALUES: CreateManualWeighmentInput = {
   in_images: [],
   out_images: [],
 };
-
-interface ReadingPanelProps {
-  direction: "in" | "out";
-  control: Control<CreateManualWeighmentInput>;
-  centerOptions: FacetedFilterOption[];
-  disabled: boolean;
-  onCompressingChange: (isCompressing: boolean) => void;
-}
-
-/** Center, weight and photos for one of the weighment's two readings. */
-function ReadingPanel({
-  direction,
-  control,
-  centerOptions,
-  disabled,
-  onCompressingChange,
-}: ReadingPanelProps) {
-  const isIn = direction === "in";
-  const titleId = `manual-${direction}-panel-title`;
-
-  return (
-    <section
-      aria-labelledby={titleId}
-      className="flex min-w-0 flex-col rounded-lg border border-border/75 bg-card"
-    >
-      <header className="flex items-center gap-2.5 border-b border-border/60 px-3 py-2.5">
-        <span
-          className={cn(
-            "flex size-7 shrink-0 items-center justify-center rounded-md border",
-            isIn
-              ? "border-primary/25 bg-primary/10 text-primary"
-              : "border-terracotta/25 bg-terracotta/10 text-terracotta",
-          )}
-        >
-          <HugeiconsIcon
-            icon={isIn ? ArrowDownRight01Icon : ArrowUpRight01Icon}
-            className="size-4"
-          />
-        </span>
-        <div className="flex min-w-0 flex-col">
-          <h3 id={titleId} className="text-xs font-semibold text-foreground">
-            {isIn ? "In reading" : "Out reading"}
-          </h3>
-          <p className="text-2xs text-muted-foreground">
-            {isIn ? "When the vehicle arrives" : "When the vehicle leaves"}
-          </p>
-        </div>
-      </header>
-      <FieldGroup className="gap-3 p-3">
-        <div className="grid grid-cols-3 gap-3">
-          <FormField
-            control={control}
-            name={`${direction}_center_id`}
-            label="Center"
-            className="col-span-2 min-w-0"
-          >
-            {(field) => (
-              <CenterCombobox
-                id={field.id}
-                ref={field.ref}
-                options={centerOptions}
-                value={field.value}
-                onChange={field.onChange}
-                onBlur={field.onBlur}
-                invalid={field["aria-invalid"]}
-                disabled={disabled}
-              />
-            )}
-          </FormField>
-          <FormField
-            control={control}
-            name={`${direction}_weight`}
-            label="Weight (kg)"
-            className="min-w-0"
-          >
-            {(field) => <WeightInput {...field} />}
-          </FormField>
-        </div>
-        <Controller
-          control={control}
-          name={`${direction}_images`}
-          render={({ field, fieldState }) => (
-            <ImageUploadField
-              id={`manual-${direction}-images`}
-              label="Photos"
-              value={field.value}
-              onChange={field.onChange}
-              error={imagesErrorMessage(fieldState.error)}
-              disabled={disabled}
-              onCompressingChange={onCompressingChange}
-            />
-          )}
-        />
-      </FieldGroup>
-    </section>
-  );
-}
 
 /** Mounted with the dialog, so every opening starts from an empty form. */
 function AddManualWeighmentForm({
@@ -211,21 +106,7 @@ function AddManualWeighmentForm({
       <FormRootError control={control} />
 
       <div className="flex flex-col gap-2 rounded-lg border border-border/75 bg-muted/30 p-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-        <FormField
-          control={control}
-          name="vehicle_number"
-          label="Vehicle Number"
-          className="sm:max-w-xs"
-        >
-          {(field) => (
-            <Input
-              {...field}
-              placeholder="e.g. MH12AB1234"
-              autoComplete="off"
-              className="h-8 font-mono text-xs uppercase"
-            />
-          )}
-        </FormField>
+        <VehicleNumberField control={control} name="vehicle_number" className="sm:max-w-xs" />
         <FormRequiredNotice />
       </div>
 
