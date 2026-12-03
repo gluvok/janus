@@ -1,27 +1,19 @@
-import { useEffect, useSyncExternalStore } from "react";
 import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 import type {
   ColumnVisibilityState,
   SortingState,
   PaginationState,
   Updater,
 } from "@tanstack/react-table";
-import {
-  type TableItemState,
-  type TableId,
-  TABLE_STRATEGIES,
-  DEFAULT_TABLE_ITEM_STATE,
-} from "@/lib/table-strategy";
+import { getDefaultTableState, type TableItemState } from "@/lib/table/strategy";
+import { browserStorage } from "../browser-storage";
+import { mergePersistedTables } from "./merge-persisted";
 
 function resolveUpdater<T>(updaterOrValue: Updater<T>, previousValue: T): T {
   return typeof updaterOrValue === "function"
     ? (updaterOrValue as (old: T) => T)(previousValue)
     : updaterOrValue;
-}
-
-export function getDefaultTableState(tableId: string): TableItemState {
-  return TABLE_STRATEGIES[tableId as TableId]?.defaultState ?? DEFAULT_TABLE_ITEM_STATE;
 }
 
 interface DataTableStoreState {
@@ -151,71 +143,10 @@ export const useDataTableStore = create<DataTableStoreState>()(
     }),
     {
       name: "mesto_tables_state",
-      storage: createJSONStorage(() =>
-        typeof window !== "undefined"
-          ? window.localStorage
-          : {
-              getItem: () => null,
-              setItem: () => {},
-              removeItem: () => {},
-            },
-      ),
+      storage: browserStorage(),
       partialize: (state) => ({ tables: state.tables }),
       skipHydration: true,
-      merge: (persistedState, currentState) => {
-        const persisted = persistedState as Partial<DataTableStoreState> | undefined;
-        if (!persisted?.tables || typeof persisted.tables !== "object") {
-          return currentState;
-        }
-        const mergedTables: Record<string, TableItemState> = {};
-        for (const [tableId, tableState] of Object.entries(persisted.tables)) {
-          if (!tableState) continue;
-          const defaultState = getDefaultTableState(tableId);
-          mergedTables[tableId] = {
-            ...defaultState,
-            ...tableState,
-            pagination: {
-              ...defaultState.pagination,
-              ...tableState.pagination,
-            },
-            columnVisibility: {
-              ...defaultState.columnVisibility,
-              ...tableState.columnVisibility,
-            },
-            filters: tableState.filters ?? defaultState.filters,
-          };
-        }
-        return {
-          ...currentState,
-          tables: mergedTables,
-        };
-      },
+      merge: mergePersistedTables,
     },
   ),
 );
-
-function subscribeToHydration(onChange: () => void) {
-  const unsubHydrate = useDataTableStore.persist.onHydrate(onChange);
-  const unsubFinishHydration = useDataTableStore.persist.onFinishHydration(onChange);
-  return () => {
-    unsubHydrate();
-    unsubFinishHydration();
-  };
-}
-
-export function useTableHydrated(): boolean {
-  const hydrated = useSyncExternalStore(
-    subscribeToHydration,
-    () => useDataTableStore.persist.hasHydrated(),
-    // Hydration is skipped on the server (`skipHydration`).
-    () => false,
-  );
-
-  useEffect(() => {
-    if (!useDataTableStore.persist.hasHydrated()) {
-      void useDataTableStore.persist.rehydrate();
-    }
-  }, []);
-
-  return hydrated;
-}

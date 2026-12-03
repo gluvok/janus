@@ -11,7 +11,7 @@ import {
   FormRootError,
   setFormServerError,
 } from "@/components/form-primitives";
-import { ADMIN_PANEL_PATH } from "@/lib/admin-panel-path";
+import { ADMIN_PANEL_PATH } from "@/lib/auth/admin-panel-path";
 import { http } from "@/lib/http";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";

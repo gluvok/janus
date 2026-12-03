@@ -42,7 +42,7 @@ import {
   evaluateEntryPlateEdit,
   evaluateWeighmentPlateEdit,
   hasRoleAccess,
-} from "../lib/rbac.ts";
+} from "../lib/rbac/index.ts";
 import { centerNameSchema, centerSchema, updateCenterSchema } from "../lib/schemas/centers.ts";
 import { factoryFormSchema, factorySchema, updateFactorySchema } from "../lib/schemas/factory.ts";
 import {
@@ -69,7 +69,8 @@ import {
   weighmentTypeSchema,
 } from "../lib/schemas/weighments/index.ts";
 import { createSupportRequestSchema } from "../lib/schemas/support.ts";
-import { paginationQuerySchema, sanitizePostgrestSearch } from "../lib/api-query-params.ts";
+import { paginationQuerySchema } from "../lib/api/query/pagination.ts";
+import { sanitizePostgrestSearch } from "../lib/api/query/search.ts";
 import { sanitizeRedirectPath } from "../lib/utils.ts";
 
 // ------------------------------------------------------------------------------

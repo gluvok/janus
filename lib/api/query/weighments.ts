@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
+import { executePaginatedEntityQuery } from "./entity-query";
 import {
-  executePaginatedEntityQuery,
   parseIdFilter,
   applyCommaSeparatedIdFilter,
   applyCommaSeparatedEnumFilter,
   type TableQuery,
-} from "@/lib/api-query";
+} from "./filters";
 import {
   WEIGHMENT_TYPES,
   weighmentTypeSchema,

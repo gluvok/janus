@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { setUnauthorizedHandler } from "@/lib/http";
-import { ADMIN_PANEL_PATH } from "@/lib/admin-panel-path";
+import { ADMIN_PANEL_PATH } from "@/lib/auth/admin-panel-path";
 import { SsrUserContext, userStore } from "@/stores/use-user-store";
 import { SsrFactoryContext, factoryStore } from "@/stores/use-factory-store";
-import { useDataTableStore } from "@/stores/use-data-table-store";
+import { useDataTableStore } from "@/stores/data-table";
 import { useModeStore } from "@/stores/use-mode-store";
 import { BootSplash } from "@/components/boot-splash";
 import { toast } from "@/components/ui/toast";

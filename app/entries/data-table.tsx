@@ -42,7 +42,7 @@ import {
 } from "@/lib/rbac";
 import { useWeighmentPdfDownload } from "@/hooks/use-weighment-pdf-download";
 import { useFilterOptions } from "@/hooks/use-filter-options";
-import { formatCenterOptions, formatUserOptions } from "@/lib/table-filter-helpers";
+import { formatCenterOptions, formatUserOptions } from "@/lib/table/filter-helpers";
 import type { EntityMode } from "@/stores/use-mode-store";
 import { useUserStore } from "@/stores/use-user-store";
 import { getEntryColumns, type EntriesTableMeta, type EntryRow } from "./columns";

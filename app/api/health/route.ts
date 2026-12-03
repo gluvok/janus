@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
-import { toErrorResponse } from "@/lib/api-handler";
+import { toErrorResponse } from "@/lib/api";
 import { enforceRateLimit, getClientIp, healthCheckLimiter } from "@/lib/rate-limit";
 import { supabase } from "@/lib/supabase";
 

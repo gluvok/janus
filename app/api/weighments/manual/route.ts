@@ -7,12 +7,12 @@ import {
   ServiceError,
   validationErrorResponse,
   type ApiContext,
-} from "@/lib/api-handler";
+} from "@/lib/api";
 import { manualWeighmentCreateLimiter, tableReadLimiters } from "@/lib/rate-limit";
-import { getFormFiles, removeEntryImages, uploadEntryImages } from "@/lib/entry-images";
+import { getFormFiles, removeEntryImages, uploadEntryImages } from "@/lib/api/entry-images";
 import { RBAC_MATRIX } from "@/lib/rbac";
 import { supabase } from "@/lib/supabase";
-import { executeManualWeighmentsQuery } from "@/lib/weighments-query";
+import { executeManualWeighmentsQuery } from "@/lib/api/query/weighments";
 import { createManualWeighmentSchema } from "@/lib/schemas/weighments";
 
 export const GET = handleApiRoute(async (request: Request, context: ApiContext) => {

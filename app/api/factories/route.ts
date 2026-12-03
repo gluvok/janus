@@ -9,7 +9,7 @@ import {
   ServiceError,
   validationErrorResponse,
   type ApiContext,
-} from "@/lib/api-handler";
+} from "@/lib/api";
 import { factoryReadLimiter, factoryUpdateLimiter } from "@/lib/rate-limit";
 import { RBAC_MATRIX } from "@/lib/rbac";
 import { updateFactorySessionCache } from "@/lib/auth";

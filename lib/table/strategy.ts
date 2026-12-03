@@ -97,3 +97,7 @@ export const TABLE_STRATEGIES = {
 } as const;
 
 export type TableId = keyof typeof TABLE_STRATEGIES;
+
+export function getDefaultTableState(tableId: string): TableItemState {
+  return TABLE_STRATEGIES[tableId as TableId]?.defaultState ?? DEFAULT_TABLE_ITEM_STATE;
+}

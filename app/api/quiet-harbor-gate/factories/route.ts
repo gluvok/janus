@@ -9,7 +9,7 @@ import {
   handleAdminApiRoute,
   parseJsonBody,
   validationErrorResponse,
-} from "@/lib/api-handler";
+} from "@/lib/api";
 import {
   adminUsername,
   centerNames,

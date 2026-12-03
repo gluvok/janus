@@ -1,11 +1,7 @@
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import * as z from "zod";
-import {
-  executePaginatedEntityQuery,
-  applyCommaSeparatedIdFilter,
-  applyCommaSeparatedEnumFilter,
-} from "@/lib/api-query";
+import { executeAutomaticEntriesQuery } from "@/lib/api/query/entries";
 import {
   handleApiRoute,
   handleDeviceApiRoute,
@@ -13,62 +9,17 @@ import {
   ServiceError,
   validationErrorResponse,
   type ApiContext,
-} from "@/lib/api-handler";
+} from "@/lib/api";
 import { plateCorrectionLimiter, tableReadLimiters } from "@/lib/rate-limit";
-import { handleAutomaticPlateCorrection } from "@/lib/api-plate-correction";
-import { getFormFiles, removeEntryImages, uploadEntryImages } from "@/lib/entry-images";
+import { handleAutomaticPlateCorrection } from "@/lib/api/plate-correction";
+import { getFormFiles, removeEntryImages, uploadEntryImages } from "@/lib/api/entry-images";
 import { supabase } from "@/lib/supabase";
-import {
-  AUTOMATIC_ENTRY_SELECT_PROJECTION,
-  ENTRY_TYPES,
-  entryTypeSchema,
-  postAutomaticEntrySchema,
-  type AutomaticEntry,
-  type EntryType,
-} from "@/lib/schemas/entries";
+import { postAutomaticEntrySchema, type EntryType } from "@/lib/schemas/entries";
 
 const idempotencyKeySchema = z.uuidv7({ error: "Idempotency-Key header must be a UUIDv7." });
 
-const ALLOWED_SORT_COLUMNS = [
-  "id",
-  "vehicle_number",
-  "weight",
-  "type",
-  "weighment_id",
-  "center_id",
-  "center_name",
-  "created_at",
-  "updated_at",
-] as const;
-
 export const GET = handleApiRoute(async (request: Request, context: ApiContext) => {
-  return executePaginatedEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], AutomaticEntry>({
-    request,
-    factoryId: context.factory.id,
-    table: "automatic_entries_view",
-    select: AUTOMATIC_ENTRY_SELECT_PROJECTION,
-    allowedSortColumns: ALLOWED_SORT_COLUMNS,
-    defaultSort: { col: "created_at", ascending: false },
-    searchColumns: ["vehicle_number", "center_name"],
-    integerColumns: ["id", "weighment_id"],
-    numericColumns: ["weight"],
-    enumColumns: [{ column: "type", values: ENTRY_TYPES }],
-    integerFilterColumns: ["id"],
-    applyCustomFilters: (query, params) => {
-      let filtered = applyCommaSeparatedIdFilter(
-        query,
-        params.get("center_id") || params.get("center_ids"),
-        "center_id",
-      );
-      filtered = applyCommaSeparatedEnumFilter(
-        filtered,
-        params.get("type"),
-        "type",
-        entryTypeSchema,
-      );
-      return filtered;
-    },
-  });
+  return executeAutomaticEntriesQuery(request, context.factory.id);
 }, tableReadLimiters.entriesAutomatic);
 
 export const POST = handleDeviceApiRoute(async (request: Request, center) => {

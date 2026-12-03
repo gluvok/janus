@@ -1,18 +1,16 @@
-import { NextResponse } from "next/server";
+import type { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
-import type * as z from "zod";
 import {
   AuthError,
   authenticateCenter,
   getAuthSession,
+  isAdminPassword,
   type AuthenticatedCenter,
 } from "@/lib/auth";
-import { isAdminPassword } from "@/lib/admin-auth";
 import { hasRoleAccess } from "@/lib/rbac";
 import {
   ADMIN_PASSWORD_FAILURES_ALLOWED,
   DEVICE_KEY_FAILURES_ALLOWED,
-  RateLimitError,
   type RateLimiter,
   adminPanelLimiter,
   adminPasswordFailureLimiter,
@@ -26,39 +24,11 @@ import {
 } from "@/lib/rate-limit";
 import type { User, UserRole } from "@/lib/schemas/users";
 import type { Factory } from "@/lib/schemas/factory";
+import { ServiceError, toErrorResponse } from "./errors";
 
 export interface ApiContext {
   user: User;
   factory: Factory;
-}
-
-export class ServiceError extends Error {
-  constructor(
-    message: string,
-    public statusCode: number,
-  ) {
-    super(message);
-    this.name = "ServiceError";
-  }
-}
-
-/**
- * Reads a JSON body, or null when there is none. Only `application/json` is accepted: a
- * cross-site form can post text/plain with a cookie attached, but not JSON without a preflight.
- */
-export async function parseJsonBody(request: Request): Promise<unknown> {
-  const contentType = request.headers.get("content-type") ?? "";
-  if (!contentType.toLowerCase().startsWith("application/json")) return null;
-  return request.json().catch(() => null);
-}
-
-/** Reads a multipart body; a request that isn't multipart is the caller's error (400). */
-export async function parseFormData(request: Request): Promise<FormData> {
-  const formData = await request.formData().catch(() => null);
-  if (!formData) {
-    throw new ServiceError("Expected multipart form data.", StatusCodes.BAD_REQUEST);
-  }
-  return formData;
 }
 
 export function requireRoles(context: ApiContext, allowedRoles: readonly UserRole[]): void {
@@ -67,44 +37,11 @@ export function requireRoles(context: ApiContext, allowedRoles: readonly UserRol
   }
 }
 
-export function validationErrorResponse(error: z.ZodError): NextResponse {
-  return NextResponse.json(
-    { error: error.issues[0]?.message ?? "Validation failed" },
-    { status: StatusCodes.BAD_REQUEST },
-  );
-}
-
-export function toErrorResponse(err: unknown): NextResponse {
-  if (err instanceof RateLimitError) {
-    return rateLimitResponse(err);
-  }
-  const isKnown = err instanceof AuthError || err instanceof ServiceError;
-  if (isKnown && err.statusCode < StatusCodes.INTERNAL_SERVER_ERROR) {
-    return NextResponse.json({ error: err.message }, { status: err.statusCode });
-  }
-  console.error("[API Error]", err);
-  return NextResponse.json(
-    { error: "Internal Server Error" },
-    { status: StatusCodes.INTERNAL_SERVER_ERROR },
-  );
-}
-
-/** 429 with the same `{ error }` body as other errors, plus Retry-After in seconds. */
-export function rateLimitResponse(err: RateLimitError): NextResponse {
-  return NextResponse.json(
-    { error: err.message },
-    {
-      status: err.statusCode,
-      headers: { "Retry-After": String(err.retryAfterSeconds) },
-    },
-  );
-}
-
 /**
  * Wraps an API route handler: verifies the caller's session cookie, passes the signed-in
  * user and factory to the handler, spends one request from `limiter` for that user, and
  * keeps 500 errors from leaking stack traces or database details. The limiter is required, so every route picks
- * its own limit (see lib/rate-limit.ts).
+ * its own limit (see lib/rate-limit/limiters.ts).
  */
 export function handleApiRoute(
   handler: (request: Request, context: ApiContext) => Promise<NextResponse>,

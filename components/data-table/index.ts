@@ -32,4 +32,5 @@ export { DataTableLayout } from "./layout";
 
 export { type DataTableFilterConfig } from "./toolbar";
 
-export { useDataTable, endpointFetcher } from "@/hooks/use-data-table";
+export { useDataTable } from "@/hooks/data-table/use-data-table";
+export { endpointFetcher } from "@/hooks/data-table/endpoint-fetcher";

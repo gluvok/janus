@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
 import { DeleteObjectsCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { StatusCodes } from "http-status-codes";
-import { ServiceError } from "@/lib/api-handler";
-import { R2_BUCKET, R2_PUBLIC_URL, r2 } from "@/lib/r2";
+import { ServiceError } from "@/lib/api";
+import { R2_BUCKET, R2_PUBLIC_URL, r2 } from "@/lib/api/r2";
 import {
   type AllowedImageType,
   detectImageType,

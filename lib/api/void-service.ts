@@ -6,7 +6,7 @@ import {
   ServiceError,
   validationErrorResponse,
   type ApiContext,
-} from "@/lib/api-handler";
+} from "@/lib/api";
 import { RBAC_MATRIX } from "@/lib/rbac";
 import { supabase } from "@/lib/supabase";
 import { voidRecordSchema } from "@/lib/validation/void";

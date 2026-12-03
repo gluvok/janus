@@ -5,7 +5,7 @@ import {
   executeAllEntityQuery,
   applyCommaSeparatedEnumFilter,
   type PaginatedEntityQueryOptions,
-} from "@/lib/api-query";
+} from "@/lib/api/query";
 import {
   handleApiRoute,
   parseJsonBody,
@@ -13,7 +13,7 @@ import {
   ServiceError,
   validationErrorResponse,
   type ApiContext,
-} from "@/lib/api-handler";
+} from "@/lib/api";
 import { tableReadLimiters, userWriteLimiter } from "@/lib/rate-limit";
 import { RBAC_MATRIX } from "@/lib/rbac";
 import {

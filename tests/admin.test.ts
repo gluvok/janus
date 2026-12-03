@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { adminUsername, centerNames, createFactorySchema } from "../lib/schemas/onboarding.ts";
-import { isAdminPassword } from "../lib/admin-auth.ts";
+import { isAdminPassword } from "../lib/auth/admin.ts";
 
 afterEach(() => {
   vi.unstubAllEnvs();

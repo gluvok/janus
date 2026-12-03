@@ -6,7 +6,7 @@ import {
   ServiceError,
   validationErrorResponse,
   type ApiContext,
-} from "@/lib/api-handler";
+} from "@/lib/api";
 import { supportLimiter } from "@/lib/rate-limit";
 import { supabase } from "@/lib/supabase";
 import { createSupportRequestSchema } from "@/lib/schemas/support";

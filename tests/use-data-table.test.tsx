@@ -2,8 +2,8 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { useDataTable } from "@/hooks/use-data-table";
-import { useDataTableStore } from "@/stores/use-data-table-store";
+import { useDataTable } from "@/hooks/data-table/use-data-table";
+import { useDataTableStore } from "@/stores/data-table";
 
 interface Row {
   id: number;

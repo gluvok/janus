@@ -19,7 +19,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { appIcons } from "@/lib/icons";
 import { useFilterOptions } from "@/hooks/use-filter-options";
-import { formatCenterOptions, formatUserOptions } from "@/lib/table-filter-helpers";
+import { formatCenterOptions, formatUserOptions } from "@/lib/table/filter-helpers";
 import type { EntityMode } from "@/stores/use-mode-store";
 import { changelogColumns } from "./columns";
 import type { Changelog } from "@/lib/schemas/changelog";

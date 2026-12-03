@@ -4,7 +4,7 @@ import argon2 from "argon2";
 import { supabase } from "@/lib/supabase";
 import { loginSchema } from "@/lib/schemas/users";
 import { createSession, getSessionCookieOptions } from "@/lib/auth";
-import { parseJsonBody, rateLimitResponse, validationErrorResponse } from "@/lib/api-handler";
+import { parseJsonBody, rateLimitResponse, validationErrorResponse } from "@/lib/api";
 import {
   LOGIN_FAILURES_ALLOWED,
   RateLimitError,

@@ -1,5 +1,6 @@
 import type { NextResponse } from "next/server";
-import { executePaginatedEntityQuery, applyCommaSeparatedEnumFilter } from "@/lib/api-query";
+import { executePaginatedEntityQuery } from "./entity-query";
+import { applyCommaSeparatedEnumFilter } from "./filters";
 import {
   CHANGELOG_ACTIONS,
   CHANGELOG_ENTRY_TYPES,

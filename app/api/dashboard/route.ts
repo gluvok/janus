@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import * as z from "zod";
-import { handleApiRoute, ServiceError, validationErrorResponse } from "@/lib/api-handler";
+import { handleApiRoute, ServiceError, validationErrorResponse } from "@/lib/api";
 import { dashboardReadLimiter } from "@/lib/rate-limit";
 import { supabase } from "@/lib/supabase";
 import type { DashboardStats } from "@/lib/schemas/dashboard";

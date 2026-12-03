@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { parseIdFilter } from "../lib/api-query.ts";
+import { parseIdFilter } from "../lib/api/query/filters.ts";
 
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 

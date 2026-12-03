@@ -2,7 +2,7 @@ import argon2 from "argon2";
 import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
 import { updateUserSessionCache, invalidateAllUserSessionCache } from "@/lib/auth";
-import { ServiceError } from "@/lib/api-handler";
+import { ServiceError } from "@/lib/api";
 import { type CreateUserInput, type UpdateUserInput } from "@/lib/schemas/users";
 
 export const ALLOWED_SORT_COLUMNS = [

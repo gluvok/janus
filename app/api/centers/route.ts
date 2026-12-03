@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
-import { executePaginatedEntityQuery, executeAllEntityQuery } from "@/lib/api-query";
+import { executePaginatedEntityQuery, executeAllEntityQuery } from "@/lib/api/query";
 import { updateCenterSchema, type Center } from "@/lib/schemas/centers";
 import {
   handleApiRoute,
@@ -10,7 +10,7 @@ import {
   ServiceError,
   validationErrorResponse,
   type ApiContext,
-} from "@/lib/api-handler";
+} from "@/lib/api";
 import { centerUpdateLimiter, tableReadLimiters } from "@/lib/rate-limit";
 import { RBAC_MATRIX } from "@/lib/rbac";
 

@@ -7,7 +7,7 @@ import {
   ServiceError,
   validationErrorResponse,
   type ApiContext,
-} from "@/lib/api-handler";
+} from "@/lib/api";
 import {
   ACCOUNT_PASSWORD_FAILURES_ALLOWED,
   accountPasswordFailureLimiter,

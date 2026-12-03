@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vitest";
-import { parseJsonBody } from "../lib/api-handler.ts";
-import { getSessionUser } from "../lib/auth.ts";
+import { parseJsonBody } from "../lib/api/request.ts";
+import { getSessionUser } from "../lib/auth/index.ts";
 
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 // Every session lookup fails, as it does when the database cannot be reached.

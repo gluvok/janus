@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { StatusCodes } from "http-status-codes";
 import { SESSION_COOKIE_NAME, invalidateSessionCache, hashSessionToken } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
-import { toErrorResponse } from "@/lib/api-handler";
+import { toErrorResponse } from "@/lib/api";
 import { enforceRateLimit, getClientIp, logoutLimiter } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {

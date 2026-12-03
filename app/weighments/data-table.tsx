@@ -28,7 +28,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
 import { useFilterOptions } from "@/hooks/use-filter-options";
-import { formatCenterOptions, formatUserOptions } from "@/lib/table-filter-helpers";
+import { formatCenterOptions, formatUserOptions } from "@/lib/table/filter-helpers";
 import type { EntityMode } from "@/stores/use-mode-store";
 import { useUserStore } from "@/stores/use-user-store";
 import type { PhotoItem } from "@/components/photos-dialog";

@@ -1,12 +1,7 @@
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import * as z from "zod";
-import {
-  parseJsonBody,
-  ServiceError,
-  validationErrorResponse,
-  type ApiContext,
-} from "@/lib/api-handler";
+import { parseJsonBody, ServiceError, validationErrorResponse, type ApiContext } from "@/lib/api";
 import { getPlateEditPolicy } from "@/lib/rbac";
 import { supabase } from "@/lib/supabase";
 import { plateCorrectionSchema } from "@/lib/validation/helpers";

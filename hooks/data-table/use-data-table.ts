@@ -1,27 +1,23 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { http } from "@/lib/http";
 import {
   useTable,
-  type ColumnVisibilityState,
-  type PaginationState,
   type RowData,
   type RowSelectionState,
-  type SortingState,
   type TableMeta,
   type TableOptions,
-  type Updater,
 } from "@tanstack/react-table";
 import type { DateRange } from "react-day-picker";
 import { features, type DataTableFeatures } from "@/components/data-table/features";
 import { useDebounce } from "@/hooks/use-debounce";
 import { queryKeys } from "@/lib/query-keys";
 import { getErrorMessage } from "@/lib/utils";
-import {
-  getDefaultTableState,
-  useDataTableStore,
-  useTableHydrated,
-} from "@/stores/use-data-table-store";
+import { getDefaultTableState } from "@/lib/table/strategy";
+import { useDataTableStore, useTableHydrated } from "@/stores/data-table";
+import { buildQueryParams } from "./build-query-params";
+import { tableActions } from "./table-actions";
+import { getRowId } from "./get-row-id";
+import { useClampPage } from "./use-clamp-page";
 
 interface UseDataTableOptions<TData extends RowData> {
   tableId: string;
@@ -34,19 +30,6 @@ interface UseDataTableOptions<TData extends RowData> {
 }
 
 const NO_ROWS: never[] = [];
-
-export function endpointFetcher<TData>(endpoint: string) {
-  return async (
-    params: Record<string, unknown>,
-    signal: AbortSignal,
-  ): Promise<{ data: TData[]; totalCount: number }> => {
-    const res = await http.get<{ data: TData[]; totalCount: number }>(endpoint, {
-      params,
-      signal,
-    });
-    return res.data;
-  };
-}
 
 export function useDataTable<TData extends RowData>({
   tableId,
@@ -86,41 +69,31 @@ export function useDataTable<TData extends RowData>({
 
   const debouncedSearch = useDebounce(search, 300);
 
-  const actions = () => useDataTableStore.getState();
-  const setSearch = (val: string) => actions().setTableSearch(tableId, val);
-  const setFilter = (key: string, val: string) => actions().setTableFilter(tableId, key, val);
-  const setDateRange = (range: DateRange | undefined) =>
-    actions().setTableDateRange(
-      tableId,
-      range ? { from: range.from?.toISOString(), to: range.to?.toISOString() } : undefined,
-    );
-  const setSorting = (updater: Updater<SortingState>) =>
-    actions().setTableSorting(tableId, updater);
-  const removeSort = (columnId: string) => actions().removeTableSort(tableId, columnId);
-  const resetSorting = () => actions().resetTableSorting(tableId);
-  const setPagination = (updater: Updater<PaginationState>) =>
-    actions().setTablePagination(tableId, updater);
-  const setColumnVisibility = (updater: Updater<ColumnVisibilityState>) =>
-    actions().setTableColumnVisibility(tableId, updater);
-  const setFiltersHidden = (hidden: boolean) => actions().setTableFiltersHidden(tableId, hidden);
-  const resetAllFilters = () => actions().resetTableFilters(tableId);
+  const {
+    setSearch,
+    setFilter,
+    setDateRange,
+    setSorting,
+    removeSort,
+    resetSorting,
+    setPagination,
+    setColumnVisibility,
+    setFiltersHidden,
+    resetAllFilters,
+  } = tableActions(tableId);
 
   // Typing resets the page at once but the search itself is debounced: wait for it, or a page
   // past the first would fetch twice (old search, then new).
   const isSearchSettled = search === debouncedSearch;
 
-  const queryParams: Record<string, unknown> = {
-    page: pagination.pageIndex + 1,
-    pageSize: pagination.pageSize,
-    sort:
-      sorting.length > 0
-        ? sorting.map((s) => `${s.id}.${s.desc ? "desc" : "asc"}`).join(",")
-        : "none",
-    ...(debouncedSearch && { search: debouncedSearch }),
-    ...(fromIso && { from: fromIso }),
-    ...(toIso && { to: toIso }),
-    ...tableState.filters,
-  };
+  const queryParams = buildQueryParams({
+    pagination,
+    sorting,
+    search: debouncedSearch,
+    from: fromIso,
+    to: toIso,
+    filters: tableState.filters,
+  });
 
   // The key carries every parameter, so a response is only ever shown for the state that asked
   // for it, and a request nobody is waiting for any more is aborted.
@@ -144,33 +117,16 @@ export function useDataTable<TData extends RowData>({
 
   const refresh = () => void query.refetch();
 
-  // Rows were removed since this page was chosen: step back to the last page. Only a count
-  // that was just fetched for this page says so; one cached from an earlier visit may be old.
+  // Only a count that was just fetched for this page says rows were removed; one cached from an
+  // earlier visit may be old.
   const isCountFresh = query.isSuccess && !query.isFetching && !query.isPlaceholderData;
-  const loadedCount = isCountFresh ? query.data.totalCount : undefined;
-  useEffect(() => {
-    if (loadedCount === undefined) return;
-    const lastPageIndex = Math.max(0, Math.ceil(loadedCount / pagination.pageSize) - 1);
-    if (pagination.pageIndex > lastPageIndex) {
-      useDataTableStore
-        .getState()
-        .setTablePagination(tableId, (prev) => ({ ...prev, pageIndex: lastPageIndex }));
-    }
-  }, [loadedCount, pagination.pageIndex, pagination.pageSize, tableId]);
+  useClampPage(tableId, pagination, isCountFresh ? query.data.totalCount : undefined);
 
   const table = useTable({
     features,
     data,
     columns,
-    getRowId: (row, index) => {
-      if ("id" in row) {
-        const id = (row as { id?: unknown }).id;
-        if (typeof id === "string" || typeof id === "number") {
-          return String(id);
-        }
-      }
-      return String(index);
-    },
+    getRowId,
     manualPagination: true,
     rowCount: totalCount,
     manualSorting: true,

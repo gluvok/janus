@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { RateLimiterMemory } from "rate-limiter-flexible";
 import { expect, test, vi } from "vitest";
-import * as rateLimits from "../lib/rate-limit.ts";
+import * as rateLimits from "../lib/rate-limit/index.ts";
 import {
   RateLimitError,
   type RateLimiter,
@@ -10,7 +10,7 @@ import {
   enforceRateLimit,
   getClientIp,
   recordFailure,
-} from "../lib/rate-limit.ts";
+} from "../lib/rate-limit/index.ts";
 
 const memoryLimiter = (options: ConstructorParameters<typeof RateLimiterMemory>[0]) => ({
   memory: new RateLimiterMemory(options),

@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
+import { persist } from "zustand/middleware";
+import { browserStorage } from "./browser-storage";
 import type { OperationalMode } from "@/lib/rbac";
 
 export type EntityMode = OperationalMode;
@@ -28,15 +29,7 @@ export const useModeStore = create<ModeStoreState>()(
     }),
     {
       name: "mesto_entity_mode",
-      storage: createJSONStorage(() =>
-        typeof window !== "undefined"
-          ? window.localStorage
-          : {
-              getItem: () => null,
-              setItem: () => {},
-              removeItem: () => {},
-            },
-      ),
+      storage: browserStorage(),
       partialize: (state) => ({ modes: state.modes }),
       // Loaded by BootingScreen before any page mounts, so the server and first client
       // render agree.

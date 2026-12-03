@@ -12,7 +12,7 @@ import { DataTableViewOptions } from "./view-options";
 import { DataTableFacetedFilter, type FacetedFilterOption } from "./faceted-filter";
 import { DataTableClearButton } from "./clear-button";
 import { DatePickerWithRange } from "./date-range-picker";
-import type { UseDataTableReturn } from "@/hooks/use-data-table";
+import type { UseDataTableReturn } from "@/hooks/data-table/use-data-table";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 

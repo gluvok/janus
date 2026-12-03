@@ -1,7 +1,7 @@
-import { handleApiRoute, type ApiContext } from "@/lib/api-handler";
+import { handleApiRoute, type ApiContext } from "@/lib/api";
 import { plateCorrectionLimiter, tableReadLimiters } from "@/lib/rate-limit";
-import { handleAutomaticPlateCorrection } from "@/lib/api-plate-correction";
-import { executeAutomaticWeighmentsQuery } from "@/lib/weighments-query";
+import { handleAutomaticPlateCorrection } from "@/lib/api/plate-correction";
+import { executeAutomaticWeighmentsQuery } from "@/lib/api/query/weighments";
 
 export const GET = handleApiRoute(async (request: Request, context: ApiContext) => {
   return executeAutomaticWeighmentsQuery(request, context.factory.id);
