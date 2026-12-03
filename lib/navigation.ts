@@ -69,5 +69,5 @@ const routeTitleMap: Record<string, string> = allNavItems.reduce(
 
 export function getRouteTitle(pathname: string | null | undefined): string {
   if (!pathname) return "Home";
-  return routeTitleMap[pathname] || "Home";
+  return routeTitleMap[pathname] || "Not Found";
 }
