@@ -1,6 +1,6 @@
 "use client";
 
-import { Enso, InkStroke } from "@/components/app-shell/ink";
+import { Enso } from "@/components/app-shell/ink";
 import { useFactoryStore } from "@/stores/use-factory-store";
 
 /** The signed-in factory's name above the dashboard. */
@@ -14,7 +14,6 @@ export function DashboardHeading() {
         <h1 className="font-heading text-xl font-bold tracking-tight wrap-break-word text-foreground">
           {factoryName}
         </h1>
-        <InkStroke className="w-24" />
         <p className="text-xs text-muted-foreground">
           Vehicles in and out across your weighbridges.
         </p>
