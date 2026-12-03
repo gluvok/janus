@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { InkStroke } from "@/components/app-shell/ink";
 import { getRouteTitle } from "@/lib/navigation";
-import type { EntityMode, ModeEntity } from "@/stores/use-mode-store";
+import type { ModeEntity } from "@/stores/use-mode-store";
 
 const MODE_ENTITY_TITLES: Record<ModeEntity, string> = {
   entries: "Entries",
@@ -11,24 +11,14 @@ const MODE_ENTITY_TITLES: Record<ModeEntity, string> = {
   changelog: "Changelog",
 };
 
-export function parseModeRoute(pathname: string | null | undefined): {
-  entity: ModeEntity;
-  title: string;
-  urlMode: EntityMode | null;
-} | null {
-  if (!pathname) return null;
-  const segments = pathname.split("/").filter(Boolean);
-  const first = segments[0];
-  if (first !== "entries" && first !== "weighments" && first !== "changelog") {
+export function parseModeRoute(
+  pathname: string | null | undefined,
+): { entity: ModeEntity; title: string } | null {
+  const entity = pathname?.slice(1);
+  if (entity !== "entries" && entity !== "weighments" && entity !== "changelog") {
     return null;
   }
-  const second = segments[1];
-  const urlMode: EntityMode | null = second === "automatic" || second === "manual" ? second : null;
-  return {
-    entity: first,
-    title: MODE_ENTITY_TITLES[first],
-    urlMode,
-  };
+  return { entity, title: MODE_ENTITY_TITLES[entity] };
 }
 
 export function AppBreadcrumb() {

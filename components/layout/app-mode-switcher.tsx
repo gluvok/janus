@@ -1,8 +1,7 @@
 "use client";
 
 import type { AppIcon } from "@/lib/icons";
-import { useEffect } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { CpuIcon, UserEdit01Icon } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
@@ -20,30 +19,19 @@ const MODE_OPTIONS: Array<{
 
 export function AppModeSwitcher() {
   const pathname = usePathname();
-  const router = useRouter();
   const modeRoute = parseModeRoute(pathname);
-  const storedMode = useModeStore((state) =>
+  const currentMode = useModeStore((state) =>
     modeRoute ? state.modes[modeRoute.entity] : "automatic",
   );
   const setMode = useModeStore((state) => state.setMode);
-
-  useEffect(() => {
-    if (!modeRoute?.urlMode) return;
-    if (useModeStore.getState().modes[modeRoute.entity] !== modeRoute.urlMode) {
-      setMode(modeRoute.entity, modeRoute.urlMode);
-    }
-  }, [modeRoute?.entity, modeRoute?.urlMode, setMode]);
 
   if (!modeRoute) {
     return null;
   }
 
-  const currentMode = modeRoute.urlMode ?? storedMode;
-
   const handleModeChange = (value: unknown) => {
     if (value !== "automatic" && value !== "manual") return;
     setMode(modeRoute.entity, value);
-    router.push(`/${modeRoute.entity}/${value}`);
   };
 
   return (

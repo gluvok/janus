@@ -64,12 +64,6 @@ const routeTitleMap: Record<string, string> = allNavItems.reduce(
   },
   {
     "/": "Home",
-    "/weighments/automatic": "Automatic Weighments",
-    "/weighments/manual": "Manual Weighments",
-    "/entries/automatic": "Automatic Entries",
-    "/entries/manual": "Manual Entries",
-    "/changelog/automatic": "Automatic Changelog",
-    "/changelog/manual": "Manual Changelog",
   } as Record<string, string>,
 );
 

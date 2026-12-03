@@ -14,16 +14,6 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { type NavItem } from "@/lib/navigation";
-import { useModeStore, type EntityMode, type ModeEntity } from "@/stores/use-mode-store";
-
-/**
- * `/entries`, `/weighments` and `/changelog` link straight to the mode last used, so the
- * prefetched page is the one that opens instead of a redirect fetched on click.
- */
-function navHref(url: string, modes: Record<ModeEntity, EntityMode>): string {
-  const entity = url.slice(1);
-  return Object.hasOwn(modes, entity) ? `${url}/${modes[entity as ModeEntity]}` : url;
-}
 
 interface NavGroupProps {
   label: string;
@@ -35,7 +25,6 @@ interface NavGroupProps {
 export function NavGroup({ label, items, onItemClick, className }: NavGroupProps) {
   const pathname = usePathname();
   const { isMobile, setOpenMobile } = useSidebar();
-  const modes = useModeStore((state) => state.modes);
 
   return (
     <SidebarGroup className={className}>
@@ -56,7 +45,7 @@ export function NavGroup({ label, items, onItemClick, className }: NavGroupProps
                     if (isMobile) setOpenMobile(false);
                     if (isAction) onItemClick?.(item);
                   }}
-                  {...(!isAction && { render: <Link href={navHref(item.url, modes)} /> })}
+                  {...(!isAction && { render: <Link href={item.url} /> })}
                   isActive={isActive}
                   tooltip={item.title}
                   className={cn(
