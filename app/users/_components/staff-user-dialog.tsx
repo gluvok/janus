@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { http } from "@/lib/http";
 import { toast } from "@/components/ui/toast";
-import { setFormServerError } from "@/components/form-primitives";
+import { setFormServerError } from "@/components/forms";
 import { UserAdd01Icon, UserEdit01Icon } from "@hugeicons/core-free-icons";
 import { UserDialogShell, UserForm, UserFormFields } from "./dialog-primitives";
 import {

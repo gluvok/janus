@@ -26,12 +26,12 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
 import type { PhotoItem } from "@/components/photos/photos-dialog/photos-dialog";
 import { ChangelogDialog, type ChangelogRecord } from "@/components/changelog/changelog-dialog";
+import { VoidRecordDialog } from "@/components/records/void/void-record-dialog";
 import {
-  VoidRecordDialog,
   VoidUnavailableDialog,
   type VoidUnavailableReason,
-} from "@/components/records/void/void-record-dialogs";
-import { PlateEditUnavailableDialog } from "@/components/records/plate/plate-edit-dialogs";
+} from "@/components/records/void/void-unavailable-dialog";
+import { PlateEditUnavailableDialog } from "@/components/records/plate/plate-edit-unavailable-dialog";
 import {
   canCorrectPlate,
   evaluateEntryPlateEdit,

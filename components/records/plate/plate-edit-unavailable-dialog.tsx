@@ -1,18 +1,8 @@
 "use client";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { DialogIconBadge } from "@/components/form-primitives";
+import { InformationCircleIcon } from "@hugeicons/core-free-icons";
+import { UnavailableActionDialog } from "@/components/dialogs/unavailable-action-dialog";
 import type { PlateEditUnavailableReason } from "@/lib/rbac";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { InformationCircleIcon, Tick02Icon } from "@hugeicons/core-free-icons";
 
 interface PlateEditUnavailableDialogProps {
   open: boolean;
@@ -56,30 +46,12 @@ export function PlateEditUnavailableDialog({
   const copy = PLATE_UNAVAILABLE_COPY[reason];
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md pb-3">
-        <DialogHeader>
-          <div className="flex items-center gap-2.5">
-            <DialogIconBadge icon={InformationCircleIcon} />
-            <DialogTitle>{copy.title}</DialogTitle>
-          </div>
-          <DialogDescription className="text-xs leading-relaxed">
-            {copy.getDescription(recordLabel)}
-          </DialogDescription>
-        </DialogHeader>
-
-        <DialogFooter className="pt-2">
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => onOpenChange(false)}
-            className="h-8 gap-1.5 text-xs"
-          >
-            <HugeiconsIcon icon={Tick02Icon} className="size-3.5" data-icon="inline-start" />
-            <span>Understood</span>
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <UnavailableActionDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      icon={InformationCircleIcon}
+      title={copy.title}
+      description={copy.getDescription(recordLabel)}
+    />
   );
 }

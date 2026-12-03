@@ -5,25 +5,19 @@ import { http } from "@/lib/http";
 import { Controller, useForm, type Control } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "@/components/ui/toast";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader } from "@/components/ui/dialog";
 import { FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { FacetedFilterOption } from "@/components/data-table";
 import { CenterCombobox } from "@/components/forms/center-combobox";
 import {
   DialogActionFooter,
-  DialogIconBadge,
   FormField,
   FormRootError,
   FormRequiredNotice,
   setFormServerError,
-} from "@/components/form-primitives";
+} from "@/components/forms";
+import { IconDialogTitle } from "@/components/dialogs/icon-dialog-title";
 import {
   ImageUploadField,
   imagesErrorMessage,
@@ -55,10 +49,7 @@ export function AddManualWeighmentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="pb-3 sm:max-w-lg md:max-w-3xl">
         <DialogHeader>
-          <div className="flex items-center gap-2.5">
-            <DialogIconBadge icon={appIcons.weighments} />
-            <DialogTitle>Add Manual Weighment</DialogTitle>
-          </div>
+          <IconDialogTitle icon={appIcons.weighments}>Add Manual Weighment</IconDialogTitle>
           <DialogDescription>
             Fill in both readings for the vehicle. Gross, tare, and net are calculated
             automatically.

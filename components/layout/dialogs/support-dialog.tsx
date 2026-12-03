@@ -2,28 +2,19 @@
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { Cancel01Icon, SentIcon } from "@hugeicons/core-free-icons";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { SentIcon } from "@hugeicons/core-free-icons";
+import { Dialog, DialogContent, DialogDescription, DialogHeader } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import {
   CharacterCount,
-  DialogIconBadge,
   FormField,
   FormRequiredNotice,
   FormRootError,
   setFormServerError,
-} from "@/components/form-primitives";
+} from "@/components/forms";
+import { DialogSubmitFooter } from "@/components/dialogs/dialog-submit-footer";
+import { IconDialogTitle } from "@/components/dialogs/icon-dialog-title";
 import { http } from "@/lib/http";
 import { appIcons } from "@/lib/icons";
 import {
@@ -81,10 +72,7 @@ function SupportForm({ onClose }: { onClose: () => void }) {
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
       <DialogHeader>
-        <div className="flex items-center gap-2.5">
-          <DialogIconBadge icon={appIcons.support} />
-          <DialogTitle>Contact Support</DialogTitle>
-        </div>
+        <IconDialogTitle icon={appIcons.support}>Contact Support</IconDialogTitle>
         <DialogDescription>
           Describe the problem. Include any entry or weighment numbers involved so we can look into
           it quickly.
@@ -129,31 +117,12 @@ function SupportForm({ onClose }: { onClose: () => void }) {
         )}
       </FormField>
 
-      <DialogFooter className="gap-2 sm:gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onClose}
-          disabled={isSubmitting}
-          className="h-8 text-xs"
-        >
-          <HugeiconsIcon
-            icon={Cancel01Icon}
-            className="size-3.5 text-muted-foreground"
-            data-icon="inline-start"
-          />
-          <span>Cancel</span>
-        </Button>
-        <Button type="submit" size="sm" disabled={isSubmitting} className="h-8 gap-1.5 text-xs">
-          {isSubmitting ? (
-            <Spinner className="size-3.5" data-icon="inline-start" />
-          ) : (
-            <HugeiconsIcon icon={SentIcon} className="size-3.5" data-icon="inline-start" />
-          )}
-          <span>Send Request</span>
-        </Button>
-      </DialogFooter>
+      <DialogSubmitFooter
+        onCancel={onClose}
+        isSubmitting={isSubmitting}
+        submitLabel="Send Request"
+        submitIcon={SentIcon}
+      />
     </form>
   );
 }

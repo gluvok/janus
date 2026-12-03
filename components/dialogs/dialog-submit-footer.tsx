@@ -1,0 +1,64 @@
+import { Button } from "@/components/ui/button";
+import { DialogFooter } from "@/components/ui/dialog";
+import { Spinner } from "@/components/ui/spinner";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
+import type { AppIcon } from "@/lib/icons";
+import { cn } from "@/lib/utils";
+
+interface DialogSubmitFooterProps {
+  onCancel: () => void;
+  isSubmitting: boolean;
+  submitLabel: string;
+  submitIcon: AppIcon;
+  variant?: "default" | "destructive";
+  /** Runs on click for a dialog that is not a form; without it the button submits the form. */
+  onSubmit?: () => void;
+  className?: string;
+}
+
+/** Cancel and submit buttons for a dialog; the submit button shows a spinner while it runs. */
+export function DialogSubmitFooter({
+  onCancel,
+  isSubmitting,
+  submitLabel,
+  submitIcon,
+  variant = "default",
+  onSubmit,
+  className,
+}: DialogSubmitFooterProps) {
+  return (
+    <DialogFooter className={cn("gap-2 sm:gap-2", className)}>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={onCancel}
+        disabled={isSubmitting}
+        className="h-8 text-xs"
+      >
+        <HugeiconsIcon
+          icon={Cancel01Icon}
+          className="size-3.5 text-muted-foreground"
+          data-icon="inline-start"
+        />
+        <span>Cancel</span>
+      </Button>
+      <Button
+        type={onSubmit ? "button" : "submit"}
+        variant={variant}
+        size="sm"
+        onClick={onSubmit}
+        disabled={isSubmitting}
+        className="h-8 gap-1.5 text-xs"
+      >
+        {isSubmitting ? (
+          <Spinner className="size-3.5" data-icon="inline-start" />
+        ) : (
+          <HugeiconsIcon icon={submitIcon} className="size-3.5" data-icon="inline-start" />
+        )}
+        <span>{submitLabel}</span>
+      </Button>
+    </DialogFooter>
+  );
+}

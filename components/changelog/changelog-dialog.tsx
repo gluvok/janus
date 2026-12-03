@@ -1,14 +1,8 @@
 "use client";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { DialogIconBadge } from "@/components/form-primitives";
+import { IconDialogTitle } from "@/components/dialogs/icon-dialog-title";
 import { IdName } from "@/components/record-details";
 import { RoleBadge } from "@/components/badges/role-badge";
 import { EntryTypeBadge } from "@/components/badges/weighment-type-badge";
@@ -158,10 +152,9 @@ export function ChangelogDialog({ open, record, onClose }: ChangelogDialogProps)
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <div className="flex items-center gap-2.5">
-            <DialogIconBadge icon={TransactionHistoryIcon} />
-            <DialogTitle>Changelog for {recordLabel}</DialogTitle>
-          </div>
+          <IconDialogTitle icon={TransactionHistoryIcon}>
+            Changelog for {recordLabel}
+          </IconDialogTitle>
           <DialogDescription className="text-xs">
             {record?.kind === "weighment"
               ? `Voids and plate corrections on the entries paired in ${recordLabel}, newest first.`

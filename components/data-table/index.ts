@@ -18,11 +18,9 @@ export {
 
 export { EDITED_ROW_CLASS, VOID_ROW_CLASS } from "./content";
 
-export {
-  DetailsCellButton,
-  UnavailableActionDialog,
-  type RowDetailsButtonProps,
-} from "./row-actions";
+export { DetailsCellButton, type RowDetailsButtonProps } from "./row-actions";
+
+export { UnavailableActionDialog } from "@/components/dialogs/unavailable-action-dialog";
 
 export { type FacetedFilterOption } from "./faceted-filter";
 

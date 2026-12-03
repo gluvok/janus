@@ -1,13 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader } from "@/components/ui/dialog";
 import {
   Table,
   TableBody,
@@ -24,7 +18,8 @@ import {
   PrinterIcon,
   UserGroupIcon,
 } from "@hugeicons/core-free-icons";
-import { DialogIconBadge } from "@/components/form-primitives";
+import { DialogIconBadge } from "@/components/dialogs/dialog-icon-badge";
+import { IconDialogTitle } from "@/components/dialogs/icon-dialog-title";
 import { InkStroke } from "@/components/app-shell/ink";
 import { appIcons } from "@/lib/icons";
 import { cn } from "@/lib/utils";
@@ -281,10 +276,7 @@ export function GuidebookDialog({ open, onOpenChange }: GuidebookDialogProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex h-[min(36rem,calc(100dvh-2rem))] flex-col gap-4 overflow-hidden sm:h-auto sm:max-w-3xl">
         <DialogHeader>
-          <div className="flex items-center gap-2.5">
-            <DialogIconBadge icon={appIcons.guidebook} />
-            <DialogTitle>Guidebook</DialogTitle>
-          </div>
+          <IconDialogTitle icon={appIcons.guidebook}>Guidebook</IconDialogTitle>
           <DialogDescription>How to use Mesto, one topic at a time.</DialogDescription>
         </DialogHeader>
 

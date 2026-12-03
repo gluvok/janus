@@ -8,13 +8,7 @@ import {
   type SubmitHandler,
   type UseFormReturn,
 } from "react-hook-form";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader } from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -33,11 +27,11 @@ import {
 } from "@hugeicons/core-free-icons";
 import {
   DialogActionFooter,
-  DialogIconBadge,
   FormField,
   FormRequiredNotice,
   FormRootError,
-} from "@/components/form-primitives";
+} from "@/components/forms";
+import { IconDialogTitle } from "@/components/dialogs/icon-dialog-title";
 import { FullNameField, PasswordField, UsernameField } from "@/components/forms/user-fields";
 import { type UserRole } from "@/lib/schemas/users";
 
@@ -70,10 +64,7 @@ export function UserDialogShell({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg pb-3">
         <DialogHeader>
-          <div className="flex items-center gap-2.5">
-            <DialogIconBadge icon={headerIcon} />
-            <DialogTitle>{title}</DialogTitle>
-          </div>
+          <IconDialogTitle icon={headerIcon}>{title}</IconDialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         {children}

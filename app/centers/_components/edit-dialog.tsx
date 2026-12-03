@@ -4,22 +4,16 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { http } from "@/lib/http";
 import { toast } from "@/components/ui/toast";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   DialogActionFooter,
-  DialogIconBadge,
   FormField,
   FormRequiredNotice,
   FormRootError,
   setFormServerError,
-} from "@/components/form-primitives";
+} from "@/components/forms";
+import { IconDialogTitle } from "@/components/dialogs/icon-dialog-title";
 import { Building01Icon } from "@hugeicons/core-free-icons";
 import { updateCenterSchema, type UpdateCenterInput, type Center } from "@/lib/schemas/centers";
 import { useUpdateFilterOptions } from "@/hooks/use-filter-options";
@@ -36,10 +30,7 @@ export function CenterEditDialog({ open, onOpenChange, ...formProps }: CenterEdi
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md pb-3">
         <DialogHeader>
-          <div className="flex items-center gap-2.5">
-            <DialogIconBadge icon={Building01Icon} />
-            <DialogTitle>Edit Center</DialogTitle>
-          </div>
+          <IconDialogTitle icon={Building01Icon}>Edit Center</IconDialogTitle>
           <DialogDescription>Update the name of this weighment center.</DialogDescription>
         </DialogHeader>
         <CenterEditForm onClose={() => onOpenChange(false)} {...formProps} />

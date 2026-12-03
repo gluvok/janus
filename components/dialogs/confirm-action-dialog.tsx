@@ -2,32 +2,24 @@
 
 import type * as React from "react";
 import { useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { Dialog, DialogContent, DialogDescription, DialogHeader } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
-import { DialogIconBadge } from "@/components/form-primitives";
+import type { AppIcon } from "@/lib/icons";
 import { getErrorMessage } from "@/lib/utils";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { AlertCircleIcon, Cancel01Icon } from "@hugeicons/core-free-icons";
-
-type IconProp = Parameters<typeof HugeiconsIcon>[0]["icon"];
+import { AlertCircleIcon } from "@hugeicons/core-free-icons";
+import { Callout } from "./callout";
+import { DialogSubmitFooter } from "./dialog-submit-footer";
+import { IconDialogTitle } from "./icon-dialog-title";
 
 interface ConfirmActionDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   description: string;
-  icon: IconProp;
+  icon: AppIcon;
   confirmLabel: string;
-  confirmIcon?: IconProp;
+  confirmIcon?: AppIcon;
   warningNotice?: string;
   errorTitle?: string;
   errorToastTitle?: string;
@@ -86,21 +78,16 @@ export function ConfirmActionDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md pb-3">
         <DialogHeader>
-          <div className="flex items-center gap-2.5">
-            <DialogIconBadge icon={icon} variant="destructive" />
-            <DialogTitle>{title}</DialogTitle>
-          </div>
+          <IconDialogTitle icon={icon} variant="destructive">
+            {title}
+          </IconDialogTitle>
           <DialogDescription className="text-xs">{description}</DialogDescription>
         </DialogHeader>
 
         {warningNotice && (
-          <div className="flex items-start gap-2.5 rounded-md border border-border bg-muted/40 p-2.5 text-xs text-muted-foreground">
-            <HugeiconsIcon
-              icon={AlertCircleIcon}
-              className="mt-0.5 size-3.5 shrink-0 text-warning"
-            />
-            <span>{warningNotice}</span>
-          </div>
+          <Callout icon={AlertCircleIcon} iconClassName="text-warning">
+            {warningNotice}
+          </Callout>
         )}
 
         {actionError && (
@@ -115,42 +102,15 @@ export function ConfirmActionDialog({
 
         {children}
 
-        <DialogFooter className="gap-2 sm:gap-2 pt-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => handleOpenChange(false)}
-            disabled={isSubmitting}
-            className="h-8 text-xs"
-          >
-            <HugeiconsIcon
-              icon={Cancel01Icon}
-              className="size-3.5 text-muted-foreground"
-              data-icon="inline-start"
-            />
-            <span>Cancel</span>
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            size="sm"
-            onClick={handleConfirm}
-            disabled={isSubmitting}
-            className="h-8 gap-1.5 text-xs"
-          >
-            {isSubmitting ? (
-              <Spinner className="size-3.5" data-icon="inline-start" />
-            ) : (
-              <HugeiconsIcon
-                icon={confirmIcon ?? icon}
-                className="size-3.5"
-                data-icon="inline-start"
-              />
-            )}
-            <span>{confirmLabel}</span>
-          </Button>
-        </DialogFooter>
+        <DialogSubmitFooter
+          onCancel={() => handleOpenChange(false)}
+          onSubmit={handleConfirm}
+          isSubmitting={isSubmitting}
+          submitLabel={confirmLabel}
+          submitIcon={confirmIcon ?? icon}
+          variant="destructive"
+          className="pt-2"
+        />
       </DialogContent>
     </Dialog>
   );

@@ -3,7 +3,7 @@
 import type { Control } from "react-hook-form";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { FormField } from "@/components/form-primitives";
+import { FormField } from "@/components/forms";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Calendar01Icon,

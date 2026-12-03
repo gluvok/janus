@@ -1,0 +1,49 @@
+"use client";
+
+import {
+  useFormState,
+  type Control,
+  type FieldValues,
+  type UseFormSetError,
+} from "react-hook-form";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { AlertCircleIcon } from "@hugeicons/core-free-icons";
+import { getErrorMessage } from "@/lib/utils";
+
+export function FormRequiredNotice() {
+  return (
+    <p className="text-2xs text-muted-foreground">
+      <span className="text-destructive font-semibold">*</span> indicates required field
+    </p>
+  );
+}
+
+export function FormErrorBanner({ error }: { error: string | null }) {
+  if (!error) return null;
+  return (
+    <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-2.5 text-xs text-destructive">
+      <HugeiconsIcon icon={AlertCircleIcon} className="size-4 shrink-0" data-icon="inline-start" />
+      <span>{error}</span>
+    </div>
+  );
+}
+
+/**
+ * Stores a failed request's message as the form's own error. react-hook-form clears it on
+ * the next submit, so forms don't keep a separate piece of state for it.
+ */
+export function setFormServerError<T extends FieldValues>(
+  setError: UseFormSetError<T>,
+  err: unknown,
+  fallback: string,
+): string {
+  const message = getErrorMessage(err, fallback);
+  setError("root.serverError", { type: "server", message });
+  return message;
+}
+
+/** Banner for the error set by `setFormServerError`. Omit `control` inside a FormProvider. */
+export function FormRootError<T extends FieldValues>({ control }: { control?: Control<T> }) {
+  const { errors } = useFormState({ control });
+  return <FormErrorBanner error={errors.root?.serverError?.message ?? null} />;
+}

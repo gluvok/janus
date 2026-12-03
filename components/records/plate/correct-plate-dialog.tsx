@@ -3,37 +3,23 @@
 import type * as React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
-import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import {
-  CharacterCount,
-  DialogIconBadge,
   FormField,
   FormRequiredNotice,
   FormRootError,
+  ReasonField,
   setFormServerError,
-} from "@/components/form-primitives";
-import {
-  CHANGE_REASON_MAX_LENGTH,
-  correctPlateSchema,
-  plateCorrectionSchema,
-} from "@/lib/validation/helpers";
+} from "@/components/forms";
+import { Callout } from "@/components/dialogs/callout";
+import { DialogSubmitFooter } from "@/components/dialogs/dialog-submit-footer";
+import { IconDialogTitle } from "@/components/dialogs/icon-dialog-title";
+import { correctPlateSchema, plateCorrectionSchema } from "@/lib/validation/helpers";
 import { NO_PLATE_DETECTED } from "@/lib/schemas/entries";
 import type { UserRole } from "@/lib/schemas/users";
-import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  Cancel01Icon,
   CheckmarkCircle02Icon,
   Edit01Icon,
   InformationCircleIcon,
@@ -112,26 +98,21 @@ function CorrectPlateForm({
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
       <DialogHeader>
-        <div className="flex items-center gap-2.5">
-          <DialogIconBadge icon={Edit01Icon} />
-          <DialogTitle>Correct Vehicle Plate</DialogTitle>
-        </div>
+        <IconDialogTitle icon={Edit01Icon}>Correct Vehicle Plate</IconDialogTitle>
         <DialogDescription className="text-xs">{description}</DialogDescription>
       </DialogHeader>
 
       {children}
 
       {isOnceOnly && (
-        <div className="flex items-start gap-2.5 rounded-md border border-border bg-muted/40 p-2.5 text-xs text-muted-foreground">
-          <HugeiconsIcon
-            icon={InformationCircleIcon}
-            className="mt-0.5 size-3.5 shrink-0 text-primary"
-          />
-          <span className="text-2xs/relaxed">
-            As {userRole === "manager" ? "a Manager" : "an Operator"}, you can only edit this plate
-            once. Further edits require an Administrator.
-          </span>
-        </div>
+        <Callout
+          icon={InformationCircleIcon}
+          iconClassName="text-primary"
+          className="text-2xs/relaxed"
+        >
+          As {userRole === "manager" ? "a Manager" : "an Operator"}, you can only edit this plate
+          once. Further edits require an Administrator.
+        </Callout>
       )}
 
       <FormRequiredNotice />
@@ -147,59 +128,21 @@ function CorrectPlateForm({
         )}
       </FormField>
 
-      <FormField
+      <ReasonField
         control={control}
         name="reason"
-        label="Reason"
-        description={
-          <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
-            <span>Saved to the changelog with your name.</span>
-            <CharacterCount control={control} name="reason" max={CHANGE_REASON_MAX_LENGTH} />
-          </span>
-        }
-      >
-        {(field) => (
-          <Textarea
-            {...field}
-            rows={3}
-            placeholder="e.g. Camera misread the last digit."
-            disabled={isSubmitting}
-            className="text-xs"
-          />
-        )}
-      </FormField>
+        placeholder="e.g. Camera misread the last digit."
+        disabled={isSubmitting}
+      />
 
       <FormRootError control={control} />
 
-      <DialogFooter className="gap-2 sm:gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onClose}
-          disabled={isSubmitting}
-          className="h-8 text-xs"
-        >
-          <HugeiconsIcon
-            icon={Cancel01Icon}
-            className="size-3.5 text-muted-foreground"
-            data-icon="inline-start"
-          />
-          <span>Cancel</span>
-        </Button>
-        <Button type="submit" size="sm" disabled={isSubmitting} className="h-8 gap-1.5 text-xs">
-          {isSubmitting ? (
-            <Spinner className="size-3.5" data-icon="inline-start" />
-          ) : (
-            <HugeiconsIcon
-              icon={CheckmarkCircle02Icon}
-              className="size-3.5"
-              data-icon="inline-start"
-            />
-          )}
-          <span>Update Plate</span>
-        </Button>
-      </DialogFooter>
+      <DialogSubmitFooter
+        onCancel={onClose}
+        isSubmitting={isSubmitting}
+        submitLabel="Update Plate"
+        submitIcon={CheckmarkCircle02Icon}
+      />
     </form>
   );
 }

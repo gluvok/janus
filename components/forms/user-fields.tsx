@@ -3,7 +3,7 @@
 import { useFormContext } from "react-hook-form";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { FormField } from "@/components/form-primitives";
+import { FormField } from "@/components/forms";
 import { Key01Icon, TextFontIcon, UserIcon } from "@hugeicons/core-free-icons";
 
 /** The fields these components bind to. They read the form from the nearest FormProvider. */

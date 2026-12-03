@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/carousel";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { DialogIconBadge } from "@/components/form-primitives";
+import { DialogIconBadge } from "@/components/dialogs/dialog-icon-badge";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Image01Icon } from "@hugeicons/core-free-icons";
 import { usePhotoZoom } from "@/components/photos/photo-zoom";

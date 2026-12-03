@@ -5,24 +5,18 @@ import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { http } from "@/lib/http";
 import { queryKeys } from "@/lib/query-keys";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader } from "@/components/ui/dialog";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Spinner } from "@/components/ui/spinner";
 import {
   DialogActionFooter,
-  DialogIconBadge,
   FormErrorBanner,
   FormField,
   FormRequiredNotice,
   FormRootError,
   setFormServerError,
-} from "@/components/form-primitives";
+} from "@/components/forms";
+import { IconDialogTitle } from "@/components/dialogs/icon-dialog-title";
 import { FullNameField, UsernameField, PasswordField } from "@/components/forms/user-fields";
 import { RoleBadge } from "@/components/badges/role-badge";
 import { DetailsTimestamps } from "@/components/record-details";
@@ -48,10 +42,7 @@ export function AccountDialog({ open, onOpenChange, user, onSaved }: AccountDial
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md pb-3">
         <DialogHeader>
-          <div className="flex items-center gap-2.5">
-            <DialogIconBadge icon={UserCircleIcon} />
-            <DialogTitle>Account Settings</DialogTitle>
-          </div>
+          <IconDialogTitle icon={UserCircleIcon}>Account Settings</IconDialogTitle>
           <DialogDescription>Personal profile and account credentials.</DialogDescription>
         </DialogHeader>
         <AccountForm user={user} onSaved={onSaved} onClose={() => onOpenChange(false)} />

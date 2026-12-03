@@ -6,7 +6,7 @@ import { CorrectPlateDialogShell } from "@/components/records/plate/correct-plat
 import type { UserRole } from "@/lib/schemas/users";
 import { EntryPairing } from "@/components/records/entry-pairing";
 import type { AutomaticEntry } from "@/lib/schemas/entries";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { Callout } from "@/components/dialogs/callout";
 import { AlertCircleIcon } from "@hugeicons/core-free-icons";
 
 interface CorrectEntryPlateDialogProps {
@@ -66,19 +66,18 @@ export function CorrectEntryPlateDialog({
           <EntryPairing entry={entry} />
 
           {isLinked && (
-            <div className="flex items-start gap-2.5 rounded-md border border-warning/25 bg-warning/10 p-2.5 text-xs text-foreground">
-              <HugeiconsIcon
-                icon={AlertCircleIcon}
-                className="mt-0.5 size-3.5 shrink-0 text-warning"
-              />
-              <span className="text-2xs/relaxed">
-                Only Entry <span className="font-mono font-semibold">#{entry.id}</span>&apos;s plate
-                changes. Weighment{" "}
-                <span className="font-mono font-semibold">#{entry.weighment_id}</span> will be
-                removed and both entries re-matched by plate. If both plates are wrong, correct the
-                weighment instead.
-              </span>
-            </div>
+            <Callout
+              icon={AlertCircleIcon}
+              iconClassName="text-warning"
+              tone="warning"
+              className="text-2xs/relaxed"
+            >
+              Only Entry <span className="font-mono font-semibold">#{entry.id}</span>&apos;s plate
+              changes. Weighment{" "}
+              <span className="font-mono font-semibold">#{entry.weighment_id}</span> will be removed
+              and both entries re-matched by plate. If both plates are wrong, correct the weighment
+              instead.
+            </Callout>
           )}
         </div>
       )}
