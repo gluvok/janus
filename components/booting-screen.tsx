@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
 import { setUnauthorizedHandler } from "@/lib/http";
 import { ADMIN_PANEL_PATH } from "@/lib/admin-panel-path";
@@ -9,7 +8,7 @@ import { SsrUserContext, userStore } from "@/stores/use-user-store";
 import { SsrFactoryContext, factoryStore } from "@/stores/use-factory-store";
 import { useDataTableStore } from "@/stores/use-data-table-store";
 import { useModeStore } from "@/stores/use-mode-store";
-import { Spinner } from "@/components/ui/spinner";
+import { BootSplash } from "@/components/boot-splash";
 import { toast } from "@/components/ui/toast";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
@@ -79,37 +78,7 @@ export function BootingScreen({
     return () => setUnauthorizedHandler(null);
   }, [router]);
 
-  if (!ready) {
-    return (
-      <div
-        className="flex h-screen w-screen flex-col items-center justify-center gap-5 bg-background px-4 select-none"
-        aria-live="polite"
-        aria-busy={true}
-      >
-        <div className="flex flex-col items-center gap-3">
-          <Image
-            src="/logo.png"
-            alt="Mesto Logo"
-            width={44}
-            height={44}
-            priority
-            className="size-11 rounded-lg object-contain drop-shadow-xs dark:bg-[#f4efe4]/90 dark:p-1"
-          />
-          <div className="flex flex-col items-center gap-0.5">
-            <span className="font-heading text-sm font-semibold tracking-tight text-foreground">
-              Mesto
-            </span>
-            <span className="text-2xs text-muted-foreground">Automations Platform</span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 rounded-full border border-border/75 bg-card/80 px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-2xs">
-          <Spinner className="size-3.5 text-primary" />
-          <span className="animate-pulse">Booting up...</span>
-        </div>
-      </div>
-    );
-  }
+  if (!ready) return <BootSplash />;
 
   return (
     <SsrUserContext.Provider value={initialUser}>

@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { create } from "zustand";
+import { create, useStore } from "zustand";
 import type { Factory } from "@/app/settings/types";
 
 interface FactoryState {
@@ -20,7 +20,8 @@ export const factoryStore = create<FactoryState>()((set) => ({
 
 export function useFactoryStore<T>(selector: (state: FactoryState) => T): T {
   const ssrFactory = useContext(SsrFactoryContext);
-  return factoryStore((state) =>
+  // Through useStore, so the call is recognisably a hook to React Compiler.
+  return useStore(factoryStore, (state) =>
     selector(
       !state.isInitialized && ssrFactory !== undefined
         ? { ...state, factory: ssrFactory, isInitialized: true }

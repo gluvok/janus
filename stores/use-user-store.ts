@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { create } from "zustand";
+import { create, useStore } from "zustand";
 import type { User } from "@/app/users/types";
 
 interface UserState {
@@ -20,7 +20,8 @@ export const userStore = create<UserState>()((set) => ({
 
 export function useUserStore<T>(selector: (state: UserState) => T): T {
   const ssrUser = useContext(SsrUserContext);
-  return userStore((state) =>
+  // Through useStore, so the call is recognisably a hook to React Compiler.
+  return useStore(userStore, (state) =>
     selector(
       !state.isInitialized && ssrUser !== undefined
         ? { ...state, user: ssrUser, isInitialized: true }

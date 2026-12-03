@@ -1,16 +1,9 @@
-"use client";
+import { ModeRedirect } from "@/components/mode-redirect";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { useModeStore } from "@/stores/use-mode-store";
+// BootingScreen renders pages only in the browser, once saved table state has loaded, so the
+// server has nothing to validate for instant navigation here.
+export const instant = false;
 
 export default function ChangelogPage() {
-  const router = useRouter();
-  const mode = useModeStore((s) => s.modes.changelog);
-
-  useEffect(() => {
-    router.replace(`/changelog/${mode}`);
-  }, [mode, router]);
-
-  return null;
+  return <ModeRedirect entity="changelog" />;
 }

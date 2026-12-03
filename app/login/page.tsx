@@ -4,8 +4,12 @@ import Image from "next/image";
 import { LoginForm } from "@/components/login-form";
 import { Spinner } from "@/components/ui/spinner";
 
+// BootingScreen renders pages only in the browser, once saved table state has loaded, so the
+// server has nothing to validate for instant navigation here.
+export const instant = false;
+
 export const metadata: Metadata = {
-  title: "Login | Mesto",
+  title: "Login",
   description: "Login to Mesto Automations Platform",
 };
 
