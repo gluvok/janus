@@ -8,7 +8,6 @@ import type { AppIcon } from "@/lib/icons";
 import { getErrorMessage } from "@/lib/utils";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AlertCircleIcon } from "@hugeicons/core-free-icons";
-import { Callout } from "./callout";
 import { DialogSubmitFooter } from "./dialog-submit-footer";
 import { IconDialogTitle } from "./icon-dialog-title";
 
@@ -19,18 +18,16 @@ interface ConfirmActionDialogProps {
   description: string;
   icon: AppIcon;
   confirmLabel: string;
-  confirmIcon?: AppIcon;
-  warningNotice?: string;
-  errorTitle?: string;
-  errorToastTitle?: string;
-  errorFallback?: string;
+  /** Heads the failure notice shown in the dialog. */
+  errorTitle: string;
+  errorToastTitle: string;
+  /** Shown when the failure carries no message of its own. */
+  errorFallback: string;
   onConfirm: () => Promise<void>;
   children?: React.ReactNode;
 }
 
-/**
- * Shared destructive confirmation dialog for delete and void operations.
- */
+/** Confirms a destructive action, such as deleting users, and shows why it failed if it does. */
 export function ConfirmActionDialog({
   open,
   onOpenChange,
@@ -38,11 +35,9 @@ export function ConfirmActionDialog({
   description,
   icon,
   confirmLabel,
-  confirmIcon,
-  warningNotice,
-  errorTitle = "Action Failed",
-  errorToastTitle = "Action failed",
-  errorFallback = "Failed to complete action.",
+  errorTitle,
+  errorToastTitle,
+  errorFallback,
   onConfirm,
   children,
 }: ConfirmActionDialogProps) {
@@ -84,12 +79,6 @@ export function ConfirmActionDialog({
           <DialogDescription className="text-xs">{description}</DialogDescription>
         </DialogHeader>
 
-        {warningNotice && (
-          <Callout icon={AlertCircleIcon} iconClassName="text-warning">
-            {warningNotice}
-          </Callout>
-        )}
-
         {actionError && (
           <div className="flex items-start gap-2.5 rounded-md border border-destructive/20 bg-destructive/10 p-2.5 text-xs text-destructive">
             <HugeiconsIcon icon={AlertCircleIcon} className="mt-0.5 size-3.5 shrink-0" />
@@ -107,7 +96,7 @@ export function ConfirmActionDialog({
           onSubmit={handleConfirm}
           isSubmitting={isSubmitting}
           submitLabel={confirmLabel}
-          submitIcon={confirmIcon ?? icon}
+          submitIcon={icon}
           variant="destructive"
           className="pt-2"
         />

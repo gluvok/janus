@@ -7,7 +7,7 @@ import type { RecordBase } from "./types";
 
 const RECORD_LABELS = { entry: "Entry", weighment: "Weighment" } as const;
 
-export type RecordKind = keyof typeof RECORD_LABELS;
+type RecordKind = keyof typeof RECORD_LABELS;
 
 /** Why a record can't be voided; `weighmentId` names the weighment an entry is paired into. */
 export interface VoidBlock {

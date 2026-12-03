@@ -1,6 +1,6 @@
 import type { TableQuery } from "./filters";
 
-export interface EnumColumnConfig {
+interface EnumColumnConfig {
   column: string;
   values: readonly string[];
 }

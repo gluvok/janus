@@ -10,7 +10,7 @@ export interface TableItemState {
   filtersHidden: boolean;
 }
 
-export const DEFAULT_TABLE_ITEM_STATE: TableItemState = {
+const DEFAULT_TABLE_ITEM_STATE: TableItemState = {
   search: "",
   dateRange: undefined,
   sorting: [{ id: "id", desc: true }],
@@ -85,7 +85,7 @@ const manualChangelogsStrategy = createTableStrategy(CHANGELOG_HIDDEN_COLUMNS, [
   { id: "id", desc: true },
 ]);
 
-export const TABLE_STRATEGIES = {
+const TABLE_STRATEGIES = {
   centers: centersStrategy,
   users: usersStrategy,
   automatic_entries: automaticEntriesStrategy,
@@ -96,7 +96,7 @@ export const TABLE_STRATEGIES = {
   manual_changelogs: manualChangelogsStrategy,
 } as const;
 
-export type TableId = keyof typeof TABLE_STRATEGIES;
+type TableId = keyof typeof TABLE_STRATEGIES;
 
 export function getDefaultTableState(tableId: string): TableItemState {
   return TABLE_STRATEGIES[tableId as TableId]?.defaultState ?? DEFAULT_TABLE_ITEM_STATE;

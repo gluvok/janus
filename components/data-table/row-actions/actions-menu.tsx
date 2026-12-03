@@ -32,7 +32,7 @@ function ActionsTrigger() {
   );
 }
 
-export interface RowActionsMenuProps {
+interface RowActionsMenuProps {
   copyText: string;
   copyLabel: string;
   contentClassName?: string;

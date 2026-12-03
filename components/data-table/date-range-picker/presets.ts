@@ -10,7 +10,7 @@ import {
 } from "date-fns";
 import type { DateRange } from "react-day-picker";
 
-export interface DatePreset {
+interface DatePreset {
   label: string;
   getValue: () => DateRange;
 }

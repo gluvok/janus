@@ -103,7 +103,7 @@ export function createRecordActionsColumn<TRecord extends RecordBase>(
       disableDownloadPdf: isVoided,
       onEdit: onCorrectPlate && (() => onCorrectPlate(record)),
       editLabel: "Correct Plate",
-      disableEdit: meta.canCorrectPlate ? !meta.canCorrectPlate(record) : isVoided,
+      disableEdit: meta.canCorrectPlate ? !meta.canCorrectPlate(record) : false,
       onVoid: () => meta.onVoid(record),
       voidLabel: "Mark as Void",
       voidDisabled: !meta.canVoid || isVoided || (config.isLinked?.(record) ?? false),

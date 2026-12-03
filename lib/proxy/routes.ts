@@ -1,12 +1,12 @@
 import type { NextRequest } from "next/server";
 import { ADMIN_PANEL_PATH } from "@/lib/auth/admin-panel-path";
 
-const PUBLIC_ASSET_PATHS = new Set(["/favicon.ico", "/logo.png", "/icon.png"]);
 // Reached without a session: sign-in, sign-out and the keep-warm health check.
 const PUBLIC_API_PATHS = new Set(["/api/auth/login", "/api/auth/logout", "/api/health"]);
 
+/** Next.js's own files outside the matcher's exclusions (static files are excluded there). */
 export function isPublicAsset(pathname: string): boolean {
-  return pathname.startsWith("/_next") || PUBLIC_ASSET_PATHS.has(pathname);
+  return pathname.startsWith("/_next");
 }
 
 export function isPublicApi(pathname: string): boolean {
