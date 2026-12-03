@@ -41,20 +41,42 @@ interface NavUserProps {
   onOpenAccount: () => void;
 }
 
+/** Rounded-square initials, as in shadcn's sidebar user menu. */
+function UserAvatar({ initials }: { initials: string }) {
+  return (
+    // The avatar draws its border on ::after, which needs the same corners.
+    <Avatar className="rounded-lg after:rounded-lg">
+      <AvatarFallback className="rounded-lg text-xs font-medium">{initials}</AvatarFallback>
+    </Avatar>
+  );
+}
+
+// Two 16px lines beside the 32px avatar, so the text is exactly as tall as it.
 function UserAvatarInfo({ user }: { user: UserProps }) {
   return (
     <>
-      <Avatar>
-        <AvatarFallback className="font-medium text-xs">{user.initials}</AvatarFallback>
-      </Avatar>
-      <div className="grid min-w-0 flex-1 gap-1 leading-tight">
-        <span className="truncate font-semibold">{user.name}</span>
-        <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-xs text-current/60">@{user.username}</span>
-          <RoleBadge role={user.role} />
-        </div>
+      <UserAvatar initials={user.initials} />
+      <div className="grid min-w-0 flex-1">
+        <span className="truncate text-xs leading-4 font-medium">{user.name}</span>
+        <span className="truncate text-[11px] leading-4 text-current/60">@{user.username}</span>
       </div>
     </>
+  );
+}
+
+/** The menu's heading: name over @username, with the role right after the @username. */
+function UserMenuHeader({ user }: { user: UserProps }) {
+  return (
+    <div className="flex items-center gap-2 px-1 py-1.5 text-left">
+      <UserAvatar initials={user.initials} />
+      <div className="grid min-w-0 flex-1">
+        <span className="truncate text-xs leading-4 font-medium">{user.name}</span>
+        <div className="flex h-4 min-w-0 items-center gap-1.5">
+          <span className="truncate text-[11px] leading-4 text-current/60">@{user.username}</span>
+          <RoleBadge role={user.role} className="h-4 rounded-sm px-1.5" />
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -107,11 +129,9 @@ export function NavUser({ user, onOpenAccount }: NavUserProps) {
               <UserAvatarInfo user={user} />
               <HugeiconsIcon icon={Sorting05Icon} />
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="min-w-56" side={isMobile ? "bottom" : "right"}>
+            <DropdownMenuContent className="w-52" side={isMobile ? "bottom" : "right"}>
               <DropdownMenuGroup>
-                <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                  <UserAvatarInfo user={user} />
-                </div>
+                <UserMenuHeader user={user} />
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
