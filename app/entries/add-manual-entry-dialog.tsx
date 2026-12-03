@@ -29,7 +29,7 @@ import { toFormData } from "@/lib/form-data";
 import { appIcons } from "@/lib/icons";
 import { createManualEntrySchema, type CreateManualEntryInput, type EntryType } from "./types";
 
-export interface AddManualEntryDialogProps {
+interface AddManualEntryDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   centerOptions: FacetedFilterOption[];

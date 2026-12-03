@@ -14,11 +14,13 @@ import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
-import { AppSidebar, AppBreadcrumb, AppModeSwitcher } from "@/components/layout";
+import { AppSidebar } from "@/components/layout/app-sidebar";
+import { AppBreadcrumb } from "@/components/layout/app-breadcrumb";
+import { AppModeSwitcher } from "@/components/layout/app-mode-switcher";
 import type { User } from "@/app/users/types";
 import type { Factory } from "@/app/settings/types";
 
-export interface BootingScreenProps {
+interface BootingScreenProps {
   initialUser: User | null;
   initialFactory: Factory | null;
   defaultOpen: boolean;

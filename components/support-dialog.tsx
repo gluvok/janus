@@ -35,7 +35,7 @@ import {
 
 const INITIAL_VALUES: CreateSupportRequestInput = { message: "" };
 
-export interface SupportDialogProps {
+interface SupportDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }

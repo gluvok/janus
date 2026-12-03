@@ -141,7 +141,7 @@ export interface ChangelogRecord {
   changes: RecordChange[];
 }
 
-export interface ChangelogDialogProps {
+interface ChangelogDialogProps {
   open: boolean;
   /** Stays set while the dialog closes, so its title and list don't empty mid-animation. */
   record: ChangelogRecord | null;

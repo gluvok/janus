@@ -19,8 +19,8 @@ interface CommonReceiptLayoutProps {
   header: React.ReactNode;
   continuationHeader: React.ReactNode;
   summarySections: React.ReactNode;
-  photosHeading?: string;
-  footerLabel?: string;
+  photosHeading: string;
+  footerLabel: string;
 }
 
 function partitionPhotos(photos: ReceiptPhotoItem[], imagesPerRow: number): ReceiptPhotoItem[][] {
@@ -37,182 +37,164 @@ function partitionPhotos(photos: ReceiptPhotoItem[], imagesPerRow: number): Rece
   return pages;
 }
 
-const CommonReceiptLayout = React.forwardRef<HTMLDivElement, CommonReceiptLayoutProps>(
-  function CommonReceiptLayout(
-    {
-      photos,
-      factory,
-      header,
-      continuationHeader,
-      summarySections,
-      photosHeading = "Transit Evidence",
-      footerLabel = "Official Scale Slip • Mesto Automations",
-    },
-    ref,
-  ) {
-    const photoPages = partitionPhotos(photos, factory.receipt_images_per_row);
-    const printedBy = useUserStore((state) => state.user?.name);
-    const [printedAt] = React.useState(() => new Date().toISOString());
-    const totalPages = photoPages.length;
+function CommonReceiptLayout({
+  photos,
+  factory,
+  header,
+  continuationHeader,
+  summarySections,
+  photosHeading,
+  footerLabel,
+}: CommonReceiptLayoutProps) {
+  const photoPages = partitionPhotos(photos, factory.receipt_images_per_row);
+  const printedBy = useUserStore((state) => state.user?.name);
+  const [printedAt] = React.useState(() => new Date().toISOString());
+  const totalPages = photoPages.length;
 
-    let cumulativePhotoIndex = 0;
+  let cumulativePhotoIndex = 0;
 
-    return (
-      <div id="printable-receipt-wrapper" ref={ref} className="flex flex-col gap-6">
-        {photoPages.map((pagePhotos, pageIdx) => {
-          const isFirstPage = pageIdx === 0;
-          const currentStartIndex = cumulativePhotoIndex;
-          cumulativePhotoIndex += pagePhotos.length;
+  return (
+    <div className="flex flex-col gap-6">
+      {photoPages.map((pagePhotos, pageIdx) => {
+        const isFirstPage = pageIdx === 0;
+        const currentStartIndex = cumulativePhotoIndex;
+        cumulativePhotoIndex += pagePhotos.length;
 
-          return (
-            <div
-              key={`receipt-page-${pageIdx + 1}`}
-              className="receipt-page bg-white text-[#1f241d] p-8 flex flex-col gap-4 font-sans text-xs relative box-border w-[794px] h-[1123px] min-h-[1123px] max-h-[1123px]"
-            >
-              <div className="absolute inset-x-0 top-0 h-[3px] bg-[#4a6741]" />
-              {isFirstPage ? (
-                <>
-                  {header}
-                  {summarySections}
-                  <ReceiptPhotos
-                    photos={pagePhotos}
-                    imagesPerRow={factory.receipt_images_per_row}
-                    totalPhotosCount={photos.length}
-                    startIndex={currentStartIndex}
-                    heading={photosHeading}
-                  />
-                </>
-              ) : (
-                <>
-                  {continuationHeader}
-                  <ReceiptPhotos
-                    photos={pagePhotos}
-                    imagesPerRow={factory.receipt_images_per_row}
-                    totalPhotosCount={photos.length}
-                    startIndex={currentStartIndex}
-                    heading={photosHeading}
-                  />
-                </>
-              )}
+        return (
+          <div
+            key={`receipt-page-${pageIdx + 1}`}
+            className="receipt-page bg-white text-[#1f241d] p-8 flex flex-col gap-4 font-sans text-xs relative box-border w-[794px] h-[1123px] min-h-[1123px] max-h-[1123px]"
+          >
+            <div className="absolute inset-x-0 top-0 h-[3px] bg-[#4a6741]" />
+            {isFirstPage ? (
+              <>
+                {header}
+                {summarySections}
+                <ReceiptPhotos
+                  photos={pagePhotos}
+                  imagesPerRow={factory.receipt_images_per_row}
+                  totalPhotosCount={photos.length}
+                  startIndex={currentStartIndex}
+                  heading={photosHeading}
+                />
+              </>
+            ) : (
+              <>
+                {continuationHeader}
+                <ReceiptPhotos
+                  photos={pagePhotos}
+                  imagesPerRow={factory.receipt_images_per_row}
+                  totalPhotosCount={photos.length}
+                  startIndex={currentStartIndex}
+                  heading={photosHeading}
+                />
+              </>
+            )}
 
-              <div className="mt-auto pt-3 border-t border-[#cfccbf] flex items-center justify-between gap-3 text-2xs text-[#5f6558]">
-                <span className="font-heading font-semibold text-[#4a6741]">{footerLabel}</span>
-                <span>
-                  Printed {formatDateTime(printedAt)}
-                  {printedBy ? ` by ${printedBy}` : ""} &bull; Computer-generated slip
-                </span>
-                <div className="flex items-center gap-1 font-mono tabular-nums text-[#5f6558]">
-                  <span>Page</span>
-                  <strong className="text-[#1f241d] font-bold">{pageIdx + 1}</strong>
-                  <span>of</span>
-                  <strong className="text-[#1f241d] font-bold">{totalPages}</strong>
-                </div>
+            <div className="mt-auto pt-3 border-t border-[#cfccbf] flex items-center justify-between gap-3 text-2xs text-[#5f6558]">
+              <span className="font-heading font-semibold text-[#4a6741]">{footerLabel}</span>
+              <span>
+                Printed {formatDateTime(printedAt)}
+                {printedBy ? ` by ${printedBy}` : ""} &bull; Computer-generated slip
+              </span>
+              <div className="flex items-center gap-1 font-mono tabular-nums text-[#5f6558]">
+                <span>Page</span>
+                <strong className="text-[#1f241d] font-bold">{pageIdx + 1}</strong>
+                <span>of</span>
+                <strong className="text-[#1f241d] font-bold">{totalPages}</strong>
               </div>
             </div>
-          );
-        })}
-      </div>
-    );
-  },
-);
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
-export interface WeighmentReceiptViewProps {
+interface WeighmentReceiptViewProps {
   weighment: WeighmentReceiptData;
   factory: Factory;
-  mode?: EntityMode;
+  mode: EntityMode;
 }
 
-export const WeighmentReceiptView = React.forwardRef<HTMLDivElement, WeighmentReceiptViewProps>(
-  function WeighmentReceiptView({ weighment, factory, mode }, ref) {
-    const resolvedMode: EntityMode =
-      mode ?? ("in_creator_id" in weighment ? "manual" : "automatic");
+export function WeighmentReceiptView({ weighment, factory, mode }: WeighmentReceiptViewProps) {
+  const allPhotos: ReceiptPhotoItem[] = [
+    ...weighment.in_images.map((url) => ({ url, direction: "in" as const })),
+    ...weighment.out_images.map((url) => ({ url, direction: "out" as const })),
+  ];
 
-    const allPhotos: ReceiptPhotoItem[] = [
-      ...weighment.in_images.map((url) => ({ url, direction: "in" as const })),
-      ...weighment.out_images.map((url) => ({ url, direction: "out" as const })),
-    ].filter((p) => Boolean(p.url));
+  return (
+    <CommonReceiptLayout
+      photos={allPhotos}
+      factory={factory}
+      header={
+        <WeighmentReceiptHeader
+          id={weighment.id}
+          type={weighment.type}
+          createdAt={weighment.created_at}
+          factory={factory}
+          mode={mode}
+        />
+      }
+      continuationHeader={
+        <WeighmentReceiptContinuationHeader
+          id={weighment.id}
+          idPrefix="Slip"
+          vehicleNumber={weighment.vehicle_number}
+          factory={factory}
+          subtitle="Transit Photos (Cont.)"
+        />
+      }
+      summarySections={
+        <>
+          <ReceiptTransitDetails weighment={weighment} />
+          <WeighmentReceiptWeights weighment={weighment} />
+        </>
+      }
+      photosHeading="Transit Evidence"
+      footerLabel="Official Weighment Slip • Mesto Automations"
+    />
+  );
+}
 
-    return (
-      <CommonReceiptLayout
-        ref={ref}
-        photos={allPhotos}
-        factory={factory}
-        header={
-          <WeighmentReceiptHeader
-            id={weighment.id}
-            type={weighment.type}
-            createdAt={weighment.created_at}
-            factory={factory}
-            mode={resolvedMode}
-          />
-        }
-        continuationHeader={
-          <WeighmentReceiptContinuationHeader
-            id={weighment.id}
-            idPrefix="Slip"
-            vehicleNumber={weighment.vehicle_number}
-            factory={factory}
-            subtitle="Transit Photos (Cont.)"
-          />
-        }
-        summarySections={
-          <>
-            <ReceiptTransitDetails weighment={weighment} />
-            <WeighmentReceiptWeights weighment={weighment} />
-          </>
-        }
-        photosHeading="Transit Evidence"
-        footerLabel="Official Weighment Slip • Mesto Automations"
-      />
-    );
-  },
-);
-
-export interface EntryReceiptViewProps {
+interface EntryReceiptViewProps {
   entry: EntryReceiptData;
   factory: Factory;
-  mode?: EntityMode;
+  mode: EntityMode;
 }
 
-export const EntryReceiptView = React.forwardRef<HTMLDivElement, EntryReceiptViewProps>(
-  function EntryReceiptView({ entry, factory, mode }, ref) {
-    const resolvedMode: EntityMode = mode ?? ("creator_id" in entry ? "manual" : "automatic");
+export function EntryReceiptView({ entry, factory, mode }: EntryReceiptViewProps) {
+  const allPhotos: ReceiptPhotoItem[] = entry.images.map((url) => ({ url }));
 
-    const allPhotos: ReceiptPhotoItem[] = entry.images
-      .filter((url) => Boolean(url))
-      .map((url) => ({ url }));
-
-    return (
-      <CommonReceiptLayout
-        ref={ref}
-        photos={allPhotos}
-        factory={factory}
-        header={
-          <EntryReceiptHeader
-            id={entry.id}
-            mode={resolvedMode}
-            createdAt={entry.created_at}
-            factory={factory}
-          />
-        }
-        continuationHeader={
-          <WeighmentReceiptContinuationHeader
-            id={entry.id}
-            idPrefix="Entry"
-            vehicleNumber={entry.vehicle_number}
-            factory={factory}
-            subtitle="Capture Photos (Cont.)"
-          />
-        }
-        summarySections={
-          <>
-            <EntryReceiptDetails entry={entry} />
-            <EntryReceiptWeight weight={entry.weight} type={entry.type} />
-          </>
-        }
-        photosHeading="Scale Capture Evidence"
-        footerLabel="Official Entry Slip • Mesto Automations"
-      />
-    );
-  },
-);
+  return (
+    <CommonReceiptLayout
+      photos={allPhotos}
+      factory={factory}
+      header={
+        <EntryReceiptHeader
+          id={entry.id}
+          mode={mode}
+          createdAt={entry.created_at}
+          factory={factory}
+        />
+      }
+      continuationHeader={
+        <WeighmentReceiptContinuationHeader
+          id={entry.id}
+          idPrefix="Entry"
+          vehicleNumber={entry.vehicle_number}
+          factory={factory}
+          subtitle="Capture Photos (Cont.)"
+        />
+      }
+      summarySections={
+        <>
+          <EntryReceiptDetails entry={entry} />
+          <EntryReceiptWeight weight={entry.weight} type={entry.type} />
+        </>
+      }
+      photosHeading="Scale Capture Evidence"
+      footerLabel="Official Entry Slip • Mesto Automations"
+    />
+  );
+}

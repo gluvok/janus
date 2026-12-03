@@ -32,7 +32,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDownRight01Icon, ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 import { createManualWeighmentSchema, type CreateManualWeighmentInput } from "./types";
 
-export interface AddManualWeighmentDialogProps {
+interface AddManualWeighmentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   centerOptions: FacetedFilterOption[];

@@ -36,7 +36,7 @@ export function EmptyPhotosPill() {
   );
 }
 
-export interface PhotosDialogProps {
+interface PhotosDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   weighmentId: number;

@@ -52,7 +52,7 @@ function createCorrectPlateFormSchema(currentPlate: string | null) {
 
 type CorrectPlateForm = z.infer<ReturnType<typeof createCorrectPlateFormSchema>>;
 
-export interface CorrectPlateDialogShellProps {
+interface CorrectPlateDialogShellProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   recordKey: number | null;

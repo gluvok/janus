@@ -35,7 +35,7 @@ function getColumnMetadata(columnId: string): ColumnMetaConfig {
   );
 }
 
-export interface DataTableCriteriaBarProps {
+interface DataTableCriteriaBarProps {
   hasActiveSorts: boolean;
   sorting: SortingState;
   onSortingChange: (updater: Updater<SortingState>) => void;

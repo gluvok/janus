@@ -115,7 +115,7 @@ function isPresetSelected(preset: DatePreset, current: DateRange | undefined): b
   return isSameDay(current.from, p.from) && isSameDay(currentTo, pTo);
 }
 
-export interface DatePickerWithRangeProps {
+interface DatePickerWithRangeProps {
   date: DateRange | undefined;
   onDateChange: (date: DateRange | undefined) => void;
 }

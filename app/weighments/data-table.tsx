@@ -81,7 +81,7 @@ interface VoidUnavailableState {
   recordLabel: string;
 }
 
-export interface WeighmentsDataTableProps {
+interface WeighmentsDataTableProps {
   mode: EntityMode;
 }
 

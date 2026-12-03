@@ -6,7 +6,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon, Search01Icon } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
 
-export interface DataTableSearchInputProps {
+interface DataTableSearchInputProps {
   value: string;
   onChange: (value: string) => void;
   placeholder: string;

@@ -145,7 +145,7 @@ interface WeighmentReceiptHeaderProps {
   type: WeighmentType;
   createdAt: string;
   factory: Factory;
-  mode?: EntityMode;
+  mode: EntityMode;
 }
 
 export function WeighmentReceiptHeader({
@@ -163,7 +163,7 @@ export function WeighmentReceiptHeader({
       createdAt={createdAt}
       badges={
         <div className="flex items-center gap-1.5">
-          {mode && <ReceiptModeBadge mode={mode} />}
+          <ReceiptModeBadge mode={mode} />
           <ReceiptDirectionBadge type={type} />
         </div>
       }

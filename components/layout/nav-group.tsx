@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/sidebar";
 import { type NavItem } from "@/lib/navigation";
 
-export interface NavGroupProps {
+interface NavGroupProps {
   label: string;
   items: NavItem[];
   onItemClick?: (item: NavItem) => void;

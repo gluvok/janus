@@ -267,7 +267,7 @@ const SECTIONS: Array<{
   },
 ];
 
-export interface GuidebookDialogProps {
+interface GuidebookDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }

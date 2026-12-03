@@ -81,7 +81,7 @@ interface PlateEditUnavailableState {
   recordLabel: string;
 }
 
-export interface EntriesDataTableProps {
+interface EntriesDataTableProps {
   mode: EntityMode;
 }
 

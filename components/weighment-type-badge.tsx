@@ -50,7 +50,7 @@ const ENTRY_TYPE_CONFIGS: Record<EntryType, TypeBadgeConfig> = {
   },
 };
 
-export interface WeighmentTypeBadgeProps {
+interface WeighmentTypeBadgeProps {
   type: WeighmentType;
 }
 
@@ -65,7 +65,7 @@ export function WeighmentTypeBadge({ type }: WeighmentTypeBadgeProps) {
   );
 }
 
-export interface EntryTypeBadgeProps {
+interface EntryTypeBadgeProps {
   type: EntryType;
 }
 

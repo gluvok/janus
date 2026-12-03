@@ -35,7 +35,6 @@ function downloadApiKeys({ factory, admin, centers }: CreatedFactory): void {
     ["Factory", factory.name],
     ["Admin username", admin.username],
     ["Admin password", admin.password],
-    ["Factory API key", factory.api_key],
     ...centers.map((center) => [center.name, center.api_key]),
   ];
   const csv = rows.map((row) => row.map(csvCell).join(",")).join("\n");

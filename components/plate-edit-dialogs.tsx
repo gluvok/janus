@@ -14,7 +14,7 @@ import type { PlateEditUnavailableReason } from "@/lib/rbac";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { InformationCircleIcon, Tick02Icon } from "@hugeicons/core-free-icons";
 
-export interface PlateEditUnavailableDialogProps {
+interface PlateEditUnavailableDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   reason: PlateEditUnavailableReason;

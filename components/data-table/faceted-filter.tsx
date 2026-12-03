@@ -25,7 +25,7 @@ export interface FacetedFilterOption {
   idPrefix?: string;
 }
 
-export interface DataTableFacetedFilterProps {
+interface DataTableFacetedFilterProps {
   title: string;
   icon: React.ComponentProps<typeof HugeiconsIcon>["icon"];
   options: FacetedFilterOption[];

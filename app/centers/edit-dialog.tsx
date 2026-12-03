@@ -25,7 +25,7 @@ import { Building01Icon } from "@hugeicons/core-free-icons";
 import { updateCenterSchema, type UpdateCenterInput, type Center } from "@/app/centers/types";
 import { useInvalidateFilterOptions } from "@/hooks/use-filter-options";
 
-export interface CenterEditDialogProps {
+interface CenterEditDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   center: Center;

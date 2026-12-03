@@ -5,10 +5,10 @@
 
 import crypto from "node:crypto";
 
-export const NO_PLATE = "NO_PLATE_DETECTED";
+const NO_PLATE = "NO_PLATE_DETECTED";
 
 // gluvok rows as PostgREST returns them
-export type GluvokFactory = {
+type GluvokFactory = {
   id: number;
   name: string;
   receipt_images_per_row: number;
@@ -16,14 +16,14 @@ export type GluvokFactory = {
   created_at: string;
   updated_at: string;
 };
-export type GluvokCenter = {
+type GluvokCenter = {
   id: number;
   name: string;
   factory_id: number;
   created_at: string;
   updated_at: string;
 };
-export type GluvokUser = {
+type GluvokUser = {
   id: number;
   username: string;
   password_hash: string;
@@ -46,7 +46,7 @@ export type GluvokEntry = {
   updated_at: string;
   deleted_at: string | null;
 };
-export type GluvokWeighment = {
+type GluvokWeighment = {
   id: number;
   in_entry_id: number;
   out_entry_id: number;
@@ -65,7 +65,7 @@ export type GluvokData = {
 type EntryType = "in" | "out" | "void";
 type WeighmentType = "inbound" | "outbound" | "void";
 
-export type JanusData = {
+type JanusData = {
   factories: {
     id: number;
     name: string;
@@ -129,14 +129,14 @@ type Weighment = {
   updated_at: string;
 };
 
-export type TransformOptions = {
+type TransformOptions = {
   /** e.g. https://<gluvok>.supabase.co/storage/v1/object/public/gluvok/ */
   gluvokImagePrefix: string;
   /** Public URL of a path in janus's bucket */
   janusImageUrl: (path: string) => string;
 };
 
-export type TransformResult = {
+type TransformResult = {
   data: JanusData;
   /** Storage paths to copy from the gluvok bucket to the janus bucket */
   imagePaths: string[];

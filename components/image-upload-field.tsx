@@ -39,7 +39,7 @@ function describeRejections(rejections: FileRejection[]): string {
   return messages.join(" ");
 }
 
-export interface ImageUploadFieldProps {
+interface ImageUploadFieldProps {
   id: string;
   label: string;
   value: File[];

@@ -15,7 +15,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { ChevronsDownIcon } from "@hugeicons/core-free-icons";
 import { appIcons } from "@/lib/icons";
 
-export interface CenterComboboxProps {
+interface CenterComboboxProps {
   id: string;
   options: FacetedFilterOption[];
   /** Selected center id, or 0 when nothing is selected. */

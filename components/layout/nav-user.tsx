@@ -26,13 +26,13 @@ import { Spinner } from "@/components/ui/spinner";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Logout01Icon, Sorting05Icon, UserCircleIcon } from "@hugeicons/core-free-icons";
 
-export type UserProps = {
+type UserProps = {
   name: string;
   username: string;
   initials: string;
 };
 
-export interface NavUserProps {
+interface NavUserProps {
   user: UserProps;
   /** Opens the account dialog, which lives outside the sidebar so it survives the mobile drawer closing. */
   onOpenAccount: () => void;

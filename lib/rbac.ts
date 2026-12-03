@@ -46,17 +46,6 @@ export const RBAC_MATRIX = {
       } satisfies Record<UserRole, PlateEditPolicy>,
     },
   },
-  routes: {
-    "/": ["admin", "manager", "operator"] as readonly UserRole[],
-    "/weighments": ["admin", "manager", "operator"] as readonly UserRole[],
-    "/entries": ["admin", "manager", "operator"] as readonly UserRole[],
-    "/changelog": ["admin", "manager", "operator"] as readonly UserRole[],
-    "/centers": ["admin", "manager", "operator"] as readonly UserRole[],
-    "/users": ["admin", "manager", "operator"] as readonly UserRole[],
-    "#support": ["admin", "manager", "operator"] as readonly UserRole[],
-    "#guidebook": ["admin", "manager", "operator"] as readonly UserRole[],
-    "#settings": ["admin", "manager", "operator"] as readonly UserRole[],
-  },
 } as const;
 
 export function hasRoleAccess(
@@ -65,13 +54,6 @@ export function hasRoleAccess(
 ): boolean {
   if (!role) return false;
   return allowedRoles.includes(role);
-}
-
-export function canAccessRoute(role: UserRole | null | undefined, url: string): boolean {
-  if (!role) return false;
-  const allowed = RBAC_MATRIX.routes[url as keyof typeof RBAC_MATRIX.routes];
-  if (!allowed) return true;
-  return allowed.includes(role);
 }
 
 /**

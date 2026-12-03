@@ -36,7 +36,6 @@ import {
 } from "../app/users/types.ts";
 import {
   RBAC_MATRIX,
-  canAccessRoute,
   getUserRowPermissions,
   evaluateEntryPlateEdit,
   evaluateWeighmentPlateEdit,
@@ -1046,10 +1045,8 @@ test("Shared Zod v4 API & Form Schemas", () => {
 // 7. RBAC MATRIX & PLATE CORRECTION POLICY INVARIANTS
 // ------------------------------------------------------------------------------
 test("Centralized RBAC Matrix & Plate Editing Rules", () => {
-  // Route & resource access: every role can read every page; only writes are gated
+  // Every role can create manual records; other writes are gated
   for (const role of ["admin", "manager", "operator"] as const) {
-    assert.ok(canAccessRoute(role, "/users"));
-    assert.ok(canAccessRoute(role, "/centers"));
     assert.ok(hasRoleAccess(role, RBAC_MATRIX.entries.createManual));
     assert.ok(hasRoleAccess(role, RBAC_MATRIX.weighments.createManual));
   }

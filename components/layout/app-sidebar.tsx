@@ -15,14 +15,13 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { NavGroup } from "./nav-group";
-import { NavUser, type UserProps } from "./nav-user";
+import { NavUser } from "./nav-user";
 import { SettingsDialog } from "@/components/settings-dialog";
 import { AccountDialog } from "@/components/account-dialog";
 import { GuidebookDialog } from "@/components/guidebook-dialog";
 import { SupportDialog } from "@/components/support-dialog";
 import { operationsNavItems, managementNavItems, systemNavItems } from "@/lib/navigation";
 import { useUserStore } from "@/stores/use-user-store";
-import { canAccessRoute } from "@/lib/rbac";
 import { getInitials } from "@/lib/utils";
 
 const SYSTEM_DIALOGS = ["#settings", "#guidebook", "#support"] as const;
@@ -42,20 +41,6 @@ export function AppSidebar() {
   const closeDialog = (open: boolean) => {
     if (!open) setOpenDialog(null);
   };
-
-  const userProps: UserProps | null = React.useMemo(() => {
-    if (!accountUser) return null;
-    return {
-      name: accountUser.name,
-      username: accountUser.username,
-      initials: getInitials(accountUser.name),
-    };
-  }, [accountUser]);
-
-  const visibleManagementItems = React.useMemo(() => {
-    const role = accountUser?.role;
-    return managementNavItems.filter((item) => canAccessRoute(role, item.url));
-  }, [accountUser?.role]);
 
   return (
     <>
@@ -87,9 +72,7 @@ export function AppSidebar() {
         </SidebarHeader>
         <SidebarContent>
           <NavGroup label="Operations" items={operationsNavItems} />
-          {visibleManagementItems.length > 0 && (
-            <NavGroup label="Management" items={visibleManagementItems} />
-          )}
+          <NavGroup label="Management" items={managementNavItems} />
           <NavGroup
             label="System"
             items={systemNavItems}
@@ -100,8 +83,15 @@ export function AppSidebar() {
           />
         </SidebarContent>
         <SidebarFooter>
-          {accountUser && userProps && (
-            <NavUser user={userProps} onOpenAccount={() => setIsAccountOpen(true)} />
+          {accountUser && (
+            <NavUser
+              user={{
+                name: accountUser.name,
+                username: accountUser.username,
+                initials: getInitials(accountUser.name),
+              }}
+              onOpenAccount={() => setIsAccountOpen(true)}
+            />
           )}
         </SidebarFooter>
         <SidebarRail />

@@ -28,7 +28,7 @@ function isIdColumn(title: string | undefined): boolean {
 /** Soft tint for rows whose record was changed after capture: plate corrected or voided. */
 export const EDITED_ROW_CLASS = "bg-warning/10 hover:bg-warning/15";
 
-export interface DataTableContentProps<TData extends RowData> {
+interface DataTableContentProps<TData extends RowData> {
   table: ReactTable<DataTableFeatures, TData>;
   loading?: boolean;
   error?: string | null;

@@ -15,17 +15,17 @@ interface ReceiptRecordIdentity {
   vehicle_number: string;
 }
 
-export interface DownloadWeighmentReceiptOptions {
+interface DownloadWeighmentReceiptOptions {
   weighment: ReceiptRecordIdentity;
   mode: EntityMode;
 }
 
-export interface DownloadEntryReceiptOptions {
+interface DownloadEntryReceiptOptions {
   entry: ReceiptRecordIdentity;
   mode: EntityMode;
 }
 
-export interface DownloadWeighmentsBatchReceiptOptions {
+interface DownloadWeighmentsBatchReceiptOptions {
   weighments: ReceiptRecordIdentity[];
   mode: EntityMode;
 }
@@ -88,7 +88,6 @@ async function runPdfPrintJob({
       title: "Print Failed",
       description: getErrorMessage(err, errorFallback),
     });
-    throw err;
   }
 }
 

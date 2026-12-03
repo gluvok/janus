@@ -35,10 +35,7 @@ export async function seedFactories(): Promise<{
     const factoriesToInsert = missingFactories.map((f) => ({
       name: f.name,
       receipt_images_per_row: f.receipt_images_per_row,
-      api_key_hash: crypto
-        .createHash("sha256")
-        .update(f.api_key ?? crypto.randomBytes(32).toString("hex"))
-        .digest("hex"),
+      api_key_hash: crypto.createHash("sha256").update(crypto.randomBytes(32)).digest("hex"),
     }));
 
     const { data: createdFactories, error: insertFactoriesErr } = await supabase

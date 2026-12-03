@@ -71,7 +71,7 @@ type FormFieldControlProps<T extends FieldValues, N extends FieldPath<T>> = Cont
   "aria-describedby": string | undefined;
 };
 
-export interface FormFieldProps<T extends FieldValues, N extends FieldPath<T>> {
+interface FormFieldProps<T extends FieldValues, N extends FieldPath<T>> {
   /** Omit inside a FormProvider. */
   control?: Control<T>;
   name: N;
@@ -154,7 +154,7 @@ export function DialogIconBadge({
   );
 }
 
-export interface DialogActionFooterProps<T extends FieldValues> {
+interface DialogActionFooterProps<T extends FieldValues> {
   /** Omit inside a FormProvider. */
   control?: Control<T>;
   onCancel: () => void;

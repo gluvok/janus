@@ -4,7 +4,7 @@ import type * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { FieldLabel } from "@/components/ui/field";
 
-export interface RequiredFieldLabelProps {
+interface RequiredFieldLabelProps {
   htmlFor: string;
   icon?: Parameters<typeof HugeiconsIcon>[0]["icon"];
   required?: boolean;

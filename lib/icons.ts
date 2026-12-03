@@ -3,9 +3,6 @@ import {
   Building01Icon,
   ContainerTruck01Icon,
   CustomerSupportIcon,
-  Factory01Icon,
-  ImagesIcon,
-  Layers01Icon,
   Settings01Icon,
   TransactionHistoryIcon,
   UserIcon,
@@ -16,8 +13,6 @@ import {
 
 export const appIcons = {
   centers: Building01Icon,
-  factory: Factory01Icon,
-  receiptImages: ImagesIcon,
   weighments: ContainerTruck01Icon,
   entries: WeightScale01Icon,
   changelog: TransactionHistoryIcon,
@@ -26,6 +21,5 @@ export const appIcons = {
   settings: Settings01Icon,
   support: CustomerSupportIcon,
   guidebook: BookOpen01Icon,
-  allFilter: Layers01Icon,
   search: Search01Icon,
 } as const;

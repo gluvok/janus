@@ -17,7 +17,7 @@ import {
 } from "./types";
 import { useInvalidateFilterOptions } from "@/hooks/use-filter-options";
 
-export interface CreateUserDialogProps {
+interface CreateUserDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
@@ -82,7 +82,7 @@ export function CreateUserDialog({ open, onOpenChange, onSuccess }: CreateUserDi
   );
 }
 
-export interface EditUserDialogProps {
+interface EditUserDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   user: User;

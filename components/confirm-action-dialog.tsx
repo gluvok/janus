@@ -20,7 +20,7 @@ import { AlertCircleIcon, Cancel01Icon } from "@hugeicons/core-free-icons";
 
 type IconProp = Parameters<typeof HugeiconsIcon>[0]["icon"];
 
-export interface ConfirmActionDialogProps {
+interface ConfirmActionDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;

@@ -27,7 +27,7 @@ const ROLE_CONFIGS: Record<UserRole, RoleConfig> = {
   },
 };
 
-export interface RoleBadgeProps {
+interface RoleBadgeProps {
   role: UserRole;
 }
 

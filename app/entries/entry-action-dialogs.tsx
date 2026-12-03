@@ -9,7 +9,7 @@ import type { AutomaticEntry } from "./types";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AlertCircleIcon } from "@hugeicons/core-free-icons";
 
-export interface CorrectEntryPlateDialogProps {
+interface CorrectEntryPlateDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   entry: AutomaticEntry | null;

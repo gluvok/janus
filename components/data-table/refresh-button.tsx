@@ -5,7 +5,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { RefreshIcon } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
 
-export interface DataTableRefreshButtonProps {
+interface DataTableRefreshButtonProps {
   onClick: () => void;
   loading: boolean;
 }

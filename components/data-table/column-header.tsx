@@ -18,7 +18,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { type DataTableFeatures } from "./features";
 
-export interface DataTableColumnHeaderProps<TData extends RowData, TValue = unknown> {
+interface DataTableColumnHeaderProps<TData extends RowData, TValue = unknown> {
   column: Column<DataTableFeatures, TData, TValue>;
   title: string;
   icon?: unknown;

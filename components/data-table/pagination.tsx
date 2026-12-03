@@ -22,7 +22,7 @@ const PAGE_SIZE_OPTIONS = [
   { label: "60", value: 60 },
 ];
 
-export interface DataTablePaginationProps<TData extends RowData> {
+interface DataTablePaginationProps<TData extends RowData> {
   table: ReactTable<DataTableFeatures, TData>;
   loading: boolean;
 }

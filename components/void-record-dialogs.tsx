@@ -37,7 +37,7 @@ import {
 
 export type VoidUnavailableReason = "permission" | "linked" | "already-void";
 
-export interface VoidUnavailableDialogProps {
+interface VoidUnavailableDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   reason: VoidUnavailableReason;
@@ -107,7 +107,7 @@ export function VoidUnavailableDialog({
 const voidReasonFormSchema = z.strictObject({ reason: changeReasonSchema });
 type VoidReasonForm = z.infer<typeof voidReasonFormSchema>;
 
-export interface VoidRecordDialogProps {
+interface VoidRecordDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** e.g. "Entry #12". */

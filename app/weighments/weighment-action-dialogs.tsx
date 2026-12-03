@@ -7,7 +7,7 @@ import { formatDateTime, formatKg } from "@/lib/utils";
 import type { UserRole } from "@/app/users/types";
 import type { Weighment } from "./types";
 
-export interface CorrectPlateDialogProps {
+interface CorrectPlateDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   weighment: Weighment | null;

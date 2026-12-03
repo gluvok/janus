@@ -9,32 +9,29 @@ export interface ReceiptPhotoItem {
 interface ReceiptPhotosProps {
   photos: ReceiptPhotoItem[];
   imagesPerRow: number;
-  totalPhotosCount?: number;
-  startIndex?: number;
-  direction?: "in" | "out";
-  heading?: string;
+  totalPhotosCount: number;
+  startIndex: number;
+  heading: string;
 }
 
 export function ReceiptPhotos({
   photos,
   imagesPerRow,
   totalPhotosCount,
-  startIndex = 0,
-  direction,
-  heading = "Transit Evidence",
+  startIndex,
+  heading,
 }: ReceiptPhotosProps) {
   if (photos.length === 0) {
     return null;
   }
 
-  const effectiveTotal = totalPhotosCount ?? photos.length;
   const isSingleColumn = imagesPerRow === 1;
 
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex flex-col gap-0.5">
         <span className="font-heading text-xs font-bold text-[#1f241d]">
-          {heading} ({effectiveTotal})
+          {heading} ({totalPhotosCount})
         </span>
         <InkStroke className="h-1.5 w-12 text-[#4a6741]" />
       </div>
@@ -42,7 +39,6 @@ export function ReceiptPhotos({
       <div className={cn("grid gap-3", isSingleColumn ? "grid-cols-1" : "grid-cols-2")}>
         {photos.map((photo, idx) => {
           const photoNumber = startIndex + idx + 1;
-          const resolvedDirection = photo.direction ?? direction;
 
           return (
             <div
@@ -60,17 +56,17 @@ export function ReceiptPhotos({
                 className="w-full h-full object-cover"
               />
 
-              {resolvedDirection !== undefined && (
+              {photo.direction !== undefined && (
                 <div className="absolute top-2 left-2 flex items-center gap-1">
                   <span
                     className={cn(
                       "font-heading text-2xs font-semibold px-2 py-0.5 rounded-md",
-                      resolvedDirection === "in"
+                      photo.direction === "in"
                         ? "bg-[#4a6741] text-[#f7f6f2]"
                         : "bg-[#9c4a2d] text-[#f7f6f2]",
                     )}
                   >
-                    {resolvedDirection === "in" ? "In" : "Out"}
+                    {photo.direction === "in" ? "In" : "Out"}
                   </span>
                 </div>
               )}

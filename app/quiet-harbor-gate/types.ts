@@ -23,7 +23,7 @@ export const createFactorySchema = z.strictObject({
 export type CreateFactoryInput = z.infer<typeof createFactorySchema>;
 
 export interface CreatedFactory {
-  factory: { id: number; name: string; api_key: string };
+  factory: { id: number; name: string };
   admin: { username: string; password: string };
   centers: { name: string; api_key: string }[];
 }

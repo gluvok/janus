@@ -23,7 +23,7 @@ function newApiKey(): string {
 
 /**
  * Onboards a factory: the factory, its first admin user and its centers. Only the SHA-256
- * digest of each API key is stored, so the raw keys in this response can't be read again.
+ * digest of each center API key is stored, so the raw keys in this response can't be read again.
  */
 export const POST = handleAdminApiRoute(async (request: Request) => {
   const validation = createFactorySchema.safeParse(await parseJsonBody(request));
@@ -33,11 +33,11 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
 
   const { name, centers: centerCount } = validation.data;
   const admin = adminCredentials(name);
-  const factoryApiKey = newApiKey();
 
   const { data: factory, error: factoryError } = await supabase
     .from("factories")
-    .insert({ name, api_key_hash: hashSessionToken(factoryApiKey) })
+    // The column is required and unique, but no route authenticates with a factory key.
+    .insert({ name, api_key_hash: hashSessionToken(newApiKey()) })
     .select("id, name")
     .single();
 
@@ -86,7 +86,7 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
   }
 
   const data: CreatedFactory = {
-    factory: { ...factory, api_key: factoryApiKey },
+    factory,
     admin,
     centers,
   };

@@ -24,7 +24,7 @@ import {
   useTableHydrated,
 } from "@/stores/use-data-table-store";
 
-export interface UseDataTableOptions<TData extends RowData> {
+interface UseDataTableOptions<TData extends RowData> {
   tableId: string;
   columns: TableOptions<DataTableFeatures, TData>["columns"];
   fetchData: (

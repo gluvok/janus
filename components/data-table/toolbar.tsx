@@ -23,7 +23,7 @@ export interface DataTableFilterConfig {
   categoryIcon: React.ComponentProps<typeof HugeiconsIcon>["icon"];
 }
 
-export interface DataTableToolbarProps<TData extends RowData> {
+interface DataTableToolbarProps<TData extends RowData> {
   instance: UseDataTableReturn<TData>;
   searchPlaceholder: string;
   actions?: React.ReactNode;

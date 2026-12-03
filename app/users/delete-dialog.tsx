@@ -7,7 +7,7 @@ import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
 import { type User } from "./types";
 import { useInvalidateFilterOptions } from "@/hooks/use-filter-options";
 
-export interface SingleUserDeleteDialogProps {
+interface SingleUserDeleteDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   user: User | null;
@@ -56,7 +56,7 @@ export function SingleUserDeleteDialog({
   );
 }
 
-export interface BatchUsersDeleteDialogProps {
+interface BatchUsersDeleteDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   users: User[];

@@ -166,13 +166,13 @@ async function main() {
   console.log(
     `\n🏭 Creating factory '${factoryName}' (receipt images per row: ${args.receipt_images_per_row})...`,
   );
-  const factoryApiKey = crypto.randomBytes(32).toString("hex");
   const { data: createdFactory, error: factoryError } = await supabase
     .from("factories")
     .insert({
       name: factoryName,
       receipt_images_per_row: args.receipt_images_per_row,
-      api_key_hash: crypto.createHash("sha256").update(factoryApiKey).digest("hex"),
+      // The column is required and unique, but nothing authenticates with a factory key.
+      api_key_hash: crypto.createHash("sha256").update(crypto.randomBytes(32)).digest("hex"),
     })
     .select("id, name")
     .single();
@@ -180,9 +180,7 @@ async function main() {
   if (factoryError || !createdFactory) {
     throw factoryError;
   }
-  console.log(
-    `  ✓ Factory created (ID: ${createdFactory.id}, Name: '${createdFactory.name}', API Key: ${factoryApiKey})`,
-  );
+  console.log(`  ✓ Factory created (ID: ${createdFactory.id}, Name: '${createdFactory.name}')`);
 
   // Admin user
   console.log(`\n👤 Provisioning admin user '${adminUsername}'...`);
@@ -244,9 +242,7 @@ async function main() {
   console.log("🎉 Client Onboarding Completed Successfully!");
   console.log("=================================================");
   console.log("📋 Summary of Provisioned Resources:");
-  console.log(
-    `  • Factory:   ${createdFactory.name} (ID: ${createdFactory.id}) ➜ API Key: ${factoryApiKey}`,
-  );
+  console.log(`  • Factory:   ${createdFactory.name} (ID: ${createdFactory.id})`);
   console.log(
     `  • Admin:     ${createdAdmin.username} / ${args.admin_password} (ID: ${createdAdmin.id})`,
   );
