@@ -31,7 +31,7 @@ export function FormRequiredNotice() {
   );
 }
 
-function FormErrorBanner({ error }: { error: string | null }) {
+export function FormErrorBanner({ error }: { error: string | null }) {
   if (!error) return null;
   return (
     <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-2.5 text-xs text-destructive">
@@ -79,6 +79,7 @@ interface FormFieldProps<T extends FieldValues, N extends FieldPath<T>> {
   icon?: IconProp;
   required?: boolean;
   description?: React.ReactNode;
+  className?: string;
   children: (field: FormFieldControlProps<T, N>) => React.ReactNode;
 }
 
@@ -93,6 +94,7 @@ export function FormField<T extends FieldValues, N extends FieldPath<T>>({
   icon,
   required = true,
   description,
+  className,
   children,
 }: FormFieldProps<T, N>) {
   const { field, fieldState } = useController({ control, name });
@@ -100,7 +102,7 @@ export function FormField<T extends FieldValues, N extends FieldPath<T>>({
   const errorId = `${id}-error`;
 
   return (
-    <Field data-invalid={fieldState.invalid}>
+    <Field data-invalid={fieldState.invalid} className={className}>
       <RequiredFieldLabel htmlFor={id} icon={icon} required={required}>
         {label}
       </RequiredFieldLabel>

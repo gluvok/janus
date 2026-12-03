@@ -1,6 +1,6 @@
 "use client";
 
-import * as React from "react";
+import { useState, type Ref } from "react";
 import {
   Combobox,
   ComboboxContent,
@@ -21,6 +21,8 @@ interface CenterComboboxProps {
   /** Selected center id, or 0 when nothing is selected. */
   value: number;
   onChange: (centerId: number) => void;
+  onBlur?: () => void;
+  ref?: Ref<HTMLInputElement>;
   invalid?: boolean;
   disabled?: boolean;
 }
@@ -34,16 +36,15 @@ export function CenterCombobox({
   options,
   value,
   onChange,
+  onBlur,
+  ref,
   invalid = false,
   disabled = false,
 }: CenterComboboxProps) {
-  const selectableOptions = React.useMemo(
-    () => options.filter((option) => option.value !== "all"),
-    [options],
-  );
+  const selectableOptions = options.filter((option) => option.value !== "all");
   const selected = selectableOptions.find((option) => Number(option.value) === value) ?? null;
-  const [open, setOpen] = React.useState(false);
-  const [isFocused, setIsFocused] = React.useState(false);
+  const [open, setOpen] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
   const isActive = open || isFocused;
 
   return (
@@ -64,11 +65,15 @@ export function CenterCombobox({
     >
       <ComboboxInput
         id={id}
+        ref={ref}
         placeholder={isActive ? "Search centers..." : "Select center"}
         aria-invalid={invalid || undefined}
         disabled={disabled}
         onFocus={() => setIsFocused(true)}
-        onBlur={() => setIsFocused(false)}
+        onBlur={() => {
+          setIsFocused(false);
+          onBlur?.();
+        }}
         triggerIcon={ChevronsDownIcon}
         className="h-8 w-full text-xs"
       >

@@ -1,5 +1,6 @@
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { http } from "@/lib/http";
+import { queryKeys } from "@/lib/query-keys";
 
 type OptionKind = "centers" | "users";
 
@@ -12,7 +13,7 @@ const NO_OPTIONS: FilterOption[] = [];
 
 const filterOptionsQuery = (kind: OptionKind) =>
   queryOptions({
-    queryKey: ["filter-options", kind],
+    queryKey: queryKeys.filterOptions(kind),
     queryFn: async ({ signal }) => {
       const res = await http.get<{ data: FilterOption[] }>(`/api/${kind}?all=true&sort=name.asc`, {
         signal,

@@ -1,10 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
 import { http } from "@/lib/http";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import type * as z from "zod";
 import {
   Dialog,
   DialogContent,
@@ -106,7 +104,6 @@ export function VoidUnavailableDialog({
 }
 
 const voidReasonFormSchema = voidRecordSchema.pick({ reason: true });
-type VoidReasonForm = z.infer<typeof voidReasonFormSchema>;
 
 interface VoidRecordDialogProps {
   open: boolean;
@@ -122,34 +119,37 @@ interface VoidRecordDialogProps {
 }
 
 /** Confirms a void and collects the mandatory reason that is written to the changelog. */
-export function VoidRecordDialog({
-  open,
-  onOpenChange,
+export function VoidRecordDialog({ open, onOpenChange, ...formProps }: VoidRecordDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md pb-3">
+        <VoidRecordForm onClose={() => onOpenChange(false)} {...formProps} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Mounted with the dialog, so every opening starts with an empty reason. */
+function VoidRecordForm({
   recordLabel,
   description,
   endpoint,
   recordId,
   successDescription,
   onSuccess,
-}: VoidRecordDialogProps) {
+  onClose,
+}: Omit<VoidRecordDialogProps, "open" | "onOpenChange"> & { onClose: () => void }) {
   const {
     control,
     handleSubmit,
-    reset,
     setError,
     formState: { isSubmitting },
-  } = useForm<VoidReasonForm>({
+  } = useForm({
     resolver: zodResolver(voidReasonFormSchema),
-    mode: "onSubmit",
-    reValidateMode: "onChange",
     defaultValues: { reason: "" },
   });
 
-  useEffect(() => {
-    if (open) reset({ reason: "" });
-  }, [open, reset]);
-
-  const onSubmit = async ({ reason }: VoidReasonForm) => {
+  const onSubmit = async ({ reason }: { reason: string }) => {
     if (recordId === null) return;
     try {
       await http.post(endpoint, { id: recordId, reason });
@@ -159,7 +159,7 @@ export function VoidRecordDialog({
         description: successDescription,
       });
       onSuccess();
-      onOpenChange(false);
+      onClose();
     } catch (err: unknown) {
       toast.add({
         type: "error",
@@ -170,87 +170,76 @@ export function VoidRecordDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md pb-3">
-        <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
-          <DialogHeader>
-            <div className="flex items-center gap-2.5">
-              <DialogIconBadge icon={CircleMinusIcon} variant="destructive" />
-              <DialogTitle>Mark {recordLabel} as Void</DialogTitle>
-            </div>
-            <DialogDescription className="text-xs">{description}</DialogDescription>
-          </DialogHeader>
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
+      <DialogHeader>
+        <div className="flex items-center gap-2.5">
+          <DialogIconBadge icon={CircleMinusIcon} variant="destructive" />
+          <DialogTitle>Mark {recordLabel} as Void</DialogTitle>
+        </div>
+        <DialogDescription className="text-xs">{description}</DialogDescription>
+      </DialogHeader>
 
-          <div className="flex items-start gap-2.5 rounded-md border border-border bg-muted/40 p-2.5 text-xs text-muted-foreground">
-            <HugeiconsIcon
-              icon={AlertCircleIcon}
-              className="mt-0.5 size-3.5 shrink-0 text-warning"
-            />
-            <span>Voiding is permanent and cannot be undone.</span>
-          </div>
+      <div className="flex items-start gap-2.5 rounded-md border border-border bg-muted/40 p-2.5 text-xs text-muted-foreground">
+        <HugeiconsIcon icon={AlertCircleIcon} className="mt-0.5 size-3.5 shrink-0 text-warning" />
+        <span>Voiding is permanent and cannot be undone.</span>
+      </div>
 
-          <FormRequiredNotice />
-          <FormField
-            control={control}
-            name="reason"
-            label="Reason"
-            description={
-              <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
-                <span>Saved to the changelog with your name.</span>
-                <CharacterCount control={control} name="reason" max={CHANGE_REASON_MAX_LENGTH} />
-              </span>
-            }
-          >
-            {(field) => (
-              <Textarea
-                {...field}
-                rows={3}
-                placeholder="e.g. Duplicate reading of the same truck."
-                disabled={isSubmitting}
-                className="text-xs"
-              />
-            )}
-          </FormField>
+      <FormRequiredNotice />
+      <FormField
+        control={control}
+        name="reason"
+        label="Reason"
+        description={
+          <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+            <span>Saved to the changelog with your name.</span>
+            <CharacterCount control={control} name="reason" max={CHANGE_REASON_MAX_LENGTH} />
+          </span>
+        }
+      >
+        {(field) => (
+          <Textarea
+            {...field}
+            rows={3}
+            placeholder="e.g. Duplicate reading of the same truck."
+            disabled={isSubmitting}
+            className="text-xs"
+          />
+        )}
+      </FormField>
 
-          <FormRootError control={control} />
+      <FormRootError control={control} />
 
-          <DialogFooter className="gap-2 sm:gap-2 pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => onOpenChange(false)}
-              disabled={isSubmitting}
-              className="h-8 text-xs"
-            >
-              <HugeiconsIcon
-                icon={Cancel01Icon}
-                className="size-3.5 text-muted-foreground"
-                data-icon="inline-start"
-              />
-              <span>Cancel</span>
-            </Button>
-            <Button
-              type="submit"
-              variant="destructive"
-              size="sm"
-              disabled={isSubmitting}
-              className="h-8 gap-1.5 text-xs"
-            >
-              {isSubmitting ? (
-                <Spinner className="size-3.5" data-icon="inline-start" />
-              ) : (
-                <HugeiconsIcon
-                  icon={CircleMinusIcon}
-                  className="size-3.5"
-                  data-icon="inline-start"
-                />
-              )}
-              <span>Mark as Void</span>
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+      <DialogFooter className="gap-2 sm:gap-2 pt-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onClose}
+          disabled={isSubmitting}
+          className="h-8 text-xs"
+        >
+          <HugeiconsIcon
+            icon={Cancel01Icon}
+            className="size-3.5 text-muted-foreground"
+            data-icon="inline-start"
+          />
+          <span>Cancel</span>
+        </Button>
+        <Button
+          type="submit"
+          variant="destructive"
+          size="sm"
+          disabled={isSubmitting}
+          className="h-8 gap-1.5 text-xs"
+        >
+          {isSubmitting ? (
+            <Spinner className="size-3.5" data-icon="inline-start" />
+          ) : (
+            <HugeiconsIcon icon={CircleMinusIcon} className="size-3.5" data-icon="inline-start" />
+          )}
+          <span>Mark as Void</span>
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }

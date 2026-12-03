@@ -26,7 +26,6 @@ const ROLE_FILTER_OPTIONS = [{ value: "all", label: "All Roles" }, ...ROLE_OPTIO
 
 export function UsersDataTable() {
   const currentUser = useUserStore((s) => s.user);
-  const setCurrentUser = useUserStore((s) => s.setUser);
   const [createUserOpen, setCreateUserOpen] = useState(false);
   const [userToEdit, setUserToEdit] = useState<User | null>(null);
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
@@ -174,10 +173,7 @@ export function UsersDataTable() {
           open={accountOpen}
           onOpenChange={setAccountOpen}
           user={currentUser}
-          onUserUpdated={(updatedUser) => {
-            setCurrentUser(updatedUser);
-            dataTable.refresh();
-          }}
+          onSaved={dataTable.refresh}
         />
       )}
 

@@ -32,8 +32,3 @@ export const factoryFormSchema = factorySchema.pick({ name: true, receipt_images
 
 export type Factory = z.infer<typeof factorySchema>;
 export type FactoryFormInput = z.infer<typeof factoryFormSchema>;
-
-export interface FactoryApiResponse {
-  data: Factory;
-  error?: string;
-}

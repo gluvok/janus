@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { http } from "@/lib/http";
@@ -32,25 +31,34 @@ interface CenterEditDialogProps {
   onSuccess: () => void;
 }
 
-function getCenterInitialValues(center: Center): UpdateCenterInput {
-  return {
-    id: center.id,
-    name: center.name,
-  };
+export function CenterEditDialog({ open, onOpenChange, ...formProps }: CenterEditDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md pb-3">
+        <DialogHeader>
+          <div className="flex items-center gap-2.5">
+            <DialogIconBadge icon={Building01Icon} />
+            <DialogTitle>Edit Center</DialogTitle>
+          </div>
+          <DialogDescription>Update the name of this weighment center.</DialogDescription>
+        </DialogHeader>
+        <CenterEditForm onClose={() => onOpenChange(false)} {...formProps} />
+      </DialogContent>
+    </Dialog>
+  );
 }
 
-export function CenterEditDialog({ open, onOpenChange, center, onSuccess }: CenterEditDialogProps) {
+/** Mounted with the dialog, so every opening starts from the center's current name. */
+function CenterEditForm({
+  center,
+  onSuccess,
+  onClose,
+}: Pick<CenterEditDialogProps, "center" | "onSuccess"> & { onClose: () => void }) {
   const invalidateCenters = useInvalidateFilterOptions("centers");
-  const { control, handleSubmit, reset, setError } = useForm<UpdateCenterInput>({
+  const { control, handleSubmit, setError } = useForm({
     resolver: zodResolver(updateCenterSchema),
-    mode: "onSubmit",
-    reValidateMode: "onChange",
-    defaultValues: getCenterInitialValues(center),
+    defaultValues: { id: center.id, name: center.name },
   });
-
-  React.useEffect(() => {
-    if (open) reset(getCenterInitialValues(center));
-  }, [open, center, reset]);
 
   const onSubmit = async (values: UpdateCenterInput) => {
     try {
@@ -61,7 +69,7 @@ export function CenterEditDialog({ open, onOpenChange, center, onSuccess }: Cent
         title: "Center updated",
         description: `Center "${values.name}" updated successfully.`,
       });
-      onOpenChange(false);
+      onClose();
       onSuccess();
     } catch (err: unknown) {
       toast.add({
@@ -73,33 +81,17 @@ export function CenterEditDialog({ open, onOpenChange, center, onSuccess }: Cent
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md pb-3">
-        <DialogHeader>
-          <div className="flex items-center gap-2.5">
-            <DialogIconBadge icon={Building01Icon} />
-            <DialogTitle>Edit Center</DialogTitle>
-          </div>
-          <DialogDescription>Update the name of this weighment center.</DialogDescription>
-        </DialogHeader>
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+      <FormRootError control={control} />
+      <FormRequiredNotice />
 
-        <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-          <FormRootError control={control} />
-          <FormRequiredNotice />
+      <FormField control={control} name="name" label="Center Name">
+        {(field) => (
+          <Input {...field} placeholder="e.g. North Gate Scale" className="h-8 text-xs" />
+        )}
+      </FormField>
 
-          <FormField control={control} name="name" label="Center Name">
-            {(field) => (
-              <Input {...field} placeholder="e.g. North Gate Scale" className="h-8 text-xs" />
-            )}
-          </FormField>
-
-          <DialogActionFooter
-            control={control}
-            onCancel={() => onOpenChange(false)}
-            submitLabel="Save Changes"
-          />
-        </form>
-      </DialogContent>
-    </Dialog>
+      <DialogActionFooter control={control} onCancel={onClose} submitLabel="Save Changes" />
+    </form>
   );
 }

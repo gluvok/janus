@@ -47,30 +47,25 @@ export const ROLE_OPTIONS = [
   { value: "operator", label: "Operator", icon: HeadsetIcon },
 ];
 
-interface UserDialogShellProps<T extends FieldValues> {
+interface UserDialogShellProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   description: string;
   headerIcon: typeof UserIcon;
-  form: UseFormReturn<T>;
-  onSubmit: SubmitHandler<T>;
-  submitLabel: string;
+  /** The form. It mounts with the dialog, so every opening starts from fresh values. */
   children: React.ReactNode;
 }
 
-/** Dialog frame for the staff user forms. Provides the form to the fields inside it. */
-export function UserDialogShell<T extends FieldValues>({
+/** Dialog frame for the staff user forms. */
+export function UserDialogShell({
   open,
   onOpenChange,
   title,
   description,
   headerIcon,
-  form,
-  onSubmit,
-  submitLabel,
   children,
-}: UserDialogShellProps<T>) {
+}: UserDialogShellProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg pb-3">
@@ -81,23 +76,43 @@ export function UserDialogShell<T extends FieldValues>({
           </div>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-
-        <FormProvider {...form}>
-          <form
-            noValidate
-            onSubmit={form.handleSubmit(onSubmit)}
-            className="flex flex-col gap-4 pt-1 pb-0"
-          >
-            <FormRootError />
-            <FormRequiredNotice />
-
-            {children}
-
-            <DialogActionFooter onCancel={() => onOpenChange(false)} submitLabel={submitLabel} />
-          </form>
-        </FormProvider>
+        {children}
       </DialogContent>
     </Dialog>
+  );
+}
+
+interface UserFormProps<TInput extends FieldValues, TOutput> {
+  form: UseFormReturn<TInput, unknown, TOutput>;
+  onSubmit: SubmitHandler<TOutput>;
+  onCancel: () => void;
+  submitLabel: string;
+  children: React.ReactNode;
+}
+
+/** Form frame for the staff user dialogs. Provides the form to the fields inside it. */
+export function UserForm<TInput extends FieldValues, TOutput>({
+  form,
+  onSubmit,
+  onCancel,
+  submitLabel,
+  children,
+}: UserFormProps<TInput, TOutput>) {
+  return (
+    <FormProvider {...form}>
+      <form
+        noValidate
+        onSubmit={form.handleSubmit(onSubmit)}
+        className="flex flex-col gap-4 pt-1 pb-0"
+      >
+        <FormRootError />
+        <FormRequiredNotice />
+
+        {children}
+
+        <DialogActionFooter onCancel={onCancel} submitLabel={submitLabel} />
+      </form>
+    </FormProvider>
   );
 }
 

@@ -56,7 +56,6 @@ export function CorrectEntryPlateDialog({
     <CorrectPlateDialogShell
       open={open}
       onOpenChange={onOpenChange}
-      recordKey={entry?.id ?? null}
       currentPlate={entry?.vehicle_number ?? null}
       description={description}
       userRole={userRole}

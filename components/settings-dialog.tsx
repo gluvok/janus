@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { http } from "@/lib/http";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -20,12 +19,7 @@ import {
   FormRootError,
   setFormServerError,
 } from "@/components/form-primitives";
-import {
-  type Factory,
-  type FactoryApiResponse,
-  factoryFormSchema,
-  type FactoryFormInput,
-} from "@/app/settings/types";
+import { type Factory, factoryFormSchema, type FactoryFormInput } from "@/app/settings/types";
 import { FactoryForm } from "@/app/settings/factory-form";
 import { useFactoryStore, factoryStore } from "@/stores/use-factory-store";
 import { useUserStore } from "@/stores/use-user-store";
@@ -36,76 +30,8 @@ interface SettingsDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-function getFactoryFormValues(f: Factory): FactoryFormInput {
-  return {
-    name: f.name,
-    receipt_images_per_row: f.receipt_images_per_row,
-  };
-}
-
 export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
-  const storeFactory = useFactoryStore((state) => state.factory);
-  const currentUser = useUserStore((state) => state.user);
-  const isAdmin = hasRoleAccess(currentUser?.role, RBAC_MATRIX.factories.update);
-  const [factory, setFactory] = useState<Factory | null>(storeFactory);
-
-  const { control, handleSubmit, reset, setError } = useForm<FactoryFormInput>({
-    resolver: zodResolver(factoryFormSchema),
-    mode: "onSubmit",
-    reValidateMode: "onChange",
-    defaultValues: storeFactory
-      ? getFactoryFormValues(storeFactory)
-      : {
-          name: "",
-          receipt_images_per_row: 2,
-        },
-  });
-
-  // Each time the dialog opens, start from the saved factory (fetching it if not loaded yet).
-  useEffect(() => {
-    if (!open) return;
-    const current = factoryStore.getState().factory;
-    if (current) {
-      setFactory(current);
-      reset(getFactoryFormValues(current));
-      return;
-    }
-    http
-      .get<FactoryApiResponse>("/api/factories")
-      .then((res) => {
-        const data = res.data.data;
-        setFactory(data);
-        factoryStore.getState().setFactory(data);
-        reset(getFactoryFormValues(data));
-      })
-      .catch((err: unknown) => {
-        setFormServerError(setError, err, "Failed to load factory preferences.");
-      });
-  }, [open, reset, setError]);
-
-  const onSubmit = async (values: FactoryFormInput) => {
-    if (!isAdmin) return;
-    try {
-      const response = await http.patch<FactoryApiResponse>("/api/factories", values);
-      const updated = response.data.data;
-      setFactory(updated);
-      factoryStore.getState().setFactory(updated);
-
-      toast.add({
-        type: "success",
-        title: "Settings Saved",
-        description: "Factory configuration has been updated successfully.",
-      });
-
-      onOpenChange(false);
-    } catch (err: unknown) {
-      toast.add({
-        type: "error",
-        title: "Save Failed",
-        description: setFormServerError(setError, err, "Failed to update factory settings."),
-      });
-    }
-  };
+  const factory = useFactoryStore((state) => state.factory);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -117,37 +43,64 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
           </div>
           <DialogDescription>Facility identity and receipt layout.</DialogDescription>
         </DialogHeader>
-
-        <FormRootError control={control} />
-
-        <div className="relative">
-          <form
-            noValidate
-            onSubmit={handleSubmit(onSubmit)}
-            className="flex flex-col gap-4 pt-1 pb-0"
-          >
-            {isAdmin ? (
-              <FormRequiredNotice />
-            ) : (
-              <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-                View-only mode. Only administrators can modify factory settings.
-              </div>
-            )}
-
-            {factory ? (
-              <FactoryForm factory={factory} control={control} readOnly={!isAdmin} />
-            ) : null}
-
-            {isAdmin && (
-              <DialogActionFooter
-                control={control}
-                onCancel={() => onOpenChange(false)}
-                submitLabel="Save Changes"
-              />
-            )}
-          </form>
-        </div>
+        {factory && <SettingsForm factory={factory} onClose={() => onOpenChange(false)} />}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Mounted with the dialog, so every opening starts from the saved factory. */
+function SettingsForm({ factory, onClose }: { factory: Factory; onClose: () => void }) {
+  const role = useUserStore((state) => state.user?.role);
+  const isAdmin = hasRoleAccess(role, RBAC_MATRIX.factories.update);
+
+  const { control, handleSubmit, setError } = useForm({
+    resolver: zodResolver(factoryFormSchema),
+    defaultValues: {
+      name: factory.name,
+      receipt_images_per_row: factory.receipt_images_per_row,
+    },
+  });
+
+  const onSubmit = async (values: FactoryFormInput) => {
+    // Pressing Enter in the read-only name field still submits the form.
+    if (!isAdmin) return;
+    try {
+      const response = await http.patch<{ data: Factory }>("/api/factories", values);
+      factoryStore.getState().setFactory(response.data.data);
+
+      toast.add({
+        type: "success",
+        title: "Settings Saved",
+        description: "Factory configuration has been updated successfully.",
+      });
+
+      onClose();
+    } catch (err: unknown) {
+      toast.add({
+        type: "error",
+        title: "Save Failed",
+        description: setFormServerError(setError, err, "Failed to update factory settings."),
+      });
+    }
+  };
+
+  return (
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 pt-1 pb-0">
+      <FormRootError control={control} />
+      {isAdmin ? (
+        <FormRequiredNotice />
+      ) : (
+        <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+          View-only mode. Only administrators can modify factory settings.
+        </div>
+      )}
+
+      <FactoryForm factory={factory} control={control} readOnly={!isAdmin} />
+
+      {isAdmin && (
+        <DialogActionFooter control={control} onCancel={onClose} submitLabel="Save Changes" />
+      )}
+    </form>
   );
 }

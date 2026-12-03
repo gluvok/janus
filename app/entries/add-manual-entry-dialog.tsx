@@ -1,6 +1,6 @@
 "use client";
 
-import * as React from "react";
+import { useState } from "react";
 import { http } from "@/lib/http";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -12,19 +12,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldGroup } from "@/components/ui/field";
+import { FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { FacetedFilterOption } from "@/components/data-table";
 import { CenterCombobox } from "@/components/center-combobox";
 import {
   DialogActionFooter,
   DialogIconBadge,
+  FormField,
   FormRootError,
   FormRequiredNotice,
   setFormServerError,
 } from "@/components/form-primitives";
 import { ImageUploadField, imagesErrorMessage } from "@/components/image-upload-field";
-import { RequiredFieldLabel } from "@/components/required-field-label";
+import { WeightInput } from "@/components/weight-input";
 import { toFormData } from "@/lib/form-data";
 import { appIcons } from "@/lib/icons";
 import { createManualEntrySchema, type CreateManualEntryInput, type EntryType } from "./types";
@@ -36,6 +37,31 @@ interface AddManualEntryDialogProps {
   onSuccess: () => void;
 }
 
+export function AddManualEntryDialog({
+  open,
+  onOpenChange,
+  ...formProps
+}: AddManualEntryDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md pb-3">
+        <DialogHeader>
+          <div className="flex items-center gap-2.5">
+            <DialogIconBadge icon={appIcons.entries} />
+            <DialogTitle>Add Manual Entry</DialogTitle>
+          </div>
+          <DialogDescription>
+            Record a single scale reading. If this vehicle has an open in entry, this reading
+            completes the weighment automatically.
+          </DialogDescription>
+        </DialogHeader>
+        <AddManualEntryForm onClose={() => onOpenChange(false)} {...formProps} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// No center picked and no weight typed yet: the schema reports both as missing.
 const INITIAL_VALUES: CreateManualEntryInput = {
   vehicle_number: "",
   center_id: 0,
@@ -43,30 +69,22 @@ const INITIAL_VALUES: CreateManualEntryInput = {
   images: [],
 };
 
-export function AddManualEntryDialog({
-  open,
-  onOpenChange,
+/** Mounted with the dialog, so every opening starts from an empty form. */
+function AddManualEntryForm({
   centerOptions,
   onSuccess,
-}: AddManualEntryDialogProps) {
+  onClose,
+}: Pick<AddManualEntryDialogProps, "centerOptions" | "onSuccess"> & { onClose: () => void }) {
   const {
-    register,
     control,
     handleSubmit,
-    reset,
     setError,
-    formState: { errors, isSubmitting },
-  } = useForm<CreateManualEntryInput>({
+    formState: { isSubmitting },
+  } = useForm({
     resolver: zodResolver(createManualEntrySchema),
-    mode: "onSubmit",
-    reValidateMode: "onChange",
     defaultValues: INITIAL_VALUES,
   });
-  const [isCompressing, setIsCompressing] = React.useState(false);
-
-  React.useEffect(() => {
-    if (open) reset(INITIAL_VALUES);
-  }, [open, reset]);
+  const [isCompressing, setIsCompressing] = useState(false);
 
   const onSubmit = async (values: CreateManualEntryInput) => {
     try {
@@ -81,7 +99,7 @@ export function AddManualEntryDialog({
           ? `Entry #${entry_id} recorded as out and paired into Weighment #${weighment_id}.`
           : `Entry #${entry_id} recorded as an in entry for ${values.vehicle_number}.`,
       });
-      onOpenChange(false);
+      onClose();
       onSuccess();
     } catch (err: unknown) {
       const message = setFormServerError(setError, err, "Failed to add manual entry.");
@@ -90,107 +108,71 @@ export function AddManualEntryDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md pb-3">
-        <DialogHeader>
-          <div className="flex items-center gap-2.5">
-            <DialogIconBadge icon={appIcons.entries} />
-            <DialogTitle>Add Manual Entry</DialogTitle>
-          </div>
-          <DialogDescription>
-            Record a single scale reading. If this vehicle has an open in entry, this reading
-            completes the weighment automatically.
-          </DialogDescription>
-        </DialogHeader>
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+      <FormRootError control={control} />
+      <FormRequiredNotice />
 
-        <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-          <FormRootError control={control} />
-          <FormRequiredNotice />
-
-          <FieldGroup className="gap-3">
-            <Field data-invalid={Boolean(errors.vehicle_number)}>
-              <RequiredFieldLabel htmlFor="manual-entry-vehicle-number">
-                Vehicle Number
-              </RequiredFieldLabel>
-              <Input
-                id="manual-entry-vehicle-number"
-                placeholder="e.g. MH12AB1234"
-                autoComplete="off"
-                {...register("vehicle_number")}
-                aria-invalid={Boolean(errors.vehicle_number)}
-                className="h-8 font-mono text-xs uppercase"
-              />
-              {errors.vehicle_number?.message && (
-                <FieldError errors={[{ message: errors.vehicle_number.message }]} />
-              )}
-            </Field>
-
-            <div className="grid grid-cols-3 gap-3">
-              <Field data-invalid={Boolean(errors.center_id)} className="col-span-2 min-w-0">
-                <RequiredFieldLabel htmlFor="manual-entry-center">Center</RequiredFieldLabel>
-                <Controller
-                  control={control}
-                  name="center_id"
-                  render={({ field }) => (
-                    <CenterCombobox
-                      id="manual-entry-center"
-                      options={centerOptions}
-                      value={field.value}
-                      onChange={field.onChange}
-                      invalid={Boolean(errors.center_id)}
-                      disabled={isSubmitting}
-                    />
-                  )}
-                />
-                {errors.center_id?.message && (
-                  <FieldError errors={[{ message: errors.center_id.message }]} />
-                )}
-              </Field>
-
-              <Field data-invalid={Boolean(errors.weight)} className="min-w-0">
-                <RequiredFieldLabel htmlFor="manual-entry-weight">Weight (kg)</RequiredFieldLabel>
-                <Input
-                  id="manual-entry-weight"
-                  type="number"
-                  inputMode="decimal"
-                  step="0.01"
-                  min="0"
-                  placeholder="kg"
-                  {...register("weight", { valueAsNumber: true })}
-                  aria-invalid={Boolean(errors.weight)}
-                  className="h-8 text-xs"
-                />
-                {errors.weight?.message && (
-                  <FieldError errors={[{ message: errors.weight.message }]} />
-                )}
-              </Field>
-            </div>
-
-            <Controller
-              control={control}
-              name="images"
-              render={({ field }) => (
-                <ImageUploadField
-                  id="manual-entry-images"
-                  label="Photos"
-                  value={field.value}
-                  onChange={field.onChange}
-                  error={imagesErrorMessage(errors.images)}
-                  disabled={isSubmitting}
-                  onCompressingChange={setIsCompressing}
-                />
-              )}
+      <FieldGroup className="gap-3">
+        <FormField control={control} name="vehicle_number" label="Vehicle Number">
+          {(field) => (
+            <Input
+              {...field}
+              placeholder="e.g. MH12AB1234"
+              autoComplete="off"
+              className="h-8 font-mono text-xs uppercase"
             />
-          </FieldGroup>
+          )}
+        </FormField>
 
-          <DialogActionFooter
+        <div className="grid grid-cols-3 gap-3">
+          <FormField
             control={control}
-            onCancel={() => onOpenChange(false)}
-            submitLabel="Add Entry"
-            submitDisabled={isCompressing}
-          />
-        </form>
-      </DialogContent>
-    </Dialog>
+            name="center_id"
+            label="Center"
+            className="col-span-2 min-w-0"
+          >
+            {(field) => (
+              <CenterCombobox
+                id={field.id}
+                ref={field.ref}
+                options={centerOptions}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                invalid={field["aria-invalid"]}
+                disabled={isSubmitting}
+              />
+            )}
+          </FormField>
+
+          <FormField control={control} name="weight" label="Weight (kg)" className="min-w-0">
+            {(field) => <WeightInput {...field} />}
+          </FormField>
+        </div>
+
+        <Controller
+          control={control}
+          name="images"
+          render={({ field, fieldState }) => (
+            <ImageUploadField
+              id="manual-entry-images"
+              label="Photos"
+              value={field.value}
+              onChange={field.onChange}
+              error={imagesErrorMessage(fieldState.error)}
+              disabled={isSubmitting}
+              onCompressingChange={setIsCompressing}
+            />
+          )}
+        />
+      </FieldGroup>
+
+      <DialogActionFooter
+        control={control}
+        onCancel={onClose}
+        submitLabel="Add Entry"
+        submitDisabled={isCompressing}
+      />
+    </form>
   );
 }

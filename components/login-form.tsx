@@ -2,22 +2,26 @@
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Login01Icon } from "@hugeicons/core-free-icons";
-import { FormRequiredNotice } from "@/components/form-primitives";
-import { RequiredFieldLabel } from "@/components/required-field-label";
-import { useState } from "react";
+import {
+  FormField,
+  FormRequiredNotice,
+  FormRootError,
+  setFormServerError,
+} from "@/components/form-primitives";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { http } from "@/lib/http";
-import { cn, getErrorMessage, sanitizeRedirectPath } from "@/lib/utils";
+import { cn, sanitizeRedirectPath } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldError, FieldGroup } from "@/components/ui/field";
+import { FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
-import { loginSchema, type LoginInput } from "@/app/users/types";
+import { loginSchema, type LoginInput, type User } from "@/app/users/types";
+import type { Factory } from "@/app/settings/types";
 import { userStore } from "@/stores/use-user-store";
 import { factoryStore } from "@/stores/use-factory-store";
 
@@ -25,47 +29,41 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextUrl = sanitizeRedirectPath(searchParams.get("next"));
-  const [isRedirecting, setIsRedirecting] = useState(false);
 
   const {
-    register,
+    control,
     handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<LoginInput>({
+    setError,
+    formState: { isSubmitting, isSubmitSuccessful },
+  } = useForm({
     resolver: zodResolver(loginSchema),
-    mode: "onSubmit",
-    reValidateMode: "onChange",
-    defaultValues: {
-      username: "",
-      password: "",
-    },
+    defaultValues: { username: "", password: "" },
   });
+  // Stays busy after a successful sign-in, until the next page has replaced this one.
+  const isBusy = isSubmitting || isSubmitSuccessful;
 
   const onSubmit = async (values: LoginInput) => {
     try {
-      setIsRedirecting(true);
-      const res = await http.post("/api/auth/login", {
-        username: values.username,
-        password: values.password,
-      });
-
-      const user = res.data.data.user;
+      const res = await http.post<{ data: { user: User; factory: Factory } }>(
+        "/api/auth/login",
+        values,
+      );
+      const { user, factory } = res.data.data;
       userStore.getState().setUser(user);
-      factoryStore.getState().setFactory(res.data.data.factory);
+      factoryStore.getState().setFactory(factory);
 
       toast.add({
         type: "success",
         title: `Good to see you, ${user.name}!`,
-        description: "Signed in successfully. Have a wonderful day.",
+        description: "Signed in successfully.",
       });
 
       router.push(nextUrl);
     } catch (err: unknown) {
-      setIsRedirecting(false);
       toast.add({
         type: "error",
         title: "Login failed",
-        description: getErrorMessage(err, "Invalid username or password."),
+        description: setFormServerError(setError, err, "Invalid username or password."),
       });
     }
   };
@@ -80,49 +78,42 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+          <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+            <FormRootError control={control} />
             <FormRequiredNotice />
             <FieldGroup>
-              <Field data-invalid={Boolean(errors.username)}>
-                <RequiredFieldLabel htmlFor="login-username">Username</RequiredFieldLabel>
-                <Input
-                  id="login-username"
-                  placeholder="e.g. alex_operator"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  autoComplete="username"
-                  {...register("username")}
-                  aria-invalid={Boolean(errors.username)}
-                  className="h-8 text-xs font-mono"
-                />
-                {errors.username?.message && (
-                  <FieldError errors={[{ message: errors.username.message }]} />
+              <FormField control={control} name="username" label="Username">
+                {(field) => (
+                  <Input
+                    {...field}
+                    placeholder="e.g. alex_operator"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    autoComplete="username"
+                    className="h-8 text-xs font-mono"
+                  />
                 )}
-              </Field>
+              </FormField>
 
-              <Field data-invalid={Boolean(errors.password)}>
-                <RequiredFieldLabel htmlFor="login-password">Password</RequiredFieldLabel>
-                <PasswordInput
-                  id="login-password"
-                  placeholder="••••••••"
-                  autoComplete="current-password"
-                  {...register("password")}
-                  aria-invalid={Boolean(errors.password)}
-                  className="h-8 text-xs"
-                />
-                {errors.password?.message && (
-                  <FieldError errors={[{ message: errors.password.message }]} />
+              <FormField control={control} name="password" label="Password">
+                {(field) => (
+                  <PasswordInput
+                    {...field}
+                    placeholder="••••••••"
+                    autoComplete="current-password"
+                    className="h-8 text-xs"
+                  />
                 )}
-              </Field>
+              </FormField>
             </FieldGroup>
 
             <Button
               type="submit"
-              disabled={isSubmitting || isRedirecting}
+              disabled={isBusy}
               className="w-full h-8 text-xs font-medium cursor-pointer"
             >
-              {isSubmitting || isRedirecting ? (
+              {isBusy ? (
                 <div className="flex items-center gap-1.5">
                   <Spinner className="size-3.5" />
                   <span>Logging in...</span>

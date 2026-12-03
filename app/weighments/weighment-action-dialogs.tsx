@@ -41,7 +41,6 @@ export function CorrectPlateDialog({
     <CorrectPlateDialogShell
       open={open}
       onOpenChange={onOpenChange}
-      recordKey={weighment?.id ?? null}
       currentPlate={weighment?.vehicle_number ?? null}
       description={`Saving changes the vehicle registration number on weighment #${weighment?.id} and on both of its linked entries below.`}
       userRole={userRole}

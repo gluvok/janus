@@ -33,7 +33,6 @@ function isSystemDialog(url: string): url is SystemDialog {
 
 export function AppSidebar() {
   const accountUser = useUserStore((state) => state.user);
-  const setAccountUser = useUserStore((state) => state.setUser);
   const [openDialog, setOpenDialog] = React.useState<SystemDialog | null>(null);
   const [isAccountOpen, setIsAccountOpen] = React.useState(false);
   const { isMobile, setOpenMobile } = useSidebar();
@@ -101,12 +100,7 @@ export function AppSidebar() {
       <GuidebookDialog open={openDialog === "#guidebook"} onOpenChange={closeDialog} />
       <SupportDialog open={openDialog === "#support"} onOpenChange={closeDialog} />
       {accountUser && (
-        <AccountDialog
-          open={isAccountOpen}
-          onOpenChange={setIsAccountOpen}
-          user={accountUser}
-          onUserUpdated={setAccountUser}
-        />
+        <AccountDialog open={isAccountOpen} onOpenChange={setIsAccountOpen} user={accountUser} />
       )}
     </>
   );

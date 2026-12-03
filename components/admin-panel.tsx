@@ -5,14 +5,18 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Download01Icon, Factory01Icon, SquareUnlock02Icon } from "@hugeicons/core-free-icons";
-import { FormRequiredNotice } from "@/components/form-primitives";
-import { RequiredFieldLabel } from "@/components/required-field-label";
+import {
+  FormField,
+  FormRequiredNotice,
+  FormRootError,
+  setFormServerError,
+} from "@/components/form-primitives";
 import { ADMIN_PANEL_PATH } from "@/lib/admin-panel-path";
 import { http } from "@/lib/http";
-import { cn, getErrorMessage } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldError, FieldGroup } from "@/components/ui/field";
+import { FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Spinner } from "@/components/ui/spinner";
@@ -20,6 +24,7 @@ import { toast } from "@/components/ui/toast";
 import {
   MAX_CENTERS_PER_FACTORY,
   adminCredentials,
+  adminPasswordSchema,
   createFactorySchema,
   type CreateFactoryInput,
   type CreatedFactory,
@@ -47,47 +52,51 @@ function downloadApiKeys({ factory, admin, centers }: CreatedFactory): void {
 }
 
 function PasswordStep({ onUnlock }: { onUnlock: (password: string) => void }) {
-  const [password, setPassword] = useState("");
-  const [isChecking, setIsChecking] = useState(false);
+  const {
+    control,
+    handleSubmit,
+    setError,
+    formState: { isSubmitting },
+  } = useForm({
+    resolver: zodResolver(adminPasswordSchema),
+    defaultValues: { password: "" },
+  });
 
-  const onSubmit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setIsChecking(true);
+  const onSubmit = async ({ password }: { password: string }) => {
     try {
       await http.post(`/api${ADMIN_PANEL_PATH}/verify`, null, {
         headers: { "x-admin-password": password },
       });
       onUnlock(password);
     } catch (err: unknown) {
-      setIsChecking(false);
       toast.add({
         type: "error",
         title: "Access denied",
-        description: getErrorMessage(err, "Wrong password."),
+        description: setFormServerError(setError, err, "Wrong password."),
       });
     }
   };
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4">
-      <Field>
-        <RequiredFieldLabel htmlFor="admin-password">Password</RequiredFieldLabel>
-        <PasswordInput
-          id="admin-password"
-          placeholder="••••••••"
-          autoComplete="off"
-          autoFocus
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          className="h-8 text-xs"
-        />
-      </Field>
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+      <FormRootError control={control} />
+      <FormField control={control} name="password" label="Password">
+        {(field) => (
+          <PasswordInput
+            {...field}
+            placeholder="••••••••"
+            autoComplete="off"
+            autoFocus
+            className="h-8 text-xs"
+          />
+        )}
+      </FormField>
       <Button
         type="submit"
-        disabled={!password || isChecking}
+        disabled={isSubmitting}
         className="w-full h-8 text-xs font-medium cursor-pointer"
       >
-        {isChecking ? (
+        {isSubmitting ? (
           <Spinner className="size-3.5" />
         ) : (
           <>
@@ -112,63 +121,63 @@ function CreateFactoryStep({
   onCreated: (created: CreatedFactory) => void;
 }) {
   const {
-    register,
+    control,
     handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<CreateFactoryInput>({
+    setError,
+    formState: { isSubmitting },
+  } = useForm({
     resolver: zodResolver(createFactorySchema),
-    mode: "onSubmit",
-    reValidateMode: "onChange",
     defaultValues: { name: "", centers: 1 },
   });
 
   const onSubmit = async (values: CreateFactoryInput) => {
     try {
-      const res = await http.post(`/api${ADMIN_PANEL_PATH}/factories`, values, {
-        headers: { "x-admin-password": password },
-      });
+      const res = await http.post<{ data: CreatedFactory; message: string }>(
+        `/api${ADMIN_PANEL_PATH}/factories`,
+        values,
+        { headers: { "x-admin-password": password } },
+      );
       toast.add({ type: "success", title: "Factory created", description: res.data.message });
       onCreated(res.data.data);
     } catch (err: unknown) {
       toast.add({
         type: "error",
         title: "Could not create factory",
-        description: getErrorMessage(err, "Something went wrong."),
+        description: setFormServerError(setError, err, "Something went wrong."),
       });
     }
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+      <FormRootError control={control} />
       <FormRequiredNotice />
       <FieldGroup className="grid grid-cols-5 gap-3">
-        <Field data-invalid={Boolean(errors.name)} className="col-span-3">
-          <RequiredFieldLabel htmlFor="admin-factory-name">Factory name</RequiredFieldLabel>
-          <Input
-            id="admin-factory-name"
-            placeholder="e.g. Acme Sugar"
-            autoComplete="off"
-            {...register("name")}
-            aria-invalid={Boolean(errors.name)}
-            className="h-8 text-xs"
-          />
-          {errors.name?.message && <FieldError errors={[{ message: errors.name.message }]} />}
-        </Field>
+        <FormField control={control} name="name" label="Factory name" className="col-span-3">
+          {(field) => (
+            <Input
+              {...field}
+              placeholder="e.g. Acme Sugar"
+              autoComplete="off"
+              className="h-8 text-xs"
+            />
+          )}
+        </FormField>
 
-        <Field data-invalid={Boolean(errors.centers)} className="col-span-2">
-          <RequiredFieldLabel htmlFor="admin-centers">Centers</RequiredFieldLabel>
-          <Input
-            id="admin-centers"
-            type="number"
-            min={1}
-            max={MAX_CENTERS_PER_FACTORY}
-            step={1}
-            {...register("centers", { valueAsNumber: true })}
-            aria-invalid={Boolean(errors.centers)}
-            className="h-8 text-xs"
-          />
-          {errors.centers?.message && <FieldError errors={[{ message: errors.centers.message }]} />}
-        </Field>
+        <FormField control={control} name="centers" label="Centers" className="col-span-2">
+          {({ value, onChange, ...field }) => (
+            <Input
+              {...field}
+              type="number"
+              min={1}
+              max={MAX_CENTERS_PER_FACTORY}
+              step={1}
+              value={Number.isNaN(value) ? "" : value}
+              onChange={(event) => onChange(event.target.valueAsNumber)}
+              className="h-8 text-xs"
+            />
+          )}
+        </FormField>
       </FieldGroup>
 
       <Button

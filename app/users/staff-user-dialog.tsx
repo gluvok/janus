@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { http } from "@/lib/http";
 import { toast } from "@/components/ui/toast";
 import { setFormServerError } from "@/components/form-primitives";
 import { UserAdd01Icon, UserEdit01Icon } from "@hugeicons/core-free-icons";
-import { UserDialogShell, UserFormFields } from "./dialog-primitives";
+import { UserDialogShell, UserForm, UserFormFields } from "./dialog-primitives";
 import {
   createUserSchema,
   updateUserSchema,
@@ -23,6 +22,20 @@ interface CreateUserDialogProps {
   onSuccess: () => void;
 }
 
+export function CreateUserDialog({ open, onOpenChange, onSuccess }: CreateUserDialogProps) {
+  return (
+    <UserDialogShell
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Add New Staff User"
+      description="Provision a new system operator or staff account."
+      headerIcon={UserAdd01Icon}
+    >
+      <CreateUserForm onSuccess={onSuccess} onClose={() => onOpenChange(false)} />
+    </UserDialogShell>
+  );
+}
+
 const INITIAL_CREATE_VALUES: CreateUserInput = {
   name: "",
   role: "operator",
@@ -30,19 +43,12 @@ const INITIAL_CREATE_VALUES: CreateUserInput = {
   password: "",
 };
 
-export function CreateUserDialog({ open, onOpenChange, onSuccess }: CreateUserDialogProps) {
+function CreateUserForm({ onSuccess, onClose }: { onSuccess: () => void; onClose: () => void }) {
   const invalidateUsers = useInvalidateFilterOptions("users");
-  const form = useForm<CreateUserInput>({
+  const form = useForm({
     resolver: zodResolver(createUserSchema),
-    mode: "onSubmit",
-    reValidateMode: "onChange",
     defaultValues: INITIAL_CREATE_VALUES,
   });
-  const { reset, setError } = form;
-
-  useEffect(() => {
-    if (open) reset(INITIAL_CREATE_VALUES);
-  }, [open, reset]);
 
   const onSubmit = async (values: CreateUserInput) => {
     try {
@@ -56,29 +62,20 @@ export function CreateUserDialog({ open, onOpenChange, onSuccess }: CreateUserDi
       });
 
       onSuccess();
-      onOpenChange(false);
+      onClose();
     } catch (err: unknown) {
       toast.add({
         type: "error",
         title: "Failed to create user",
-        description: setFormServerError(setError, err, "An unexpected error occurred."),
+        description: setFormServerError(form.setError, err, "An unexpected error occurred."),
       });
     }
   };
 
   return (
-    <UserDialogShell
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Add New Staff User"
-      description="Provision a new system operator or staff account."
-      headerIcon={UserAdd01Icon}
-      form={form}
-      onSubmit={onSubmit}
-      submitLabel="Create User"
-    >
+    <UserForm form={form} onSubmit={onSubmit} onCancel={onClose} submitLabel="Create User">
       <UserFormFields isPasswordRequired />
-    </UserDialogShell>
+    </UserForm>
   );
 }
 
@@ -89,29 +86,40 @@ interface EditUserDialogProps {
   onSuccess: () => void;
 }
 
-function getEditInitialValues(user: User): UpdateUserInput {
-  return {
-    id: user.id,
-    name: user.name,
-    role: user.role,
-    username: user.username,
-    password: "",
-  };
+export function EditUserDialog({ open, onOpenChange, user, onSuccess }: EditUserDialogProps) {
+  return (
+    <UserDialogShell
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Edit Staff User"
+      description="Modify account credentials and system role."
+      headerIcon={UserEdit01Icon}
+    >
+      <EditUserForm user={user} onSuccess={onSuccess} onClose={() => onOpenChange(false)} />
+    </UserDialogShell>
+  );
 }
 
-export function EditUserDialog({ open, onOpenChange, user, onSuccess }: EditUserDialogProps) {
+function EditUserForm({
+  user,
+  onSuccess,
+  onClose,
+}: {
+  user: User;
+  onSuccess: () => void;
+  onClose: () => void;
+}) {
   const invalidateUsers = useInvalidateFilterOptions("users");
-  const form = useForm<UpdateUserInput>({
+  const form = useForm({
     resolver: zodResolver(updateUserSchema),
-    mode: "onSubmit",
-    reValidateMode: "onChange",
-    defaultValues: getEditInitialValues(user),
+    defaultValues: {
+      id: user.id,
+      name: user.name,
+      role: user.role,
+      username: user.username,
+      password: "",
+    },
   });
-  const { reset, setError } = form;
-
-  useEffect(() => {
-    if (open) reset(getEditInitialValues(user));
-  }, [open, user, reset]);
 
   const onSubmit = async ({ password, ...values }: UpdateUserInput) => {
     // The schema has already trimmed the password; an empty one means "keep the current".
@@ -128,28 +136,19 @@ export function EditUserDialog({ open, onOpenChange, user, onSuccess }: EditUser
       });
 
       onSuccess();
-      onOpenChange(false);
+      onClose();
     } catch (err: unknown) {
       toast.add({
         type: "error",
         title: "Failed to update user",
-        description: setFormServerError(setError, err, "An unexpected error occurred."),
+        description: setFormServerError(form.setError, err, "An unexpected error occurred."),
       });
     }
   };
 
   return (
-    <UserDialogShell
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Edit Staff User"
-      description="Modify account credentials and system role."
-      headerIcon={UserEdit01Icon}
-      form={form}
-      onSubmit={onSubmit}
-      submitLabel="Save Changes"
-    >
+    <UserForm form={form} onSubmit={onSubmit} onCancel={onClose} submitLabel="Save Changes">
       <UserFormFields isPasswordRequired={false} />
-    </UserDialogShell>
+    </UserForm>
   );
 }
