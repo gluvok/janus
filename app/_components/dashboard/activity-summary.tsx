@@ -8,7 +8,7 @@ import { endOfDay, format, isSameDay, startOfDay } from "date-fns";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AlertCircleIcon, RefreshIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
-import { DatePickerWithRange } from "@/components/data-table/date-range-picker";
+import { DatePickerWithRange } from "@/components/data-table/date-range-picker/date-range-picker";
 import { cn, getErrorMessage } from "@/lib/utils";
 import { appIcons } from "@/lib/icons";
 import { queryKeys } from "@/lib/query-keys";

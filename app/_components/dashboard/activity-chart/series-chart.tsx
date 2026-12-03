@@ -1,0 +1,62 @@
+import { LabelList, Pie, PieChart, RadialBar, RadialBarChart } from "recharts";
+import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart";
+import { CHART_BOX, ON_CHART_LABEL } from "./constants";
+import type { toDrawnSeries } from "./drawn-series";
+import { renderSliceLabel } from "./slice-label";
+import { sliceTooltip } from "./slice-tooltip";
+
+/** Concentric rings (`radial`) or a pie of the series. */
+export function SeriesChart({
+  variant,
+  config,
+  drawn,
+  ringSize,
+  compactLabels,
+}: {
+  variant: "radial" | "pie";
+  config: ChartConfig;
+  drawn: ReturnType<typeof toDrawnSeries>;
+  /** Ring thickness in px. */
+  ringSize: number;
+  compactLabels: boolean;
+}) {
+  const tooltip = sliceTooltip(config);
+  return (
+    <ChartContainer config={config} className={CHART_BOX}>
+      {variant === "radial" ? (
+        <RadialBarChart
+          data={drawn}
+          startAngle={90}
+          endAngle={-270}
+          innerRadius="38%"
+          outerRadius="100%"
+          barSize={ringSize}
+        >
+          <ChartTooltip cursor={false} content={tooltip} />
+          <RadialBar
+            dataKey="value"
+            background={{ fill: "var(--muted)" }}
+            cornerRadius={ringSize / 2}
+          >
+            <LabelList position="insideStart" dataKey="barLabel" className={ON_CHART_LABEL} />
+          </RadialBar>
+        </RadialBarChart>
+      ) : (
+        <PieChart>
+          <ChartTooltip cursor={false} content={tooltip} />
+          <Pie
+            data={drawn}
+            dataKey="value"
+            nameKey="key"
+            stroke="0"
+            startAngle={90}
+            endAngle={-270}
+            outerRadius="100%"
+            labelLine={false}
+            label={(props) => renderSliceLabel(props, compactLabels)}
+          />
+        </PieChart>
+      )}
+    </ChartContainer>
+  );
+}
