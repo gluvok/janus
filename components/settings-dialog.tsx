@@ -27,7 +27,7 @@ import {
   type FactoryFormInput,
 } from "@/app/settings/types";
 import { FactoryForm } from "@/app/settings/factory-form";
-import { useFactoryStore } from "@/stores/use-factory-store";
+import { useFactoryStore, factoryStore } from "@/stores/use-factory-store";
 import { useUserStore } from "@/stores/use-user-store";
 import { hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
 
@@ -64,7 +64,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
   // Each time the dialog opens, start from the saved factory (fetching it if not loaded yet).
   useEffect(() => {
     if (!open) return;
-    const current = useFactoryStore.getState().factory;
+    const current = factoryStore.getState().factory;
     if (current) {
       setFactory(current);
       reset(getFactoryFormValues(current));
@@ -75,7 +75,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
       .then((res) => {
         const data = res.data.data;
         setFactory(data);
-        useFactoryStore.getState().setFactory(data);
+        factoryStore.getState().setFactory(data);
         reset(getFactoryFormValues(data));
       })
       .catch((err: unknown) => {
@@ -89,7 +89,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
       const response = await http.patch<FactoryApiResponse>("/api/factories", values);
       const updated = response.data.data;
       setFactory(updated);
-      useFactoryStore.getState().setFactory(updated);
+      factoryStore.getState().setFactory(updated);
 
       toast.add({
         type: "success",

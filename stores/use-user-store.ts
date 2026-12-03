@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { create, type StoreApi, type UseBoundStore } from "zustand";
+import { create } from "zustand";
 import type { User } from "@/app/users/types";
 
 interface UserState {
@@ -8,27 +8,23 @@ interface UserState {
   setUser: (user: User | null) => void;
 }
 
+/** The signed-in user as read on the server, used until BootingScreen has filled the store. */
 export const SsrUserContext = createContext<User | null | undefined>(undefined);
 
-const useUserBaseStore = create<UserState>((set) => ({
+/** For reads and writes outside React. Components use `useUserStore`. */
+export const userStore = create<UserState>()((set) => ({
   user: null,
   isInitialized: false,
   setUser: (user) => set({ user, isInitialized: true }),
 }));
 
-function useUserStoreImpl(): UserState;
-function useUserStoreImpl<T>(selector: (state: UserState) => T): T;
-function useUserStoreImpl<T>(selector?: (state: UserState) => T) {
+export function useUserStore<T>(selector: (state: UserState) => T): T {
   const ssrUser = useContext(SsrUserContext);
-  const state = useUserBaseStore();
-  const effectiveState: UserState =
-    !state.isInitialized && ssrUser !== undefined
-      ? { ...state, user: ssrUser, isInitialized: true }
-      : state;
-  return selector ? selector(effectiveState) : effectiveState;
+  return userStore((state) =>
+    selector(
+      !state.isInitialized && ssrUser !== undefined
+        ? { ...state, user: ssrUser, isInitialized: true }
+        : state,
+    ),
+  );
 }
-
-export const useUserStore: UseBoundStore<StoreApi<UserState>> = Object.assign(
-  useUserStoreImpl,
-  useUserBaseStore,
-);

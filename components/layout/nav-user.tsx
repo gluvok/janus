@@ -4,8 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { http } from "@/lib/http";
 import { getErrorMessage } from "@/lib/utils";
-import { useUserStore } from "@/stores/use-user-store";
-import { useFactoryStore } from "@/stores/use-factory-store";
+import { userStore } from "@/stores/use-user-store";
+import { factoryStore } from "@/stores/use-factory-store";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -70,8 +70,8 @@ export function NavUser({ user, onOpenAccount }: NavUserProps) {
 
     try {
       await http.post("/api/auth/logout");
-      useUserStore.getState().setUser(null);
-      useFactoryStore.getState().setFactory(null);
+      userStore.getState().setUser(null);
+      factoryStore.getState().setFactory(null);
 
       if (toastId) {
         toast.update(toastId, {

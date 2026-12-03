@@ -195,7 +195,7 @@ export const useDataTableStore = create<DataTableStoreState>()(
 );
 
 export function useTableHydrated(): boolean {
-  const [hydrated, setHydrated] = useState(false);
+  const [hydrated, setHydrated] = useState(() => useDataTableStore.persist.hasHydrated());
 
   useEffect(() => {
     const unsubHydrate = useDataTableStore.persist.onHydrate(() => setHydrated(false));

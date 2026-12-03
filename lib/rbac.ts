@@ -1,7 +1,7 @@
 import type { UserRole } from "../app/users/types.ts";
 
 type PlateEditPolicy = "none" | "once" | "multiple";
-type OperationalMode = "automatic" | "manual";
+export type OperationalMode = "automatic" | "manual";
 
 export const RBAC_MATRIX = {
   // Every authenticated role can read everything; only writes are gated below.

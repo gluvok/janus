@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { create, type StoreApi, type UseBoundStore } from "zustand";
+import { create } from "zustand";
 import type { Factory } from "@/app/settings/types";
 
 interface FactoryState {
@@ -8,27 +8,23 @@ interface FactoryState {
   setFactory: (factory: Factory | null) => void;
 }
 
+/** The factory as read on the server, used until BootingScreen has filled the store. */
 export const SsrFactoryContext = createContext<Factory | null | undefined>(undefined);
 
-const useFactoryBaseStore = create<FactoryState>((set) => ({
+/** For reads and writes outside React. Components use `useFactoryStore`. */
+export const factoryStore = create<FactoryState>()((set) => ({
   factory: null,
   isInitialized: false,
   setFactory: (factory) => set({ factory, isInitialized: true }),
 }));
 
-function useFactoryStoreImpl(): FactoryState;
-function useFactoryStoreImpl<T>(selector: (state: FactoryState) => T): T;
-function useFactoryStoreImpl<T>(selector?: (state: FactoryState) => T) {
+export function useFactoryStore<T>(selector: (state: FactoryState) => T): T {
   const ssrFactory = useContext(SsrFactoryContext);
-  const state = useFactoryBaseStore();
-  const effectiveState: FactoryState =
-    !state.isInitialized && ssrFactory !== undefined
-      ? { ...state, factory: ssrFactory, isInitialized: true }
-      : state;
-  return selector ? selector(effectiveState) : effectiveState;
+  return factoryStore((state) =>
+    selector(
+      !state.isInitialized && ssrFactory !== undefined
+        ? { ...state, factory: ssrFactory, isInitialized: true }
+        : state,
+    ),
+  );
 }
-
-export const useFactoryStore: UseBoundStore<StoreApi<FactoryState>> = Object.assign(
-  useFactoryStoreImpl,
-  useFactoryBaseStore,
-);

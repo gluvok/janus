@@ -1,9 +1,12 @@
-import { useEffect } from "react";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { http } from "@/lib/http";
-import { useFilterOptionsStore, type FilterOption } from "@/stores/use-filter-options-store";
 
 type OptionKind = "centers" | "users";
+
+export interface FilterOption {
+  id: number;
+  name: string;
+}
 
 const NO_OPTIONS: FilterOption[] = [];
 
@@ -21,26 +24,13 @@ const filterOptionsQuery = (kind: OptionKind) =>
     gcTime: Infinity,
   });
 
-/**
- * One list for the table filters. Every filter on screen shares a single request; until it
- * answers, the copy saved in session storage is shown.
- */
+/** One list for the table filters. Every filter on screen shares a single request. */
 function useOptions(kind: OptionKind, enabled: boolean) {
-  const saved = useFilterOptionsStore((state) => state[kind]);
   const query = useQuery({ ...filterOptionsQuery(kind), enabled });
-
-  const fetched = query.data;
-  useEffect(() => {
-    if (!fetched || fetched === saved) return;
-    const cache = useFilterOptionsStore.getState();
-    if (kind === "centers") cache.setCenters(fetched);
-    else cache.setUsers(fetched);
-  }, [kind, fetched, saved]);
-
   return {
-    options: fetched ?? saved ?? NO_OPTIONS,
+    options: query.data ?? NO_OPTIONS,
     // A failed load is not fatal: the filters show with whatever lists did arrive.
-    loading: enabled && saved === null && query.isPending,
+    loading: enabled && query.isPending,
   };
 }
 

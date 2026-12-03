@@ -18,8 +18,8 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { loginSchema, type LoginInput } from "@/app/users/types";
-import { useUserStore } from "@/stores/use-user-store";
-import { useFactoryStore } from "@/stores/use-factory-store";
+import { userStore } from "@/stores/use-user-store";
+import { factoryStore } from "@/stores/use-factory-store";
 
 export function LoginForm({ className, ...props }: React.ComponentProps<"div">) {
   const router = useRouter();
@@ -50,8 +50,8 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
       });
 
       const user = res.data.data.user;
-      useUserStore.getState().setUser(user);
-      useFactoryStore.getState().setFactory(res.data.data.factory);
+      userStore.getState().setUser(user);
+      factoryStore.getState().setFactory(res.data.data.factory);
 
       toast.add({
         type: "success",

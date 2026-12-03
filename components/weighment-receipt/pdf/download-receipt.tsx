@@ -2,7 +2,7 @@ import * as React from "react";
 import { http } from "@/lib/http";
 import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/utils";
-import { useFactoryStore } from "@/stores/use-factory-store";
+import { factoryStore } from "@/stores/use-factory-store";
 import type { EntityMode } from "@/stores/use-mode-store";
 import type { Factory } from "@/app/settings/types";
 import { automaticWeighmentSchema, manualWeighmentSchema } from "@/app/weighments/types";
@@ -31,7 +31,7 @@ interface DownloadWeighmentsBatchReceiptOptions {
 }
 
 function getFactoryOrThrow(): Factory {
-  const factory = useFactoryStore.getState().factory;
+  const factory = factoryStore.getState().factory;
   if (!factory) {
     throw new Error("Factory configuration not found. Please log in again.");
   }

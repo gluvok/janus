@@ -1,7 +1,8 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
+import type { OperationalMode } from "@/lib/rbac";
 
-export type EntityMode = "automatic" | "manual";
+export type EntityMode = OperationalMode;
 export type ModeEntity = "entries" | "weighments" | "changelog";
 
 interface ModeStoreState {

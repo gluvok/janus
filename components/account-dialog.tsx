@@ -29,8 +29,8 @@ import { cn } from "@/lib/utils";
 import { Key01Icon, UserCircleIcon } from "@hugeicons/core-free-icons";
 import { createUpdateMeSchema, type UpdateMeInput, type User } from "@/app/users/types";
 import { type Factory } from "@/app/settings/types";
-import { useUserStore } from "@/stores/use-user-store";
-import { useFactoryStore } from "@/stores/use-factory-store";
+import { userStore } from "@/stores/use-user-store";
+import { factoryStore } from "@/stores/use-factory-store";
 import { useInvalidateFilterOptions } from "@/hooks/use-filter-options";
 
 interface AccountDialogProps {
@@ -71,8 +71,8 @@ export function AccountDialog({ open, onOpenChange, user, onUserUpdated }: Accou
         const { user: freshUser, factory: freshFactory } = res.data.data;
         setCurrentUser(freshUser);
         reset(getInitialAccountValues(freshUser));
-        useUserStore.getState().setUser(freshUser);
-        useFactoryStore.getState().setFactory(freshFactory);
+        userStore.getState().setUser(freshUser);
+        factoryStore.getState().setFactory(freshFactory);
       })
       .catch((err: unknown) => {
         setFormServerError(setError, err, "Failed to load latest profile.");
@@ -102,7 +102,7 @@ export function AccountDialog({ open, onOpenChange, user, onUserUpdated }: Accou
 
       setCurrentUser(updatedUser);
       onUserUpdated(updatedUser);
-      useUserStore.getState().setUser(updatedUser);
+      userStore.getState().setUser(updatedUser);
 
       toast.add({
         type: "success",

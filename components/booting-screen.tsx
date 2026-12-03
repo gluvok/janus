@@ -5,11 +5,10 @@ import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
 import { setUnauthorizedHandler } from "@/lib/http";
 import { ADMIN_PANEL_PATH } from "@/lib/admin-panel-path";
-import { SsrUserContext, useUserStore } from "@/stores/use-user-store";
-import { SsrFactoryContext, useFactoryStore } from "@/stores/use-factory-store";
+import { SsrUserContext, userStore } from "@/stores/use-user-store";
+import { SsrFactoryContext, factoryStore } from "@/stores/use-factory-store";
 import { useDataTableStore } from "@/stores/use-data-table-store";
 import { useModeStore } from "@/stores/use-mode-store";
-import { useFilterOptionsStore } from "@/stores/use-filter-options-store";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -36,34 +35,25 @@ export function BootingScreen({
   const router = useRouter();
   const pathname = usePathname();
 
-  // Sync SSR User & Factory into stores after mount without render-phase setState
   useEffect(() => {
-    useUserStore.setState({ user: initialUser, isInitialized: true });
-    useFactoryStore.setState({ factory: initialFactory, isInitialized: true });
+    userStore.getState().setUser(initialUser);
+    factoryStore.getState().setFactory(initialFactory);
   }, [initialUser, initialFactory]);
 
-  // Load everything saved in the browser (table state, automatic/manual, filter lists)
-  // before any page mounts, so nothing renders with defaults and then changes.
+  // Load everything saved in the browser (table state, automatic/manual) before any page
+  // mounts, so nothing renders with defaults and then changes.
   const [ready, setReady] = useState(false);
   useEffect(() => {
     let cancelled = false;
     void Promise.all([
       useDataTableStore.persist.rehydrate(),
       useModeStore.persist.rehydrate(),
-      useFilterOptionsStore.persist.rehydrate(),
     ]).then(() => {
-      if (cancelled) return;
-      // Lists cached under another factory's sign-in in this tab must not be shown.
-      const cached = useFilterOptionsStore.getState();
-      if (cached.factoryId !== null && cached.factoryId !== (initialFactory?.id ?? null)) {
-        useFilterOptionsStore.setState({ centers: null, users: null, factoryId: null });
-      }
-      setReady(true);
+      if (!cancelled) setReady(true);
     });
     return () => {
       cancelled = true;
     };
-    // Runs once: later factory changes are handled by the filter options store itself.
   }, []);
 
   // An expired session sends the user to the login page, keeping where they were.
@@ -81,8 +71,8 @@ export function BootingScreen({
       const target = `${path}${search}`;
       const nextParam = target !== "/" ? `?next=${encodeURIComponent(target)}` : "";
 
-      useUserStore.getState().setUser(null);
-      useFactoryStore.getState().setFactory(null);
+      userStore.getState().setUser(null);
+      factoryStore.getState().setFactory(null);
       router.replace(`/login${nextParam}`);
     });
 

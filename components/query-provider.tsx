@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useUserStore } from "@/stores/use-user-store";
+import { userStore } from "@/stores/use-user-store";
 
 export function QueryProvider({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -19,7 +19,7 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
   // Cached rows belong to whoever fetched them: drop them when someone else signs in.
   useEffect(
     () =>
-      useUserStore.subscribe((state, previous) => {
+      userStore.subscribe((state, previous) => {
         if (state.user && state.user.id !== previous.user?.id) queryClient.clear();
       }),
     [queryClient],

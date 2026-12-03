@@ -4,7 +4,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useFilterOptions, useInvalidateFilterOptions } from "@/hooks/use-filter-options";
 import { http } from "@/lib/http";
-import { useFilterOptionsStore } from "@/stores/use-filter-options-store";
 
 vi.mock("@/lib/http", () => ({ http: { get: vi.fn() } }));
 
@@ -31,7 +30,6 @@ beforeEach(() => {
   get.mockImplementation(async (url) => ({
     data: { data: url.includes("centers") ? CENTERS : USERS },
   }));
-  useFilterOptionsStore.setState({ centers: null, users: null, factoryId: null });
 });
 
 test("every filter on screen shares one request per list", async () => {
@@ -47,18 +45,15 @@ test("every filter on screen shares one request per list", async () => {
   expect(requestsFor("centers")).toBe(1);
   expect(requestsFor("users")).toBe(1);
   expect(result.current[1]).toMatchObject({ centers: CENTERS, users: USERS });
-  expect(useFilterOptionsStore.getState()).toMatchObject({ centers: CENTERS, users: USERS });
 });
 
-test("a saved list shows at once and a failed refresh keeps it", async () => {
-  useFilterOptionsStore.setState({ centers: CENTERS });
+test("a failed load stops loading and leaves the lists empty", async () => {
   get.mockRejectedValue(new Error("offline"));
 
   const { result } = renderWithClient(() => useFilterOptions({ includeUsers: false }));
 
-  expect(result.current).toMatchObject({ centers: CENTERS, users: [], loading: false });
-  await waitFor(() => expect(requestsFor("centers")).toBe(1));
-  expect(result.current.centers).toEqual(CENTERS);
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  expect(result.current).toMatchObject({ centers: [], users: [] });
 });
 
 test("invalidating a list fetches that list again", async () => {
