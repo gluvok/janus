@@ -62,6 +62,8 @@ export const loginFailureLimiter = limiter(
 
 /** Every login attempt from one address, right or wrong. */
 export const loginAttemptLimiter = limiter("login_ip", 30, FIFTEEN_MINUTES);
+// Its own budget, so signing out never uses up the attempts left for signing in.
+export const logoutLimiter = limiter("logout_ip", 30, FIFTEEN_MINUTES);
 
 // Every limiter below is keyed per user (or per center for the device route), so one
 // person's use never eats into another's.

@@ -32,13 +32,13 @@ export interface CreatedFactory {
   centers: { name: string; api_key: string }[];
 }
 
-/** "Acme Sugar" → acme_sugar_admin / acme_sugar_admin_123. */
-export function adminCredentials(factoryName: string): { username: string; password: string } {
+/** "Acme Sugar" → acme_sugar_admin. The password is random and made by the server. */
+export function adminUsername(factoryName: string): string {
   const slug = factoryName
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "");
-  return { username: `${slug}_admin`, password: `${slug}_admin_123` };
+  return `${slug}_admin`;
 }
 
 export function centerNames(factoryName: string, count: number): string[] {

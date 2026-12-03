@@ -23,7 +23,6 @@ import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import {
   MAX_CENTERS_PER_FACTORY,
-  adminCredentials,
   adminPasswordSchema,
   createFactorySchema,
   type CreateFactoryInput,
@@ -252,7 +251,7 @@ export function AdminPanel({ className, ...props }: React.ComponentProps<"div">)
   let description = "Enter the admin password to continue.";
   if (created) {
     title = created.factory.name;
-    description = `Factory created. Its admin signs in as ${adminCredentials(created.factory.name).username}.`;
+    description = `Factory created. Its admin signs in as ${created.admin.username}.`;
   } else if (password) {
     title = "New factory";
     description = "Creates the factory, its admin user and its centers.";

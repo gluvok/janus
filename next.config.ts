@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  poweredByHeader: false,
   cacheComponents: true,
   experimental: {
     // The icon package re-exports thousands of icons from one entry file.

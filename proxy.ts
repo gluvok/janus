@@ -18,6 +18,24 @@ const SECURITY_HEADERS: Record<string, string> = {
   "X-DNS-Prefetch-Control": "off",
 };
 
+// Photos are served from Supabase storage; everything else comes from this origin.
+const STORAGE_ORIGIN = process.env.SUPABASE_URL ? new URL(process.env.SUPABASE_URL).origin : "";
+
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  // Next.js inlines its bootstrap scripts; development also evaluates code for fast refresh.
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}`,
+  "style-src 'self' 'unsafe-inline'",
+  `img-src 'self' data: blob: ${STORAGE_ORIGIN}`.trim(),
+  "font-src 'self' data:",
+  `connect-src 'self' ${STORAGE_ORIGIN}`.trim(),
+  "frame-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+].join("; ");
+
 function isPublicAsset(pathname: string): boolean {
   return pathname.startsWith("/_next") || PUBLIC_ASSET_PATHS.has(pathname);
 }
@@ -40,6 +58,9 @@ function applySecurityHeaders(response: NextResponse): NextResponse {
   for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
     response.headers.set(key, value);
   }
+  // Report-only: violations are logged in the browser console and nothing is blocked. Switch
+  // the header name to Content-Security-Policy once the console stays clean in production.
+  response.headers.set("Content-Security-Policy-Report-Only", CONTENT_SECURITY_POLICY);
   if (process.env.NODE_ENV === "production") {
     response.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   }
@@ -100,7 +121,21 @@ export async function proxy(request: NextRequest) {
   }
 
   const sessionToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
-  const session = sessionToken ? await getSessionUser(sessionToken) : null;
+  let session = null;
+  if (sessionToken) {
+    try {
+      session = await getSessionUser(sessionToken);
+    } catch (err: unknown) {
+      // The session store could not be read. Keep the cookie: the session may be fine.
+      console.error("[proxy] Session lookup failed:", err);
+      return applySecurityHeaders(
+        NextResponse.json(
+          { error: "Service temporarily unavailable. Please try again." },
+          { status: StatusCodes.SERVICE_UNAVAILABLE, headers: { "Retry-After": "5" } },
+        ),
+      );
+    }
+  }
 
   if (!session) {
     return handleUnauthenticatedRequest(request, sessionToken);

@@ -152,7 +152,11 @@ export async function getSessionUser(token: string): Promise<SessionData | null>
     .eq("token_hash", tokenHash)
     .maybeSingle();
 
-  if (error || !data) {
+  // A failed lookup says nothing about the session: report it instead of signing the user out.
+  if (error) {
+    throw new Error(`Session lookup failed: ${error.message}`);
+  }
+  if (!data) {
     return null;
   }
 

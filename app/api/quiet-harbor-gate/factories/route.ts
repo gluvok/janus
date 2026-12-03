@@ -11,7 +11,7 @@ import {
   validationErrorResponse,
 } from "@/lib/api-handler";
 import {
-  adminCredentials,
+  adminUsername,
   centerNames,
   createFactorySchema,
   type CreatedFactory,
@@ -32,7 +32,11 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
   }
 
   const { name, centers: centerCount } = validation.data;
-  const admin = adminCredentials(name);
+  // A random password, shown once: one derived from the factory name could be guessed.
+  const admin = {
+    username: adminUsername(name),
+    password: crypto.randomBytes(12).toString("base64url"),
+  };
 
   const { data: factory, error: factoryError } = await supabase
     .from("factories")
@@ -42,7 +46,7 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
     .single();
 
   if (factoryError || !factory) {
-    console.error("[POST /api/admin/factories] Factory insert failed:", factoryError);
+    console.error("[POST /api/quiet-harbor-gate/factories] Factory insert failed:", factoryError);
     throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
   }
 
@@ -81,7 +85,7 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
         StatusCodes.CONFLICT,
       );
     }
-    console.error("[POST /api/admin/factories] Insert failed:", error);
+    console.error("[POST /api/quiet-harbor-gate/factories] Insert failed:", error);
     throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
   }
 

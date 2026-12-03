@@ -17,6 +17,7 @@ import {
   adminPanelLimiter,
   adminPasswordFailureLimiter,
   assertNotBlocked,
+  clearFailures,
   deviceKeyFailureLimiter,
   deviceLimiter,
   enforceRateLimit,
@@ -41,7 +42,13 @@ export class ServiceError extends Error {
   }
 }
 
+/**
+ * Reads a JSON body, or null when there is none. Only `application/json` is accepted: a
+ * cross-site form can post text/plain with a cookie attached, but not JSON without a preflight.
+ */
 export async function parseJsonBody(request: Request): Promise<unknown> {
+  const contentType = request.headers.get("content-type") ?? "";
+  if (!contentType.toLowerCase().startsWith("application/json")) return null;
   return request.json().catch(() => null);
 }
 
@@ -67,7 +74,7 @@ export function validationErrorResponse(error: z.ZodError): NextResponse {
   );
 }
 
-function toErrorResponse(err: unknown): NextResponse {
+export function toErrorResponse(err: unknown): NextResponse {
   if (err instanceof RateLimitError) {
     return rateLimitResponse(err);
   }
@@ -157,6 +164,7 @@ export function handleAdminApiRoute(
         await recordFailure(adminPasswordFailureLimiter, ip);
         throw new ServiceError("Wrong password.", StatusCodes.FORBIDDEN);
       }
+      await clearFailures(adminPasswordFailureLimiter, ip);
       return await handler(request);
     } catch (err: unknown) {
       return toErrorResponse(err);

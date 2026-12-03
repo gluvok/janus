@@ -3,20 +3,14 @@ import { cookies } from "next/headers";
 import { StatusCodes } from "http-status-codes";
 import { SESSION_COOKIE_NAME, invalidateSessionCache, hashSessionToken } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
-import { rateLimitResponse } from "@/lib/api-handler";
-import {
-  RateLimitError,
-  enforceRateLimit,
-  getClientIp,
-  loginAttemptLimiter,
-} from "@/lib/rate-limit";
+import { toErrorResponse } from "@/lib/api-handler";
+import { enforceRateLimit, getClientIp, logoutLimiter } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
   try {
-    await enforceRateLimit(loginAttemptLimiter, getClientIp(request));
+    await enforceRateLimit(logoutLimiter, getClientIp(request));
   } catch (err: unknown) {
-    if (err instanceof RateLimitError) return rateLimitResponse(err);
-    throw err;
+    return toErrorResponse(err);
   }
 
   try {

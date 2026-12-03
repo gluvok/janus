@@ -1,21 +1,14 @@
 import { afterEach, expect, test, vi } from "vitest";
-import {
-  adminCredentials,
-  centerNames,
-  createFactorySchema,
-} from "../app/quiet-harbor-gate/types.ts";
+import { adminUsername, centerNames, createFactorySchema } from "../app/quiet-harbor-gate/types.ts";
 import { isAdminPassword } from "../lib/admin-auth.ts";
 
 afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-test("the default admin login is the factory name joined by underscores", () => {
-  expect(adminCredentials("Acme")).toEqual({ username: "acme_admin", password: "acme_admin_123" });
-  expect(adminCredentials("  Acme Sugar & Co. ")).toEqual({
-    username: "acme_sugar_co_admin",
-    password: "acme_sugar_co_admin_123",
-  });
+test("the admin username is the factory name joined by underscores", () => {
+  expect(adminUsername("Acme")).toBe("acme_admin");
+  expect(adminUsername("  Acme Sugar & Co. ")).toBe("acme_sugar_co_admin");
 });
 
 test("centers are named after their number and factory", () => {
@@ -35,7 +28,7 @@ test("the longest allowed factory name still fits center, user and username limi
   const name = "a".repeat(37);
   expect(centerNames(name, 50).at(-1)!.length).toBeLessThanOrEqual(50);
   expect(`Admin ${name}`.length).toBeLessThanOrEqual(50);
-  expect(adminCredentials(name).username.length).toBeLessThanOrEqual(50);
+  expect(adminUsername(name).length).toBeLessThanOrEqual(50);
 });
 
 test("only the configured admin password is accepted", () => {

@@ -237,13 +237,13 @@ async function buildPaginatedEntityResult<TCol extends string, TData = unknown>(
     if (total.error) {
       throw new Error(total.error.message);
     }
-    return formatPaginatedResponse<TData>([], total.count, pagination);
+    return formatPaginatedResponse<TData>([], total.count ?? 0, pagination);
   }
   if (error) {
     throw new Error(error.message);
   }
 
-  return formatPaginatedResponse<TData>(data as TData[], count, pagination);
+  return formatPaginatedResponse<TData>(data as TData[], count ?? 0, pagination);
 }
 
 async function buildAllEntityResult<TCol extends string, TData = unknown>({
