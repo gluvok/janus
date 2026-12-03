@@ -7,14 +7,17 @@ export { DataTableColumnHeader } from "./column-header";
 export {
   createSelectColumn,
   createIdColumn,
-  createCreatedAtColumn,
-  createUpdatedAtColumn,
+  createTimestampColumn,
   createNameColumn,
+} from "./columns/base-columns";
+
+export {
   createCopyActionsColumn,
   createEditableActionsColumn,
   createFullActionsColumn,
-  DEFAULT_COLUMN_METADATA,
-} from "./columns";
+} from "./columns/actions-columns";
+
+export { DEFAULT_COLUMN_METADATA } from "./columns/column-metadata";
 
 export { EDITED_ROW_CLASS, VOID_ROW_CLASS } from "./content";
 

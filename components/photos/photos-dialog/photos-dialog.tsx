@@ -21,7 +21,7 @@ import { useCarouselPosition } from "./use-carousel-position";
 interface PhotosDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  weighmentId: number;
+  recordId: number;
   vehicleNumber: string;
   inCenter: { id: number; name: string };
   outCenter?: { id: number; name: string } | null;
@@ -32,7 +32,7 @@ interface PhotosDialogProps {
 export function PhotosDialog({
   open,
   onOpenChange,
-  weighmentId,
+  recordId,
   vehicleNumber,
   inCenter,
   outCenter,
@@ -57,7 +57,7 @@ export function PhotosDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl">
         <PhotosDialogHeader
-          title={`${entityLabel} #${weighmentId} ${vehicleNumber}`}
+          title={`${entityLabel} #${recordId} ${vehicleNumber}`}
           subtitle={subtitle}
           direction={entityLabel !== "Entry" ? directionLabel : undefined}
           current={current}
@@ -83,7 +83,7 @@ export function PhotosDialog({
                       >
                         <img
                           src={item.url}
-                          alt={`${entityLabel} #${weighmentId} ${vehicleNumber} photo ${idx + 1} of ${images.length}`}
+                          alt={`${entityLabel} #${recordId} ${vehicleNumber} photo ${idx + 1} of ${images.length}`}
                           className="max-h-full max-w-full rounded-lg border border-border/75"
                           loading="lazy"
                         />

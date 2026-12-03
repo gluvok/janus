@@ -3,11 +3,10 @@
 import { appIcons } from "@/lib/icons";
 import { createColumnHelper } from "@tanstack/react-table";
 import {
-  createCreatedAtColumn,
+  createTimestampColumn,
   createIdColumn,
   createNameColumn,
   createSelectColumn,
-  createUpdatedAtColumn,
   createEditableActionsColumn,
   type DataTableFeatures,
 } from "@/components/data-table";
@@ -29,8 +28,8 @@ export const columns = columnHelper.columns([
     renderDetails: () => <CenterDetails center={row.original} />,
   })),
   createNameColumn(columnHelper),
-  createCreatedAtColumn(columnHelper),
-  createUpdatedAtColumn(columnHelper),
+  createTimestampColumn(columnHelper, "created_at"),
+  createTimestampColumn(columnHelper, "updated_at"),
   createEditableActionsColumn(columnHelper, ({ row, table }) => {
     const center = row.original;
     const onEditCenter = (table.options.meta as CentersTableMeta | undefined)?.onEditCenter;

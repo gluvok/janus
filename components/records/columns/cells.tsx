@@ -1,0 +1,101 @@
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { DetailsCellButton } from "@/components/data-table";
+import { EmptyPhotosPill } from "@/components/photos/empty-photos-pill";
+import {
+  CenterReferenceDetails,
+  UserReferenceDetails,
+} from "@/components/record-details/reference-details";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Image01Icon } from "@hugeicons/core-free-icons";
+import { appIcons } from "@/lib/icons";
+import type { UserRole } from "@/lib/schemas/users";
+import { cn, formatKg } from "@/lib/utils";
+
+export function VehicleNumberCell({ value }: { value: string }) {
+  return <span className="font-mono text-xs font-semibold text-foreground">{value}</span>;
+}
+
+/** A weight in kilograms; `emphasis` marks the figure the row is about. */
+export function KgCell({ value, emphasis = false }: { value: number; emphasis?: boolean }) {
+  return (
+    <div className="flex items-baseline gap-1 font-mono text-xs">
+      <span className={cn("text-foreground", emphasis ? "font-bold" : "font-medium")}>
+        {formatKg(value)}
+      </span>
+      <span className="text-2xs text-muted-foreground">kg</span>
+    </div>
+  );
+}
+
+export function CenterBadgeCell({ id, name }: { id: number; name: string }) {
+  return (
+    <Badge variant="secondary" className="text-xs font-normal">
+      <span className="font-mono text-muted-foreground">#{id}</span>
+      <span>{name}</span>
+    </Badge>
+  );
+}
+
+/** "#id name" for the person who created or changed a record. */
+export function IdNameCell({ id, name }: { id: number; name: string }) {
+  return (
+    <div className="flex items-center gap-1.5 whitespace-nowrap text-xs">
+      <span className="font-mono text-muted-foreground">#{id}</span>
+      <span className="font-medium text-foreground">{name}</span>
+    </div>
+  );
+}
+
+/** A center's id, opening the center's details. */
+export function CenterIdCell({ id, name }: { id: number; name: string }) {
+  return (
+    <DetailsCellButton
+      title={`Center #${id}`}
+      icon={appIcons.centers}
+      compact
+      renderDetails={() => <CenterReferenceDetails id={id} name={name} />}
+    >
+      #{id}
+    </DetailsCellButton>
+  );
+}
+
+export interface UserReference {
+  id: number;
+  name: string;
+  username: string;
+  role: UserRole;
+}
+
+/** A user's id, opening the user's details. */
+export function UserIdCell({ user }: { user: UserReference }) {
+  return (
+    <DetailsCellButton
+      title={`User #${user.id}`}
+      icon={appIcons.users}
+      compact
+      renderDetails={() => <UserReferenceDetails {...user} />}
+    >
+      #{user.id}
+    </DetailsCellButton>
+  );
+}
+
+/** How many photos a record has; opens them, or reads as inert when there are none. */
+export function PhotoCountCell({ count, onOpen }: { count: number; onOpen: () => void }) {
+  if (count === 0) return <EmptyPhotosPill />;
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="xs"
+      onClick={onOpen}
+      className="h-5 gap-1 rounded-full px-2 py-0 text-2xs text-muted-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary transition-colors cursor-pointer"
+      title={`View ${count} photo${count > 1 ? "s" : ""}`}
+    >
+      <HugeiconsIcon icon={Image01Icon} className="size-3" />
+      <span>{count}</span>
+    </Button>
+  );
+}

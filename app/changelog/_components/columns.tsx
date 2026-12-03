@@ -6,24 +6,25 @@ import {
   DataTableColumnHeader,
   createEditableActionsColumn,
   createIdColumn,
+  createTimestampColumn,
   DetailsCellButton,
   type DataTableFeatures,
   type RowDetailsButtonProps,
 } from "@/components/data-table";
-import {
-  CenterReferenceDetails,
-  UserReferenceDetails,
-} from "@/components/record-details/reference-details";
 import { EntryDetails } from "@/components/records/details/entry-details";
 import { WeighmentDetails } from "@/components/records/details/weighment-details";
+import {
+  createCenterIdColumn,
+  createCenterNameColumn,
+  createPersonColumn,
+  createUserIdColumn,
+} from "@/components/records/columns/reference-columns";
 import { ChangelogActionBadge } from "@/components/badges/changelog-action-badge";
 import { EntryTypeBadge } from "@/components/badges/weighment-type-badge";
 import { RoleBadge } from "@/components/badges/role-badge";
 import { appIcons } from "@/lib/icons";
-import { formatDateTime } from "@/lib/utils";
 import {
   Building02Icon,
-  Calendar01Icon,
   Layers01Icon,
   NoteIcon,
   SecurityCheckIcon,
@@ -36,6 +37,17 @@ import { isManualEntry } from "@/lib/schemas/entries";
 import { isManualWeighment } from "@/lib/schemas/weighments";
 
 const helper = createColumnHelper<DataTableFeatures, Changelog>();
+
+const CENTER_KEYS = { name: "center_name", id: "center_id" } as const;
+
+function actorOf(change: Changelog) {
+  return {
+    id: change.actor_id,
+    name: change.actor_name,
+    username: change.actor_username,
+    role: change.actor_role,
+  };
+}
 
 /** The change's details dialog, shared by its ID cell and its eye button. */
 function changeDetailsProps(change: Changelog): RowDetailsButtonProps {
@@ -162,38 +174,8 @@ export const changelogColumns: ColumnDef<DataTableFeatures, Changelog, any>[] = 
     cell: ({ row }) => <EntryTypeBadge type={row.original.entry_type} />,
     meta: { title: "Entry Type", icon: Layers01Icon },
   }),
-  helper.accessor((row) => row.center_name, {
-    id: "center_name",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Center" icon={Building02Icon} />
-    ),
-    cell: ({ row }) => (
-      <Badge variant="secondary" className="text-xs font-normal">
-        <span className="font-mono text-muted-foreground">#{row.original.center_id}</span>
-        <span>{row.original.center_name}</span>
-      </Badge>
-    ),
-    meta: { title: "Center", icon: Building02Icon },
-  }),
-  helper.accessor((row) => row.center_id, {
-    id: "center_id",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Center ID" icon={Building02Icon} />
-    ),
-    cell: ({ row }) => (
-      <DetailsCellButton
-        title={`Center #${row.original.center_id}`}
-        icon={appIcons.centers}
-        compact
-        renderDetails={() => (
-          <CenterReferenceDetails id={row.original.center_id} name={row.original.center_name} />
-        )}
-      >
-        #{row.original.center_id}
-      </DetailsCellButton>
-    ),
-    meta: { title: "Center ID", icon: Building02Icon },
-  }),
+  createCenterNameColumn(helper, CENTER_KEYS, "Center", Building02Icon),
+  createCenterIdColumn(helper, CENTER_KEYS, "Center ID", Building02Icon),
   helper.accessor((row) => row.reason, {
     id: "reason",
     header: ({ column }) => (
@@ -206,43 +188,16 @@ export const changelogColumns: ColumnDef<DataTableFeatures, Changelog, any>[] = 
     ),
     meta: { title: "Reason", icon: NoteIcon },
   }),
-  helper.accessor((row) => row.actor_name, {
-    id: "actor_name",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Changed By" icon={UserEdit01Icon} />
-    ),
-    cell: ({ row }) => (
-      <div className="flex items-center gap-1.5 whitespace-nowrap text-xs">
-        <span className="font-mono text-muted-foreground">#{row.original.actor_id}</span>
-        <span className="font-medium text-foreground">{row.original.actor_name}</span>
-      </div>
-    ),
-    meta: { title: "Changed By", icon: UserEdit01Icon },
-  }),
-  helper.accessor((row) => row.actor_id, {
-    id: "actor_id",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Changed By ID" icon={UserEdit01Icon} />
-    ),
-    cell: ({ row }) => (
-      <DetailsCellButton
-        title={`User #${row.original.actor_id}`}
-        icon={appIcons.users}
-        compact
-        renderDetails={() => (
-          <UserReferenceDetails
-            id={row.original.actor_id}
-            name={row.original.actor_name}
-            username={row.original.actor_username}
-            role={row.original.actor_role}
-          />
-        )}
-      >
-        #{row.original.actor_id}
-      </DetailsCellButton>
-    ),
-    meta: { title: "Changed By ID", icon: UserEdit01Icon },
-  }),
+  createPersonColumn(
+    helper,
+    { id: "actor_name", title: "Changed By", icon: UserEdit01Icon },
+    actorOf,
+  ),
+  createUserIdColumn(
+    helper,
+    { id: "actor_id", title: "Changed By ID", icon: UserEdit01Icon },
+    actorOf,
+  ),
   helper.accessor((row) => row.actor_role, {
     id: "actor_role",
     header: ({ column }) => (
@@ -251,18 +206,7 @@ export const changelogColumns: ColumnDef<DataTableFeatures, Changelog, any>[] = 
     cell: ({ row }) => <RoleBadge role={row.original.actor_role} />,
     meta: { title: "Changed By Role", icon: SecurityCheckIcon },
   }),
-  helper.accessor((row) => row.created_at, {
-    id: "created_at",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Changed At" icon={Calendar01Icon} />
-    ),
-    cell: ({ row }) => (
-      <span className="text-xs text-muted-foreground whitespace-nowrap">
-        {formatDateTime(row.original.created_at)}
-      </span>
-    ),
-    meta: { title: "Changed At", icon: Calendar01Icon },
-  }),
+  createTimestampColumn(helper, "created_at", "Changed At"),
   createEditableActionsColumn<Changelog>(helper, ({ row }) => ({
     detailsTitle: `Change #${row.original.id}`,
     detailsIcon: appIcons.changelog,

@@ -4,11 +4,10 @@ import { appIcons } from "@/lib/icons";
 import { createColumnHelper } from "@tanstack/react-table";
 import {
   DataTableColumnHeader,
-  createCreatedAtColumn,
+  createTimestampColumn,
   createIdColumn,
   createNameColumn,
   createSelectColumn,
-  createUpdatedAtColumn,
   createFullActionsColumn,
   type DataTableFeatures,
 } from "@/components/data-table";
@@ -60,8 +59,8 @@ export function getColumns({ canManage }: { canManage: boolean }) {
         icon: SecurityCheckIcon,
       },
     }),
-    createCreatedAtColumn(columnHelper),
-    createUpdatedAtColumn(columnHelper),
+    createTimestampColumn(columnHelper, "created_at"),
+    createTimestampColumn(columnHelper, "updated_at"),
     createFullActionsColumn(columnHelper, ({ row, table }) => {
       const user = row.original;
       const meta = table.options.meta as UsersTableMeta;

@@ -8,7 +8,7 @@ export type PlateEditUnavailableReason =
   | "voided"
   | "already-edited";
 
-type PlateEditEvaluation =
+export type PlateEditEvaluation =
   | { allowed: true; policy: Exclude<PlateEditPolicy, "none"> }
   | { allowed: false; reason: PlateEditUnavailableReason };
 
