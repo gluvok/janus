@@ -31,6 +31,8 @@ export async function deleteUserAccounts(targetIds: number[], factoryId: number)
     .delete()
     .in("id", targetIds)
     .eq("factory_id", factoryId)
+    // Again in the write, so an account promoted since the check above is never deleted.
+    .neq("role", "admin")
     .select("id");
 
   if (deleteErr) {

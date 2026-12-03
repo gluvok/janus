@@ -53,11 +53,12 @@ export async function updateUserAccount(
     updates.password_hash = await argon2.hash(password);
   }
 
-  const { data: updated, error: updateError } = await supabase
-    .from("users")
-    .update(updates)
-    .eq("id", id)
-    .eq("factory_id", factoryId)
+  let update = supabase.from("users").update(updates).eq("id", id).eq("factory_id", factoryId);
+  if (id !== actorId) {
+    // Again in the write, so an account promoted since the check above is never edited.
+    update = update.neq("role", "admin");
+  }
+  const { data: updated, error: updateError } = await update
     .select(USER_SELECT_PROJECTION)
     .maybeSingle();
 

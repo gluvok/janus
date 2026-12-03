@@ -10,7 +10,9 @@ export function useElementSize<T extends HTMLElement>(initial: number) {
     if (!element) return;
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
-      setSize({ width, height });
+      setSize((prev) =>
+        prev.width === width && prev.height === height ? prev : { width, height },
+      );
     });
     observer.observe(element);
     return () => observer.disconnect();

@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { parseCookie } from "cookie";
 import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
@@ -109,6 +110,8 @@ export async function getAuthSession(req: Request): Promise<SessionData> {
  * Extracts and verifies the current session in Next.js Server Components from the session cookie.
  */
 export async function getServerSession(): Promise<SessionData | null> {
+  // Request-time only: the session cache checks expiry against the clock.
+  await connection();
   const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
   return token ? getSessionUser(token) : null;
 }
