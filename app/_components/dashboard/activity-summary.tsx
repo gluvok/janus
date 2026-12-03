@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { RefreshIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
+import { InkStroke } from "@/components/app-shell/ink";
 import { DatePickerWithRange } from "@/components/data-table/date-range-picker/date-range-picker";
 import { cn, getErrorMessage } from "@/lib/utils";
 import { appIcons } from "@/lib/icons";
@@ -48,9 +49,15 @@ export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         {heading}
         <div className="flex w-full items-center justify-between gap-3 sm:ml-auto sm:w-auto">
-          <h2 id="activity-heading" className="font-heading text-sm font-semibold text-foreground">
-            {describeRange(range)}
-          </h2>
+          <div className="flex flex-col gap-1">
+            <h2
+              id="activity-heading"
+              className="font-heading text-sm font-semibold text-foreground"
+            >
+              {describeRange(range)}
+            </h2>
+            <InkStroke className="h-1.5 w-0 min-w-full" />
+          </div>
           <div className="flex min-w-0 items-center gap-2">
             <DatePickerWithRange
               date={range}
