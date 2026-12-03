@@ -1,7 +1,5 @@
-import { expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import { parseIdFilter } from "../lib/api/query/filters.ts";
-
-vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
 test("no id filter is sent as null, so the query stays unfiltered", () => {
   for (const param of [null, undefined, "", "  ", "all"]) {
