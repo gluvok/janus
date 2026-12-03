@@ -23,7 +23,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Sorting05Icon } from "@hugeicons/core-free-icons";
 import { SortableSortChip, SortChipOverlay } from "./sortable-sort-chip";
-import { DEFAULT_COLUMN_METADATA, type ColumnMetaConfig } from "./columns/column-metadata";
+import { DEFAULT_COLUMN_METADATA, type ColumnMetaConfig } from "../columns/column-metadata";
 import { DataTableClearButton } from "./clear-button";
 
 function getColumnMetadata(columnId: string): ColumnMetaConfig {

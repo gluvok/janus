@@ -5,7 +5,7 @@ import type { RowData } from "@tanstack/react-table";
 import type { UseDataTableReturn } from "@/hooks/data-table/use-data-table";
 import { DataTableContent } from "./content";
 import { DataTablePagination } from "./pagination";
-import { DataTableToolbar, type DataTableFilterConfig } from "./toolbar";
+import { DataTableToolbar, type DataTableFilterConfig } from "./toolbar/toolbar";
 
 interface DataTableLayoutProps<TData extends RowData> {
   instance: UseDataTableReturn<TData>;
