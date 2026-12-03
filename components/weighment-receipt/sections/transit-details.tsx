@@ -1,9 +1,17 @@
 import type * as React from "react";
+import {
+  ArrowDownRight01Icon,
+  ArrowUpRight01Icon,
+  Building02Icon,
+  Clock01Icon,
+  UserEdit01Icon,
+} from "@hugeicons/core-free-icons";
+import { appIcons, type AppIcon } from "@/lib/icons";
 import { cn, formatDateTime } from "@/lib/utils";
 import type { UserRole } from "@/app/users/types";
 import type { WeighmentReceiptData, EntryReceiptData } from "../types";
 import { ReceiptRolePill } from "./role-pill";
-import { ReceiptSection } from "./section";
+import { ReceiptIcon, ReceiptSection } from "./section";
 
 interface CreatorMeta {
   id: number;
@@ -28,6 +36,8 @@ function CreatorAttribution({
     >
       <div className="flex items-center justify-between gap-1.5 min-w-0">
         <div className="flex items-baseline gap-1 min-w-0">
+          {/* The entry slip's "Recorded By" label carries this icon already. */}
+          {withDivider && <ReceiptIcon icon={UserEdit01Icon} className="self-center" />}
           <span className="font-mono text-2xs text-[#5f6558] shrink-0">#{creator.id}</span>
           <span
             className={cn(
@@ -47,20 +57,25 @@ function CreatorAttribution({
 
 function ReceiptDetailsFrame({
   title,
+  icon,
   vehicleNumber,
   referenceLabel,
   children,
 }: {
   title: string;
+  icon: AppIcon;
   vehicleNumber: string;
   referenceLabel: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <ReceiptSection title={title}>
+    <ReceiptSection title={title} icon={icon}>
       <div className="grid grid-cols-12 divide-x divide-[#dfddd2] items-start">
         <div className="col-span-4 pr-4 flex flex-col gap-1 min-w-0">
-          <span className="font-heading text-2xs text-[#5f6558] font-semibold">Vehicle No.</span>
+          <span className="flex items-center gap-1 font-heading text-2xs text-[#5f6558] font-semibold">
+            <ReceiptIcon icon={appIcons.weighments} />
+            Vehicle No.
+          </span>
           <span className="font-mono text-lg font-bold text-[#1f241d] tracking-wider truncate">
             {vehicleNumber}
           </span>
@@ -74,8 +89,8 @@ function ReceiptDetailsFrame({
 
 function ScaleLocationColumn({
   label,
-  accentClassName,
-  labelClassName,
+  icon,
+  accentColor,
   time,
   centerId,
   centerName,
@@ -83,8 +98,9 @@ function ScaleLocationColumn({
   isLast = false,
 }: {
   label: string;
-  accentClassName: string;
-  labelClassName: string;
+  icon: AppIcon;
+  /** Hex, because slip icons need a literal colour; the label text uses it too. */
+  accentColor: string;
   time: string;
   centerId: number;
   centerName: string;
@@ -93,16 +109,22 @@ function ScaleLocationColumn({
 }) {
   return (
     <div className={cn("col-span-4 flex flex-col gap-1 min-w-0", isLast ? "pl-4" : "px-4")}>
-      <div className="flex items-center gap-1.5">
-        <span className={cn("size-1.5 rounded-full shrink-0", accentClassName)} />
-        <span className={cn("font-heading text-2xs font-semibold", labelClassName)}>{label}</span>
+      <div className="flex items-center gap-1">
+        <ReceiptIcon icon={icon} color={accentColor} />
+        <span className="font-heading text-2xs font-semibold" style={{ color: accentColor }}>
+          {label}
+        </span>
       </div>
       <div className="flex flex-col gap-0.5 min-w-0">
-        <span className="font-mono text-xs font-bold text-[#1f241d] tabular-nums">
+        <span className="flex items-center gap-1 font-mono text-xs font-bold text-[#1f241d] tabular-nums">
+          <ReceiptIcon icon={Clock01Icon} />
           {formatDateTime(time)}
         </span>
-        <span className="text-2xs text-[#5f6558] truncate">
-          #{centerId} {centerName}
+        <span className="flex items-center gap-1 text-2xs text-[#5f6558] min-w-0">
+          <ReceiptIcon icon={Building02Icon} />
+          <span className="truncate">
+            #{centerId} {centerName}
+          </span>
         </span>
       </div>
       {creator && <CreatorAttribution creator={creator} withDivider />}
@@ -134,6 +156,7 @@ export function ReceiptTransitDetails({ weighment }: { weighment: WeighmentRecei
   return (
     <ReceiptDetailsFrame
       title="Vehicle and Transit"
+      icon={appIcons.weighments}
       vehicleNumber={weighment.vehicle_number}
       referenceLabel={
         <>
@@ -143,8 +166,8 @@ export function ReceiptTransitDetails({ weighment }: { weighment: WeighmentRecei
     >
       <ScaleLocationColumn
         label="Scale In"
-        accentClassName="bg-[#4a6741]"
-        labelClassName="text-[#4a6741]"
+        icon={ArrowDownRight01Icon}
+        accentColor="#4a6741"
         time={weighment.in_time}
         centerId={weighment.in_center_id}
         centerName={weighment.in_center_name}
@@ -153,8 +176,8 @@ export function ReceiptTransitDetails({ weighment }: { weighment: WeighmentRecei
 
       <ScaleLocationColumn
         label="Scale Out"
-        accentClassName="bg-[#9c4a2d]"
-        labelClassName="text-[#9c4a2d]"
+        icon={ArrowUpRight01Icon}
+        accentColor="#9c4a2d"
         time={weighment.out_time}
         centerId={weighment.out_center_id}
         centerName={weighment.out_center_name}
@@ -179,21 +202,27 @@ export function EntryReceiptDetails({ entry }: { entry: EntryReceiptData }) {
   return (
     <ReceiptDetailsFrame
       title="Vehicle and Capture"
+      icon={appIcons.entries}
       vehicleNumber={entry.vehicle_number}
       referenceLabel={`Entry #${entry.id}`}
     >
       <div className="col-span-4 px-4 flex flex-col gap-1 min-w-0">
-        <span className="font-heading text-2xs text-[#5f6558] font-semibold">Scale Center</span>
+        <span className="flex items-center gap-1 font-heading text-2xs text-[#5f6558] font-semibold">
+          <ReceiptIcon icon={Building02Icon} />
+          Scale Center
+        </span>
         <span className="text-xs font-semibold text-[#1f241d] truncate">
           <span className="font-mono text-[#5f6558]">#{entry.center_id}</span> {entry.center_name}
         </span>
-        <span className="font-mono text-2xs text-[#5f6558] tabular-nums">
+        <span className="flex items-center gap-1 font-mono text-2xs text-[#5f6558] tabular-nums">
+          <ReceiptIcon icon={Clock01Icon} />
           {formatDateTime(entry.created_at)}
         </span>
       </div>
 
       <div className="col-span-4 pl-4 flex flex-col gap-1 min-w-0">
-        <span className="font-heading text-2xs text-[#5f6558] font-semibold">
+        <span className="flex items-center gap-1 font-heading text-2xs text-[#5f6558] font-semibold">
+          <ReceiptIcon icon={creator ? UserEdit01Icon : appIcons.entries} />
           {creator ? "Recorded By" : "Capture Mode"}
         </span>
         {creator ? (

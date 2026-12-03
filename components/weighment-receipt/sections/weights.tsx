@@ -1,16 +1,33 @@
-import { ReceiptSection } from "./section";
+import {
+  ArrowDownRight01Icon,
+  ArrowUpRight01Icon,
+  PackageOpenIcon,
+  ScaleIcon,
+} from "@hugeicons/core-free-icons";
+import { appIcons, type AppIcon } from "@/lib/icons";
+import { ReceiptIcon, ReceiptSection } from "./section";
 
 interface WeightMetricCardProps {
   label: string;
+  icon: AppIcon;
   value: number;
   subtitle?: string;
   isFirst?: boolean;
 }
 
-function WeightMetricCard({ label, value, subtitle, isFirst = false }: WeightMetricCardProps) {
+function WeightMetricCard({
+  label,
+  icon,
+  value,
+  subtitle,
+  isFirst = false,
+}: WeightMetricCardProps) {
   return (
     <div className={`col-span-4 flex flex-col gap-1 min-w-0 ${isFirst ? "pr-4" : "px-4"}`}>
-      <span className="font-heading text-2xs text-[#5f6558] font-semibold">{label}</span>
+      <span className="flex items-center gap-1 font-heading text-2xs text-[#5f6558] font-semibold">
+        <ReceiptIcon icon={icon} />
+        {label}
+      </span>
       <div className="flex items-baseline gap-1">
         <span className="font-mono text-lg font-bold text-[#1f241d] tabular-nums">
           {value.toLocaleString()}
@@ -30,17 +47,24 @@ interface CommonWeightsData {
 
 export function WeighmentReceiptWeights({ weighment }: { weighment: CommonWeightsData }) {
   return (
-    <ReceiptSection title="Weights">
+    <ReceiptSection title="Weights" icon={ScaleIcon}>
       <div className="grid grid-cols-12 divide-x divide-[#dfddd2] items-start">
         <WeightMetricCard
           label="Gross Weight"
+          icon={appIcons.gross}
           value={weighment.gross}
           subtitle="Total platform weight"
           isFirst
         />
-        <WeightMetricCard label="Tare Weight" value={weighment.tare} subtitle="Unladen weight" />
+        <WeightMetricCard
+          label="Tare Weight"
+          icon={PackageOpenIcon}
+          value={weighment.tare}
+          subtitle="Unladen weight"
+        />
         <div className="col-span-4 pl-4 flex flex-col gap-1 min-w-0">
-          <span className="font-heading text-2xs text-[#4a6741] font-bold">
+          <span className="flex items-center gap-1 font-heading text-2xs text-[#4a6741] font-bold">
+            <ReceiptIcon icon={ScaleIcon} color="#4a6741" />
             Net Weight (Gross - Tare)
           </span>
           <div className="flex items-baseline gap-1">
@@ -64,12 +88,16 @@ export function EntryReceiptWeight({
   type: "in" | "out" | "void";
 }) {
   // Same In/Out colours as the app: matcha for in, terracotta for out.
+  const accentHex = type === "out" ? "#9c4a2d" : "#4a6741";
   const accent = type === "out" ? "text-[#9c4a2d]" : "text-[#4a6741]";
   return (
-    <ReceiptSection title="Weight">
+    <ReceiptSection title="Weight" icon={ScaleIcon}>
       <div className="flex items-center justify-between gap-4">
         <div className="flex flex-col gap-1 min-w-0">
-          <span className={`font-heading text-2xs font-bold ${accent}`}>Recorded Scale Weight</span>
+          <span className={`flex items-center gap-1 font-heading text-2xs font-bold ${accent}`}>
+            <ReceiptIcon icon={appIcons.entries} color={accentHex} />
+            Recorded Scale Weight
+          </span>
           <div className="flex items-baseline gap-1.5">
             <span className={`font-mono text-2xl font-black tabular-nums tracking-tight ${accent}`}>
               {Number(weight).toLocaleString()}
@@ -77,7 +105,16 @@ export function EntryReceiptWeight({
             <span className={`text-xs font-bold ${accent}`}>kg</span>
           </div>
         </div>
-        <span className={`font-heading text-xs font-semibold shrink-0 ${accent}`}>
+        <span
+          className={`flex items-center gap-1 font-heading text-xs font-semibold shrink-0 ${accent}`}
+        >
+          {type !== "void" && (
+            <ReceiptIcon
+              icon={type === "out" ? ArrowUpRight01Icon : ArrowDownRight01Icon}
+              color={accentHex}
+              className="size-3.5"
+            />
+          )}
           {type === "out" ? "Out entry" : type === "in" ? "In entry" : "Void entry"}
         </span>
       </div>

@@ -1,9 +1,11 @@
 import * as React from "react";
+import { Calendar01Icon } from "@hugeicons/core-free-icons";
 import { InkStroke } from "@/components/ink";
 import { formatDateTime, cn } from "@/lib/utils";
 import type { Factory } from "@/app/settings/types";
 import type { WeighmentType } from "@/app/weighments/types";
 import type { EntityMode } from "@/stores/use-mode-store";
+import { ReceiptIcon } from "./section";
 
 const DIRECTION_CONFIG: Record<WeighmentType, { label: string; className: string }> = {
   inbound: {
@@ -119,7 +121,8 @@ function BaseReceiptHeader({
 
         <div className="flex flex-col items-end text-right shrink-0 gap-1.5">
           {badges}
-          <span className="text-2xs font-mono text-[#5f6558] tabular-nums">
+          <span className="flex items-center gap-1 text-2xs font-mono text-[#5f6558] tabular-nums">
+            <ReceiptIcon icon={Calendar01Icon} />
             Recorded: {formatDateTime(createdAt)}
           </span>
         </div>

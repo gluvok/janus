@@ -1,5 +1,7 @@
+import { Camera01Icon } from "@hugeicons/core-free-icons";
 import { InkStroke } from "@/components/ink";
 import { cn } from "@/lib/utils";
+import { ReceiptIcon } from "./section";
 
 export interface ReceiptPhotoItem {
   url: string;
@@ -30,7 +32,8 @@ export function ReceiptPhotos({
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex flex-col gap-0.5">
-        <span className="font-heading text-xs font-bold text-[#1f241d]">
+        <span className="flex items-center gap-1.5 font-heading text-xs font-bold text-[#1f241d]">
+          <ReceiptIcon icon={Camera01Icon} color="#4a6741" className="size-3.5" />
           {heading} ({totalPhotosCount})
         </span>
         <InkStroke className="h-1.5 w-12 text-[#4a6741]" />

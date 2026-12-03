@@ -1,4 +1,5 @@
 import * as React from "react";
+import { PrinterIcon } from "@hugeicons/core-free-icons";
 import {
   EntryReceiptHeader,
   WeighmentReceiptHeader,
@@ -7,6 +8,8 @@ import {
 import { ReceiptTransitDetails, EntryReceiptDetails } from "../sections/transit-details";
 import { WeighmentReceiptWeights, EntryReceiptWeight } from "../sections/weights";
 import { ReceiptPhotos, type ReceiptPhotoItem } from "../sections/photos";
+import { ReceiptRolePill } from "../sections/role-pill";
+import { ReceiptIcon } from "../sections/section";
 import { formatDateTime } from "@/lib/utils";
 import { useUserStore } from "@/stores/use-user-store";
 import type { Factory } from "@/app/settings/types";
@@ -45,7 +48,7 @@ function CommonReceiptLayout({
 }: CommonReceiptLayoutProps) {
   const photosPerPage = factory.receipt_images_per_row === 1 ? 2 : 6;
   const photoPages = partitionPhotos(photos, photosPerPage);
-  const printedBy = useUserStore((state) => state.user?.name);
+  const printedBy = useUserStore((state) => state.user);
   const [printedAt] = React.useState(() => new Date().toISOString());
   const totalPages = photoPages.length;
 
@@ -87,12 +90,25 @@ function CommonReceiptLayout({
             )}
 
             <div className="mt-auto pt-3 border-t border-[#cfccbf] flex items-center justify-between gap-3 text-2xs text-[#5f6558]">
-              <span className="font-heading font-semibold text-[#4a6741]">{footerLabel}</span>
-              <span>
-                Printed {formatDateTime(printedAt)}
-                {printedBy ? ` by ${printedBy}` : ""} &bull; Computer-generated slip
+              <span className="font-heading font-semibold text-[#4a6741] whitespace-nowrap">
+                {footerLabel}
               </span>
-              <div className="flex items-center gap-1 font-mono tabular-nums text-[#5f6558]">
+              <div className="flex flex-col items-center gap-1 min-w-0">
+                <span className="flex items-center gap-1">
+                  <ReceiptIcon icon={PrinterIcon} />
+                  Printed {formatDateTime(printedAt)} &bull; Computer-generated slip
+                </span>
+                {printedBy && (
+                  <span className="flex items-center gap-1 whitespace-nowrap">
+                    <span>by</span>
+                    <span className="font-mono">#{printedBy.id}</span>
+                    <span className="font-semibold text-[#1f241d]">{printedBy.name}</span>
+                    <span className="font-mono">@{printedBy.username}</span>
+                    <ReceiptRolePill role={printedBy.role} />
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-1 font-mono tabular-nums text-[#5f6558] whitespace-nowrap">
                 <span>Page</span>
                 <strong className="text-[#1f241d] font-bold">{pageIdx + 1}</strong>
                 <span>of</span>

@@ -57,7 +57,10 @@ function ReadingCard({
           />
           {isIn ? "In" : "Out"}
         </span>
-        <span className="font-mono text-2xs text-muted-foreground">Entry #{entryId}</span>
+        <span className="inline-flex items-center gap-1 font-mono text-2xs text-muted-foreground">
+          <HugeiconsIcon icon={appIcons.entries} className="size-3" />
+          Entry #{entryId}
+        </span>
       </header>
       <p className="flex items-baseline gap-1">
         <span className="font-mono text-base font-semibold tabular-nums text-foreground">
