@@ -15,19 +15,19 @@ import {
   useComboboxAnchor,
 } from "@/components/ui/combobox";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { appIcons } from "@/lib/icons";
+import { appIcons, type AppIcon } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
 export interface FacetedFilterOption {
   label: string;
   value: string;
-  icon?: React.ComponentProps<typeof HugeiconsIcon>["icon"];
+  icon?: AppIcon;
   idPrefix?: string;
 }
 
 interface DataTableFacetedFilterProps {
   title: string;
-  icon: React.ComponentProps<typeof HugeiconsIcon>["icon"];
+  icon: AppIcon;
   options: FacetedFilterOption[];
   value: string;
   onValueChange: (value: string) => void;

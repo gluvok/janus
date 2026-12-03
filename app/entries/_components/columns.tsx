@@ -31,7 +31,8 @@ import {
   TruckIcon,
   UserEdit01Icon,
 } from "@hugeicons/core-free-icons";
-import { EmptyPhotosPill, type PhotoItem } from "@/components/photos/photos-dialog/photos-dialog";
+import { EmptyPhotosPill } from "@/components/photos/empty-photos-pill";
+import type { PhotoItem } from "@/components/photos/types";
 import type { EntityMode } from "@/stores/use-mode-store";
 import { isManualEntry, type AutomaticEntry, type ManualEntry } from "@/lib/schemas/entries";
 import type { Weighment } from "@/lib/schemas/weighments";

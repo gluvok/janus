@@ -9,17 +9,17 @@ import {
   UserEdit01Icon,
 } from "@hugeicons/core-free-icons";
 import { WeighmentTypeBadge } from "@/components/badges/weighment-type-badge";
-import { ChangelogList } from "@/components/changelog/changelog-dialog";
+import { ChangelogList } from "@/components/changelog/changelog-list";
 import {
   DetailLine,
   DetailsHeadline,
   DetailsSectionTitle,
   DetailsTimestamps,
   IdName,
-  PhotoStrip,
   PlateEditedNote,
   WeighmentWeights,
 } from "@/components/record-details";
+import { PhotoStrip } from "@/components/photos/photo-strip";
 import { appIcons } from "@/lib/icons";
 import { isAutomaticWeighmentEdited } from "@/lib/rbac";
 import { cn, formatDateTime, formatKg } from "@/lib/utils";

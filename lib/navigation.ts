@@ -1,11 +1,9 @@
-import { appIcons } from "@/lib/icons";
-import type { ComponentProps } from "react";
-import type { HugeiconsIcon } from "@hugeicons/react";
+import { appIcons, type AppIcon } from "@/lib/icons";
 
 export interface NavItem {
   title: string;
   url: string;
-  icon: ComponentProps<typeof HugeiconsIcon>["icon"];
+  icon: AppIcon;
 }
 
 export const operationsNavItems: NavItem[] = [

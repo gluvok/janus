@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
   Carousel,
   CarouselContent,
@@ -10,31 +10,13 @@ import {
   CarouselPrevious,
   type CarouselApi,
 } from "@/components/ui/carousel";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { DialogIconBadge } from "@/components/dialogs/dialog-icon-badge";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Image01Icon } from "@hugeicons/core-free-icons";
-import { usePhotoZoom } from "@/components/photos/photo-zoom";
-import { cn } from "@/lib/utils";
-
-export interface PhotoItem {
-  url: string;
-  direction: "in" | "out";
-}
-
-/** Photo-count pill for records with no photos; matches the clickable pill, but inert. */
-export function EmptyPhotosPill() {
-  return (
-    <span
-      className="inline-flex h-5 items-center gap-1 rounded-full border border-border/75 px-2 text-2xs text-muted-foreground/70"
-      title="No photos"
-    >
-      <HugeiconsIcon icon={Image01Icon} className="size-3" />
-      <span>0</span>
-    </span>
-  );
-}
+import { usePhotoZoom } from "../photo-zoom";
+import type { PhotoItem } from "../types";
+import { CarouselDots } from "./carousel-dots";
+import { PhotosDialogHeader } from "./photos-dialog-header";
+import { useCarouselPosition } from "./use-carousel-position";
 
 interface PhotosDialogProps {
   open: boolean;
@@ -60,23 +42,7 @@ export function PhotosDialog({
   const [api, setApi] = React.useState<CarouselApi>();
   const zoom = usePhotoZoom(images);
 
-  const subscribe = (onChange: () => void) => {
-    if (!api) return () => {};
-    api.on("select", onChange).on("reInit", onChange);
-    return () => {
-      api.off("select", onChange).off("reInit", onChange);
-    };
-  };
-  const current = React.useSyncExternalStore(
-    subscribe,
-    () => (api ? api.selectedScrollSnap() + 1 : 1),
-    () => 1,
-  );
-  const count = React.useSyncExternalStore(
-    subscribe,
-    () => api?.scrollSnapList().length ?? 0,
-    () => 0,
-  );
+  const { current, count } = useCarouselPosition(api);
 
   React.useEffect(() => {
     if (open && api) api.scrollTo(0, true);
@@ -90,40 +56,13 @@ export function PhotosDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl">
-        <DialogHeader className="flex flex-row items-center justify-between gap-2 pr-6">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <DialogIconBadge icon={Image01Icon} />
-            <div className="flex flex-col min-w-0 gap-0.5">
-              <div className="flex items-center gap-2">
-                <DialogTitle className="text-sm font-semibold truncate">
-                  {entityLabel} #{weighmentId} {vehicleNumber}
-                </DialogTitle>
-                {entityLabel !== "Entry" && (
-                  <Badge
-                    variant="outline"
-                    className={cn(
-                      "text-2xs font-medium shrink-0",
-                      directionLabel === "In"
-                        ? "text-primary border-primary/25 bg-primary/10"
-                        : "text-terracotta border-terracotta/25 bg-terracotta/10",
-                    )}
-                  >
-                    {directionLabel}
-                  </Badge>
-                )}
-              </div>
-              <div className="text-xs text-muted-foreground truncate">{subtitle}</div>
-            </div>
-          </div>
-          {count > 0 && (
-            <Badge
-              variant="outline"
-              className="text-2xs font-normal border-border/75 text-muted-foreground shrink-0"
-            >
-              {current} of {count}
-            </Badge>
-          )}
-        </DialogHeader>
+        <PhotosDialogHeader
+          title={`${entityLabel} #${weighmentId} ${vehicleNumber}`}
+          subtitle={subtitle}
+          direction={entityLabel !== "Entry" ? directionLabel : undefined}
+          current={current}
+          count={count}
+        />
 
         {images.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-border/75 border-dashed bg-muted/25 py-12 text-center text-muted-foreground">
@@ -163,24 +102,11 @@ export function PhotosDialog({
             </div>
 
             {images.length > 1 && (
-              <div className="flex items-center justify-center gap-1.5 pt-1">
-                {images.map((_, idx) => (
-                  <Button
-                    key={idx}
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    onClick={() => api?.scrollTo(idx)}
-                    className={cn(
-                      "size-2 rounded-full p-0 transition-all",
-                      current === idx + 1
-                        ? "bg-primary w-4"
-                        : "bg-muted-foreground/30 hover:bg-muted-foreground/60",
-                    )}
-                    aria-label={`Jump to slide ${idx + 1}`}
-                  />
-                ))}
-              </div>
+              <CarouselDots
+                count={images.length}
+                current={current}
+                onSelect={(idx) => api?.scrollTo(idx)}
+              />
             )}
           </div>
         )}

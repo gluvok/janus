@@ -1,12 +1,13 @@
 "use client";
 
+import type { AppIcon } from "@/lib/icons";
 import type * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { FieldLabel } from "@/components/ui/field";
 
 interface RequiredFieldLabelProps {
   htmlFor: string;
-  icon?: Parameters<typeof HugeiconsIcon>[0]["icon"];
+  icon?: AppIcon;
   required?: boolean;
   children: React.ReactNode;
 }

@@ -18,10 +18,8 @@ import {
   setFormServerError,
 } from "@/components/forms";
 import { IconDialogTitle } from "@/components/dialogs/icon-dialog-title";
-import {
-  ImageUploadField,
-  imagesErrorMessage,
-} from "@/components/forms/image-upload/image-upload-field";
+import { ImageUploadField } from "@/components/forms/image-upload/image-upload-field";
+import { imagesErrorMessage } from "@/components/forms/image-upload/upload-utils";
 import { WeightInput } from "@/components/forms/weight-input";
 import { toFormData } from "@/lib/form-data";
 import { appIcons } from "@/lib/icons";

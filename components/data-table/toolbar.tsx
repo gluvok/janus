@@ -1,5 +1,6 @@
 "use client";
 
+import type { AppIcon } from "@/lib/icons";
 import dynamic from "next/dynamic";
 import * as React from "react";
 import type { RowData } from "@tanstack/react-table";
@@ -25,7 +26,7 @@ export interface DataTableFilterConfig {
   key: string;
   title: string;
   options: FacetedFilterOption[];
-  categoryIcon: React.ComponentProps<typeof HugeiconsIcon>["icon"];
+  categoryIcon: AppIcon;
 }
 
 interface DataTableToolbarProps<TData extends RowData> {

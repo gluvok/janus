@@ -1,5 +1,6 @@
 import { AtIcon, HashtagIcon, Tag01Icon, UserShield01Icon } from "@hugeicons/core-free-icons";
-import { DetailLine, DetailsFieldGroup, DetailsHero } from "@/components/record-details";
+import { DetailsHero } from "./headline";
+import { DetailLine, DetailsFieldGroup } from "./lines";
 import { RoleBadge } from "@/components/badges/role-badge";
 import { appIcons } from "@/lib/icons";
 import { getInitials } from "@/lib/utils";

@@ -16,7 +16,7 @@ import {
 } from "@/components/record-details/reference-details";
 import { EntryDetails } from "@/components/records/details/entry-details";
 import { WeighmentDetails } from "@/components/records/details/weighment-details";
-import { ChangelogActionBadge } from "@/components/changelog/changelog-dialog";
+import { ChangelogActionBadge } from "@/components/badges/changelog-action-badge";
 import { EntryTypeBadge } from "@/components/badges/weighment-type-badge";
 import { RoleBadge } from "@/components/badges/role-badge";
 import { appIcons } from "@/lib/icons";

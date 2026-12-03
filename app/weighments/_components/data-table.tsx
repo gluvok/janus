@@ -31,7 +31,7 @@ import { useFilterOptions } from "@/hooks/use-filter-options";
 import { formatCenterOptions, formatUserOptions } from "@/lib/table/filter-helpers";
 import type { EntityMode } from "@/stores/use-mode-store";
 import { useUserStore } from "@/stores/use-user-store";
-import type { PhotoItem } from "@/components/photos/photos-dialog/photos-dialog";
+import type { PhotoItem } from "@/components/photos/types";
 import { ChangelogDialog, type ChangelogRecord } from "@/components/changelog/changelog-dialog";
 import { VoidRecordDialog } from "@/components/records/void/void-record-dialog";
 import {

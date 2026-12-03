@@ -1,5 +1,6 @@
 "use client";
 
+import type { AppIcon } from "@/lib/icons";
 import * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -99,7 +100,7 @@ export function ChartPanel({
   loading,
 }: {
   title: string;
-  icon: React.ComponentProps<typeof HugeiconsIcon>["icon"];
+  icon: AppIcon;
   variant: "radial" | "pie";
   config: ChartConfig;
   series: Series[] | null;

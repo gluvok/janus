@@ -1,3 +1,4 @@
+import type { AppIcon } from "@/lib/icons";
 import { Badge } from "@/components/ui/badge";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -10,7 +11,7 @@ import type { EntryType } from "@/lib/schemas/entries";
 
 interface TypeBadgeConfig {
   label: string;
-  icon: typeof ArrowDownRight01Icon;
+  icon: AppIcon;
   className: string;
 }
 

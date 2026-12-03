@@ -21,7 +21,7 @@ import {
   UserReferenceDetails,
 } from "@/components/record-details/reference-details";
 import { EntryDetails } from "@/components/records/details/entry-details";
-import { appIcons } from "@/lib/icons";
+import { appIcons, type AppIcon } from "@/lib/icons";
 import { formatDateTime, formatKg, cn } from "@/lib/utils";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -42,7 +42,8 @@ import {
 } from "@hugeicons/core-free-icons";
 import { RoleBadge } from "@/components/badges/role-badge";
 import { WeighmentTypeBadge } from "@/components/badges/weighment-type-badge";
-import { EmptyPhotosPill, type PhotoItem } from "@/components/photos/photos-dialog/photos-dialog";
+import { EmptyPhotosPill } from "@/components/photos/empty-photos-pill";
+import type { PhotoItem } from "@/components/photos/types";
 import type { EntityMode } from "@/stores/use-mode-store";
 import type { UserRole } from "@/lib/schemas/users";
 import { isManualWeighment, type Weighment } from "@/lib/schemas/weighments";
@@ -66,8 +67,6 @@ export interface WeighmentsTableMeta {
   onVoid: (weighment: Weighment) => void;
   onViewChangelog: (weighment: Weighment) => void;
 }
-
-type ColumnIcon = Parameters<typeof HugeiconsIcon>[0]["icon"];
 
 const helper = createColumnHelper<DataTableFeatures, Weighment>();
 
@@ -99,7 +98,7 @@ function weighmentDetailsProps({
 function createWeightColumn(
   id: "net" | "gross" | "tare",
   title: string,
-  icon: ColumnIcon,
+  icon: AppIcon,
   isBold = false,
 ): ColumnDef<DataTableFeatures, Weighment, number> {
   return helper.accessor((row) => row[id], {
@@ -121,7 +120,7 @@ function createCenterColumn(
   id: "in_center_name" | "out_center_name",
   idField: "in_center_id" | "out_center_id",
   title: string,
-  icon: ColumnIcon,
+  icon: AppIcon,
 ): ColumnDef<DataTableFeatures, Weighment, string> {
   return helper.accessor((row) => row[id], {
     id,
@@ -140,7 +139,7 @@ function createTimeColumn(
   id: "in_time" | "out_time",
   entryIdField: "in_entry_id" | "out_entry_id",
   title: string,
-  icon: ColumnIcon,
+  icon: AppIcon,
 ): ColumnDef<DataTableFeatures, Weighment, string> {
   return helper.accessor((row) => row[id], {
     id,
@@ -188,7 +187,7 @@ function createEntryIdColumn(
 function createCenterIdColumn(
   direction: "in" | "out",
   title: string,
-  icon: ColumnIcon,
+  icon: AppIcon,
 ): ColumnDef<DataTableFeatures, Weighment, number> {
   const id = `${direction}_center_id` as const;
   return helper.accessor((row) => row[id], {
@@ -216,7 +215,7 @@ function createCenterIdColumn(
 function createCreatorIdColumn(
   direction: "in" | "out",
   title: string,
-  icon: ColumnIcon,
+  icon: AppIcon,
 ): ColumnDef<DataTableFeatures, Weighment, number | undefined> {
   const id = `${direction}_creator_id` as const;
   return helper.accessor((row) => (isManualWeighment(row) ? row[id] : undefined), {
@@ -251,7 +250,7 @@ function createCreatorColumn(
   id: "in_creator_name" | "out_creator_name",
   idField: "in_creator_id" | "out_creator_id",
   title: string,
-  icon: ColumnIcon,
+  icon: AppIcon,
 ): ColumnDef<DataTableFeatures, Weighment, string> {
   return helper.accessor((row) => (isManualWeighment(row) ? row[id] : ""), {
     id,

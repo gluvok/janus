@@ -1,5 +1,6 @@
 "use client";
 
+import type { AppIcon } from "@/lib/icons";
 import type * as React from "react";
 import {
   FormProvider,
@@ -18,13 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  Briefcase01Icon,
-  CrownIcon,
-  HeadsetIcon,
-  SecurityCheckIcon,
-  type UserIcon,
-} from "@hugeicons/core-free-icons";
+import { SecurityCheckIcon } from "@hugeicons/core-free-icons";
 import {
   DialogActionFooter,
   FormField,
@@ -33,20 +28,15 @@ import {
 } from "@/components/forms";
 import { IconDialogTitle } from "@/components/dialogs/icon-dialog-title";
 import { FullNameField, PasswordField, UsernameField } from "@/components/forms/user-fields";
+import { ROLE_OPTIONS } from "@/lib/roles";
 import { type UserRole } from "@/lib/schemas/users";
-
-export const ROLE_OPTIONS = [
-  { value: "admin", label: "Admin", icon: CrownIcon },
-  { value: "manager", label: "Manager", icon: Briefcase01Icon },
-  { value: "operator", label: "Operator", icon: HeadsetIcon },
-];
 
 interface UserDialogShellProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   description: string;
-  headerIcon: typeof UserIcon;
+  headerIcon: AppIcon;
   /** The form. It mounts with the dialog, so every opening starts from fresh values. */
   children: React.ReactNode;
 }

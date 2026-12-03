@@ -21,7 +21,7 @@ import {
 import { DialogIconBadge } from "@/components/dialogs/dialog-icon-badge";
 import { IconDialogTitle } from "@/components/dialogs/icon-dialog-title";
 import { InkStroke } from "@/components/app-shell/ink";
-import { appIcons } from "@/lib/icons";
+import { appIcons, type AppIcon } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
 function Steps({ children }: { children: React.ReactNode }) {
@@ -52,7 +52,7 @@ const ROLE_ROWS: Array<[action: string, admin: string, manager: string, operator
 const SECTIONS: Array<{
   id: string;
   title: string;
-  icon: React.ComponentProps<typeof HugeiconsIcon>["icon"];
+  icon: AppIcon;
   content: React.ReactNode;
 }> = [
   {

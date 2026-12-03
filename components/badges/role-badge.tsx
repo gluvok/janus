@@ -1,30 +1,12 @@
 import { Badge } from "@/components/ui/badge";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Briefcase01Icon, CrownIcon, HeadsetIcon } from "@hugeicons/core-free-icons";
+import { ROLE_META } from "@/lib/roles";
 import type { UserRole } from "@/lib/schemas/users";
 
-interface RoleConfig {
-  label: string;
-  icon: typeof CrownIcon;
-  className: string;
-}
-
-const ROLE_CONFIGS: Record<UserRole, RoleConfig> = {
-  admin: {
-    label: "Admin",
-    icon: CrownIcon,
-    className: "gap-1 text-2xs font-normal text-foreground border-border bg-secondary",
-  },
-  manager: {
-    label: "Manager",
-    icon: Briefcase01Icon,
-    className: "gap-1 text-2xs font-normal text-warning border-warning/25 bg-warning/10",
-  },
-  operator: {
-    label: "Operator",
-    icon: HeadsetIcon,
-    className: "gap-1 text-2xs font-normal text-primary border-primary/25 bg-primary/10",
-  },
+const ROLE_CLASSES: Record<UserRole, string> = {
+  admin: "gap-1 text-2xs font-normal text-foreground border-border bg-secondary",
+  manager: "gap-1 text-2xs font-normal text-warning border-warning/25 bg-warning/10",
+  operator: "gap-1 text-2xs font-normal text-primary border-primary/25 bg-primary/10",
 };
 
 interface RoleBadgeProps {
@@ -32,12 +14,12 @@ interface RoleBadgeProps {
 }
 
 export function RoleBadge({ role }: RoleBadgeProps) {
-  const config = ROLE_CONFIGS[role];
+  const { label, icon } = ROLE_META[role];
 
   return (
-    <Badge variant="outline" className={config.className}>
-      <HugeiconsIcon icon={config.icon} className="size-3" />
-      {config.label}
+    <Badge variant="outline" className={ROLE_CLASSES[role]}>
+      <HugeiconsIcon icon={icon} className="size-3" />
+      {label}
     </Badge>
   );
 }

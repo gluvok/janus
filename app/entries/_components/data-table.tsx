@@ -24,7 +24,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
-import type { PhotoItem } from "@/components/photos/photos-dialog/photos-dialog";
+import type { PhotoItem } from "@/components/photos/types";
 import { ChangelogDialog, type ChangelogRecord } from "@/components/changelog/changelog-dialog";
 import { VoidRecordDialog } from "@/components/records/void/void-record-dialog";
 import {

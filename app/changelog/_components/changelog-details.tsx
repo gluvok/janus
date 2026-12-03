@@ -5,7 +5,8 @@ import {
   NoteIcon,
   UserEdit01Icon,
 } from "@hugeicons/core-free-icons";
-import { ChangelogActionBadge, ChangelogPlate } from "@/components/changelog/changelog-dialog";
+import { ChangelogActionBadge } from "@/components/badges/changelog-action-badge";
+import { ChangelogPlate } from "@/components/changelog/changelog-plate";
 import {
   DetailLine,
   DetailsFieldGroup,

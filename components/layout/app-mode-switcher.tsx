@@ -1,6 +1,7 @@
 "use client";
 
-import { type ComponentProps, useEffect } from "react";
+import type { AppIcon } from "@/lib/icons";
+import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { CpuIcon, UserEdit01Icon } from "@hugeicons/core-free-icons";
@@ -11,7 +12,7 @@ import { parseModeRoute } from "./app-breadcrumb";
 const MODE_OPTIONS: Array<{
   value: EntityMode;
   label: string;
-  icon: ComponentProps<typeof HugeiconsIcon>["icon"];
+  icon: AppIcon;
 }> = [
   { value: "automatic", label: "Automatic", icon: CpuIcon },
   { value: "manual", label: "Manual", icon: UserEdit01Icon },

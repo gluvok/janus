@@ -20,7 +20,7 @@ import {
   BlockedUsersList,
   type BlockedUser,
 } from "./delete-dialog";
-import { ROLE_OPTIONS } from "./dialog-primitives";
+import { ROLE_OPTIONS } from "@/lib/roles";
 import { type User, type UserRow } from "@/lib/schemas/users";
 import { useUserStore } from "@/stores/use-user-store";
 import { getUserDeleteBlockedReason, hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";

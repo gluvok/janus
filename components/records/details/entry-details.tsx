@@ -8,7 +8,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { EntryTypeBadge } from "@/components/badges/weighment-type-badge";
 import { EntryPairing } from "@/components/records/entry-pairing";
-import { ChangelogList } from "@/components/changelog/changelog-dialog";
+import { ChangelogList } from "@/components/changelog/changelog-list";
 import {
   DetailLine,
   DetailsFieldGroup,
@@ -16,10 +16,10 @@ import {
   DetailsSectionTitle,
   DetailsTimestamps,
   IdName,
-  PhotoStrip,
   PlateEditedNote,
   StatTile,
 } from "@/components/record-details";
+import { PhotoStrip } from "@/components/photos/photo-strip";
 import { isAutomaticEntryEdited } from "@/lib/rbac";
 import type { EntityMode } from "@/stores/use-mode-store";
 import { isManualEntry, type AutomaticEntry, type ManualEntry } from "@/lib/schemas/entries";
