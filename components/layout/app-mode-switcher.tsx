@@ -46,7 +46,11 @@ export function AppModeSwitcher() {
       aria-label={`${modeRoute.title} mode`}
     >
       {MODE_OPTIONS.map((option) => (
-        <ToggleGroupItem key={option.value} value={option.value}>
+        <ToggleGroupItem
+          key={option.value}
+          value={option.value}
+          className="data-pressed:border-primary data-pressed:bg-primary data-pressed:text-primary-foreground data-pressed:hover:bg-primary data-pressed:hover:text-primary-foreground"
+        >
           <HugeiconsIcon icon={option.icon} data-icon="inline-start" />
           {option.label}
         </ToggleGroupItem>
