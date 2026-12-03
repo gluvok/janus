@@ -21,6 +21,27 @@
       "skillPath": "skills/migrate-radix-to-base/SKILL.md",
       "computedHash": ""
     },
+    "next-best-practices": {
+      "source": "vercel-labs/openreview",
+      "commit": "672deb21e70e471e0536d5ad7a67c14b8359e97e",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/next-best-practices/SKILL.md",
+      "computedHash": "9ea546a01ce0f1e93a6d3895b8f1d81177ec08257457d6a3848060b50b203191"
+    },
+    "next-cache-components": {
+      "source": "vercel-labs/openreview",
+      "commit": "672deb21e70e471e0536d5ad7a67c14b8359e97e",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/next-cache-components/SKILL.md",
+      "computedHash": "295b8b0b791c6efc3bcfaef2a379abfa3f45cbdc8fa13638c4b5992e18f90535"
+    },
+    "next-cache-components-adoption": {
+      "source": "vercel/next.js",
+      "commit": "822a20a8b16a1f36d78f89c6039a8732c063390a",
+      "sourceType": "github",
+      "skillPath": "skills/next-cache-components-adoption/SKILL.md",
+      "computedHash": "337c8f8a3e1f10341978cab858008f707e3a77e313de7e85d4e94e915c354a6b"
+    },
     "next-dev-loop": {
       "source": "vercel/next.js",
       "commit": "0ba5cda3dff33bb7e7c970b48139cf7e434f3db8",
