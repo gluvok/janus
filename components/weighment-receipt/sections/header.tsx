@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Calendar01Icon } from "@hugeicons/core-free-icons";
-import { InkStroke } from "@/components/ink";
+import { InkStroke } from "@/components/app-shell/ink";
 import { formatDateTime, cn } from "@/lib/utils";
 import type { Factory } from "@/lib/schemas/factory";
 import type { WeighmentType } from "@/lib/schemas/weighments";

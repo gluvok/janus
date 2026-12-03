@@ -5,9 +5,9 @@ import { cookies } from "next/headers";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { Toaster } from "@/components/ui/toast";
-import { BootSplash } from "@/components/boot-splash";
-import { BootingScreen } from "@/components/booting-screen";
-import { QueryProvider } from "@/components/query-provider";
+import { BootSplash } from "@/components/app-shell/boot-splash";
+import { BootingScreen } from "@/components/app-shell/booting-screen";
+import { QueryProvider } from "@/components/app-shell/query-provider";
 import { getServerSession } from "@/lib/auth";
 
 const manrope = Manrope({

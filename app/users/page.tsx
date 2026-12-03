@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { UsersDataTable } from "./data-table";
+import { UsersDataTable } from "./_components/data-table";
 
 // BootingScreen renders pages only in the browser, once saved table state has loaded, so the
 // server has nothing to validate for instant navigation here.

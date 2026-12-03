@@ -1,4 +1,4 @@
-import { ModeRedirect } from "@/components/mode-redirect";
+import { ModeRedirect } from "@/components/app-shell/mode-redirect";
 
 // BootingScreen renders pages only in the browser, once saved table state has loaded, so the
 // server has nothing to validate for instant navigation here.

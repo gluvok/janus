@@ -23,16 +23,16 @@ import { getInitials } from "@/lib/utils";
 
 // Opened from the sidebar on any page, so they stay out of every page's first load.
 const SettingsDialog = dynamic(() =>
-  import("@/components/settings-dialog").then((m) => m.SettingsDialog),
+  import("@/components/layout/dialogs/settings/settings-dialog").then((m) => m.SettingsDialog),
 );
 const AccountDialog = dynamic(() =>
-  import("@/components/account-dialog").then((m) => m.AccountDialog),
+  import("@/components/layout/dialogs/account/account-dialog").then((m) => m.AccountDialog),
 );
 const GuidebookDialog = dynamic(() =>
-  import("@/components/guidebook-dialog").then((m) => m.GuidebookDialog),
+  import("@/components/guidebook/guidebook-dialog").then((m) => m.GuidebookDialog),
 );
 const SupportDialog = dynamic(() =>
-  import("@/components/support-dialog").then((m) => m.SupportDialog),
+  import("@/components/layout/dialogs/support-dialog").then((m) => m.SupportDialog),
 );
 
 const SYSTEM_DIALOGS = ["#settings", "#guidebook", "#support"] as const;

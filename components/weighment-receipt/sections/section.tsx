@@ -1,6 +1,6 @@
 import type * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { InkStroke } from "@/components/ink";
+import { InkStroke } from "@/components/app-shell/ink";
 import { cn } from "@/lib/utils";
 import type { AppIcon } from "@/lib/icons";
 

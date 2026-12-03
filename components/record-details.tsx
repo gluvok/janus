@@ -7,7 +7,7 @@ import {
   PackageOpenIcon,
   ScaleIcon,
 } from "@hugeicons/core-free-icons";
-import { usePhotoZoom } from "@/components/photo-zoom";
+import { usePhotoZoom } from "@/components/photos/photo-zoom";
 import { cn, formatDateTime, formatKg } from "@/lib/utils";
 import { appIcons, type AppIcon } from "@/lib/icons";
 

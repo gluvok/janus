@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { InkStroke } from "@/components/ink";
+import { InkStroke } from "@/components/app-shell/ink";
 import { getRouteTitle } from "@/lib/navigation";
 import type { EntityMode, ModeEntity } from "@/stores/use-mode-store";
 

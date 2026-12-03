@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { generateModeParams, resolveMode, type ModePageProps } from "@/lib/mode-route";
-import { ChangelogDataTable } from "../data-table";
+import { ChangelogDataTable } from "../_components/data-table";
 
 // BootingScreen renders pages only in the browser, once saved table state has loaded, so the
 // server has nothing to validate for instant navigation here.

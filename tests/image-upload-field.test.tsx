@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import { ImageUploadField } from "@/components/image-upload-field";
+import { ImageUploadField } from "@/components/forms/image-upload/image-upload-field";
 import { compressImage } from "@/lib/compress-image";
 
 // jsdom has no canvas, object URLs or layout, so compression and the carousel are stood in for.

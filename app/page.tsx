@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { ActivitySummary } from "./activity-summary";
-import { DashboardHeading } from "./dashboard-heading";
+import { ActivitySummary } from "./_components/dashboard/activity-summary";
+import { DashboardHeading } from "./_components/dashboard/dashboard-heading";
 
 // BootingScreen renders pages only in the browser, once saved table state has loaded, so the
 // server has nothing to validate for instant navigation here.

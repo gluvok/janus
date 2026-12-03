@@ -1,5 +1,5 @@
 import { Camera01Icon } from "@hugeicons/core-free-icons";
-import { InkStroke } from "@/components/ink";
+import { InkStroke } from "@/components/app-shell/ink";
 import { cn } from "@/lib/utils";
 import { ReceiptIcon } from "./section";
 

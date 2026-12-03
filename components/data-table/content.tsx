@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { LoadingState } from "@/components/loading-state";
+import { LoadingState } from "@/components/data-table/loading-state";
 import { Button } from "@/components/ui/button";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AlertCircleIcon, RefreshIcon, SearchVisualIcon } from "@hugeicons/core-free-icons";
