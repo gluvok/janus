@@ -1,0 +1,25 @@
+name: Keep warm
+
+# Calls the health check so the database never sits idle long enough for Supabase to pause it.
+# Set the HEALTHCHECK_URL repository secret to https://<production domain>/api/health.
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Call the health check
+        env:
+          HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}
+        run: |
+          if [ -z "$HEALTHCHECK_URL" ]; then
+            echo "::error::Set the HEALTHCHECK_URL repository secret."
+            exit 1
+          fi
+          curl --fail --silent --show-error --retry 3 --retry-delay 10 --max-time 30 "$HEALTHCHECK_URL"

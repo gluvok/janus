@@ -144,6 +144,9 @@ export const dashboardReadLimiter = limiter("read_dashboard", 10, MINUTE);
 export const accountReadLimiter = limiter("read_account", 10, MINUTE);
 export const factoryReadLimiter = limiter("read_factory", 10, MINUTE);
 
+/** Health checks, per address: the keep-warm cron sends one every 30 minutes. */
+export const healthCheckLimiter = limiter("health", 6, MINUTE);
+
 /** Requests with no valid session, per address. */
 export const anonymousLimiter = limiter("anonymous", 30, MINUTE);
 

@@ -8,7 +8,8 @@ import { ADMIN_PANEL_PATH } from "@/lib/admin-panel-path";
 import { RateLimitError, anonymousLimiter, enforceRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const PUBLIC_ASSET_PATHS = new Set(["/favicon.ico", "/logo.png", "/icon.png"]);
-const PUBLIC_AUTH_API_PATHS = new Set(["/api/auth/login", "/api/auth/logout"]);
+// Reached without a session: sign-in, sign-out and the keep-warm health check.
+const PUBLIC_API_PATHS = new Set(["/api/auth/login", "/api/auth/logout", "/api/health"]);
 
 const SECURITY_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
@@ -40,8 +41,8 @@ function isPublicAsset(pathname: string): boolean {
   return pathname.startsWith("/_next") || PUBLIC_ASSET_PATHS.has(pathname);
 }
 
-function isPublicAuthApi(pathname: string): boolean {
-  return PUBLIC_AUTH_API_PATHS.has(pathname);
+function isPublicApi(pathname: string): boolean {
+  return PUBLIC_API_PATHS.has(pathname);
 }
 
 // Hardware endpoints authenticate via x-api-key inside the route handler, not a session cookie.
@@ -116,7 +117,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (isPublicAuthApi(pathname) || isDeviceApi(request) || isAdminPanel(pathname)) {
+  if (isPublicApi(pathname) || isDeviceApi(request) || isAdminPanel(pathname)) {
     return applySecurityHeaders(NextResponse.next());
   }
 
