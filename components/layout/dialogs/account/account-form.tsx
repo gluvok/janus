@@ -14,7 +14,6 @@ import {
   setFormServerError,
 } from "@/components/forms";
 import { FullNameField, UsernameField, PasswordField } from "@/components/forms/user-fields";
-import { RoleBadge } from "@/components/badges/role-badge";
 import { DetailsTimestamps } from "@/components/record-details";
 import { toast } from "@/components/ui/toast";
 import { cn, getErrorMessage } from "@/lib/utils";
@@ -88,13 +87,6 @@ export function AccountForm({
           profile.isFetching ? "pointer-events-none opacity-40 select-none" : "opacity-100",
         )}
       >
-        <div className="flex flex-col gap-2 rounded-lg border bg-muted/40 p-3 text-xs">
-          <div className="flex items-center justify-between min-h-5">
-            <span className="text-muted-foreground">Assigned role</span>
-            <RoleBadge role={user.role} />
-          </div>
-        </div>
-
         <DetailsTimestamps
           createdAt={user.created_at}
           updatedAt={user.updated_at}

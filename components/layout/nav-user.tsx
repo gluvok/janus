@@ -23,6 +23,8 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { toast } from "@/components/ui/toast";
 import { Spinner } from "@/components/ui/spinner";
+import { RoleBadge } from "@/components/badges/role-badge";
+import type { UserRole } from "@/lib/schemas/users";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Logout01Icon, Sorting05Icon, UserCircleIcon } from "@hugeicons/core-free-icons";
 
@@ -30,6 +32,7 @@ type UserProps = {
   name: string;
   username: string;
   initials: string;
+  role: UserRole;
 };
 
 interface NavUserProps {
@@ -44,7 +47,7 @@ function UserAvatarInfo({ user }: { user: UserProps }) {
       <Avatar>
         <AvatarFallback className="font-medium text-xs">{user.initials}</AvatarFallback>
       </Avatar>
-      <div className="grid flex-1 leading-tight">
+      <div className="grid min-w-0 flex-1 leading-tight">
         <span className="truncate font-semibold">{user.name}</span>
         <span className="truncate text-xs text-current/60">@{user.username}</span>
       </div>
@@ -101,10 +104,11 @@ export function NavUser({ user, onOpenAccount }: NavUserProps) {
               <UserAvatarInfo user={user} />
               <HugeiconsIcon icon={Sorting05Icon} />
             </DropdownMenuTrigger>
-            <DropdownMenuContent side={isMobile ? "bottom" : "right"}>
+            <DropdownMenuContent className="min-w-56" side={isMobile ? "bottom" : "right"}>
               <DropdownMenuGroup>
                 <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                   <UserAvatarInfo user={user} />
+                  <RoleBadge role={user.role} />
                 </div>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />

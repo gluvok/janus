@@ -99,6 +99,7 @@ export function AppSidebar() {
                 name: accountUser.name,
                 username: accountUser.username,
                 initials: getInitials(accountUser.name),
+                role: accountUser.role,
               }}
               onOpenAccount={() => setIsAccountOpen(true)}
             />
