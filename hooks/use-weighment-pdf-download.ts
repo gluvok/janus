@@ -16,12 +16,10 @@ export function useWeighmentPdfDownload() {
   const [isBatchPrinting, setIsBatchPrinting] = useState(false);
 
   const runDownload = async (id: number, task: () => Promise<void>) => {
+    // The download helpers report their own failures and never reject.
     setDownloadingId(id);
-    try {
-      await task();
-    } finally {
-      setDownloadingId(null);
-    }
+    await task();
+    setDownloadingId(null);
   };
 
   const downloadReceipt = (weighment: ReceiptRecord, mode: EntityMode) =>
@@ -33,11 +31,8 @@ export function useWeighmentPdfDownload() {
   const downloadBatchReceipts = async (weighments: ReceiptRecord[], mode: EntityMode) => {
     if (weighments.length === 0) return;
     setIsBatchPrinting(true);
-    try {
-      await downloadWeighmentsBatchReceipt({ weighments, mode });
-    } finally {
-      setIsBatchPrinting(false);
-    }
+    await downloadWeighmentsBatchReceipt({ weighments, mode });
+    setIsBatchPrinting(false);
   };
 
   return {

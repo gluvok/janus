@@ -24,7 +24,7 @@ export { type FacetedFilterOption } from "./faceted-filter";
 
 export { type DataTableFeatures } from "./features";
 
-export { DataTablePagination } from "./pagination";
+export { DataTableLayout } from "./layout";
 
 export { DataTableToolbar, type DataTableFilterConfig } from "./toolbar";
 

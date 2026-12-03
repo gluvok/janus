@@ -1,10 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
 import {
-  DataTableContent,
-  DataTablePagination,
-  DataTableToolbar,
+  DataTableLayout,
   useDataTable,
   endpointFetcher,
   type FacetedFilterOption,
@@ -41,55 +38,41 @@ const ENTRY_TYPE_OPTIONS: FacetedFilterOption[] = [
 export function ChangelogDataTable({ mode }: { mode: EntityMode }) {
   // Changes are made by users in both modes, so the user list is always needed.
   const filterOptions = useFilterOptions({ includeUsers: true });
-  const centerOptions = useMemo(
-    () => formatCenterOptions(filterOptions.centers, "Centers"),
-    [filterOptions.centers],
-  );
-  const userOptions = useMemo(
-    () => formatUserOptions(filterOptions.users, "Users"),
-    [filterOptions.users],
-  );
-
-  const fetchData = useMemo(() => endpointFetcher<Changelog>(`/api/changelogs/${mode}`), [mode]);
 
   const dataTable = useDataTable<Changelog>({
     tableId: `${mode}_changelogs`,
     columns: changelogColumns,
-    fetchData,
+    fetchData: endpointFetcher(`/api/changelogs/${mode}`),
   });
 
-  const filterConfigs: DataTableFilterConfig[] = useMemo(
-    () => [
-      { key: "action", title: "Action", options: ACTION_OPTIONS, categoryIcon: appIcons.changelog },
-      {
-        key: "entry_type",
-        title: "Entry Type",
-        options: ENTRY_TYPE_OPTIONS,
-        categoryIcon: Layers01Icon,
-      },
-      { key: "center_id", title: "Center", options: centerOptions, categoryIcon: Building02Icon },
-      { key: "actor_id", title: "User", options: userOptions, categoryIcon: UserEdit01Icon },
-    ],
-    [centerOptions, userOptions],
-  );
+  const filterConfigs: DataTableFilterConfig[] = [
+    { key: "action", title: "Action", options: ACTION_OPTIONS, categoryIcon: appIcons.changelog },
+    {
+      key: "entry_type",
+      title: "Entry Type",
+      options: ENTRY_TYPE_OPTIONS,
+      categoryIcon: Layers01Icon,
+    },
+    {
+      key: "center_id",
+      title: "Center",
+      options: formatCenterOptions(filterOptions.centers, "Centers"),
+      categoryIcon: Building02Icon,
+    },
+    {
+      key: "actor_id",
+      title: "User",
+      options: formatUserOptions(filterOptions.users, "Users"),
+      categoryIcon: UserEdit01Icon,
+    },
+  ];
 
   return (
-    <div className="flex flex-1 flex-col gap-2 min-w-0 min-h-0 h-full overflow-hidden p-1">
-      <DataTableToolbar
-        instance={dataTable}
-        searchPlaceholder={`Search ${mode} changelog...`}
-        filterConfigs={filterConfigs}
-        filtersLoading={filterOptions.loading}
-      />
-
-      <DataTableContent
-        table={dataTable.table}
-        loading={dataTable.loading}
-        error={dataTable.error}
-        onRetry={dataTable.refresh}
-      />
-
-      <DataTablePagination table={dataTable.table} loading={dataTable.loading} />
-    </div>
+    <DataTableLayout
+      instance={dataTable}
+      searchPlaceholder={`Search ${mode} changelog...`}
+      filterConfigs={filterConfigs}
+      filtersLoading={filterOptions.loading}
+    />
   );
 }

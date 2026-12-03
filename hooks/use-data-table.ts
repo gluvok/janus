@@ -1,6 +1,4 @@
-"use client";
-
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { http } from "@/lib/http";
 import {
@@ -17,6 +15,7 @@ import {
 import type { DateRange } from "react-day-picker";
 import { features, type DataTableFeatures } from "@/components/data-table/features";
 import { useDebounce } from "@/hooks/use-debounce";
+import { queryKeys } from "@/lib/query-keys";
 import { getErrorMessage } from "@/lib/utils";
 import {
   getDefaultTableState,
@@ -63,13 +62,9 @@ export function useDataTable<TData extends RowData>({
   const fromIso = tableState.dateRange?.from;
   const toIso = tableState.dateRange?.to;
 
-  const dateRange = useMemo<DateRange | undefined>(() => {
-    if (!fromIso) return undefined;
-    return {
-      from: new Date(fromIso),
-      to: toIso ? new Date(toIso) : undefined,
-    };
-  }, [fromIso, toIso]);
+  const dateRange: DateRange | undefined = fromIso
+    ? { from: new Date(fromIso), to: toIso ? new Date(toIso) : undefined }
+    : undefined;
 
   const sorting = tableState.sorting;
   const pagination = tableState.pagination;
@@ -77,7 +72,7 @@ export function useDataTable<TData extends RowData>({
 
   // Serialized so the selection reset below depends on the filters' values, not the object's
   // identity.
-  const filtersKey = useMemo(() => JSON.stringify(tableState.filters), [tableState.filters]);
+  const filtersKey = JSON.stringify(tableState.filters);
 
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const selectionResetKey = `${pagination.pageIndex}\0${search}\0${filtersKey}\0${fromIso ?? ""}\0${toIso ?? ""}`;
@@ -91,54 +86,23 @@ export function useDataTable<TData extends RowData>({
 
   const debouncedSearch = useDebounce(search, 300);
 
-  const setSearch = useCallback(
-    (val: string) => useDataTableStore.getState().setTableSearch(tableId, val),
-    [tableId],
-  );
-  const setFilter = useCallback(
-    (key: string, val: string) => useDataTableStore.getState().setTableFilter(tableId, key, val),
-    [tableId],
-  );
-  const setDateRange = useCallback(
-    (range: DateRange | undefined) =>
-      useDataTableStore
-        .getState()
-        .setTableDateRange(
-          tableId,
-          range ? { from: range.from?.toISOString(), to: range.to?.toISOString() } : undefined,
-        ),
-    [tableId],
-  );
-  const setSorting = useCallback(
-    (updater: Updater<SortingState>) =>
-      useDataTableStore.getState().setTableSorting(tableId, updater),
-    [tableId],
-  );
-  const removeSort = useCallback(
-    (columnId: string) => useDataTableStore.getState().removeTableSort(tableId, columnId),
-    [tableId],
-  );
-  const resetSorting = useCallback(
-    () => useDataTableStore.getState().resetTableSorting(tableId),
-    [tableId],
-  );
-  const setPagination = useCallback(
-    (updater: Updater<PaginationState>) =>
-      useDataTableStore.getState().setTablePagination(tableId, updater),
-    [tableId],
-  );
-  const setColumnVisibility = useCallback(
-    (updater: Updater<ColumnVisibilityState>) =>
-      useDataTableStore.getState().setTableColumnVisibility(tableId, updater),
-    [tableId],
-  );
-  const setFiltersHidden = useCallback(
-    (hidden: boolean) => useDataTableStore.getState().setTableFiltersHidden(tableId, hidden),
-    [tableId],
-  );
-  const resetAllFilters = useCallback(() => {
-    useDataTableStore.getState().resetTableFilters(tableId);
-  }, [tableId]);
+  const store = useDataTableStore.getState();
+  const setSearch = (val: string) => store.setTableSearch(tableId, val);
+  const setFilter = (key: string, val: string) => store.setTableFilter(tableId, key, val);
+  const setDateRange = (range: DateRange | undefined) =>
+    store.setTableDateRange(
+      tableId,
+      range ? { from: range.from?.toISOString(), to: range.to?.toISOString() } : undefined,
+    );
+  const setSorting = (updater: Updater<SortingState>) => store.setTableSorting(tableId, updater);
+  const removeSort = (columnId: string) => store.removeTableSort(tableId, columnId);
+  const resetSorting = () => store.resetTableSorting(tableId);
+  const setPagination = (updater: Updater<PaginationState>) =>
+    store.setTablePagination(tableId, updater);
+  const setColumnVisibility = (updater: Updater<ColumnVisibilityState>) =>
+    store.setTableColumnVisibility(tableId, updater);
+  const setFiltersHidden = (hidden: boolean) => store.setTableFiltersHidden(tableId, hidden);
+  const resetAllFilters = () => store.resetTableFilters(tableId);
 
   // Typing resets the page at once but the search itself is debounced: wait for it, or a page
   // past the first would fetch twice (old search, then new).
@@ -160,7 +124,7 @@ export function useDataTable<TData extends RowData>({
   // The key carries every parameter, so a response is only ever shown for the state that asked
   // for it, and a request nobody is waiting for any more is aborted.
   const query = useQuery({
-    queryKey: ["data-table", tableId, queryParams],
+    queryKey: [...queryKeys.dataTable(tableId), queryParams],
     queryFn: ({ signal }) => fetchData(queryParams, signal),
     enabled: hasHydrated && isSearchSettled,
     // The last page's rows and count stay in place until the next page arrives.
@@ -169,16 +133,15 @@ export function useDataTable<TData extends RowData>({
 
   const data = query.data?.data ?? NO_ROWS;
   const totalCount = query.data?.totalCount ?? 0;
-  const loading = query.isPending || query.isFetching;
+  // No rows to show yet. A later fetch keeps the current rows on screen: see `isRefreshing`.
+  const loading = query.isPending;
+  const isRefreshing = query.isFetching && !query.isPending;
   const error =
     query.error && !query.isFetching
       ? getErrorMessage(query.error, "An unexpected error occurred.")
       : null;
 
-  const { refetch } = query;
-  const refresh = useCallback(() => {
-    void refetch();
-  }, [refetch]);
+  const refresh = () => void query.refetch();
 
   // Rows were removed since this page was chosen: step back to the last page. Only a count
   // that was just fetched for this page says so; one cached from an earlier visit may be old.
@@ -230,15 +193,18 @@ export function useDataTable<TData extends RowData>({
     dateRange?.from || Object.values(tableState.filters).some((v) => v !== "all" && v !== ""),
   );
 
-  const selectedRows = useMemo(() => {
-    return table.getSelectedRowModel().rows.map((r) => r.original);
-  }, [table, rowSelection]);
+  // `table` keeps its identity across renders, so the selection is what this depends on.
+  const selectedRows = useMemo(
+    () => table.getSelectedRowModel().rows.map((r) => r.original),
+    [table, rowSelection],
+  );
   const selectedCount = selectedRows.length;
 
   return {
     table,
     data,
     loading,
+    isRefreshing,
     error,
     hasHydrated,
     search,

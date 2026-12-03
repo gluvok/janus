@@ -1,12 +1,10 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useState } from "react";
 import {
   DataTableBulkActionsBar,
-  DataTableContent,
+  DataTableLayout,
   EDITED_ROW_CLASS,
-  DataTablePagination,
-  DataTableToolbar,
   endpointFetcher,
   useDataTable,
   type FacetedFilterOption,
@@ -86,19 +84,7 @@ interface WeighmentsDataTableProps {
 }
 
 export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
-  const tableId = mode === "automatic" ? "automatic_weighments" : "manual_weighments";
-  const endpoint = `/api/weighments/${mode}`;
-
   const filterOptions = useFilterOptions({ includeUsers: mode === "manual" });
-  const { inCenterOptions, outCenterOptions, inCreatorOptions, outCreatorOptions } = useMemo(
-    () => ({
-      inCenterOptions: formatCenterOptions(filterOptions.centers, "In Centers"),
-      outCenterOptions: formatCenterOptions(filterOptions.centers, "Out Centers"),
-      inCreatorOptions: formatUserOptions(filterOptions.users, "In Creators"),
-      outCreatorOptions: formatUserOptions(filterOptions.users, "Out Creators"),
-    }),
-    [filterOptions.centers, filterOptions.users],
-  );
 
   const [photosDialogState, setPhotosDialogState] = useState<PhotosDialogState>({
     open: false,
@@ -135,24 +121,21 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
     recordLabel: "",
   });
 
-  const handleVoidAction = useCallback(
-    (weighment: Weighment) => {
-      if (weighment.type === "void" || !canVoid) {
-        setVoidUnavailable({
-          open: true,
-          reason: weighment.type === "void" ? "already-void" : "permission",
-          recordLabel: `Weighment #${weighment.id}`,
-        });
-        return;
-      }
-      setVoidWeighment(weighment);
-      setIsVoidOpen(true);
-    },
-    [canVoid],
-  );
+  const handleVoidAction = (weighment: Weighment) => {
+    if (weighment.type === "void" || !canVoid) {
+      setVoidUnavailable({
+        open: true,
+        reason: weighment.type === "void" ? "already-void" : "permission",
+        recordLabel: `Weighment #${weighment.id}`,
+      });
+      return;
+    }
+    setVoidWeighment(weighment);
+    setIsVoidOpen(true);
+  };
 
-  const buildPlateEvaluationInput = useCallback(
-    (weighment: Weighment) => ({
+  const evaluatePlateEdit = (weighment: Weighment) =>
+    evaluateWeighmentPlateEdit({
       role: currentUser?.role,
       mode,
       type: weighment.type,
@@ -165,180 +148,127 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
         outEntryCreatedAt: weighment.out_entry_created_at,
         outEntryUpdatedAt: weighment.out_entry_updated_at,
       }),
-    }),
-    [currentUser?.role, mode],
-  );
+    });
 
-  const canCorrectWeighmentPlate = useCallback(
-    (weighment: Weighment) =>
-      evaluateWeighmentPlateEdit(buildPlateEvaluationInput(weighment)).allowed,
-    [buildPlateEvaluationInput],
-  );
+  const handleCorrectPlateAction = (weighment: Weighment) => {
+    const evaluation = evaluatePlateEdit(weighment);
+    if (!evaluation.allowed) {
+      setPlateEditUnavailable({
+        open: true,
+        reason: evaluation.reason,
+        recordLabel: `Weighment #${weighment.id}`,
+      });
+      return;
+    }
+    setCorrectPlateWeighment(weighment);
+  };
 
-  const handleCorrectPlateAction = useCallback(
-    (weighment: Weighment) => {
-      const evaluation = evaluateWeighmentPlateEdit(buildPlateEvaluationInput(weighment));
-      if (!evaluation.allowed) {
-        setPlateEditUnavailable({
-          open: true,
-          reason: evaluation.reason,
-          recordLabel: `Weighment #${weighment.id}`,
-        });
-        return;
-      }
-      setCorrectPlateWeighment(weighment);
+  const tableMeta: WeighmentsTableMeta = {
+    onViewPhotos: (payload) => setPhotosDialogState({ open: true, ...payload }),
+    onDownloadPdf: (w) => downloadReceipt(w, mode),
+    downloadingId,
+    canCorrectPlate: canEditPlate ? (weighment) => evaluatePlateEdit(weighment).allowed : undefined,
+    onCorrectPlate: canEditPlate ? handleCorrectPlateAction : undefined,
+    canVoid,
+    onVoid: handleVoidAction,
+    onViewChangelog: (weighment) => {
+      setChangelogRecord({
+        kind: "weighment",
+        id: weighment.id,
+        changes: weighment.changelogs,
+      });
+      setIsChangelogOpen(true);
     },
-    [buildPlateEvaluationInput],
-  );
-
-  const tableMeta: WeighmentsTableMeta = useMemo(
-    () => ({
-      onViewPhotos: (payload) => setPhotosDialogState({ open: true, ...payload }),
-      onDownloadPdf: (w) => downloadReceipt(w, mode),
-      downloadingId,
-      canCorrectPlate: canEditPlate ? canCorrectWeighmentPlate : undefined,
-      onCorrectPlate: canEditPlate ? handleCorrectPlateAction : undefined,
-      canVoid,
-      onVoid: handleVoidAction,
-      onViewChangelog: (weighment) => {
-        setChangelogRecord({
-          kind: "weighment",
-          id: weighment.id,
-          changes: weighment.changelogs,
-        });
-        setIsChangelogOpen(true);
-      },
-    }),
-    [
-      canCorrectWeighmentPlate,
-      canEditPlate,
-      canVoid,
-      downloadReceipt,
-      downloadingId,
-      handleCorrectPlateAction,
-      handleVoidAction,
-      mode,
-    ],
-  );
-
-  const columns = useMemo(() => getWeighmentColumns(mode), [mode]);
-  const fetchWeighments = useMemo(() => endpointFetcher<Weighment>(endpoint), [endpoint]);
+  };
 
   const dataTable = useDataTable<Weighment>({
-    tableId,
-    columns,
-    fetchData: fetchWeighments,
+    tableId: `${mode}_weighments`,
+    columns: getWeighmentColumns(mode),
+    fetchData: endpointFetcher(`/api/weighments/${mode}`),
     meta: tableMeta,
   });
 
-  const filterConfigs = useMemo<DataTableFilterConfig[]>(() => {
-    const configs: DataTableFilterConfig[] = [
+  const inCenterOptions = formatCenterOptions(filterOptions.centers, "In Centers");
+  const filterConfigs: DataTableFilterConfig[] = [
+    { key: "type", title: "Type", options: WEIGHMENT_TYPE_OPTIONS, categoryIcon: Layers01Icon },
+    {
+      key: "in_center_id",
+      title: "In Center",
+      options: inCenterOptions,
+      categoryIcon: Building02Icon,
+    },
+    {
+      key: "out_center_id",
+      title: "Out Center",
+      options: formatCenterOptions(filterOptions.centers, "Out Centers"),
+      categoryIcon: Building03Icon,
+    },
+  ];
+  if (mode === "manual") {
+    filterConfigs.push(
       {
-        key: "type",
-        title: "Type",
-        options: WEIGHMENT_TYPE_OPTIONS,
-        categoryIcon: Layers01Icon,
+        key: "in_creator_id",
+        title: "In Creator",
+        options: formatUserOptions(filterOptions.users, "In Creators"),
+        categoryIcon: UserCheck01Icon,
       },
       {
-        key: "in_center_id",
-        title: "In Center",
-        options: inCenterOptions,
-        categoryIcon: Building02Icon,
+        key: "out_creator_id",
+        title: "Out Creator",
+        options: formatUserOptions(filterOptions.users, "Out Creators"),
+        categoryIcon: UserArrowLeftRightIcon,
       },
-      {
-        key: "out_center_id",
-        title: "Out Center",
-        options: outCenterOptions,
-        categoryIcon: Building03Icon,
-      },
-    ];
+    );
+  }
 
-    if (mode === "manual") {
-      configs.push(
-        {
-          key: "in_creator_id",
-          title: "In Creator",
-          options: inCreatorOptions,
-          categoryIcon: UserCheck01Icon,
-        },
-        {
-          key: "out_creator_id",
-          title: "Out Creator",
-          options: outCreatorOptions,
-          categoryIcon: UserArrowLeftRightIcon,
-        },
-      );
-    }
-
-    return configs;
-  }, [inCenterOptions, outCenterOptions, inCreatorOptions, outCreatorOptions, mode]);
-
-  const selectableCenterOptions = useMemo(
-    () => inCenterOptions.filter((option) => option.value !== "all"),
-    [inCenterOptions],
-  );
-
-  const searchPlaceholder =
-    mode === "automatic" ? "Search automatic weighments..." : "Search manual weighments...";
   const printableSelectedRows = dataTable.selectedRows.filter((w) => w.type !== "void");
 
   return (
-    <div className="flex flex-1 flex-col gap-2 min-w-0 min-h-0 h-full overflow-hidden p-1">
-      <DataTableToolbar
-        instance={dataTable}
-        searchPlaceholder={searchPlaceholder}
-        loading={dataTable.loading}
-        filterConfigs={filterConfigs}
-        filtersLoading={filterOptions.loading}
-        actions={
-          canAddManual ? (
-            <Button
-              size="sm"
-              onClick={() => setAddManualOpen(true)}
-              className="h-7 gap-1 px-2 text-2xs"
-            >
-              <HugeiconsIcon icon={PlusSignIcon} data-icon="inline-start" />
-              <span>Add Manual Weighment</span>
-            </Button>
-          ) : undefined
-        }
-      />
-
-      <DataTableBulkActionsBar
-        selectedCount={dataTable.selectedCount}
-        entityLabel="weighment"
-        onClearSelection={() => dataTable.setRowSelection({})}
-      >
-        <Button
-          variant="outline"
-          size="xs"
-          disabled={isBatchPrinting || printableSelectedRows.length === 0}
-          onClick={() => downloadBatchReceipts(printableSelectedRows, mode)}
-          title={
-            printableSelectedRows.length === 0 ? "Voided weighments cannot be printed" : undefined
-          }
-          className="h-6 gap-1.5 text-2xs"
+    <DataTableLayout
+      instance={dataTable}
+      searchPlaceholder={`Search ${mode} weighments...`}
+      filterConfigs={filterConfigs}
+      filtersLoading={filterOptions.loading}
+      getRowClassName={(weighment) =>
+        isWeighmentChanged(weighment) ? EDITED_ROW_CLASS : undefined
+      }
+      actions={
+        canAddManual ? (
+          <Button
+            size="sm"
+            onClick={() => setAddManualOpen(true)}
+            className="h-7 gap-1 px-2 text-2xs"
+          >
+            <HugeiconsIcon icon={PlusSignIcon} data-icon="inline-start" />
+            <span>Add Manual Weighment</span>
+          </Button>
+        ) : undefined
+      }
+      bulkActions={
+        <DataTableBulkActionsBar
+          selectedCount={dataTable.selectedCount}
+          entityLabel="weighment"
+          onClearSelection={() => dataTable.setRowSelection({})}
         >
-          <HugeiconsIcon
-            icon={isBatchPrinting ? Loading03Icon : PrinterIcon}
-            className={isBatchPrinting ? "size-3.5 animate-spin" : "size-3.5"}
-          />
-          <span>Print PDF</span>
-        </Button>
-      </DataTableBulkActionsBar>
-
-      <DataTableContent
-        table={dataTable.table}
-        loading={dataTable.loading}
-        error={dataTable.error}
-        onRetry={dataTable.refresh}
-        getRowClassName={(weighment) =>
-          isWeighmentChanged(weighment) ? EDITED_ROW_CLASS : undefined
-        }
-      />
-
-      <DataTablePagination table={dataTable.table} loading={dataTable.loading} />
-
+          <Button
+            variant="outline"
+            size="xs"
+            disabled={isBatchPrinting || printableSelectedRows.length === 0}
+            onClick={() => downloadBatchReceipts(printableSelectedRows, mode)}
+            title={
+              printableSelectedRows.length === 0 ? "Voided weighments cannot be printed" : undefined
+            }
+            className="h-6 gap-1.5 text-2xs"
+          >
+            <HugeiconsIcon
+              icon={isBatchPrinting ? Loading03Icon : PrinterIcon}
+              className={isBatchPrinting ? "size-3.5 animate-spin" : "size-3.5"}
+            />
+            <span>Print PDF</span>
+          </Button>
+        </DataTableBulkActionsBar>
+      }
+    >
       <PhotosDialog
         open={photosDialogState.open}
         onOpenChange={(open) => setPhotosDialogState((prev) => ({ ...prev, open }))}
@@ -365,7 +295,7 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
         <AddManualWeighmentDialog
           open={addManualOpen}
           onOpenChange={setAddManualOpen}
-          centerOptions={selectableCenterOptions}
+          centerOptions={inCenterOptions}
           onSuccess={dataTable.refresh}
         />
       )}
@@ -400,6 +330,6 @@ export function WeighmentsDataTable({ mode }: WeighmentsDataTableProps) {
         reason={voidUnavailable.reason}
         recordLabel={voidUnavailable.recordLabel}
       />
-    </div>
+    </DataTableLayout>
   );
 }

@@ -27,7 +27,6 @@ interface DataTableToolbarProps<TData extends RowData> {
   instance: UseDataTableReturn<TData>;
   searchPlaceholder: string;
   actions?: React.ReactNode;
-  loading?: boolean;
   filterConfigs?: DataTableFilterConfig[];
   /** True while the options behind `filterConfigs` are still being fetched. */
   filtersLoading?: boolean;
@@ -37,7 +36,6 @@ export function DataTableToolbar<TData extends RowData>({
   instance,
   searchPlaceholder,
   actions,
-  loading: customLoading,
   filterConfigs = [],
   filtersLoading = false,
 }: DataTableToolbarProps<TData>) {
@@ -47,7 +45,8 @@ export function DataTableToolbar<TData extends RowData>({
     setSearch,
     dateRange,
     setDateRange,
-    loading: instanceLoading,
+    loading,
+    isRefreshing,
     hasHydrated,
     refresh,
     tableState,
@@ -63,7 +62,6 @@ export function DataTableToolbar<TData extends RowData>({
     resetSorting,
   } = instance;
 
-  const loading = customLoading ?? instanceLoading;
   const filters = tableState.filters;
 
   const filtersReady = hasHydrated && !filtersLoading;
@@ -113,7 +111,7 @@ export function DataTableToolbar<TData extends RowData>({
                 />
               )}
             </Button>
-            <DataTableRefreshButton onClick={refresh} loading={loading} />
+            <DataTableRefreshButton onClick={refresh} loading={loading || isRefreshing} />
             <DataTableViewOptions table={table} />
           </div>
         </div>

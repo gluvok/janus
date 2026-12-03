@@ -31,6 +31,8 @@ export const EDITED_ROW_CLASS = "bg-warning/10 hover:bg-warning/15";
 interface DataTableContentProps<TData extends RowData> {
   table: ReactTable<DataTableFeatures, TData>;
   loading?: boolean;
+  /** A fetch is replacing rows that are already on screen. */
+  isRefreshing?: boolean;
   error?: string | null;
   onRetry?: () => void;
   emptyMessage?: string;
@@ -41,6 +43,7 @@ interface DataTableContentProps<TData extends RowData> {
 export function DataTableContent<TData extends RowData>({
   table,
   loading = false,
+  isRefreshing = false,
   error = null,
   onRetry,
   emptyMessage = "No results found matching your filters.",
@@ -71,7 +74,13 @@ export function DataTableContent<TData extends RowData>({
             </div>
           </div>
         ) : (
-          <div className="min-h-0 overflow-auto">
+          <div
+            aria-busy={isRefreshing}
+            className={cn(
+              "min-h-0 overflow-auto transition-opacity",
+              isRefreshing && "pointer-events-none opacity-60",
+            )}
+          >
             <Table className="min-w-full w-max">
               <TableHeader className="sticky top-0 z-10 bg-card/95 backdrop-blur-xs shadow-2xs">
                 {table.getHeaderGroups().map((headerGroup) => (

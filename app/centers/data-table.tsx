@@ -1,13 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  DataTableContent,
-  DataTablePagination,
-  DataTableToolbar,
-  useDataTable,
-  endpointFetcher,
-} from "@/components/data-table";
+import { DataTableLayout, useDataTable, endpointFetcher } from "@/components/data-table";
 import { columns } from "./columns";
 import { CenterEditDialog } from "./edit-dialog";
 import { type Center } from "./types";
@@ -31,29 +25,19 @@ export function CentersDataTable() {
   });
 
   return (
-    <div className="flex flex-1 flex-col gap-2 min-w-0 min-h-0 h-full overflow-hidden p-1">
-      <DataTableToolbar instance={dataTable} searchPlaceholder="Search centers..." />
-
-      <DataTableContent
-        table={dataTable.table}
-        loading={dataTable.loading}
-        error={dataTable.error}
-        onRetry={dataTable.refresh}
-        emptyMessage="No centers found matching the specified filters."
-      />
-
-      <div className="shrink-0">
-        <DataTablePagination table={dataTable.table} loading={dataTable.loading} />
-      </div>
-
+    <DataTableLayout
+      instance={dataTable}
+      searchPlaceholder="Search centers..."
+      emptyMessage="No centers found matching the specified filters."
+    >
       {canEdit && editingCenter && (
         <CenterEditDialog
-          open={true}
+          open
           onOpenChange={(open) => !open && setEditingCenter(null)}
           center={editingCenter}
           onSuccess={dataTable.refresh}
         />
       )}
-    </div>
+    </DataTableLayout>
   );
 }

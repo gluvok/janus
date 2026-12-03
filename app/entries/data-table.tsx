@@ -1,12 +1,10 @@
 "use client";
 
 import { appIcons } from "@/lib/icons";
-import { useCallback, useMemo, useState } from "react";
+import { useState } from "react";
 import {
-  DataTableContent,
+  DataTableLayout,
   EDITED_ROW_CLASS,
-  DataTablePagination,
-  DataTableToolbar,
   useDataTable,
   endpointFetcher,
   type FacetedFilterOption,
@@ -87,14 +85,7 @@ interface EntriesDataTableProps {
 
 export function EntriesDataTable({ mode }: EntriesDataTableProps) {
   const filterOptions = useFilterOptions({ includeUsers: mode === "manual" });
-  const centerOptions = useMemo(
-    () => formatCenterOptions(filterOptions.centers, "Centers"),
-    [filterOptions.centers],
-  );
-  const creatorOptions = useMemo(
-    () => formatUserOptions(filterOptions.users, "Creators"),
-    [filterOptions.users],
-  );
+  const centerOptions = formatCenterOptions(filterOptions.centers, "Centers");
 
   const [photosDialogState, setPhotosDialogState] = useState<PhotosDialogState>({
     open: false,
@@ -134,168 +125,113 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
   // The record stays set while the dialog closes, so its title keeps the number.
   const [linkedWeighment, setLinkedWeighment] = useState<Weighment | null>(null);
   const [isLinkedWeighmentOpen, setIsLinkedWeighmentOpen] = useState(false);
+  // Its own instance: an entry and a weighment can share an id, and each tracks one download.
   const weighmentPdf = useWeighmentPdfDownload();
 
-  const handleVoidAction = useCallback(
-    (entry: EntryRow) => {
-      const reason: VoidUnavailableReason | null =
-        entry.type === "void"
-          ? "already-void"
-          : !canVoid
-            ? "permission"
-            : entry.weighment_id !== null
-              ? "linked"
-              : null;
-      if (reason) {
-        setVoidUnavailable({
-          open: true,
-          reason,
-          recordLabel: `Entry #${entry.id}`,
-          weighmentId: entry.weighment_id,
-        });
-        return;
-      }
-      setVoidEntry(entry);
-      setIsVoidOpen(true);
-    },
-    [canVoid],
-  );
+  const handleVoidAction = (entry: EntryRow) => {
+    const reason: VoidUnavailableReason | null =
+      entry.type === "void"
+        ? "already-void"
+        : !canVoid
+          ? "permission"
+          : entry.weighment_id !== null
+            ? "linked"
+            : null;
+    if (reason) {
+      setVoidUnavailable({
+        open: true,
+        reason,
+        recordLabel: `Entry #${entry.id}`,
+        weighmentId: entry.weighment_id,
+      });
+      return;
+    }
+    setVoidEntry(entry);
+    setIsVoidOpen(true);
+  };
 
-  const evaluatePlateEdit = useCallback(
-    (entry: EntryRow) =>
-      evaluateEntryPlateEdit({
-        role: currentUser?.role,
-        mode,
-        type: entry.type,
-        weighmentType: entry.weighment_type,
-        createdAt: entry.created_at,
-        updatedAt: entry.updated_at,
-      }),
-    [currentUser?.role, mode],
-  );
-
-  const canCorrectEntryPlate = useCallback(
-    (entry: EntryRow) => evaluatePlateEdit(entry).allowed,
-    [evaluatePlateEdit],
-  );
-
-  const handleCorrectPlateAction = useCallback(
-    (entry: EntryRow) => {
-      const evaluation = evaluatePlateEdit(entry);
-      if (!evaluation.allowed) {
-        setPlateEditUnavailable({
-          open: true,
-          reason: evaluation.reason,
-          recordLabel: `Entry #${entry.id}`,
-        });
-        return;
-      }
-      setCorrectPlateEntry(entry as AutomaticEntry);
-    },
-    [evaluatePlateEdit],
-  );
-
-  const tableMeta: EntriesTableMeta = useMemo(
-    () => ({
-      onViewPhotos: (payload) => setPhotosDialogState({ open: true, ...payload }),
-      onDownloadPdf: (entry) => downloadEntryReceipt(entry, mode),
-      isDownloadingPdf: (id) => downloadingId === id,
-      canCorrectPlate: canEditPlate ? canCorrectEntryPlate : undefined,
-      onCorrectPlate: canEditPlate ? handleCorrectPlateAction : undefined,
-      canVoid,
-      onVoid: handleVoidAction,
-      onViewChangelog: (entry) => {
-        setChangelogRecord({ kind: "entry", id: entry.id, changes: entry.changelogs });
-        setIsChangelogOpen(true);
-      },
-      onViewWeighment: (weighment) => {
-        setLinkedWeighment(weighment);
-        setIsLinkedWeighmentOpen(true);
-      },
-    }),
-    [
-      canCorrectEntryPlate,
-      canEditPlate,
-      canVoid,
-      downloadEntryReceipt,
-      downloadingId,
-      handleCorrectPlateAction,
-      handleVoidAction,
+  const evaluatePlateEdit = (entry: EntryRow) =>
+    evaluateEntryPlateEdit({
+      role: currentUser?.role,
       mode,
-    ],
-  );
+      type: entry.type,
+      weighmentType: entry.weighment_type,
+      createdAt: entry.created_at,
+      updatedAt: entry.updated_at,
+    });
 
-  const columns = useMemo(() => getEntryColumns(mode), [mode]);
-  const fetchData = useMemo(() => endpointFetcher<EntryRow>(`/api/entries/${mode}`), [mode]);
-  const tableId = mode === "automatic" ? "automatic_entries" : "manual_entries";
+  const handleCorrectPlateAction = (entry: EntryRow) => {
+    const evaluation = evaluatePlateEdit(entry);
+    if (!evaluation.allowed) {
+      setPlateEditUnavailable({
+        open: true,
+        reason: evaluation.reason,
+        recordLabel: `Entry #${entry.id}`,
+      });
+      return;
+    }
+    // Only automatic entries pass evaluatePlateEdit.
+    setCorrectPlateEntry(entry as AutomaticEntry);
+  };
+
+  const tableMeta: EntriesTableMeta = {
+    onViewPhotos: (payload) => setPhotosDialogState({ open: true, ...payload }),
+    onDownloadPdf: (entry) => downloadEntryReceipt(entry, mode),
+    isDownloadingPdf: (id) => downloadingId === id,
+    canCorrectPlate: canEditPlate ? (entry) => evaluatePlateEdit(entry).allowed : undefined,
+    onCorrectPlate: canEditPlate ? handleCorrectPlateAction : undefined,
+    canVoid,
+    onVoid: handleVoidAction,
+    onViewChangelog: (entry) => {
+      setChangelogRecord({ kind: "entry", id: entry.id, changes: entry.changelogs });
+      setIsChangelogOpen(true);
+    },
+    onViewWeighment: (weighment) => {
+      setLinkedWeighment(weighment);
+      setIsLinkedWeighmentOpen(true);
+    },
+  };
 
   const dataTable = useDataTable<EntryRow>({
-    tableId,
-    columns,
-    fetchData,
+    tableId: `${mode}_entries`,
+    columns: getEntryColumns(mode),
+    fetchData: endpointFetcher(`/api/entries/${mode}`),
     meta: tableMeta,
   });
 
-  const filterConfigs: DataTableFilterConfig[] = useMemo(() => {
-    const configs: DataTableFilterConfig[] = [
-      {
-        key: "type",
-        title: "Type",
-        options: ENTRY_TYPE_OPTIONS,
-        categoryIcon: Layers01Icon,
-      },
-      {
-        key: "center_id",
-        title: "Center",
-        options: centerOptions,
-        categoryIcon: Building02Icon,
-      },
-    ];
-    if (mode === "manual") {
-      configs.push({
-        key: "creator_id",
-        title: "Creator",
-        options: creatorOptions,
-        categoryIcon: UserIcon,
-      });
-    }
-    return configs;
-  }, [centerOptions, creatorOptions, mode]);
-
-  const searchPlaceholder =
-    mode === "automatic" ? "Search automatic entries..." : "Search manual entries...";
+  const filterConfigs: DataTableFilterConfig[] = [
+    { key: "type", title: "Type", options: ENTRY_TYPE_OPTIONS, categoryIcon: Layers01Icon },
+    { key: "center_id", title: "Center", options: centerOptions, categoryIcon: Building02Icon },
+  ];
+  if (mode === "manual") {
+    filterConfigs.push({
+      key: "creator_id",
+      title: "Creator",
+      options: formatUserOptions(filterOptions.users, "Creators"),
+      categoryIcon: UserIcon,
+    });
+  }
 
   return (
-    <div className="flex flex-1 flex-col gap-2 min-w-0 min-h-0 h-full overflow-hidden p-1">
-      <DataTableToolbar
-        instance={dataTable}
-        searchPlaceholder={searchPlaceholder}
-        filterConfigs={filterConfigs}
-        filtersLoading={filterOptions.loading}
-        actions={
-          canAddManual ? (
-            <Button
-              size="sm"
-              onClick={() => setAddManualOpen(true)}
-              className="h-7 gap-1 px-2 text-2xs"
-            >
-              <HugeiconsIcon icon={PlusSignIcon} data-icon="inline-start" />
-              <span>Add Manual Entry</span>
-            </Button>
-          ) : undefined
-        }
-      />
-
-      <DataTableContent
-        table={dataTable.table}
-        loading={dataTable.loading}
-        error={dataTable.error}
-        onRetry={dataTable.refresh}
-        getRowClassName={(entry) => (isEntryChanged(entry) ? EDITED_ROW_CLASS : undefined)}
-      />
-
-      <DataTablePagination table={dataTable.table} loading={dataTable.loading} />
-
+    <DataTableLayout
+      instance={dataTable}
+      searchPlaceholder={`Search ${mode} entries...`}
+      filterConfigs={filterConfigs}
+      filtersLoading={filterOptions.loading}
+      getRowClassName={(entry) => (isEntryChanged(entry) ? EDITED_ROW_CLASS : undefined)}
+      actions={
+        canAddManual ? (
+          <Button
+            size="sm"
+            onClick={() => setAddManualOpen(true)}
+            className="h-7 gap-1 px-2 text-2xs"
+          >
+            <HugeiconsIcon icon={PlusSignIcon} data-icon="inline-start" />
+            <span>Add Manual Entry</span>
+          </Button>
+        ) : undefined
+      }
+    >
       {canAddManual && (
         <AddManualEntryDialog
           open={addManualOpen}
@@ -374,6 +310,6 @@ export function EntriesDataTable({ mode }: EntriesDataTableProps) {
         reason={plateEditUnavailable.reason}
         recordLabel={plateEditUnavailable.recordLabel}
       />
-    </div>
+    </DataTableLayout>
   );
 }

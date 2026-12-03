@@ -1,12 +1,10 @@
 "use client";
 
-import { useMemo, useState, useCallback } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DataTableBulkActionsBar,
-  DataTableContent,
-  DataTablePagination,
-  DataTableToolbar,
+  DataTableLayout,
   type DataTableFilterConfig,
   useDataTable,
   endpointFetcher,
@@ -22,7 +20,14 @@ import { useUserStore } from "@/stores/use-user-store";
 import { getUserRowPermissions, hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
 import { AccountDialog } from "@/components/account-dialog";
 
-const ROLE_FILTER_OPTIONS = [{ value: "all", label: "All Roles" }, ...ROLE_OPTIONS];
+const FILTER_CONFIGS: DataTableFilterConfig[] = [
+  {
+    key: "role",
+    title: "Role",
+    options: [{ value: "all", label: "All Roles" }, ...ROLE_OPTIONS],
+    categoryIcon: SecurityCheckIcon,
+  },
+];
 
 export function UsersDataTable() {
   const currentUser = useUserStore((s) => s.user);
@@ -34,68 +39,24 @@ export function UsersDataTable() {
   const [accountOpen, setAccountOpen] = useState(false);
   const canManage = hasRoleAccess(currentUser?.role, RBAC_MATRIX.users.manage);
 
-  // Any user (including admins) edits their own account via AccountDialog.
-  const handleEditUser = useCallback(
-    (user: User) => {
-      if (user.id === currentUser?.id) {
-        setAccountOpen(true);
-        return;
-      }
-      setUserToEdit(user);
-    },
-    [currentUser?.id],
-  );
-
-  const handleDeleteUser = useCallback((user: User) => {
-    setUserToDelete(user);
-  }, []);
-
-  const handleAddUser = useCallback(() => {
-    setCreateUserOpen(true);
-  }, []);
-
-  const tableMeta = useMemo<UsersTableMeta>(
-    () => ({
-      currentUser,
-      onEditUser: handleEditUser,
-      onDeleteUser: handleDeleteUser,
-    }),
-    [currentUser, handleEditUser, handleDeleteUser],
-  );
-
-  const columns = useMemo(() => {
-    return getColumns({ canManage });
-  }, [canManage]);
-
   const dataTable = useDataTable<User>({
     tableId: "users",
-    columns,
+    columns: getColumns({ canManage }),
     fetchData: endpointFetcher("/api/users"),
-    meta: tableMeta,
+    meta: {
+      currentUser,
+      // Everyone, admins included, edits their own account in the account dialog.
+      onEditUser: (user) => {
+        if (user.id === currentUser?.id) setAccountOpen(true);
+        else setUserToEdit(user);
+      },
+      onDeleteUser: setUserToDelete,
+    } satisfies UsersTableMeta,
   });
 
-  const filterConfigs: DataTableFilterConfig[] = useMemo(
-    () => [
-      {
-        key: "role",
-        title: "Role",
-        options: ROLE_FILTER_OPTIONS,
-        categoryIcon: SecurityCheckIcon,
-      },
-    ],
-    [],
+  const deletableSelectedUsers = dataTable.selectedRows.filter(
+    (u) => getUserRowPermissions(currentUser, u).canDelete,
   );
-
-  const deletableSelectedUsers = useMemo(
-    () => dataTable.selectedRows.filter((u) => getUserRowPermissions(currentUser, u).canDelete),
-    [dataTable.selectedRows, currentUser],
-  );
-
-  const handleBatchDelete = useCallback(() => {
-    if (deletableSelectedUsers.length > 0) {
-      setBatchUsersToDelete(deletableSelectedUsers);
-    }
-  }, [deletableSelectedUsers]);
 
   const handleMutationSuccess = () => {
     dataTable.setRowSelection({});
@@ -103,54 +64,48 @@ export function UsersDataTable() {
   };
 
   return (
-    <div className="flex flex-1 flex-col gap-2 min-w-0 min-h-0 h-full overflow-hidden p-1">
-      <DataTableToolbar
-        instance={dataTable}
-        searchPlaceholder="Search users..."
-        actions={
-          canManage ? (
-            <Button size="sm" onClick={handleAddUser} className="h-7 gap-1 px-2 text-2xs">
-              <HugeiconsIcon icon={UserAdd01Icon} data-icon="inline-start" />
-              <span>Add User</span>
-            </Button>
-          ) : undefined
-        }
-        filterConfigs={filterConfigs}
-      />
-
-      {canManage && (
-        <DataTableBulkActionsBar
-          selectedCount={dataTable.selectedCount}
-          entityLabel="user"
-          onClearSelection={() => dataTable.setRowSelection({})}
-        >
+    <DataTableLayout
+      instance={dataTable}
+      searchPlaceholder="Search users..."
+      filterConfigs={FILTER_CONFIGS}
+      actions={
+        canManage ? (
           <Button
-            variant="destructive"
-            size="xs"
-            disabled={deletableSelectedUsers.length === 0}
-            onClick={handleBatchDelete}
-            title={
-              deletableSelectedUsers.length === 0
-                ? "You cannot delete your own account or another administrator"
-                : undefined
-            }
-            className="h-6 gap-1.5 text-2xs"
+            size="sm"
+            onClick={() => setCreateUserOpen(true)}
+            className="h-7 gap-1 px-2 text-2xs"
           >
-            <HugeiconsIcon icon={Delete02Icon} className="size-3.5" />
-            <span>Delete Selected</span>
+            <HugeiconsIcon icon={UserAdd01Icon} data-icon="inline-start" />
+            <span>Add User</span>
           </Button>
-        </DataTableBulkActionsBar>
-      )}
-
-      <DataTableContent
-        table={dataTable.table}
-        loading={dataTable.loading}
-        error={dataTable.error}
-        onRetry={dataTable.refresh}
-      />
-
-      <DataTablePagination table={dataTable.table} loading={dataTable.loading} />
-
+        ) : undefined
+      }
+      bulkActions={
+        canManage && (
+          <DataTableBulkActionsBar
+            selectedCount={dataTable.selectedCount}
+            entityLabel="user"
+            onClearSelection={() => dataTable.setRowSelection({})}
+          >
+            <Button
+              variant="destructive"
+              size="xs"
+              disabled={deletableSelectedUsers.length === 0}
+              onClick={() => setBatchUsersToDelete(deletableSelectedUsers)}
+              title={
+                deletableSelectedUsers.length === 0
+                  ? "You cannot delete your own account or another administrator"
+                  : undefined
+              }
+              className="h-6 gap-1.5 text-2xs"
+            >
+              <HugeiconsIcon icon={Delete02Icon} className="size-3.5" />
+              <span>Delete Selected</span>
+            </Button>
+          </DataTableBulkActionsBar>
+        )
+      }
+    >
       <CreateUserDialog
         open={createUserOpen}
         onOpenChange={setCreateUserOpen}
@@ -194,6 +149,6 @@ export function UsersDataTable() {
         users={batchUsersToDelete}
         onSuccess={handleMutationSuccess}
       />
-    </div>
+    </DataTableLayout>
   );
 }
