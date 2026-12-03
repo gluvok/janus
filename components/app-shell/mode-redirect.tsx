@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useModeStore, type ModeEntity } from "@/stores/use-mode-store";
+import { LoadingState } from "@/components/data-table/loading-state";
 
 /** Sends `/entries`, `/weighments` or `/changelog` on to the mode last used for it. */
 export function ModeRedirect({ entity }: { entity: ModeEntity }) {
@@ -13,5 +14,5 @@ export function ModeRedirect({ entity }: { entity: ModeEntity }) {
     router.replace(`/${entity}/${mode}`);
   }, [entity, mode, router]);
 
-  return null;
+  return <LoadingState />;
 }

@@ -129,7 +129,7 @@ export function NavUser({ user, onOpenAccount }: NavUserProps) {
               <UserAvatarInfo user={user} />
               <HugeiconsIcon icon={Sorting05Icon} />
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-52" side={isMobile ? "bottom" : "right"}>
+            <DropdownMenuContent className="w-max max-w-72" side={isMobile ? "bottom" : "right"}>
               <DropdownMenuGroup>
                 <UserMenuHeader user={user} />
               </DropdownMenuGroup>
