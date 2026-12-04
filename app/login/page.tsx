@@ -23,7 +23,8 @@ export default function LoginPage() {
             alt="Mesto Logo"
             width={48}
             height={48}
-            priority
+            loading="eager"
+            fetchPriority="high"
             className="size-12 object-contain rounded-lg drop-shadow-xs dark:bg-[#f4efe4]/90 dark:p-1"
           />
           <div className="flex flex-col">

@@ -15,7 +15,8 @@ export function BootSplash() {
           alt="Mesto Logo"
           width={44}
           height={44}
-          priority
+          loading="eager"
+          fetchPriority="high"
           className="size-11 rounded-lg object-contain drop-shadow-xs dark:bg-[#f4efe4]/90 dark:p-1"
         />
         <div className="flex flex-col items-center gap-0.5">
