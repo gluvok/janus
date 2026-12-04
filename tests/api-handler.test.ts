@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { parseJsonBody } from "../lib/api/request.ts";
+import { assertSameOrigin, parseJsonBody } from "../lib/api/request.ts";
 import { getSessionUser } from "../lib/auth/index.ts";
 
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
@@ -37,4 +37,32 @@ test("a malformed JSON body reads as null", async () => {
 
 test("a session lookup that fails is an error, not a signed-out user", async () => {
   await expect(getSessionUser("some-token")).rejects.toThrow("Session lookup failed");
+});
+
+const request = (method: string, headers: Record<string, string>) =>
+  new Request("http://localhost/api", { method, headers });
+
+test("a state-changing request must come from this site's own origin", () => {
+  const host = { host: "mesto.example" };
+
+  expect(() =>
+    assertSameOrigin(request("POST", { ...host, origin: "https://mesto.example" })),
+  ).not.toThrow();
+  expect(() =>
+    assertSameOrigin(request("DELETE", { ...host, origin: "https://evil.example" })),
+  ).toThrow("Cross-origin request blocked");
+  // Browsers always send Origin on POST, PATCH and DELETE, so a missing one is not a browser.
+  expect(() => assertSameOrigin(request("PATCH", host))).toThrow("Cross-origin request blocked");
+  // Behind a proxy the public host arrives in x-forwarded-host.
+  expect(() =>
+    assertSameOrigin(
+      request("POST", {
+        host: "internal:3000",
+        "x-forwarded-host": "mesto.example",
+        origin: "https://mesto.example",
+      }),
+    ),
+  ).not.toThrow();
+  // Reads change nothing, and same-origin GETs don't always carry Origin.
+  expect(() => assertSameOrigin(request("GET", host))).not.toThrow();
 });

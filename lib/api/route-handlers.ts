@@ -26,6 +26,7 @@ import {
 import type { User, UserRole } from "@/lib/schemas/users";
 import type { Factory } from "@/lib/schemas/factory";
 import { ServiceError, toErrorResponse } from "./errors";
+import { assertSameOrigin } from "./request";
 
 export interface ApiContext {
   user: User;
@@ -39,8 +40,8 @@ export function requireRoles(context: ApiContext, allowedRoles: readonly UserRol
 }
 
 /**
- * Wraps an API route handler: verifies the caller's session cookie, passes the signed-in
- * user and factory to the handler, spends one request from `limiter` for that user, and
+ * Wraps an API route handler: rejects cross-origin writes, verifies the caller's session
+ * cookie, passes the signed-in user and factory to the handler, spends one request from `limiter` for that user, and
  * keeps 500 errors from leaking stack traces or database details. The limiter is required, so every route picks
  * its own limit (see lib/rate-limit/limiters.ts).
  */
@@ -50,6 +51,7 @@ export function handleApiRoute(
 ): (request: Request) => Promise<NextResponse> {
   return async (request: Request) => {
     try {
+      assertSameOrigin(request);
       const session = await getAuthSession(request);
       await enforceRateLimit(limiter, session.user.id);
       return await handler(request, { user: session.user, factory: session.factory });
@@ -94,6 +96,7 @@ export function handleAdminApiRoute(
 ): (request: Request) => Promise<NextResponse> {
   return async (request: Request) => {
     try {
+      assertSameOrigin(request);
       const ip = getClientIp(request);
       await enforceRateLimit(adminPanelLimiter, ip);
       await assertNotBlocked(adminPasswordFailureLimiter, ip, ADMIN_PASSWORD_FAILURES_ALLOWED);
