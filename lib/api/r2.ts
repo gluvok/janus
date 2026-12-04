@@ -1,3 +1,4 @@
+import "server-only";
 import { S3Client } from "@aws-sdk/client-s3";
 
 /** Cloudflare R2 bucket for entry photos, reached through its S3-compatible API. */

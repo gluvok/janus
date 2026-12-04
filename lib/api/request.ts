@@ -1,3 +1,4 @@
+import "server-only";
 import { StatusCodes } from "http-status-codes";
 import { ServiceError } from "./errors";
 

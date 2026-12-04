@@ -1,3 +1,4 @@
+import "server-only";
 import { NextResponse } from "next/server";
 import { executePaginatedEntityQuery } from "./entity-query";
 import {

@@ -1,3 +1,4 @@
+import "server-only";
 import type { NextRequest } from "next/server";
 import { ADMIN_PANEL_PATH } from "@/lib/auth/admin-panel-path";
 

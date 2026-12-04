@@ -1,3 +1,4 @@
+import "server-only";
 export * from "./admin";
 export * from "./admin-panel-path";
 export * from "./center-auth";

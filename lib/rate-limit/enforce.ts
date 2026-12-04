@@ -1,3 +1,4 @@
+import "server-only";
 import { RateLimiterRes } from "rate-limiter-flexible";
 import { StatusCodes } from "http-status-codes";
 import type { RateLimiter } from "./limiter";

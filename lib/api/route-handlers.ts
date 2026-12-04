@@ -1,3 +1,4 @@
+import "server-only";
 import type { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import {

@@ -1,3 +1,4 @@
+import "server-only";
 import crypto from "node:crypto";
 import { DeleteObjectsCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { StatusCodes } from "http-status-codes";

@@ -1,3 +1,4 @@
+import "server-only";
 import type { TableQuery } from "./filters";
 
 interface EnumColumnConfig {

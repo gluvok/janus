@@ -1,3 +1,4 @@
+import "server-only";
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
 import { applyCommaSeparatedIdFilter, applyDateRange, type TableQuery } from "./filters";

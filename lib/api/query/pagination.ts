@@ -1,3 +1,4 @@
+import "server-only";
 import * as z from "zod";
 
 export interface PaginationParams {

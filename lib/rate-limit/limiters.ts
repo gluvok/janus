@@ -1,3 +1,4 @@
+import "server-only";
 import { limiter } from "./limiter";
 
 const MINUTE = 60;

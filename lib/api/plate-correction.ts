@@ -1,3 +1,4 @@
+import "server-only";
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import * as z from "zod";
