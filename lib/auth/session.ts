@@ -2,6 +2,7 @@ import "server-only";
 import crypto from "node:crypto";
 import { cache } from "react";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { parseCookie } from "cookie";
 import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
@@ -112,7 +113,9 @@ export async function getAuthSession(req: Request): Promise<SessionData> {
  * Memoized per request, so several components can call it for one lookup.
  */
 export const getServerSession = cache(async (): Promise<SessionData | null> => {
-  // cookies() already makes this request-time, so the expiry check below can read the clock.
+  // Request-time only: the expiry check reads the clock. cookies() alone is not enough, because
+  // Cache Components can resolve cookies in a runtime prerender where Date.now() still errors.
+  await connection();
   const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
   return token ? getSessionUser(token) : null;
 });
