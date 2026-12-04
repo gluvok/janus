@@ -37,7 +37,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { appIcons } from "@/lib/icons";
 import { isManualWeighment, type Weighment } from "@/lib/schemas/weighments";
-import type { EntityMode } from "@/lib/mode";
+import type { EntityMode } from "@/stores/use-mode-store";
 import {
   createCreatorRoleColumn,
   createCreatorUsernameColumn,

@@ -1,13 +1,13 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, use } from "react";
+import { browser } from "react-dom";
 import type { AppIcon } from "@/lib/icons";
 import { usePathname } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { CpuIcon, UserEdit01Icon } from "@hugeicons/core-free-icons";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import type { EntityMode } from "@/lib/mode";
-import { switchMode, useMode } from "@/hooks/use-mode";
+import { type EntityMode, useModeStore } from "@/stores/use-mode-store";
 import { parseModeRoute } from "./app-breadcrumb";
 
 const MODE_OPTIONS: Array<{
@@ -28,21 +28,23 @@ export function AppModeSwitcher() {
   }
 
   return (
-    // The prerendered shell has no URL query yet, so it shows the toggle with nothing pressed.
+    // The server can't see the saved mode, so it renders the toggle with nothing pressed.
     <Suspense fallback={<ModeToggle modeRoute={modeRoute} value={[]} disabled />}>
-      <UrlModeToggle modeRoute={modeRoute} />
+      <SavedModeToggle modeRoute={modeRoute} />
     </Suspense>
   );
 }
 
-function UrlModeToggle({ modeRoute }: { modeRoute: ModeRoute }) {
-  const currentMode = useMode();
+function SavedModeToggle({ modeRoute }: { modeRoute: ModeRoute }) {
+  use(browser("The automatic/manual mode is saved in localStorage."));
+  const currentMode = useModeStore((state) => state.modes[modeRoute.entity]);
+  const setMode = useModeStore((state) => state.setMode);
 
   // A toggle group lets the pressed item be clicked off; keep one mode always selected.
   const handleModeChange = (value: unknown[]) => {
     const next = value[0];
     if (next !== "automatic" && next !== "manual") return;
-    switchMode(next);
+    setMode(modeRoute.entity, next);
   };
 
   return (

@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import type { WeighmentType } from "@/lib/schemas/weighments";
-import type { EntityMode } from "@/lib/mode";
+import type { EntityMode } from "@/stores/use-mode-store";
 
 const DIRECTION_CONFIG: Record<WeighmentType, { label: string; className: string }> = {
   inbound: {

@@ -5,7 +5,7 @@ import { WeighmentDetails } from "@/components/records/details/weighment-details
 import { useWeighmentPdfDownload } from "@/hooks/use-weighment-pdf-download";
 import { appIcons } from "@/lib/icons";
 import type { Weighment } from "@/lib/schemas/weighments";
-import type { EntityMode } from "@/lib/mode";
+import type { EntityMode } from "@/stores/use-mode-store";
 
 /** The weighment an entry is paired into, opened from the entry's Weighment cell. */
 export function LinkedWeighmentDialog({

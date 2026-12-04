@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { InkStroke } from "@/components/app-shell/ink";
 import { getRouteTitle } from "@/lib/navigation";
-import type { ModeEntity } from "@/lib/mode";
+import type { ModeEntity } from "@/stores/use-mode-store";
 
 const MODE_ENTITY_TITLES: Record<ModeEntity, string> = {
   dashboard: "Home",

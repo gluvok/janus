@@ -1,13 +1,12 @@
-import { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useTable, type RowData, type TableMeta, type TableOptions } from "@tanstack/react-table";
 import type { DateRange } from "react-day-picker";
 import { features, type DataTableFeatures } from "@/components/data-table/features";
+import { useDebounce } from "@/hooks/use-debounce";
 import { queryKeys } from "@/lib/query-keys";
 import { getDefaultTableState } from "@/lib/table/strategy";
-import { readTableQueryState, toTableApiParams } from "@/lib/table/url-state";
 import { useDataTableStore, useTableHydrated } from "@/stores/data-table";
+import { buildQueryParams } from "./build-query-params";
 import { tableActions } from "./table-actions";
 import { getRowId } from "./get-row-id";
 import { useClampPage } from "./use-clamp-page";
@@ -33,16 +32,10 @@ export function useDataTable<TData extends RowData>({
   meta,
 }: UseDataTableOptions<TData>) {
   const hasHydrated = useTableHydrated();
-  const defaults = getDefaultTableState(tableId);
-  // The query is the URL's; column visibility and the filters toggle are this browser's.
-  const queryState = readTableQueryState(useSearchParams(), tableId);
-  const viewPrefs = useDataTableStore((s) => s.tables[tableId]);
-  const tableState = {
-    ...queryState,
-    columnVisibility: viewPrefs?.columnVisibility ?? defaults.columnVisibility,
-    filtersHidden: viewPrefs?.filtersHidden ?? defaults.filtersHidden,
-  };
+  const storedTableState = useDataTableStore((s) => s.tables[tableId]);
+  const tableState = storedTableState ?? getDefaultTableState(tableId);
 
+  const search = tableState.search;
   const fromIso = tableState.dateRange?.from;
   const toIso = tableState.dateRange?.to;
 
@@ -57,11 +50,13 @@ export function useDataTable<TData extends RowData>({
   // The filters are serialized, so the selection resets when their values change, not their
   // object's identity.
   const [rowSelection, setRowSelection] = useSelectionReset(
-    `${pagination.pageIndex}\0${queryState.search}\0${JSON.stringify(tableState.filters)}\0${fromIso ?? ""}\0${toIso ?? ""}`,
+    `${pagination.pageIndex}\0${search}\0${JSON.stringify(tableState.filters)}\0${fromIso ?? ""}\0${toIso ?? ""}`,
   );
 
+  const debouncedSearch = useDebounce(search, 300);
+
   const {
-    setSearch: writeSearch,
+    setSearch,
     setFilter,
     setDateRange,
     setSorting,
@@ -70,40 +65,28 @@ export function useDataTable<TData extends RowData>({
     setPagination,
     setColumnVisibility,
     setFiltersHidden,
-    resetAllFilters: resetQuery,
+    resetAllFilters,
   } = tableActions(tableId);
 
-  // The search box shows what's typed at once; the URL (and so the query) gets it once typing
-  // pauses, so each keystroke doesn't fetch. Clearing applies at once.
-  const [search, setSearchInput] = useState(queryState.search);
-  const searchTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(searchTimer.current), []);
-  const setSearch = (value: string) => {
-    setSearchInput(value);
-    clearTimeout(searchTimer.current);
-    if (!value) writeSearch("");
-    else searchTimer.current = setTimeout(() => writeSearch(value), 300);
-  };
-  // The URL's search changed without typing (a nav link, back/forward): show it in the box.
-  const [shownUrlSearch, setShownUrlSearch] = useState(queryState.search);
-  if (queryState.search !== shownUrlSearch) {
-    setShownUrlSearch(queryState.search);
-    setSearchInput(queryState.search);
-  }
-  const resetAllFilters = () => {
-    clearTimeout(searchTimer.current);
-    setSearchInput("");
-    resetQuery();
-  };
+  // Typing resets the page at once but the search itself is debounced: wait for it, or a page
+  // past the first would fetch twice (old search, then new).
+  const isSearchSettled = search === debouncedSearch;
 
-  const queryParams = toTableApiParams(queryState);
+  const queryParams = buildQueryParams({
+    pagination,
+    sorting,
+    search: debouncedSearch,
+    from: fromIso,
+    to: toIso,
+    filters: tableState.filters,
+  });
 
   // The key carries every parameter, so a response is only ever shown for the state that asked
   // for it, and a request nobody is waiting for any more is aborted.
   const query = useQuery({
     queryKey: [...queryKeys.dataTable(tableId), queryParams],
     queryFn: ({ signal }) => fetchData(queryParams, signal),
-    enabled: hasHydrated,
+    enabled: hasHydrated && isSearchSettled,
     // The last page's rows and count stay in place until the next page arrives.
     placeholderData: keepPreviousData,
   });

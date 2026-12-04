@@ -40,7 +40,7 @@ A centralized operational platform and automation management system for weighbri
         ELSE 'unassigned'::complete_weighment_type
     END
     ```
-- **Automatic/Manual Switch**: Home, Weighments, Entries and Changelog share one route each; a toggle group in the header picks the mode, kept in the URL as `?mode=manual`. On Home, the Entries and Weighments charts show only the chosen mode (from the per-mode numbers `get_dashboard_stats` already returns).
+- **Automatic/Manual Switch**: Home, Weighments, Entries and Changelog share one URL each; a toggle group in the header picks the mode, remembered per page in the browser. On Home, the Entries and Weighments charts show only the chosen mode (from the per-mode numbers `get_dashboard_stats` already returns).
 - **Mode-Specific Layout**: Automatic weighments omit the Operator column and show In/Out ANPR camera badges. Manual weighments include the Operator column (`creator`). The table defaults to `updated_at DESC`.
 
 ### Advanced Multi-Column Search
@@ -62,7 +62,7 @@ Search queries across data tables dynamically evaluate type-aware multi-column m
 - **Credentials**: Standard username and password (argon2 hashed). No external emails or sign-up workflows.
 - **Dynamic Factory Tenancy**: All operations, center filtering, and user creation are dynamically scoped to the authenticated user's `factory_id`.
 - **Client State**: RootLayout seeds the `useUserStore` (user identity) and `useFactoryStore` (facility preferences) zustand stores from the server-verified session. `AppSidebar`, `AccountDialog`, and `SettingsDialog` read and update these stores reactively.
-- **URL State**: The Automatic/Manual mode (`?mode=manual`) and each table's search, filters, dates, sorting and page live in the page URL, so a view can be shared or reloaded. Column visibility and the hidden-filters toggle are kept per browser in `localStorage` (`mesto_tables_state`).
+- **Browser Persistence**: The Automatic/Manual mode per page is kept in `localStorage` (`mesto_entity_mode`), and table filters, sorting and column layout in `localStorage` (`mesto_tables_state`).
 
 ---
 

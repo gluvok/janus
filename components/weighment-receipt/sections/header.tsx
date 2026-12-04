@@ -4,7 +4,7 @@ import { InkStroke } from "@/components/app-shell/ink";
 import { formatDateTime } from "@/lib/utils";
 import type { Factory } from "@/lib/schemas/factory";
 import type { WeighmentType } from "@/lib/schemas/weighments";
-import type { EntityMode } from "@/lib/mode";
+import type { EntityMode } from "@/stores/use-mode-store";
 import { ReceiptDirectionBadge, ReceiptModeBadge } from "./badges";
 import { ReceiptBranding } from "./branding";
 import { ReceiptIcon } from "./section";

@@ -11,7 +11,7 @@ import {
   type Changelog,
 } from "@/lib/schemas/changelog";
 import { USER_ROLES } from "@/lib/schemas/users";
-import type { EntityMode } from "@/lib/mode";
+import type { EntityMode } from "@/stores/use-mode-store";
 
 const ALLOWED_SORT_COLUMNS = [
   "id",

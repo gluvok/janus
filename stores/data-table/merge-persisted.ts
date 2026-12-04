@@ -1,34 +1,37 @@
-import type { ColumnVisibilityState } from "@tanstack/react-table";
-import { getDefaultTableState } from "@/lib/table/strategy";
-
-export interface TableViewPrefs {
-  columnVisibility: ColumnVisibilityState;
-  filtersHidden: boolean;
-}
+import { getDefaultTableState, type TableItemState } from "@/lib/table/strategy";
 
 /**
- * Restores saved view preferences over the defaults, so a column added since they were saved
- * keeps its default. Older saves also held the query (search, filters, page); that now lives in
- * the URL, so only the preferences are read back.
+ * Restores saved table state over the defaults, slice by slice, so a setting added since the
+ * state was saved keeps its default.
  */
-export function mergePersistedTables<S extends { tables: Record<string, TableViewPrefs> }>(
+export function mergePersistedTables<S extends { tables: Record<string, TableItemState> }>(
   persistedState: unknown,
   currentState: S,
 ): S {
-  const persisted = persistedState as
-    | { tables?: Record<string, Partial<TableViewPrefs>> }
-    | undefined;
+  const persisted = persistedState as Partial<S> | undefined;
   if (!persisted?.tables || typeof persisted.tables !== "object") {
     return currentState;
   }
-  const mergedTables: Record<string, TableViewPrefs> = {};
-  for (const [tableId, saved] of Object.entries(persisted.tables)) {
-    if (!saved) continue;
-    const defaults = getDefaultTableState(tableId);
+  const mergedTables: Record<string, TableItemState> = {};
+  for (const [tableId, tableState] of Object.entries(persisted.tables)) {
+    if (!tableState) continue;
+    const defaultState = getDefaultTableState(tableId);
     mergedTables[tableId] = {
-      columnVisibility: { ...defaults.columnVisibility, ...saved.columnVisibility },
-      filtersHidden: saved.filtersHidden ?? defaults.filtersHidden,
+      ...defaultState,
+      ...tableState,
+      pagination: {
+        ...defaultState.pagination,
+        ...tableState.pagination,
+      },
+      columnVisibility: {
+        ...defaultState.columnVisibility,
+        ...tableState.columnVisibility,
+      },
+      filters: tableState.filters ?? defaultState.filters,
     };
   }
-  return { ...currentState, tables: mergedTables };
+  return {
+    ...currentState,
+    tables: mergedTables,
+  };
 }
