@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, dehydrate, hydrate } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useDataTable } from "@/hooks/data-table/use-data-table";
 import { tableActions } from "@/hooks/data-table/table-actions";
-import { readTableQueryState } from "@/lib/table/url-state";
+import { queryKeys } from "@/lib/query-keys";
+import { readTableQueryState, toTableApiParams } from "@/lib/table/url-state";
 import { useDataTableStore } from "@/stores/data-table";
 import { toast } from "@/components/ui/toast";
 
@@ -35,10 +36,10 @@ type Page = { data: Row[]; totalCount: number };
 
 const TABLE_ID = "test_table";
 
-function renderWithClient<T>(hook: () => T) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
-  });
+const newClient = () =>
+  new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+
+function renderWithClient<T>(hook: () => T, client = newClient()) {
   return renderHook(hook, {
     wrapper: ({ children }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -231,4 +232,30 @@ test("typing shows in the search box at once and reaches the URL when typing pau
   act(() => result.current.resetAllFilters());
   expect(result.current.search).toBe("");
   expect(urlState().search).toBe("");
+});
+
+test("rows the server prefetched for this page load are not fetched again on mount", async () => {
+  // What TablePrefetch does on the server, for the same URL.
+  const server = new QueryClient();
+  const params = toTableApiParams(readTableQueryState(new URLSearchParams(), TABLE_ID));
+  await server.prefetchQuery({
+    queryKey: [...queryKeys.dataTable(TABLE_ID), params],
+    queryFn: async () => ({ data: [{ id: 9 }], totalCount: 1, prefetched: true }),
+  });
+  const client = newClient();
+  hydrate(client, dehydrate(server));
+
+  const fetchData = vi.fn(async (): Promise<Page> => ({ data: [{ id: 1 }], totalCount: 1 }));
+  const { result } = renderWithClient(
+    () => useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
+    client,
+  );
+
+  expect(result.current.data).toEqual([{ id: 9 }]);
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+  expect(fetchData).not.toHaveBeenCalled();
+
+  // Refresh still asks the server.
+  act(() => result.current.refresh());
+  await waitFor(() => expect(result.current.data).toEqual([{ id: 1 }]));
 });

@@ -1,11 +1,7 @@
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
-import {
-  executePaginatedEntityQuery,
-  executeAllEntityQuery,
-  applyCommaSeparatedEnumFilter,
-  type PaginatedEntityQueryOptions,
-} from "@/lib/api/query";
+import { executePaginatedEntityQuery, executeAllEntityQuery } from "@/lib/api/query";
+import { usersQueryOptions } from "@/lib/api/query/users";
 import {
   handleApiRoute,
   parseJsonBody,
@@ -17,14 +13,12 @@ import {
 import { tableReadLimiters, userWriteLimiter } from "@/lib/rate-limit";
 import { RBAC_MATRIX } from "@/lib/rbac";
 import {
-  USER_ROLES,
-  userRoleEnum,
   createUserSchema,
   updateUserSchema,
   deleteUserSchema,
   type UserRow,
 } from "@/lib/schemas/users";
-import { ALLOWED_SORT_COLUMNS, USER_ROW_SELECT_PROJECTION } from "@/app/api/users/_lib/projections";
+import { ALLOWED_SORT_COLUMNS } from "@/app/api/users/_lib/projections";
 import { createUserAccount } from "@/app/api/users/_lib/create-user";
 import { updateUserAccount } from "@/app/api/users/_lib/update-user";
 import { deleteUserAccounts } from "@/app/api/users/_lib/delete-users";
@@ -33,19 +27,7 @@ export const GET = handleApiRoute(async (request: Request, context: ApiContext) 
   const { searchParams } = new URL(request.url);
   const isAll = searchParams.get("all") === "true";
 
-  const options: PaginatedEntityQueryOptions<(typeof ALLOWED_SORT_COLUMNS)[number]> = {
-    request,
-    factoryId: context.factory.id,
-    table: "users_view",
-    select: USER_ROW_SELECT_PROJECTION,
-    allowedSortColumns: ALLOWED_SORT_COLUMNS,
-    defaultSort: { col: "id", ascending: false },
-    searchColumns: ["name", "username"],
-    integerColumns: ["id"],
-    enumColumns: [{ column: "role", values: USER_ROLES }],
-    applyCustomFilters: (query, params) =>
-      applyCommaSeparatedEnumFilter(query, params.get("role"), "role", userRoleEnum),
-  };
+  const options = usersQueryOptions(request, context.factory.id);
 
   if (isAll) {
     return executeAllEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], UserRow>(options);

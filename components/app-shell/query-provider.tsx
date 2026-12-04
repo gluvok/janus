@@ -16,11 +16,13 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
       }),
   );
 
-  // Cached rows belong to whoever fetched them: drop them when someone else signs in.
+  // Cached rows belong to whoever fetched them: drop them when the user changes (signed out, or
+  // someone else signed in). Filling the store on page load isn't a change: it would discard the
+  // rows the server just streamed in.
   useEffect(
     () =>
       userStore.subscribe((state, previous) => {
-        if (state.user && state.user.id !== previous.user?.id) queryClient.clear();
+        if (previous.isInitialized && state.user?.id !== previous.user?.id) queryClient.clear();
       }),
     [queryClient],
   );
