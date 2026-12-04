@@ -11,10 +11,10 @@ A centralized operational platform and automation management system for weighbri
 - **Factories**: Master enterprise tenants managing scales, settings, and receipt formatting.
 - **Centers**: Processing facilities and scale locations. Each center has an API key for hardware scale and camera integration; only its SHA-256 digest is stored, in `api_key_hash` (hidden during `GET` requests).
 - **Users**: System operators, managers, and administrators with argon2 password hashing.
-- **Sessions**: Database-backed user authentication sessions with 400-day persistent rolling HTTP-only cookies (`mesto_session`).
+- **Sessions**: Database-backed user authentication sessions with fixed 7-day HTTP-only cookies (`mesto_session`); only a SHA-256 digest of the token is stored.
 - **Automatic Weighments**: Hardware/ANPR camera-captured vehicle weighments. Features PostgreSQL stored generated columns (`gross`, `tare`, `net`, `type`), inbound/outbound weights, timestamps, and separate inbound/outbound photo arrays (`in_images`, `out_images`) unified via stored generated column `images = in_images || out_images`.
 - **Manual Weighments**: Operator-recorded weighments with full creator accountability (`creator_id`), inbound/outbound weights, and photo arrays (`in_images`, `out_images`).
-- **Support & Services**: Common reusable `UnderConstruction` placeholder pages at `/support` and `/services`.
+- **Support**: Support requests are sent from the in-app Support dialog (`POST /api/support`).
 
 ### Stored Generated Columns (`automatic_weighments` & `manual_weighments`)
 
@@ -55,35 +55,53 @@ Search queries across data tables dynamically evaluate type-aware multi-column m
 
 ## Authentication & Session Management
 
-- **Session Architecture**: Next.js route protection via `proxy.ts` verifying the `mesto_session` cookie against an in-memory LRU cache backed by PostgreSQL `sessions` table (joining `users` and `factories`). Injects validated user and factory headers (`x-user-id`, `x-factory-id`, `x-user-role`, `x-user-name`, `x-user-username`, `x-user-created-at`, `x-user-updated-at`, `x-factory-name`, `x-factory-receipt-images`, `x-factory-created-at`, `x-factory-updated-at`) into downstream requests with < 0.1ms latency on warm requests.
-- **Auto-Guarded API Routes**: All protected route handlers wrapped with `handleApiRoute` automatically verify session headers and inject authenticated `{ user, factory }` context.
+- **Session Architecture**: `proxy.ts` checks the `mesto_session` cookie against an in-memory LRU cache backed by the PostgreSQL `sessions` table (joining `users` and `factories`), redirecting pages to `/login` and answering API calls with 401. It forwards no identity headers: every consumer re-reads the cookie itself.
+- **Auto-Guarded API Routes**: All protected route handlers wrapped with `handleApiRoute` re-verify the session cookie, check the caller's role, and inject the authenticated `{ user, factory }` context. Device uploads use `handleDeviceApiRoute`, which authenticates the center's API key instead.
 - **Automatic Factory Scoping**: All paginated queries (`executePaginatedEntityQuery` and `buildPaginatedEntityResult`) automatically enforce tenant isolation by `factory_id` across `centers`, `users`, `factories`, and `weighments` beforehand.
-- **Session Duration**: Standard 7-day persistent server-set HTTP-only cookie with zero speculative rolling write updates.
+- **Session Duration**: Fixed 7-day server-set HTTP-only cookie; it is not extended on use.
 - **Credentials**: Standard username and password (argon2 hashed). No external emails or sign-up workflows.
 - **Dynamic Factory Tenancy**: All operations, center filtering, and user creation are dynamically scoped to the authenticated user's `factory_id`.
-- **Client State**: RootLayout initializes separated `useUserStore` (user identity) and `useFactoryStore` (facility preferences) directly from the validated session. `AppSidebar`, `AccountDialog`, and `SettingsDialog` read and update these stores reactively.
-- **Mode Persistence**: Automatic/Manual weighment mode is persisted per-table inside the `mesto_tables_state` cookie (`tables.weighments.mode`) without global state pollution.
+- **Client State**: RootLayout seeds the `useUserStore` (user identity) and `useFactoryStore` (facility preferences) zustand stores from the server-verified session. `AppSidebar`, `AccountDialog`, and `SettingsDialog` read and update these stores reactively.
+- **Browser Persistence**: The Automatic/Manual mode per page is kept in `localStorage` (`mesto_entity_mode`), and table filters, sorting and column layout in `localStorage` (`mesto_tables_state`).
 
 ---
 
 ## API Routes
 
-| Method   | Endpoint                    | Description                                                                                           |
-| :------- | :-------------------------- | :---------------------------------------------------------------------------------------------------- |
-| `POST`   | `/api/auth/login`           | Authenticate via username & password, issue rolling session cookie.                                   |
-| `POST`   | `/api/auth/logout`          | Invalidate session in database and delete session cookie.                                             |
-| `GET`    | `/api/users/me`             | Retrieve live profile details and factory configuration for authenticated user.                       |
-| `PATCH`  | `/api/users/me`             | Update profile details and password for current user.                                                 |
-| `GET`    | `/api/factories`            | Retrieve factory configuration (served directly from memory session cache with 0 DB queries).         |
-| `PATCH`  | `/api/factories`            | Update factory configuration for the authenticated user's factory.                                    |
-| `GET`    | `/api/centers`              | List centers for authenticated factory (omits `api_key_hash` for security). Supports pagination & sorting. |
-| `PATCH`  | `/api/centers`              | Update center details.                                                                                |
-| `GET`    | `/api/weighments/automatic` | List automatic weighments with stored generated fields (`gross`, `tare`, `net`, `type`).              |
-| `GET`    | `/api/weighments/manual`    | List manual weighments with creator relations.                                                        |
-| `GET`    | `/api/users`                | List staff users (Admin, Manager, Operator, Base) for current factory.                                |
-| `POST`   | `/api/users`                | Create staff user accounts linked to current factory.                                                 |
-| `PATCH`  | `/api/users`                | Update staff user accounts.                                                                           |
-| `DELETE` | `/api/users`                | Hard-delete users (protected by `ON DELETE RESTRICT` against linked weighments/entries).              |
+| Method   | Endpoint                           | Description                                                                                                |
+| :------- | :--------------------------------- | :--------------------------------------------------------------------------------------------------------- |
+| `POST`   | `/api/auth/login`                  | Authenticate via username & password, issue a 7-day session cookie.                                        |
+| `POST`   | `/api/auth/logout`                 | Invalidate session in database and delete session cookie.                                                  |
+| `GET`    | `/api/users/me`                    | Retrieve live profile details and factory configuration for authenticated user.                            |
+| `PATCH`  | `/api/users/me`                    | Update profile details and password for current user.                                                      |
+| `GET`    | `/api/factories`                   | Retrieve factory configuration (served directly from memory session cache with 0 DB queries).              |
+| `PATCH`  | `/api/factories`                   | Update factory configuration for the authenticated user's factory.                                         |
+| `GET`    | `/api/centers`                     | List centers for authenticated factory (omits `api_key_hash` for security). Supports pagination & sorting. |
+| `PATCH`  | `/api/centers`                     | Update center details.                                                                                     |
+| `GET`    | `/api/dashboard`                   | Dashboard counts and chart series for a date range.                                                        |
+| `GET`    | `/api/entries/automatic`           | List automatic entries.                                                                                    |
+| `POST`   | `/api/entries/automatic`           | Device upload of an automatic entry with photos (center API key, `Idempotency-Key` header).                |
+| `PATCH`  | `/api/entries/automatic`           | Correct an automatic entry's vehicle plate.                                                                |
+| `POST`   | `/api/entries/automatic/void`      | Void an automatic entry.                                                                                   |
+| `GET`    | `/api/entries/manual`              | List manual entries.                                                                                       |
+| `POST`   | `/api/entries/manual`              | Record a manual entry with photos (multipart).                                                             |
+| `POST`   | `/api/entries/manual/void`         | Void a manual entry.                                                                                       |
+| `GET`    | `/api/weighments/automatic`        | List automatic weighments with stored generated fields (`gross`, `tare`, `net`, `type`).                   |
+| `PATCH`  | `/api/weighments/automatic`        | Correct an automatic weighment's vehicle plate.                                                            |
+| `POST`   | `/api/weighments/automatic/void`   | Void an automatic weighment.                                                                               |
+| `GET`    | `/api/weighments/manual`           | List manual weighments with creator relations.                                                             |
+| `POST`   | `/api/weighments/manual`           | Record a manual weighment with photos (multipart).                                                         |
+| `POST`   | `/api/weighments/manual/void`      | Void a manual weighment.                                                                                   |
+| `GET`    | `/api/changelogs/automatic`        | Change history of automatic entries and weighments.                                                        |
+| `GET`    | `/api/changelogs/manual`           | Change history of manual entries and weighments.                                                           |
+| `GET`    | `/api/users`                       | List staff users (Admin, Manager, Operator) for current factory.                                           |
+| `POST`   | `/api/users`                       | Create staff user accounts linked to current factory.                                                      |
+| `PATCH`  | `/api/users`                       | Update staff user accounts.                                                                                |
+| `DELETE` | `/api/users`                       | Hard-delete users (protected by `ON DELETE RESTRICT` against linked weighments/entries).                   |
+| `POST`   | `/api/support`                     | Send a support request.                                                                                    |
+| `GET`    | `/api/health`                      | Unauthenticated health check (`Cache-Control: no-store`).                                                  |
+| `POST`   | `/api/quiet-harbor-gate/verify`    | Check the onboarding panel password.                                                                       |
+| `POST`   | `/api/quiet-harbor-gate/factories` | Onboard a factory with its admin and centers (onboarding panel password).                                  |
 
 ---
 
