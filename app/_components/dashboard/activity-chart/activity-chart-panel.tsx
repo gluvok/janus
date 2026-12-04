@@ -74,10 +74,10 @@ export function ChartPanel({
             )}
           </div>
           {loading && (
-            <div role="status" className="absolute inset-0 flex items-center justify-center">
+            <output className="absolute inset-0 flex items-center justify-center">
               <Spinner className="size-6 text-primary" />
               <span className="sr-only">Loading {title.toLowerCase()}</span>
-            </div>
+            </output>
           )}
         </div>
         <ChartLegend

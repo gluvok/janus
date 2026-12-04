@@ -10,6 +10,7 @@ export function ReceiptBranding({
 }) {
   return (
     <div className={cn("flex items-center min-w-0", compact ? "gap-2" : "gap-3")}>
+      {/* oxlint-disable-next-line nextjs/no-img-element -- html2canvas captures plain DOM images; next/image's lazy, optimized output would not render into the PDF */}
       <img
         src="/logo.png"
         alt="Mesto Logo"

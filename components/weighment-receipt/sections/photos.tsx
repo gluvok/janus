@@ -52,9 +52,10 @@ export function ReceiptPhotos({
                 isSingleColumn && "h-72 justify-self-center",
               )}
             >
+              {/* oxlint-disable-next-line nextjs/no-img-element -- html2canvas captures plain DOM images; next/image's lazy, optimized output would not render into the PDF */}
               <img
                 src={photo.url}
-                alt={`Scale photo ${photoNumber}`}
+                alt={`Scale capture ${photoNumber}`}
                 crossOrigin="anonymous"
                 className="w-full h-full object-cover"
               />

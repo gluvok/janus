@@ -85,13 +85,12 @@ export function DataTableFilterRow<TData extends RowData>({
       </div>
 
       {!filtersReady && (
-        <div
-          role="status"
+        <output
           aria-label="Loading filters"
           className="absolute inset-0 flex items-center justify-center rounded-md border border-dashed border-border bg-muted/40"
         >
           <Spinner className="size-3.5 text-primary" />
-        </div>
+        </output>
       )}
     </div>
   );

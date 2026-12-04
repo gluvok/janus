@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["unicorn", "typescript", "oxc", "react"],
+  "plugins": ["unicorn", "typescript", "oxc", "react", "nextjs", "jsx-a11y"],
+  "ignorePatterns": [".agents/**", ".claude/**"],
   "categories": {
     "correctness": "warn"
   },
@@ -40,7 +41,11 @@
         "react/jsx-no-undef": "off",
         "react/no-children-prop": "off",
         "react/no-danger-with-children": "off",
-        "react/void-dom-elements-no-children": "off"
+        "react/void-dom-elements-no-children": "off",
+        "jsx-a11y/prefer-tag-over-role": "off",
+        "jsx-a11y/label-has-associated-control": "off",
+        "jsx-a11y/no-noninteractive-element-interactions": "off",
+        "jsx-a11y/click-events-have-key-events": "off"
       }
     }
   ]

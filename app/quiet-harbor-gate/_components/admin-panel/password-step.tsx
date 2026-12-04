@@ -46,6 +46,7 @@ export function PasswordStep({ onUnlock }: { onUnlock: (password: string) => voi
             {...field}
             placeholder="••••••••"
             autoComplete="off"
+            // oxlint-disable-next-line jsx-a11y/no-autofocus -- the password is the only field on this page
             autoFocus
             className="h-8 text-xs"
           />

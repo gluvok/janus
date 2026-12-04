@@ -81,9 +81,10 @@ export function PhotosDialog({
                         onClick={() => zoom.open(idx)}
                         className="flex aspect-video w-full cursor-zoom-in items-center justify-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
+                        {/* oxlint-disable-next-line nextjs/no-img-element -- storage photos are served from the Supabase/R2 CDN; routing each through the image optimizer adds cost and no benefit */}
                         <img
                           src={item.url}
-                          alt={`${entityLabel} #${recordId} ${vehicleNumber} photo ${idx + 1} of ${images.length}`}
+                          alt={`${entityLabel} #${recordId} ${vehicleNumber}, ${idx + 1} of ${images.length}`}
                           className="max-h-full max-w-full rounded-lg border border-border/75"
                           loading="lazy"
                         />

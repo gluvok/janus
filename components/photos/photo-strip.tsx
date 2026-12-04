@@ -25,6 +25,7 @@ export function PhotoStrip({ photos }: { photos: DetailPhoto[] }) {
             onClick={() => zoom.open(idx)}
             className="group relative block aspect-video w-full cursor-zoom-in overflow-hidden rounded-md border border-border/75 bg-muted/30 outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
+            {/* oxlint-disable-next-line nextjs/no-img-element -- storage photos are served from the Supabase/R2 CDN; routing each through the image optimizer adds cost and no benefit */}
             <img
               src={photo.url}
               alt={`${photo.direction ? `${photo.direction === "in" ? "In" : "Out"} photo` : "Photo"} ${idx + 1}`}

@@ -21,6 +21,7 @@ export function ImagePreviewCarousel({
         {previews.map((preview, idx) => (
           <CarouselItem key={preview.url} className="basis-1/3">
             <div className="group relative aspect-video overflow-hidden rounded-md border border-border/75 bg-muted/30">
+              {/* oxlint-disable-next-line nextjs/no-img-element -- blob: object URLs of local files; the image optimizer cannot fetch them */}
               <img
                 src={preview.url}
                 alt={`${label} ${idx + 1}`}
