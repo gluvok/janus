@@ -106,10 +106,6 @@ export function useDataTable<TData extends RowData>({
     enabled: hasHydrated,
     // The last page's rows and count stay in place until the next page arrives.
     placeholderData: keepPreviousData,
-    // Rows the server just read for this page load (TablePrefetch tags them) aren't asked for
-    // again on mount. Anything this browser fetched itself is stale at once, as before: a cached
-    // page count may be out of date.
-    staleTime: (query) => (query.state.data && "prefetched" in query.state.data ? 10_000 : 0),
   });
 
   const data = query.data?.data ?? NO_ROWS;

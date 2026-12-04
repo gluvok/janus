@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
 import { executePaginatedEntityQuery, executeAllEntityQuery } from "@/lib/api/query";
-import { CENTER_SORT_COLUMNS, centersQueryOptions } from "@/lib/api/query/centers";
 import { updateCenterSchema, type Center } from "@/lib/schemas/centers";
 import {
   handleApiRoute,
@@ -15,17 +14,28 @@ import {
 import { centerUpdateLimiter, tableReadLimiters } from "@/lib/rate-limit";
 import { RBAC_MATRIX } from "@/lib/rbac";
 
+const ALLOWED_SORT_COLUMNS = ["id", "name", "created_at", "updated_at"] as const;
+
 export const GET = handleApiRoute(async (request: Request, context: ApiContext) => {
   const { searchParams } = new URL(request.url);
   const isAll = searchParams.get("all") === "true";
 
-  const options = centersQueryOptions(request, context.factory.id);
+  const options = {
+    request,
+    factoryId: context.factory.id,
+    table: "centers" as const,
+    select: "id, name, created_at, updated_at",
+    allowedSortColumns: ALLOWED_SORT_COLUMNS,
+    defaultSort: { col: "id" as const, ascending: false },
+    searchColumns: ["name"],
+    integerColumns: ["id"],
+  };
 
   if (isAll) {
-    return executeAllEntityQuery<(typeof CENTER_SORT_COLUMNS)[number], Center>(options);
+    return executeAllEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], Center>(options);
   }
 
-  return executePaginatedEntityQuery<(typeof CENTER_SORT_COLUMNS)[number], Center>(options);
+  return executePaginatedEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], Center>(options);
 }, tableReadLimiters.centers);
 
 export const PATCH = handleApiRoute(async (request: Request, context: ApiContext) => {
