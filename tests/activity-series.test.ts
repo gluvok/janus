@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { buildConfig, buildSeries } from "../app/_components/dashboard/activity-series.ts";
+import {
+  buildConfig,
+  buildSeries,
+} from "../app/(dashboard)/_components/dashboard/activity-series.ts";
 import { parseModeRoute } from "../components/layout/app-breadcrumb.tsx";
 import type { DashboardStats } from "../lib/schemas/dashboard.ts";
 

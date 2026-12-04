@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
-import { LoginForm } from "@/app/login/_components/login-form";
+import { LoginForm } from "@/app/(standalone)/login/_components/login-form";
 import { Spinner } from "@/components/ui/spinner";
 
 // BootingScreen renders pages only in the browser, once saved table state has loaded, so the

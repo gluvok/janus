@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Manrope } from "next/font/google";
-import { cookies } from "next/headers";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { Toaster } from "@/components/ui/toast";
@@ -35,14 +34,10 @@ export const metadata: Metadata = {
 
 /** Reads the request's session, so it streams in behind the static document shell. */
 async function SessionShell({ children }: { children: React.ReactNode }) {
-  const [cookieStore, session] = await Promise.all([cookies(), getServerSession()]);
+  const session = await getServerSession();
 
   return (
-    <BootingScreen
-      initialUser={session?.user ?? null}
-      initialFactory={session?.factory ?? null}
-      defaultOpen={cookieStore.get("sidebar_state")?.value !== "false"}
-    >
+    <BootingScreen initialUser={session?.user ?? null} initialFactory={session?.factory ?? null}>
       {children}
     </BootingScreen>
   );

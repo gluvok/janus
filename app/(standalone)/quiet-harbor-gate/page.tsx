@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AdminPanel } from "@/app/quiet-harbor-gate/_components/admin-panel/admin-panel";
+import { AdminPanel } from "@/app/(standalone)/quiet-harbor-gate/_components/admin-panel/admin-panel";
 
 // BootingScreen renders pages only in the browser, once saved table state has loaded, so the
 // server has nothing to validate for instant navigation here.
