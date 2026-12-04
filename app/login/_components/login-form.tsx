@@ -59,6 +59,9 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
       });
 
       router.push(nextUrl);
+      // Layouts persist across navigation: re-render the server components (the root layout's
+      // session) for the signed-in user. Router actions run in order, so this refreshes nextUrl.
+      router.refresh();
     } catch (err: unknown) {
       toast.add({
         type: "error",

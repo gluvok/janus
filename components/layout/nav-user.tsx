@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { http } from "@/lib/http";
 import { getErrorMessage } from "@/lib/utils";
 import { userStore } from "@/stores/use-user-store";
@@ -81,7 +80,6 @@ function UserMenuHeader({ user }: { user: UserProps }) {
 }
 
 export function NavUser({ user, onOpenAccount }: NavUserProps) {
-  const router = useRouter();
   const { isMobile, setOpenMobile } = useSidebar();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -100,14 +98,9 @@ export function NavUser({ user, onOpenAccount }: NavUserProps) {
       userStore.getState().setUser(null);
       factoryStore.getState().setFactory(null);
 
-      if (toastId) {
-        toast.update(toastId, {
-          title: `See you soon, ${user.name}!`,
-          description: "You've been signed out safely. Have a great day.",
-          type: "success",
-        });
-      }
-      router.push("/login");
+      // A full page load, so no hidden <Activity> page, query cache or form draft of this
+      // user survives into the next session.
+      window.location.assign("/login");
     } catch (err: unknown) {
       // Still signed in: going to /login would only bounce back here without a word.
       if (toastId) toast.close(toastId);
