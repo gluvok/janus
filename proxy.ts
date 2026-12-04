@@ -93,6 +93,16 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon\\.ico|logo\\.png|icon\\.png|apple-icon\\.png|robots\\.txt).*)",
+    {
+      source:
+        "/((?!_next/static|_next/image|favicon\\.ico|logo\\.png|icon\\.png|apple-icon\\.png|robots\\.txt).*)",
+      // Prefetches skip the proxy and its session lookup: they only fetch the route's shell,
+      // and the real navigation still passes through here. Pages re-read the session and
+      // every Route Handler re-verifies it.
+      missing: [
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "purpose", value: "prefetch" },
+      ],
+    },
   ],
 };
