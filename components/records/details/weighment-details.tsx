@@ -12,7 +12,7 @@ import {
 import { PhotoStrip } from "@/components/photos/photo-strip";
 import { appIcons } from "@/lib/icons";
 import { isAutomaticWeighmentEdited } from "@/lib/rbac";
-import type { EntityMode } from "@/stores/use-mode-store";
+import type { EntityMode } from "@/lib/mode";
 import { isManualWeighment, type Weighment } from "@/lib/schemas/weighments";
 import { ReadingCard } from "./reading-card";
 

@@ -3,10 +3,30 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useDataTable } from "@/hooks/data-table/use-data-table";
+import { tableActions } from "@/hooks/data-table/table-actions";
+import { readTableQueryState } from "@/lib/table/url-state";
 import { useDataTableStore } from "@/stores/data-table";
 import { toast } from "@/components/ui/toast";
 
 vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
+// Like Next's router, useSearchParams follows history.replaceState.
+vi.mock("next/navigation", async () => {
+  const { useSyncExternalStore } = await import("react");
+  const listeners = new Set<() => void>();
+  const replaceState = window.history.replaceState.bind(window.history);
+  window.history.replaceState = (...args: Parameters<History["replaceState"]>) => {
+    replaceState(...args);
+    listeners.forEach((listener) => listener());
+  };
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  };
+  return {
+    useSearchParams: () =>
+      new URLSearchParams(useSyncExternalStore(subscribe, () => window.location.search)),
+  };
+});
 
 interface Row {
   id: number;
@@ -27,15 +47,15 @@ function renderWithClient<T>(hook: () => T) {
 }
 
 const goToPage = (pageIndex: number) =>
-  act(() =>
-    useDataTableStore.getState().setTablePagination(TABLE_ID, (prev) => ({ ...prev, pageIndex })),
-  );
+  act(() => tableActions(TABLE_ID).setPagination((prev) => ({ ...prev, pageIndex })));
+const urlState = () => readTableQueryState(new URLSearchParams(window.location.search), TABLE_ID);
 
 // Without this a table left mounted by one test reacts to the next test's page changes.
 afterEach(cleanup);
 
 beforeEach(() => {
   localStorage.clear();
+  window.history.replaceState(null, "", "/");
   useDataTableStore.setState({ tables: {} });
 });
 
@@ -98,7 +118,7 @@ test("a page past the last one steps back to the last page", async () => {
 });
 
 test("a page that exists again is not refused over an out-of-date cached count", async () => {
-  const pageIndex = () => useDataTableStore.getState().tables[TABLE_ID]?.pagination.pageIndex;
+  const pageIndex = () => urlState().pagination.pageIndex;
   let totalCount = 30;
   const fetchData = vi.fn(async (params: Record<string, unknown>): Promise<Page> => ({
     data: params.page === 3 && totalCount > 30 ? [{ id: 31 }] : [],
@@ -179,4 +199,36 @@ test("a failed refresh keeps the rows on screen and says why in a toast", async 
   expect(result.current.error).toBeNull();
   expect(result.current.isRefreshing).toBe(false);
   expect(result.current.data).toEqual([{ id: 1 }]);
+});
+
+test("typing shows in the search box at once and reaches the URL when typing pauses", async () => {
+  goToPage(3);
+  const fetchData = vi.fn(async (_params: Record<string, unknown>): Promise<Page> => ({
+    data: [],
+    totalCount: 100,
+  }));
+  const { result } = renderWithClient(() =>
+    useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
+  );
+
+  act(() => result.current.setSearch("MH"));
+  act(() => result.current.setSearch("MH12"));
+  expect(result.current.search).toBe("MH12");
+  expect(urlState().search).toBe("");
+
+  // One write for the pause, and a new search starts from the first page.
+  await waitFor(() => expect(urlState().search).toBe("MH12"));
+  expect(urlState().pagination.pageIndex).toBe(0);
+  await waitFor(() =>
+    expect(fetchData).toHaveBeenLastCalledWith(
+      expect.objectContaining({ search: "MH12", page: 1 }),
+      expect.any(AbortSignal),
+    ),
+  );
+  expect(fetchData.mock.calls.some(([params]) => params.search === "MH")).toBe(false);
+
+  // Resetting clears the box and the URL together.
+  act(() => result.current.resetAllFilters());
+  expect(result.current.search).toBe("");
+  expect(urlState().search).toBe("");
 });

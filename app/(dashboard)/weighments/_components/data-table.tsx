@@ -18,7 +18,7 @@ import {
 } from "@/lib/rbac";
 import type { Weighment } from "@/lib/schemas/weighments";
 import { formatCenterOptions } from "@/lib/table/filter-helpers";
-import type { EntityMode } from "@/stores/use-mode-store";
+import type { EntityMode } from "@/lib/mode";
 import { useUserStore } from "@/stores/use-user-store";
 import { BulkPrintBar } from "./bulk-print-bar";
 import { getWeighmentColumns, type WeighmentsTableMeta } from "./columns";

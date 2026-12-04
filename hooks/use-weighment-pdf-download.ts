@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { EntityMode } from "@/stores/use-mode-store";
+import type { EntityMode } from "@/lib/mode";
 
 // The receipt views, schemas and PDF code load on the first download, not with the table.
 const loadReceipts = () => import("@/components/weighment-receipt/pdf/download-receipt");

@@ -35,7 +35,7 @@ import {
 import { appIcons } from "@/lib/icons";
 import { isManualEntry, type Entry } from "@/lib/schemas/entries";
 import type { Weighment } from "@/lib/schemas/weighments";
-import type { EntityMode } from "@/stores/use-mode-store";
+import type { EntityMode } from "@/lib/mode";
 
 export type EntryRow = Entry;
 

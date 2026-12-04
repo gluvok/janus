@@ -20,7 +20,7 @@ import {
 import { useWeighmentPdfDownload } from "@/hooks/use-weighment-pdf-download";
 import { useFilterOptions } from "@/hooks/use-filter-options";
 import { formatCenterOptions } from "@/lib/table/filter-helpers";
-import type { EntityMode } from "@/stores/use-mode-store";
+import type { EntityMode } from "@/lib/mode";
 import { useUserStore } from "@/stores/use-user-store";
 import type { AutomaticEntry } from "@/lib/schemas/entries";
 import type { Weighment } from "@/lib/schemas/weighments";

@@ -9,7 +9,7 @@ import { InkStroke } from "@/components/app-shell/ink";
 import { DatePickerWithRange } from "@/components/data-table/date-range-picker/date-range-picker";
 import { cn, getErrorMessage } from "@/lib/utils";
 import { appIcons } from "@/lib/icons";
-import { useModeStore } from "@/stores/use-mode-store";
+import { useMode } from "@/hooks/use-mode";
 import { buildConfig, buildSeries } from "./activity-series";
 import { ActivityError } from "./activity-error";
 import { describeRange, todayRange, type DayRange } from "./day-range";
@@ -33,7 +33,7 @@ const ChartPanel = dynamic(
 export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
   const [range, setRange] = React.useState<DayRange>(todayRange);
 
-  const mode = useModeStore((state) => state.modes.dashboard);
+  const mode = useMode();
   const query = useDashboardStats(range);
   const stats = query.data ?? null;
   // Both modes arrive in one response, so switching mode redraws without refetching.

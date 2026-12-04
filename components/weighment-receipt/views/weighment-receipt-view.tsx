@@ -1,5 +1,5 @@
 import type { Factory } from "@/lib/schemas/factory";
-import type { EntityMode } from "@/stores/use-mode-store";
+import type { EntityMode } from "@/lib/mode";
 import { ReceiptContinuationHeader } from "../sections/continuation-header";
 import { WeighmentReceiptHeader } from "../sections/header";
 import type { ReceiptPhotoItem } from "../sections/photos";

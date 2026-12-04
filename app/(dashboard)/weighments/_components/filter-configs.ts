@@ -11,7 +11,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import type { User } from "@/lib/schemas/users";
 import { formatUserOptions } from "@/lib/table/filter-helpers";
-import type { EntityMode } from "@/stores/use-mode-store";
+import type { EntityMode } from "@/lib/mode";
 
 const WEIGHMENT_TYPE_OPTIONS: FacetedFilterOption[] = [
   { label: "All types", value: "all", icon: Layers01Icon },

@@ -1,5 +1,5 @@
 import type * as React from "react";
-import type { EntityMode } from "@/stores/use-mode-store";
+import type { EntityMode } from "@/lib/mode";
 import type { Factory } from "@/lib/schemas/factory";
 import { automaticWeighmentSchema, manualWeighmentSchema } from "@/lib/schemas/weighments";
 import { automaticEntrySchema, manualEntrySchema } from "@/lib/schemas/entries";

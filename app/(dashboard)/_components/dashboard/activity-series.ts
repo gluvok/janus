@@ -1,6 +1,6 @@
 import type { ChartConfig } from "@/components/ui/chart";
 import type { DashboardStats, ModeStats } from "@/lib/schemas/dashboard";
-import type { EntityMode } from "@/stores/use-mode-store";
+import type { EntityMode } from "@/lib/mode";
 
 export type SeriesKey = "inAutomatic" | "inManual" | "outAutomatic" | "outManual";
 

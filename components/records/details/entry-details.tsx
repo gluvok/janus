@@ -21,7 +21,7 @@ import {
 } from "@/components/record-details";
 import { PhotoStrip } from "@/components/photos/photo-strip";
 import { isAutomaticEntryEdited } from "@/lib/rbac";
-import type { EntityMode } from "@/stores/use-mode-store";
+import type { EntityMode } from "@/lib/mode";
 import { isManualEntry, type AutomaticEntry, type ManualEntry } from "@/lib/schemas/entries";
 import { appIcons } from "@/lib/icons";
 import { formatKg } from "@/lib/utils";

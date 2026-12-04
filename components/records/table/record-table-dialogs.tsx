@@ -5,7 +5,7 @@ import { ChangelogDialog } from "@/components/changelog/changelog-dialog";
 import { PlateEditUnavailableDialog } from "@/components/records/plate/plate-edit-unavailable-dialog";
 import { VoidRecordDialog } from "@/components/records/void/void-record-dialog";
 import { VoidUnavailableDialog } from "@/components/records/void/void-unavailable-dialog";
-import type { EntityMode } from "@/stores/use-mode-store";
+import type { EntityMode } from "@/lib/mode";
 import type { RecordBase } from "./types";
 import type { RecordTableDialogs as Dialogs } from "./use-record-table-dialogs";
 
