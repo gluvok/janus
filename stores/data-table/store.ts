@@ -143,9 +143,10 @@ export const useDataTableStore = create<DataTableStoreState>()(
     }),
     {
       name: "mesto_tables_state",
+      // localStorage hydrates synchronously when the store is created in the browser. Readers
+      // render inside <BrowserOnly>, so the server's defaults never reach the page.
       storage: browserStorage(),
       partialize: (state) => ({ tables: state.tables }),
-      skipHydration: true,
       merge: mergePersistedTables,
     },
   ),

@@ -1,5 +1,6 @@
-import { createContext, useContext } from "react";
+import { use } from "react";
 import { create, useStore } from "zustand";
+import { SessionContext } from "./session-context";
 import type { User } from "@/lib/schemas/users";
 
 interface UserState {
@@ -7,9 +8,6 @@ interface UserState {
   isInitialized: boolean;
   setUser: (user: User | null) => void;
 }
-
-/** The signed-in user as read on the server, used until BootingScreen has filled the store. */
-export const SsrUserContext = createContext<User | null | undefined>(undefined);
 
 /** For reads and writes outside React. Components use `useUserStore`. */
 export const userStore = create<UserState>()((set) => ({
@@ -19,13 +17,14 @@ export const userStore = create<UserState>()((set) => ({
 }));
 
 export function useUserStore<T>(selector: (state: UserState) => T): T {
-  const ssrUser = useContext(SsrUserContext);
+  const sessionPromise = use(SessionContext);
+  const isInitialized = useStore(userStore, (state) => state.isInitialized);
+  // Until SessionProvider has filled the store, read the server's session. This suspends until
+  // the session streams in, so callers sit behind a <Suspense> boundary.
+  const ssrUser =
+    !isInitialized && sessionPromise ? (use(sessionPromise)?.user ?? null) : undefined;
   // Through useStore, so the call is recognisably a hook to React Compiler.
   return useStore(userStore, (state) =>
-    selector(
-      !state.isInitialized && ssrUser !== undefined
-        ? { ...state, user: ssrUser, isInitialized: true }
-        : state,
-    ),
+    selector(ssrUser !== undefined ? { ...state, user: ssrUser, isInitialized: true } : state),
   );
 }
