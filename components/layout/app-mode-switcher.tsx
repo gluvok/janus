@@ -1,7 +1,5 @@
 "use client";
 
-import { Suspense, use } from "react";
-import { browser } from "react-dom";
 import type { AppIcon } from "@/lib/icons";
 import { usePathname } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -19,26 +17,17 @@ const MODE_OPTIONS: Array<{
   { value: "manual", label: "Manual", icon: UserEdit01Icon },
 ];
 
-type ModeRoute = NonNullable<ReturnType<typeof parseModeRoute>>;
-
 export function AppModeSwitcher() {
-  const modeRoute = parseModeRoute(usePathname());
+  const pathname = usePathname();
+  const modeRoute = parseModeRoute(pathname);
+  const currentMode = useModeStore((state) =>
+    modeRoute ? state.modes[modeRoute.entity] : "automatic",
+  );
+  const setMode = useModeStore((state) => state.setMode);
+
   if (!modeRoute) {
     return null;
   }
-
-  return (
-    // The server can't see the saved mode, so it renders the toggle with nothing pressed.
-    <Suspense fallback={<ModeToggle modeRoute={modeRoute} value={[]} disabled />}>
-      <SavedModeToggle modeRoute={modeRoute} />
-    </Suspense>
-  );
-}
-
-function SavedModeToggle({ modeRoute }: { modeRoute: ModeRoute }) {
-  use(browser("The automatic/manual mode is saved in localStorage."));
-  const currentMode = useModeStore((state) => state.modes[modeRoute.entity]);
-  const setMode = useModeStore((state) => state.setMode);
 
   // A toggle group lets the pressed item be clicked off; keep one mode always selected.
   const handleModeChange = (value: unknown[]) => {
@@ -48,29 +37,12 @@ function SavedModeToggle({ modeRoute }: { modeRoute: ModeRoute }) {
   };
 
   return (
-    <ModeToggle modeRoute={modeRoute} value={[currentMode]} onValueChange={handleModeChange} />
-  );
-}
-
-function ModeToggle({
-  modeRoute,
-  value,
-  onValueChange,
-  disabled,
-}: {
-  modeRoute: ModeRoute;
-  value: EntityMode[];
-  onValueChange?: (value: unknown[]) => void;
-  disabled?: boolean;
-}) {
-  return (
     <ToggleGroup
       variant="outline"
       size="sm"
       spacing={0}
-      value={value}
-      onValueChange={onValueChange}
-      disabled={disabled}
+      value={[currentMode]}
+      onValueChange={handleModeChange}
       aria-label={`${modeRoute.title} mode`}
     >
       {MODE_OPTIONS.map((option) => (

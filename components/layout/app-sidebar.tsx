@@ -42,31 +42,10 @@ function isSystemDialog(url: string): url is SystemDialog {
   return (SYSTEM_DIALOGS as readonly string[]).includes(url);
 }
 
-/** The signed-in user's menu and account dialog. Reads the session, so it sits behind Suspense. */
-function SidebarAccount() {
-  const accountUser = useUserStore((state) => state.user);
-  const [isAccountOpen, setIsAccountOpen] = React.useState(false);
-
-  if (!accountUser) return null;
-
-  return (
-    <>
-      <NavUser
-        user={{
-          name: accountUser.name,
-          username: accountUser.username,
-          initials: getInitials(accountUser.name),
-          role: accountUser.role,
-        }}
-        onOpenAccount={() => setIsAccountOpen(true)}
-      />
-      <AccountDialog open={isAccountOpen} onOpenChange={setIsAccountOpen} user={accountUser} />
-    </>
-  );
-}
-
 export function AppSidebar() {
+  const accountUser = useUserStore((state) => state.user);
   const [openDialog, setOpenDialog] = React.useState<SystemDialog | null>(null);
+  const [isAccountOpen, setIsAccountOpen] = React.useState(false);
   const { isMobile, setOpenMobile } = useSidebar();
 
   const closeDialog = (open: boolean) => {
@@ -114,20 +93,27 @@ export function AppSidebar() {
           />
         </SidebarContent>
         <SidebarFooter>
-          {/* Same height as the user menu, so the sidebar doesn't shift when it streams in. */}
-          <React.Suspense fallback={<div className="h-12" />}>
-            <SidebarAccount />
-          </React.Suspense>
+          {accountUser && (
+            <NavUser
+              user={{
+                name: accountUser.name,
+                username: accountUser.username,
+                initials: getInitials(accountUser.name),
+                role: accountUser.role,
+              }}
+              onOpenAccount={() => setIsAccountOpen(true)}
+            />
+          )}
         </SidebarFooter>
         <SidebarRail />
       </Sidebar>
 
-      {/* Their own boundary: a suspending dialog must not take the sidebar with it. */}
-      <React.Suspense fallback={null}>
-        <SettingsDialog open={openDialog === "#settings"} onOpenChange={closeDialog} />
-        <GuidebookDialog open={openDialog === "#guidebook"} onOpenChange={closeDialog} />
-        <SupportDialog open={openDialog === "#support"} onOpenChange={closeDialog} />
-      </React.Suspense>
+      <SettingsDialog open={openDialog === "#settings"} onOpenChange={closeDialog} />
+      <GuidebookDialog open={openDialog === "#guidebook"} onOpenChange={closeDialog} />
+      <SupportDialog open={openDialog === "#support"} onOpenChange={closeDialog} />
+      {accountUser && (
+        <AccountDialog open={isAccountOpen} onOpenChange={setIsAccountOpen} user={accountUser} />
+      )}
     </>
   );
 }

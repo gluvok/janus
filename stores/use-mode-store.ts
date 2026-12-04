@@ -30,10 +30,11 @@ export const useModeStore = create<ModeStoreState>()(
     }),
     {
       name: "mesto_entity_mode",
-      // localStorage hydrates synchronously when the store is created in the browser. Readers
-      // render inside <BrowserOnly>, so the server's defaults never reach the page.
       storage: browserStorage(),
       partialize: (state) => ({ modes: state.modes }),
+      // Loaded by BootingScreen before any page mounts, so the server and first client
+      // render agree.
+      skipHydration: true,
       // Deep-merge so a mode key added later keeps its default for already-persisted stores.
       merge: (persisted, current) => ({
         ...current,

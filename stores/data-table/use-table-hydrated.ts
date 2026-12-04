@@ -14,7 +14,7 @@ export function useTableHydrated(): boolean {
   const hydrated = useSyncExternalStore(
     subscribeToHydration,
     () => useDataTableStore.persist.hasHydrated(),
-    // The server never sees the saved state in localStorage.
+    // Hydration is skipped on the server (`skipHydration`).
     () => false,
   );
 

@@ -1,10 +1,13 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Manrope } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { Toaster } from "@/components/ui/toast";
-import { UnauthorizedRedirect } from "@/components/app-shell/unauthorized-redirect";
+import { BootSplash } from "@/components/app-shell/boot-splash";
+import { BootingScreen } from "@/components/app-shell/booting-screen";
 import { QueryProvider } from "@/components/app-shell/query-provider";
+import { getServerSession } from "@/lib/auth";
 
 const manrope = Manrope({
   subsets: ["latin"],
@@ -29,6 +32,17 @@ export const metadata: Metadata = {
   description: "Mesto Automations Platform",
 };
 
+/** Reads the request's session, so it streams in behind the static document shell. */
+async function SessionShell({ children }: { children: React.ReactNode }) {
+  const session = await getServerSession();
+
+  return (
+    <BootingScreen initialUser={session?.user ?? null} initialFactory={session?.factory ?? null}>
+      {children}
+    </BootingScreen>
+  );
+}
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
@@ -43,8 +57,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <body>
         <QueryProvider>
-          <UnauthorizedRedirect />
-          {children}
+          <Suspense fallback={<BootSplash />}>
+            <SessionShell>{children}</SessionShell>
+          </Suspense>
         </QueryProvider>
         <Toaster />
       </body>

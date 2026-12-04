@@ -1,6 +1,5 @@
-import { use } from "react";
+import { createContext, useContext } from "react";
 import { create, useStore } from "zustand";
-import { SessionContext } from "./session-context";
 import type { Factory } from "@/lib/schemas/factory";
 
 interface FactoryState {
@@ -8,6 +7,9 @@ interface FactoryState {
   isInitialized: boolean;
   setFactory: (factory: Factory | null) => void;
 }
+
+/** The factory as read on the server, used until BootingScreen has filled the store. */
+export const SsrFactoryContext = createContext<Factory | null | undefined>(undefined);
 
 /** For reads and writes outside React. Components use `useFactoryStore`. */
 export const factoryStore = create<FactoryState>()((set) => ({
@@ -17,16 +19,13 @@ export const factoryStore = create<FactoryState>()((set) => ({
 }));
 
 export function useFactoryStore<T>(selector: (state: FactoryState) => T): T {
-  const sessionPromise = use(SessionContext);
-  const isInitialized = useStore(factoryStore, (state) => state.isInitialized);
-  // Until SessionProvider has filled the store, read the server's session. This suspends until
-  // the session streams in, so callers sit behind a <Suspense> boundary.
-  const ssrFactory =
-    !isInitialized && sessionPromise ? (use(sessionPromise)?.factory ?? null) : undefined;
+  const ssrFactory = useContext(SsrFactoryContext);
   // Through useStore, so the call is recognisably a hook to React Compiler.
   return useStore(factoryStore, (state) =>
     selector(
-      ssrFactory !== undefined ? { ...state, factory: ssrFactory, isInitialized: true } : state,
+      !state.isInitialized && ssrFactory !== undefined
+        ? { ...state, factory: ssrFactory, isInitialized: true }
+        : state,
     ),
   );
 }
