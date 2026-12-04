@@ -5,6 +5,10 @@ import { LoadingState } from "@/components/data-table/loading-state";
 import { ActivitySummary } from "./_components/dashboard/activity-summary";
 import { DashboardHeading } from "./_components/dashboard/dashboard-heading";
 
+// BootingScreen renders pages only in the browser, once saved table state has loaded, so the
+// server has nothing to validate for instant navigation here.
+export const instant = false;
+
 export const metadata: Metadata = { title: "Home" };
 
 export default function Home() {
