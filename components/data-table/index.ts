@@ -1,5 +1,3 @@
-"use client";
-
 export { DataTableBulkActionsBar } from "./bulk-actions-bar";
 
 export { DataTableColumnHeader } from "./column-header";

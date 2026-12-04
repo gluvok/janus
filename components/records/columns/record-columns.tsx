@@ -1,5 +1,3 @@
-"use client";
-
 import type { ReactNode } from "react";
 import type { ColumnHelper, RowData, Table } from "@tanstack/react-table";
 import {

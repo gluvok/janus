@@ -1,5 +1,3 @@
-"use client";
-
 import type { ColumnHelper, RowData } from "@tanstack/react-table";
 import {
   DEFAULT_COLUMN_METADATA,
