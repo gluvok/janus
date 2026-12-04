@@ -31,13 +31,6 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: { default: "Mesto", template: "%s | Mesto" },
   description: "Mesto Automations Platform",
-  icons: {
-    icon: [
-      { url: "/icon.png", type: "image/png" },
-      { url: "/favicon.ico", sizes: "32x32" },
-    ],
-    apple: "/logo.png",
-  },
 };
 
 /** Reads the request's session, so it streams in behind the static document shell. */
