@@ -2,7 +2,7 @@ import "server-only";
 import crypto from "node:crypto";
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { connection } from "next/server";
+import { after, connection } from "next/server";
 import { parseCookie } from "cookie";
 import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
@@ -82,7 +82,10 @@ export async function getSessionUser(token: string): Promise<SessionData | null>
 
   const expiresAtMs = new Date(data.expires_at).getTime();
   if (expiresAtMs <= Date.now()) {
-    await supabase.from("sessions").delete().eq("token_hash", tokenHash);
+    // The expiry check already rejects it; removing the row doesn't need to hold the response.
+    after(async () => {
+      await supabase.from("sessions").delete().eq("token_hash", tokenHash);
+    });
     return null;
   }
 
