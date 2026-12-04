@@ -15,19 +15,27 @@ export function getErrorMessage(err: unknown, fallback: string): string {
   return fallback;
 }
 
+// A fixed locale, so the server and the browser format the same way. Times stay in the viewer's
+// own time zone on purpose: call formatDateTime only from UI that renders in the browser.
 const dateTimeFormat = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
   timeStyle: "short",
 });
+const numberFormat = new Intl.NumberFormat("en-US");
 
-/** One date-time format for tables, cards and audit logs. */
+/** One date-time format for tables, cards and audit logs, in the viewer's time zone. */
 export function formatDateTime(isoString: string): string {
   return dateTimeFormat.format(new Date(isoString));
 }
 
+/** A count or quantity with thousands separators. */
+export function formatNumber(value: number): string {
+  return numberFormat.format(value);
+}
+
 /** A weight in kilograms with thousands separators; the unit is shown separately. */
 export function formatKg(value: number): string {
-  return value.toLocaleString();
+  return formatNumber(value);
 }
 
 /** Up to two initials for an avatar: one from each of the first two words of a name. */

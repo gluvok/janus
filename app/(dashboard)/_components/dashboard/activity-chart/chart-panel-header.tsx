@@ -1,6 +1,6 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { AppIcon } from "@/lib/icons";
-import { formatKg } from "@/lib/utils";
+import { formatKg, formatNumber } from "@/lib/utils";
 
 /** The card's icon, title and total, with net weight on the right when the chart has weights. */
 export function ChartPanelHeader({
@@ -24,7 +24,7 @@ export function ChartPanelHeader({
           {title}
         </h3>
         <span className="font-heading text-2xl font-semibold tracking-tight text-foreground tabular-nums">
-          {total?.toLocaleString() ?? "–"}
+          {total === null ? "–" : formatNumber(total)}
         </span>
       </div>
       {showNet && (

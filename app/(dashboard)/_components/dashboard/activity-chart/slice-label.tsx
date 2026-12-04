@@ -1,5 +1,5 @@
 import type { PieLabelRenderProps } from "recharts";
-import { formatKg } from "@/lib/utils";
+import { formatKg, formatNumber } from "@/lib/utils";
 import type { Series } from "../activity-series";
 import {
   LINE_HEIGHT,
@@ -27,7 +27,7 @@ function renderSliceLabel(
   const nameLines = compact ? name.split(" ") : [name];
   const lines = [
     ...nameLines.map((text) => ({ text, className: ON_CHART_LABEL })),
-    { text: `${value.toLocaleString()} · ${share}%`, className: ON_CHART_DETAIL },
+    { text: `${formatNumber(value)} · ${share}%`, className: ON_CHART_DETAIL },
     ...(net === undefined ? [] : [{ text: `${formatKg(net)} kg`, className: ON_CHART_DETAIL }]),
   ];
   // Stack the lines and centre the block on the slice.

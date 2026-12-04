@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/select";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
-import { cn } from "@/lib/utils";
+import { cn, formatNumber } from "@/lib/utils";
 import { type DataTableFeatures } from "./features";
 
 const PAGE_SIZE_OPTIONS = [
@@ -53,7 +53,7 @@ export function DataTablePagination<TData extends RowData>({
             <span className="font-medium text-foreground">{selectedCount}</span> selected of{" "}
           </>
         )}
-        <span className="font-medium text-foreground">{totalCount.toLocaleString()}</span>{" "}
+        <span className="font-medium text-foreground">{formatNumber(totalCount)}</span>{" "}
         {totalCount === 1 ? "result" : "results"}
       </div>
       <div className="flex w-full items-center justify-between gap-2 lg:w-auto lg:justify-end lg:gap-6">

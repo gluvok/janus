@@ -1,4 +1,5 @@
 import type { Series } from "../activity-series";
+import { formatNumber } from "@/lib/utils";
 
 /**
  * The series the chart draws, with each one's share of `total` and its ring label. Zero-value
@@ -12,7 +13,7 @@ export function toDrawnSeries(series: Series[] | null, total: number | null) {
       return {
         ...item,
         share,
-        barLabel: `${item.name} · ${item.value.toLocaleString()} · ${share}%`,
+        barLabel: `${item.name} · ${formatNumber(item.value)} · ${share}%`,
       };
     });
 }

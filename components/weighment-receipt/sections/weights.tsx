@@ -6,6 +6,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { appIcons, type AppIcon } from "@/lib/icons";
 import { ReceiptIcon, ReceiptSection } from "./section";
+import { formatNumber } from "@/lib/utils";
 
 interface WeightMetricCardProps {
   label: string;
@@ -30,7 +31,7 @@ function WeightMetricCard({
       </span>
       <div className="flex items-baseline gap-1">
         <span className="font-mono text-lg font-bold text-[#1f241d] tabular-nums">
-          {value.toLocaleString()}
+          {formatNumber(value)}
         </span>
         <span className="text-2xs font-semibold text-[#5f6558]">kg</span>
       </div>
@@ -69,7 +70,7 @@ export function WeighmentReceiptWeights({ weighment }: { weighment: CommonWeight
           </span>
           <div className="flex items-baseline gap-1">
             <span className="font-mono text-2xl font-black text-[#4a6741] tabular-nums tracking-tight">
-              {weighment.net.toLocaleString()}
+              {formatNumber(weighment.net)}
             </span>
             <span className="text-xs font-bold text-[#4a6741]/85">kg</span>
           </div>
@@ -100,7 +101,7 @@ export function EntryReceiptWeight({
           </span>
           <div className="flex items-baseline gap-1.5">
             <span className={`font-mono text-2xl font-black tabular-nums tracking-tight ${accent}`}>
-              {Number(weight).toLocaleString()}
+              {formatNumber(Number(weight))}
             </span>
             <span className={`text-xs font-bold ${accent}`}>kg</span>
           </div>

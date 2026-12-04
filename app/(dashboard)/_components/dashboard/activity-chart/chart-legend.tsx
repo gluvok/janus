@@ -1,5 +1,5 @@
 import type { ChartConfig } from "@/components/ui/chart";
-import { cn, formatKg } from "@/lib/utils";
+import { cn, formatKg, formatNumber } from "@/lib/utils";
 import { SERIES_COLORS, type Series, type SeriesKey } from "../activity-series";
 
 /** Every series with its exact count and share (and net weight), even when it is zero. */
@@ -40,7 +40,7 @@ export function ChartLegend({
               {value !== undefined && total ? `${Math.round((value / total) * 100)}%` : ""}
             </span>
             <span className="w-8 text-right font-medium text-foreground tabular-nums">
-              {value?.toLocaleString() ?? "–"}
+              {value === undefined ? "–" : formatNumber(value)}
             </span>
             {showNet && (
               <span className="w-16 text-right font-medium text-foreground tabular-nums">
