@@ -8,6 +8,7 @@ import { factoryStore } from "@/stores/use-factory-store";
 import { useDataTableStore } from "@/stores/data-table";
 import { useModeStore } from "@/stores/use-mode-store";
 import { BootSplash } from "@/components/app-shell/boot-splash";
+import { SidebarDefaultProvider } from "@/components/app-shell/sidebar-default";
 import { toast } from "@/components/ui/toast";
 import type { User } from "@/lib/schemas/users";
 import type { Factory } from "@/lib/schemas/factory";
@@ -15,10 +16,16 @@ import type { Factory } from "@/lib/schemas/factory";
 interface BootingScreenProps {
   initialUser: User | null;
   initialFactory: Factory | null;
+  sidebarOpen: boolean;
   children: React.ReactNode;
 }
 
-export function BootingScreen({ initialUser, initialFactory, children }: BootingScreenProps) {
+export function BootingScreen({
+  initialUser,
+  initialFactory,
+  sidebarOpen,
+  children,
+}: BootingScreenProps) {
   const router = useRouter();
 
   // Runs before the effect below, so the stores are filled before any page mounts.
@@ -68,5 +75,5 @@ export function BootingScreen({ initialUser, initialFactory, children }: Booting
 
   if (!ready) return <BootSplash />;
 
-  return children;
+  return <SidebarDefaultProvider open={sidebarOpen}>{children}</SidebarDefaultProvider>;
 }

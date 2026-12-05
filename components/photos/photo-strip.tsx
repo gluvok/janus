@@ -30,7 +30,7 @@ export function PhotoStrip({ photos }: { photos: DetailPhoto[] }) {
               src={photo.url}
               alt={`${photo.direction ? `${photo.direction === "in" ? "In" : "Out"} photo` : "Photo"} ${idx + 1}`}
               loading="lazy"
-              className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-110 group-focus-visible:scale-110 motion-reduce:transition-none"
+              className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-105 group-focus-visible:scale-105 motion-reduce:transition-none"
             />
             {photo.direction && (
               <span

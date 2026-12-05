@@ -138,3 +138,24 @@
     @apply font-sans;
   }
 }
+
+/* People who asked for less motion get instant state changes: dialogs, popovers and panels
+   still open and close, without sliding or zooming, and nothing loops. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Floating chrome goes solid for people who asked for less transparency. */
+@media (prefers-reduced-transparency: reduce) {
+  .chrome-translucent {
+    background-color: var(--chrome-solid, var(--background)) !important;
+    backdrop-filter: none !important;
+  }
+}

@@ -8,20 +8,16 @@ import { Button } from "@/components/ui/button";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { AppBreadcrumb } from "@/components/layout/app-breadcrumb";
 import { AppModeSwitcher } from "@/components/layout/app-mode-switcher";
+import { useSidebarDefaultOpen } from "@/components/app-shell/sidebar-default";
 
 /** The sidebar and header around every dashboard page. */
-export function DashboardShell({
-  defaultOpen,
-  children,
-}: {
-  defaultOpen: boolean;
-  children: React.ReactNode;
-}) {
+export function DashboardShell({ children }: { children: React.ReactNode }) {
+  const defaultOpen = useSidebarDefaultOpen();
   return (
     <SidebarProvider defaultOpen={defaultOpen} className="h-full">
       <AppSidebar />
       <SidebarInset className="min-w-0 h-svh max-h-svh flex flex-col">
-        <header className="grid h-16 shrink-0 grid-cols-[auto_1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-border/75 bg-background/85 backdrop-blur-xs px-3 sm:px-4 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-16">
+        <header className="grid h-16 shrink-0 grid-cols-[auto_1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-border/75 chrome-translucent bg-background/85 backdrop-blur-xs px-3 sm:px-4 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-16">
           <div className="col-start-1 flex min-w-0 items-center gap-2">
             <SidebarTrigger className="-ml-1 shrink-0" />
             <Separator

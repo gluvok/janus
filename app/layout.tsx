@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { Geist, Geist_Mono, Manrope } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
@@ -27,17 +28,28 @@ const geistMono = Geist_Mono({
   preload: true,
 });
 
+// Written by the sidebar in components/ui when it is opened or closed.
+const SIDEBAR_COOKIE_NAME = "sidebar_state";
+
 export const metadata: Metadata = {
   title: { default: "Mesto", template: "%s | Mesto" },
   description: "Mesto Automations Platform",
 };
 
-/** Reads the request's session, so it streams in behind the static document shell. */
+/**
+ * Reads the request's session and the saved sidebar state, so they stream in behind the static
+ * document shell. Both are read here because this boundary is shown once: the dashboard below
+ * it then needs no loading boundary of its own.
+ */
 async function SessionShell({ children }: { children: React.ReactNode }) {
-  const session = await getServerSession();
+  const [session, cookieStore] = await Promise.all([getServerSession(), cookies()]);
 
   return (
-    <BootingScreen initialUser={session?.user ?? null} initialFactory={session?.factory ?? null}>
+    <BootingScreen
+      initialUser={session?.user ?? null}
+      initialFactory={session?.factory ?? null}
+      sidebarOpen={cookieStore.get(SIDEBAR_COOKIE_NAME)?.value !== "false"}
+    >
       {children}
     </BootingScreen>
   );

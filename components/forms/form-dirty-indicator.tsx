@@ -10,7 +10,7 @@ export function FormDirtyIndicator({ isDirty, className }: FormDirtyIndicatorPro
     <div className={cn("flex items-center gap-2 text-2xs text-muted-foreground", className)}>
       <span
         className={cn(
-          "size-2 shrink-0 rounded-full",
+          "size-1.5 shrink-0 rounded-full",
           isDirty ? "animate-pulse bg-warning" : "bg-success",
         )}
       />

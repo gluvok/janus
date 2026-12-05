@@ -22,7 +22,7 @@ export function CarouselDots({
           size="icon-xs"
           onClick={() => onSelect(idx)}
           className={cn(
-            "size-2 rounded-full p-0 transition-all",
+            "size-2 rounded-full p-0 transition-[width,background-color]",
             current === idx + 1
               ? "bg-primary w-4"
               : "bg-muted-foreground/30 hover:bg-muted-foreground/60",

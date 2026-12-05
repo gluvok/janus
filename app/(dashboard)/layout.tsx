@@ -1,22 +1,7 @@
-import { Suspense } from "react";
-import { cookies } from "next/headers";
-import { BootSplash } from "@/components/app-shell/boot-splash";
 import { DashboardShell } from "@/components/app-shell/dashboard-shell";
 
-/** Reads the saved sidebar state, so it streams in behind the static document shell. */
-async function SidebarStateShell({ children }: { children: React.ReactNode }) {
-  const cookieStore = await cookies();
-  return (
-    <DashboardShell defaultOpen={cookieStore.get("sidebar_state")?.value !== "false"}>
-      {children}
-    </DashboardShell>
-  );
-}
-
+// No loading boundary here: the root layout reads the session and the saved sidebar state, so
+// arriving from the login page doesn't show the boot splash a second time.
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <Suspense fallback={<BootSplash />}>
-      <SidebarStateShell>{children}</SidebarStateShell>
-    </Suspense>
-  );
+  return <DashboardShell>{children}</DashboardShell>;
 }
