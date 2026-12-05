@@ -3,28 +3,28 @@
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { http } from "@/lib/http";
-import { PasswordInput } from "@/components/ui/password-input";
-import { Spinner } from "@/components/ui/spinner";
 import {
   DialogActionFooter,
   FormErrorBanner,
-  FormField,
   FormRequiredNotice,
   FormRootError,
   setFormServerError,
 } from "@/components/forms";
-import { FullNameField, UsernameField, PasswordField } from "@/components/forms/user-fields";
+import { FullNameField, UsernameField } from "@/components/forms/user-fields";
 import { DetailsTimestamps } from "@/components/record-details";
 import { toast } from "@/components/ui/toast";
-import { cn, getErrorMessage } from "@/lib/utils";
-import { Key01Icon } from "@hugeicons/core-free-icons";
+import { getErrorMessage } from "@/lib/utils";
 import { createUpdateMeSchema, type UpdateMeInput, type User } from "@/lib/schemas/users";
 import { userStore } from "@/stores/use-user-store";
 import { useUpdateFilterOptions } from "@/hooks/use-filter-options";
+import { AccountPasswordFields } from "./account-password-fields";
 import { buildUpdateMePayload } from "./build-update-payload";
 import { useMyProfile } from "./use-my-profile";
 
-/** Mounted with the dialog: each opening re-reads the profile and starts from it. */
+/**
+ * Mounted with the dialog. It opens at once on the saved profile, as Factory Settings does, and
+ * quietly re-reads it in the background to pick up changes made elsewhere.
+ */
 export function AccountForm({
   user,
   onSaved,
@@ -41,10 +41,12 @@ export function AccountForm({
 
   const form = useForm({
     resolver: zodResolver(createUpdateMeSchema(user.username)),
-    // Follows the profile: the form restarts from it once the fresh copy arrives.
+    // Follows the profile: the form restarts from it once the fresh copy arrives, keeping
+    // anything already typed, since the form is usable while that copy is on its way.
     values: { name: user.name, username: user.username, currentPassword: "", password: "" },
+    resetOptions: { keepDirtyValues: true },
   });
-  const { control, handleSubmit, setError } = form;
+  const { handleSubmit, setError } = form;
 
   const onSubmit = async (values: UpdateMeInput) => {
     const payload = buildUpdateMePayload(values, user.username);
@@ -74,71 +76,35 @@ export function AccountForm({
   };
 
   return (
-    <div className="relative">
-      {profile.isFetching && (
-        <div className="absolute inset-0 z-20 flex items-center justify-center rounded-lg bg-background/60 backdrop-blur-sm">
-          <Spinner className="size-6 text-primary" />
-        </div>
-      )}
+    <div className="flex flex-col gap-4 pt-1 pb-0">
+      <DetailsTimestamps
+        createdAt={user.created_at}
+        updatedAt={user.updated_at}
+        createdLabel="Member since"
+      />
 
-      <div
-        className={cn(
-          "flex flex-col gap-4 pt-1 pb-0 transition-opacity",
-          profile.isFetching ? "pointer-events-none opacity-40 select-none" : "opacity-100",
-        )}
-      >
-        <DetailsTimestamps
-          createdAt={user.created_at}
-          updatedAt={user.updated_at}
-          createdLabel="Member since"
-        />
+      <FormProvider {...form}>
+        <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+          <FormRequiredNotice />
+          <FormErrorBanner
+            error={
+              profile.isError
+                ? getErrorMessage(profile.error, "Failed to load latest profile.")
+                : null
+            }
+          />
+          <FormRootError />
 
-        <FormProvider {...form}>
-          <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-            <FormRequiredNotice />
-            <FormErrorBanner
-              error={
-                profile.isError
-                  ? getErrorMessage(profile.error, "Failed to load latest profile.")
-                  : null
-              }
-            />
-            <FormRootError />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <FullNameField placeholder="e.g. Alex Morgan" description="Your display name." />
+            <UsernameField placeholder="e.g. admin1" description="Lowercase handle." />
+          </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <FullNameField placeholder="e.g. Alex Morgan" description="Your display name." />
-              <UsernameField placeholder="e.g. admin1" description="Lowercase handle." />
-            </div>
+          <AccountPasswordFields currentUsername={user.username} />
 
-            <PasswordField
-              required={false}
-              placeholder="Leave blank to keep current"
-              description="Needs your current password below."
-            />
-
-            <FormField
-              control={control}
-              name="currentPassword"
-              label="Current Password (Optional)"
-              icon={Key01Icon}
-              required={false}
-              description="Only needed when changing your username or password."
-            >
-              {(field) => (
-                <PasswordInput
-                  {...field}
-                  value={field.value ?? ""}
-                  placeholder="Enter current password to confirm"
-                  className="h-8 text-xs"
-                  autoComplete="current-password"
-                />
-              )}
-            </FormField>
-
-            <DialogActionFooter onCancel={onClose} submitLabel="Save Changes" />
-          </form>
-        </FormProvider>
-      </div>
+          <DialogActionFooter onCancel={onClose} submitLabel="Save Changes" />
+        </form>
+      </FormProvider>
     </div>
   );
 }
