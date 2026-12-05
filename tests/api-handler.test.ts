@@ -66,3 +66,21 @@ test("a state-changing request must come from this site's own origin", () => {
   // Reads change nothing, and same-origin GETs don't always carry Origin.
   expect(() => assertSameOrigin(request("GET", host))).not.toThrow();
 });
+
+test("a device key lookup that fails is a 500 and doesn't count as a wrong key", async () => {
+  const { handleDeviceApiRoute } = await import("../lib/api/route-handlers.ts");
+  const { DEVICE_KEY_FAILURES_ALLOWED } = await import("../lib/rate-limit/index.ts");
+  const route = handleDeviceApiRoute(async () => {
+    throw new Error("unreachable");
+  });
+  const deviceRequest = () =>
+    new Request("http://localhost/api/entries/automatic", {
+      method: "POST",
+      headers: { "x-api-key": "a".repeat(64), "x-forwarded-for": "10.9.0.1" },
+    });
+
+  // A database outage must not lock every weighbridge behind the site's address out.
+  for (let i = 0; i <= DEVICE_KEY_FAILURES_ALLOWED; i++) {
+    expect((await route(deviceRequest())).status).toBe(500);
+  }
+});

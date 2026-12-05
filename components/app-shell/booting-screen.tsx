@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { setUnauthorizedHandler } from "@/lib/http";
-import { SsrUserContext, userStore } from "@/stores/use-user-store";
-import { SsrFactoryContext, factoryStore } from "@/stores/use-factory-store";
+import { userStore } from "@/stores/use-user-store";
+import { factoryStore } from "@/stores/use-factory-store";
 import { useDataTableStore } from "@/stores/data-table";
 import { useModeStore } from "@/stores/use-mode-store";
 import { BootSplash } from "@/components/app-shell/boot-splash";
@@ -21,6 +21,7 @@ interface BootingScreenProps {
 export function BootingScreen({ initialUser, initialFactory, children }: BootingScreenProps) {
   const router = useRouter();
 
+  // Runs before the effect below, so the stores are filled before any page mounts.
   useEffect(() => {
     userStore.getState().setUser(initialUser);
     factoryStore.getState().setFactory(initialFactory);
@@ -67,9 +68,5 @@ export function BootingScreen({ initialUser, initialFactory, children }: Booting
 
   if (!ready) return <BootSplash />;
 
-  return (
-    <SsrUserContext.Provider value={initialUser}>
-      <SsrFactoryContext.Provider value={initialFactory}>{children}</SsrFactoryContext.Provider>
-    </SsrUserContext.Provider>
-  );
+  return children;
 }

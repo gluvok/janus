@@ -16,7 +16,8 @@ export function useWeighmentPdfDownload() {
   const runDownload = async (id: number, task: () => Promise<void>) => {
     // The download helpers report their own failures, so a rejection is only cleared here.
     setDownloadingId(id);
-    const done = () => setDownloadingId(null);
+    // A later download may have started meanwhile; leave its spinner alone.
+    const done = () => setDownloadingId((current) => (current === id ? null : current));
     await task().then(done, done);
   };
 

@@ -2,8 +2,9 @@
 -- Target: Supabase Postgres 15+
 
 -- ----------------------------------------------------------------------------
--- 0. Safe Idempotent Cleanup (Reverse Dependency Order)
--- Safe to execute on both fresh (empty) and existing databases.
+-- 0. Cleanup (Reverse Dependency Order)
+-- DESTRUCTIVE: drops every table and its data. Use this file only to build a fresh
+-- database; change a live one with the files in migrations/.
 -- ----------------------------------------------------------------------------
 DROP VIEW IF EXISTS public.users_view CASCADE;
 DROP VIEW IF EXISTS public.manual_changelogs_view CASCADE;

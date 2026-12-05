@@ -9,19 +9,18 @@ export {
   createNameColumn,
 } from "./columns/base-columns";
 
-export {
-  createCopyActionsColumn,
-  createEditableActionsColumn,
-  createFullActionsColumn,
-} from "./columns/actions-columns";
+export { createCopyActionsColumn, createMenuActionsColumn } from "./columns/actions-columns";
 
 export { DEFAULT_COLUMN_METADATA } from "./columns/column-metadata";
 
 export { EDITED_ROW_CLASS, VOID_ROW_CLASS } from "./content";
 
-export { DetailsCellButton, type RowDetailsButtonProps } from "./row-actions";
-
-export { UnavailableActionDialog } from "@/components/dialogs/unavailable-action-dialog";
+export {
+  DetailsCellButton,
+  EditableRowActions,
+  FullRowActions,
+  type RowDetailsButtonProps,
+} from "./row-actions";
 
 export { type FacetedFilterOption } from "./toolbar/faceted-filter";
 

@@ -33,11 +33,6 @@ export function formatNumber(value: number): string {
   return numberFormat.format(value);
 }
 
-/** A weight in kilograms with thousands separators; the unit is shown separately. */
-export function formatKg(value: number): string {
-  return formatNumber(value);
-}
-
 /** Up to two initials for an avatar: one from each of the first two words of a name. */
 export function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/);

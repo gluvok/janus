@@ -24,7 +24,7 @@ import { isAutomaticEntryEdited } from "@/lib/rbac";
 import type { EntityMode } from "@/stores/use-mode-store";
 import { isManualEntry, type AutomaticEntry, type ManualEntry } from "@/lib/schemas/entries";
 import { appIcons } from "@/lib/icons";
-import { formatKg } from "@/lib/utils";
+import { formatNumber } from "@/lib/utils";
 
 export function EntryDetails({
   entry,
@@ -47,7 +47,7 @@ export function EntryDetails({
         <StatTile
           label="Weight"
           icon={WeightScale01Icon}
-          value={formatKg(entry.weight)}
+          value={formatNumber(entry.weight)}
           unit="kg"
           emphasis
         />

@@ -3,7 +3,7 @@ import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
 import { apiKeySchema } from "@/lib/validation/helpers";
 import { AuthError } from "./errors";
-import { hashSessionToken } from "./hash";
+import { sha256Hex } from "./hash";
 
 export interface AuthenticatedCenter {
   id: number;
@@ -20,7 +20,7 @@ export async function authenticateCenter(req: Request): Promise<AuthenticatedCen
     throw new AuthError("Unauthorized", StatusCodes.UNAUTHORIZED);
   }
 
-  const keyHash = hashSessionToken(parsed.data);
+  const keyHash = sha256Hex(parsed.data);
   const { data, error } = await supabase
     .from("centers")
     .select("id, factory_id")

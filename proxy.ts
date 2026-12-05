@@ -95,14 +95,16 @@ export const config = {
   matcher: [
     {
       source:
-        "/((?!_next/static|_next/image|favicon\\.ico|logo\\.png|icon\\.png|apple-icon\\.png|robots\\.txt).*)",
-      // Prefetches skip the proxy and its session lookup: they only fetch the route's shell,
-      // and the real navigation still passes through here. Pages re-read the session and
-      // every Route Handler re-verifies it.
+        "/((?!api/|_next/static|_next/image|favicon\\.ico|logo\\.png|icon\\.png|apple-icon\\.png|robots\\.txt).*)",
+      // Page prefetches skip the proxy and its session lookup: they only fetch the route's
+      // shell, the real navigation still passes through here, and pages re-read the session.
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },
       ],
     },
+    // API routes always pass through: the prefetch headers are client-controlled, and the
+    // signed-out rate limit here is what guards the session lookup.
+    "/api/:path*",
   ],
 };

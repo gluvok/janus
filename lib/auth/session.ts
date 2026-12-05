@@ -10,7 +10,7 @@ import type { User } from "@/lib/schemas/users";
 import type { Factory } from "@/lib/schemas/factory";
 import { SESSION_COOKIE_NAME, SESSION_TTL_SECONDS } from "./cookies";
 import { AuthError } from "./errors";
-import { hashSessionToken } from "./hash";
+import { sha256Hex } from "./hash";
 import { cacheSession, readCachedSession, type SessionData } from "./session-cache";
 
 /**
@@ -18,7 +18,7 @@ import { cacheSession, readCachedSession, type SessionData } from "./session-cac
  */
 export async function createSession(userId: number): Promise<{ token: string; expiresAt: string }> {
   const token = crypto.randomUUID();
-  const tokenHash = hashSessionToken(token);
+  const tokenHash = sha256Hex(token);
   const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000).toISOString();
 
   const { error } = await supabase.from("sessions").insert({
@@ -43,7 +43,7 @@ export async function getSessionUser(token: string): Promise<SessionData | null>
   const cached = readCachedSession(token);
   if (cached) return cached;
 
-  const tokenHash = hashSessionToken(token);
+  const tokenHash = sha256Hex(token);
 
   const { data, error } = await supabase
     .from("sessions")
@@ -84,7 +84,8 @@ export async function getSessionUser(token: string): Promise<SessionData | null>
   if (expiresAtMs <= Date.now()) {
     // The expiry check already rejects it; removing the row doesn't need to hold the response.
     after(async () => {
-      await supabase.from("sessions").delete().eq("token_hash", tokenHash);
+      const { error } = await supabase.from("sessions").delete().eq("token_hash", tokenHash);
+      if (error) console.error("[getSessionUser] Expired session delete failed:", error);
     });
     return null;
   }

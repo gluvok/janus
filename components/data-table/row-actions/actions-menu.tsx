@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Copy01Icon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
-import { useCopyAction } from "./use-copy-action";
+import { copyToClipboard } from "./copy-to-clipboard";
 
 function ActionsTrigger() {
   return (
@@ -47,8 +47,6 @@ export function RowActionsMenu({
   children,
   unavailableItems,
 }: RowActionsMenuProps) {
-  const handleCopy = useCopyAction(copyText, copyLabel);
-
   return (
     <div className="flex items-center justify-end">
       <DropdownMenu>
@@ -56,7 +54,10 @@ export function RowActionsMenu({
         <DropdownMenuContent align="end" className={contentClassName}>
           <DropdownMenuGroup>
             <DropdownMenuLabel className="text-xs">Actions</DropdownMenuLabel>
-            <DropdownMenuItem onClick={handleCopy} className="gap-2 text-xs cursor-pointer">
+            <DropdownMenuItem
+              onClick={() => copyToClipboard(copyText, copyLabel)}
+              className="gap-2 text-xs cursor-pointer"
+            >
               <HugeiconsIcon icon={Copy01Icon} className="size-3.5 text-muted-foreground" />
               <span>{copyLabel}</span>
             </DropdownMenuItem>

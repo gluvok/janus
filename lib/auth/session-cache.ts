@@ -10,17 +10,12 @@ export interface SessionData {
   factory: Factory;
 }
 
-interface CachedSessionEntry {
-  data: SessionData;
-  expiresAtMs: number;
-}
-
 /**
  * Verified sessions, kept in this server process's memory for up to a minute. A user who is
  * deleted or demoted is dropped from it at once here, but another instance of the app keeps
  * its own copy until that minute is up.
  */
-const sessionCache = new LRUCache<string, CachedSessionEntry>({
+const sessionCache = new LRUCache<string, SessionData>({
   max: 5000,
   ttl: SESSION_CACHE_TTL_MS,
 });
@@ -30,42 +25,41 @@ export function invalidateSessionCache(token: string): void {
 }
 
 export function invalidateAllUserSessionCache(userId: number): void {
-  for (const [token, entry] of sessionCache.entries()) {
-    if (entry.data.user.id === userId) {
+  for (const [token, session] of sessionCache.entries()) {
+    if (session.user.id === userId) {
       sessionCache.delete(token);
     }
   }
 }
 
 export function updateUserSessionCache(userId: number, updatedUser: User): void {
-  for (const [, entry] of sessionCache.entries()) {
-    if (entry.data.user.id === userId) {
-      entry.data.user = updatedUser;
+  for (const session of sessionCache.values()) {
+    if (session.user.id === userId) {
+      session.user = updatedUser;
     }
   }
 }
 
 export function updateFactorySessionCache(factoryId: number, updatedFactory: Factory): void {
-  for (const [, entry] of sessionCache.entries()) {
-    if (entry.data.factory.id === factoryId) {
-      entry.data.factory = updatedFactory;
+  for (const session of sessionCache.values()) {
+    if (session.factory.id === factoryId) {
+      session.factory = updatedFactory;
     }
   }
 }
 
-/** The cached session for `token`, or null when it isn't cached or has expired. */
+/**
+ * The cached session for `token`, or null when it isn't cached or has expired. Each entry's
+ * TTL is capped at its session's expiry in `cacheSession`, so the cache drops it in time.
+ */
 export function readCachedSession(token: string): SessionData | null {
-  const cached = sessionCache.get(token);
-  if (!cached) return null;
-  if (Date.now() < cached.expiresAtMs) return cached.data;
-  sessionCache.delete(token);
-  return null;
+  return sessionCache.get(token) ?? null;
 }
 
 /** Caches a verified session for at most a minute, and never past its own expiry. */
 export function cacheSession(token: string, data: SessionData, expiresAtMs: number): void {
   const remainingMs = Math.min(SESSION_CACHE_TTL_MS, expiresAtMs - Date.now());
   if (remainingMs > 0) {
-    sessionCache.set(token, { data, expiresAtMs }, { ttl: remainingMs });
+    sessionCache.set(token, data, { ttl: remainingMs });
   }
 }

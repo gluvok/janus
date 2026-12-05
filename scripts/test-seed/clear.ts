@@ -36,7 +36,8 @@ export async function clearDatabase(): Promise<void> {
         );
       }
     }
-  } catch {
-    // Non-fatal if storage is offline or unreachable
+  } catch (err: unknown) {
+    // Storage cleanup is optional; the seed can go on without it.
+    console.warn("  ⚠️ Could not clear the 'mesto' bucket:", err);
   }
 }

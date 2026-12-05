@@ -1,16 +1,12 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import type { ColumnHelper, Row, RowData, Table } from "@tanstack/react-table";
 import type { DataTableFeatures } from "../features";
 import {
   CopyRowAction,
-  EditableRowActions,
-  FullRowActions,
   RowDetailsButton,
   type CopyRowActionProps,
-  type EditableRowActionsProps,
-  type FullRowActionsProps,
   type RowDetailsButtonProps,
 } from "../row-actions";
 
@@ -83,9 +79,11 @@ export function createCopyActionsColumn<TData extends RowData>(
   });
 }
 
-export function createEditableActionsColumn<TData extends RowData>(
+/** Details, then a row actions menu such as `EditableRowActions` or `FullRowActions`. */
+export function createMenuActionsColumn<TData extends RowData, TProps extends object>(
   columnHelper: ColumnHelper<DataTableFeatures, TData>,
-  getActionProps: GetActionProps<TData, EditableRowActionsProps>,
+  Menu: ComponentType<TProps>,
+  getActionProps: GetActionProps<TData, TProps>,
 ) {
   return actionsColumn(columnHelper, (context) => {
     const { detailsTitle, detailsIcon, detailsCompact, renderDetails, ...menuProps } =
@@ -94,24 +92,7 @@ export function createEditableActionsColumn<TData extends RowData>(
       <ActionsCell
         details={{ title: detailsTitle, icon: detailsIcon, compact: detailsCompact, renderDetails }}
       >
-        <EditableRowActions {...menuProps} />
-      </ActionsCell>
-    );
-  });
-}
-
-export function createFullActionsColumn<TData extends RowData>(
-  columnHelper: ColumnHelper<DataTableFeatures, TData>,
-  getActionProps: GetActionProps<TData, FullRowActionsProps>,
-) {
-  return actionsColumn(columnHelper, (context) => {
-    const { detailsTitle, detailsIcon, detailsCompact, renderDetails, ...menuProps } =
-      getActionProps(context);
-    return (
-      <ActionsCell
-        details={{ title: detailsTitle, icon: detailsIcon, compact: detailsCompact, renderDetails }}
-      >
-        <FullRowActions {...menuProps} />
+        <Menu {...(menuProps as TProps)} />
       </ActionsCell>
     );
   });

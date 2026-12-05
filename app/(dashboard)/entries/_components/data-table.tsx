@@ -141,10 +141,8 @@ export function EntriesDataTable({ mode }: { mode: EntityMode }) {
 
       {canEditPlate && (
         <CorrectEntryPlateDialog
-          open={dialogs.correctPlateRecord !== null}
-          onOpenChange={(open) => {
-            if (!open) dialogs.closeCorrectPlate();
-          }}
+          open={dialogs.isCorrectPlateOpen}
+          onOpenChange={dialogs.setIsCorrectPlateOpen}
           // Only automatic entries pass evaluatePlateEdit.
           entry={dialogs.correctPlateRecord as AutomaticEntry | null}
           userRole={currentUser?.role}

@@ -6,6 +6,10 @@ import type * as z from "zod";
 import { AuthError } from "@/lib/auth";
 import { RateLimitError } from "@/lib/rate-limit";
 
+/** Postgres error codes the routes turn into 409s. */
+export const PG_UNIQUE_VIOLATION = "23505";
+export const PG_FOREIGN_KEY_VIOLATION = "23503";
+
 export class ServiceError extends Error {
   constructor(
     message: string,

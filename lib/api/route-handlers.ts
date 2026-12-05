@@ -74,7 +74,10 @@ export function handleDeviceApiRoute(
       const ip = getClientIp(request);
       await assertNotBlocked(deviceKeyFailureLimiter, ip, DEVICE_KEY_FAILURES_ALLOWED);
       const center = await authenticateCenter(request).catch(async (err: unknown) => {
-        if (err instanceof AuthError) await recordFailure(deviceKeyFailureLimiter, ip);
+        // Only a wrong key counts: a failed lookup must not block every scale behind this address.
+        if (err instanceof AuthError && err.statusCode === StatusCodes.UNAUTHORIZED) {
+          await recordFailure(deviceKeyFailureLimiter, ip);
+        }
         throw err;
       });
       await enforceRateLimit(deviceLimiter, center.id);

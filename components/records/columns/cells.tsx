@@ -10,7 +10,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Image01Icon } from "@hugeicons/core-free-icons";
 import { appIcons } from "@/lib/icons";
 import type { UserRole } from "@/lib/schemas/users";
-import { cn, formatKg } from "@/lib/utils";
+import { cn, formatNumber } from "@/lib/utils";
 
 export function VehicleNumberCell({ value }: { value: string }) {
   return <span className="font-mono text-xs font-semibold text-foreground">{value}</span>;
@@ -21,7 +21,7 @@ export function KgCell({ value, emphasis = false }: { value: number; emphasis?: 
   return (
     <div className="flex items-baseline gap-1 font-mono text-xs">
       <span className={cn("text-foreground", emphasis ? "font-bold" : "font-medium")}>
-        {formatKg(value)}
+        {formatNumber(value)}
       </span>
       <span className="text-2xs text-muted-foreground">kg</span>
     </div>

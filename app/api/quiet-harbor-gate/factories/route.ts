@@ -3,8 +3,9 @@ import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import argon2 from "argon2";
 import { supabase } from "@/lib/supabase";
-import { hashSessionToken } from "@/lib/auth";
+import { sha256Hex } from "@/lib/auth";
 import {
+  PG_UNIQUE_VIOLATION,
   ServiceError,
   handleAdminApiRoute,
   parseJsonBody,
@@ -16,6 +17,7 @@ import {
   createFactorySchema,
   type CreatedFactory,
 } from "@/lib/schemas/onboarding";
+import { ADMIN_ROLE } from "@/lib/schemas/users";
 
 function newApiKey(): string {
   return crypto.randomBytes(32).toString("hex");
@@ -41,7 +43,7 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
   const { data: factory, error: factoryError } = await supabase
     .from("factories")
     // The column is required and unique, but no route authenticates with a factory key.
-    .insert({ name, api_key_hash: hashSessionToken(newApiKey()) })
+    .insert({ name, api_key_hash: sha256Hex(newApiKey()) })
     .select("id, name")
     .single();
 
@@ -58,7 +60,7 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
   const { error: userError } = await supabase.from("users").insert({
     username: admin.username,
     name: `Admin ${name}`,
-    role: "admin",
+    role: ADMIN_ROLE,
     password_hash: await argon2.hash(admin.password),
     factory_id: factory.id,
   });
@@ -68,7 +70,7 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
         centers.map((center) => ({
           name: center.name,
           factory_id: factory.id,
-          api_key_hash: hashSessionToken(center.api_key),
+          api_key_hash: sha256Hex(center.api_key),
         })),
       );
 
@@ -79,7 +81,7 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
     await supabase.from("users").delete().eq("factory_id", factory.id);
     await supabase.from("factories").delete().eq("id", factory.id);
 
-    if (userError?.code === "23505") {
+    if (userError?.code === PG_UNIQUE_VIOLATION) {
       throw new ServiceError(
         `The username "${admin.username}" is already taken. Use a different factory name.`,
         StatusCodes.CONFLICT,

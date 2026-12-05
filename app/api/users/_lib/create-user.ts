@@ -1,7 +1,7 @@
 import argon2 from "argon2";
 import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
-import { ServiceError } from "@/lib/api";
+import { PG_UNIQUE_VIOLATION, ServiceError } from "@/lib/api";
 import type { CreateUserInput } from "@/lib/schemas/users";
 import { USER_SELECT_PROJECTION } from "./projections";
 
@@ -26,7 +26,7 @@ export async function createUserAccount(data: CreateUserInput, factoryId: number
     .single();
 
   if (insertError) {
-    if (insertError.code === "23505") {
+    if (insertError.code === PG_UNIQUE_VIOLATION) {
       throw new ServiceError(`Username "${username}" is already taken.`, StatusCodes.CONFLICT);
     }
     console.error("[createUserAccount] Insert failed:", insertError);

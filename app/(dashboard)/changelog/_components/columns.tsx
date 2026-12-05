@@ -3,7 +3,8 @@
 import { type ColumnDef } from "@tanstack/react-table";
 import {
   DataTableColumnHeader,
-  createEditableActionsColumn,
+  createMenuActionsColumn,
+  EditableRowActions,
   createIdColumn,
   createTimestampColumn,
   type DataTableFeatures,
@@ -105,7 +106,7 @@ export const changelogColumns: ColumnDef<DataTableFeatures, Changelog, any>[] = 
     meta: { title: "Changed By Role", icon: SecurityCheckIcon },
   }),
   createTimestampColumn(helper, "created_at", "Changed At"),
-  createEditableActionsColumn<Changelog>(helper, ({ row }) => ({
+  createMenuActionsColumn(helper, EditableRowActions, ({ row }) => ({
     detailsTitle: `Change #${row.original.id}`,
     detailsIcon: appIcons.changelog,
     renderDetails: changeDetailsProps(row.original).renderDetails,

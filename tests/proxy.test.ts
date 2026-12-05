@@ -31,6 +31,13 @@ test("prefetches skip the proxy and its session lookup", () => {
   expect(matches("/entries", { purpose: "prefetch" })).toBe(false);
 });
 
+// Any client can send the prefetch headers, so they must not let API calls skip the
+// signed-out rate limit in front of the session lookup.
+test("prefetch headers don't let API routes skip the proxy", () => {
+  expect(matches("/api/entries/automatic", { "next-router-prefetch": "1" })).toBe(true);
+  expect(matches("/api/centers", { purpose: "prefetch" })).toBe(true);
+});
+
 // Each test calls from its own address, so the signed-out rate limit never trips.
 let ip = 0;
 const signedOut = (path: string) =>

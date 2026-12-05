@@ -4,6 +4,7 @@
 
 import { SUPABASE_URL } from "../supabase.ts";
 import { clearDatabase } from "./clear.ts";
+import { cleanTarget } from "./confirm-clean.ts";
 import { seedFactories } from "./factories.ts";
 import { seedUsers } from "./users.ts";
 import { seedCenters } from "./centers.ts";
@@ -13,9 +14,7 @@ import { seedChangelogs } from "./changelogs.ts";
 import type { SeedContext } from "./types.ts";
 
 async function main() {
-  const args = process.argv.slice(2);
-  const shouldClean =
-    args.includes("--clean") || args.includes("--reset") || process.env.RESET === "true";
+  const shouldClean = cleanTarget(process.argv.slice(2), SUPABASE_URL);
 
   console.log("=================================================");
   console.log("🚀 Starting Mesto Modular Test Database Seeder");

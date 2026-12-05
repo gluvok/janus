@@ -11,7 +11,7 @@ import {
   type Changelog,
 } from "@/lib/schemas/changelog";
 import { USER_ROLES } from "@/lib/schemas/users";
-import type { EntityMode } from "@/stores/use-mode-store";
+import type { OperationalMode } from "@/lib/rbac";
 
 const ALLOWED_SORT_COLUMNS = [
   "id",
@@ -34,7 +34,7 @@ const ALLOWED_SORT_COLUMNS = [
 export function executeChangelogsQuery(
   request: Request,
   factoryId: number,
-  mode: EntityMode,
+  mode: OperationalMode,
 ): Promise<NextResponse> {
   return executePaginatedEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], Changelog>({
     request,

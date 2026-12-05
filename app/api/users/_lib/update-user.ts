@@ -1,9 +1,9 @@
 import argon2 from "argon2";
 import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
-import { ServiceError } from "@/lib/api";
+import { PG_UNIQUE_VIOLATION, ServiceError } from "@/lib/api";
 import { updateUserSessionCache, invalidateAllUserSessionCache } from "@/lib/auth";
-import type { UpdateUserInput } from "@/lib/schemas/users";
+import { ADMIN_ROLE, type UpdateUserInput } from "@/lib/schemas/users";
 import { USER_SELECT_PROJECTION } from "./projections";
 
 /**
@@ -35,7 +35,7 @@ export async function updateUserAccount(
     throw new ServiceError("User not found or has been deleted.", StatusCodes.NOT_FOUND);
   }
 
-  if (existing.role === "admin" && existing.id !== actorId) {
+  if (existing.role === ADMIN_ROLE && existing.id !== actorId) {
     throw new ServiceError(
       "Administrators cannot edit another administrator.",
       StatusCodes.FORBIDDEN,
@@ -56,14 +56,14 @@ export async function updateUserAccount(
   let update = supabase.from("users").update(updates).eq("id", id).eq("factory_id", factoryId);
   if (id !== actorId) {
     // Again in the write, so an account promoted since the check above is never edited.
-    update = update.neq("role", "admin");
+    update = update.neq("role", ADMIN_ROLE);
   }
   const { data: updated, error: updateError } = await update
     .select(USER_SELECT_PROJECTION)
     .maybeSingle();
 
   if (updateError) {
-    if (updateError.code === "23505") {
+    if (updateError.code === PG_UNIQUE_VIOLATION) {
       throw new ServiceError(`Username "${username}" is already taken.`, StatusCodes.CONFLICT);
     }
     console.error("[updateUserAccount] Update failed:", updateError);

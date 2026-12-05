@@ -9,7 +9,7 @@ import {
   type EntryType,
   type ManualEntry,
 } from "@/lib/schemas/entries";
-import { formatKg } from "@/lib/utils";
+import { formatNumber } from "@/lib/utils";
 
 function PairedEntryCard({
   label,
@@ -40,7 +40,7 @@ function PairedEntryCard({
       <p className="font-mono text-xs font-semibold text-foreground">{vehicleNumber}</p>
       <p className="flex items-baseline gap-1">
         <span className="font-mono text-base font-semibold tabular-nums text-foreground">
-          {formatKg(weight)}
+          {formatNumber(weight)}
         </span>
         <span className="text-2xs text-muted-foreground">kg</span>
       </p>

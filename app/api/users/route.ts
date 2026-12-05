@@ -1,11 +1,6 @@
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
-import {
-  executePaginatedEntityQuery,
-  executeAllEntityQuery,
-  applyCommaSeparatedEnumFilter,
-  type PaginatedEntityQueryOptions,
-} from "@/lib/api/query";
+import { executeEntityQuery, applyCommaSeparatedEnumFilter } from "@/lib/api/query";
 import {
   handleApiRoute,
   parseJsonBody,
@@ -30,10 +25,7 @@ import { updateUserAccount } from "@/app/api/users/_lib/update-user";
 import { deleteUserAccounts } from "@/app/api/users/_lib/delete-users";
 
 export const GET = handleApiRoute(async (request: Request, context: ApiContext) => {
-  const { searchParams } = new URL(request.url);
-  const isAll = searchParams.get("all") === "true";
-
-  const options: PaginatedEntityQueryOptions<(typeof ALLOWED_SORT_COLUMNS)[number]> = {
+  return executeEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], UserRow>({
     request,
     factoryId: context.factory.id,
     table: "users_view",
@@ -45,13 +37,7 @@ export const GET = handleApiRoute(async (request: Request, context: ApiContext) 
     enumColumns: [{ column: "role", values: USER_ROLES }],
     applyCustomFilters: (query, params) =>
       applyCommaSeparatedEnumFilter(query, params.get("role"), "role", userRoleEnum),
-  };
-
-  if (isAll) {
-    return executeAllEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], UserRow>(options);
-  }
-
-  return executePaginatedEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], UserRow>(options);
+  });
 }, tableReadLimiters.users);
 
 export const POST = handleApiRoute(async (request: Request, context: ApiContext) => {

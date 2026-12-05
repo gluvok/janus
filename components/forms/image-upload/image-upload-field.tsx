@@ -71,7 +71,8 @@ export function ImageUploadField({
         <ImagePreviewCarousel
           previews={previews}
           label={label}
-          disabled={disabled}
+          // The drop appends to the photos it started with, so a removal now would be undone.
+          disabled={disabled || isCompressing}
           onRemove={(file) => {
             setLocalError(null);
             onChange(value.filter((f) => f !== file));

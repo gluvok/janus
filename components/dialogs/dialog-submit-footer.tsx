@@ -6,29 +6,32 @@ import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import type { AppIcon } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
-interface DialogSubmitFooterProps {
+interface DialogSubmitButtonsProps {
   onCancel: () => void;
   isSubmitting: boolean;
   submitLabel: string;
   submitIcon: AppIcon;
+  submitIconClassName?: string;
   variant?: "default" | "destructive";
   /** Runs on click for a dialog that is not a form; without it the button submits the form. */
   onSubmit?: () => void;
-  className?: string;
+  /** Holds submit back on top of `isSubmitting`. */
+  submitDisabled?: boolean;
 }
 
-/** Cancel and submit buttons for a dialog; the submit button shows a spinner while it runs. */
-export function DialogSubmitFooter({
+/** Cancel and submit buttons; the submit button shows a spinner while it runs. */
+export function DialogSubmitButtons({
   onCancel,
   isSubmitting,
   submitLabel,
   submitIcon,
+  submitIconClassName,
   variant = "default",
   onSubmit,
-  className,
-}: DialogSubmitFooterProps) {
+  submitDisabled = false,
+}: DialogSubmitButtonsProps) {
   return (
-    <DialogFooter className={cn("gap-2 sm:gap-2", className)}>
+    <>
       <Button
         type="button"
         variant="outline"
@@ -49,16 +52,36 @@ export function DialogSubmitFooter({
         variant={variant}
         size="sm"
         onClick={onSubmit}
-        disabled={isSubmitting}
+        disabled={isSubmitting || submitDisabled}
         className="h-8 gap-1.5 text-xs"
       >
         {isSubmitting ? (
           <Spinner className="size-3.5" data-icon="inline-start" />
         ) : (
-          <HugeiconsIcon icon={submitIcon} className="size-3.5" data-icon="inline-start" />
+          <HugeiconsIcon
+            icon={submitIcon}
+            className={cn("size-3.5", submitIconClassName)}
+            data-icon="inline-start"
+          />
         )}
         <span>{submitLabel}</span>
       </Button>
+    </>
+  );
+}
+
+interface DialogSubmitFooterProps extends Omit<
+  DialogSubmitButtonsProps,
+  "submitIconClassName" | "submitDisabled"
+> {
+  className?: string;
+}
+
+/** Cancel and submit buttons in a dialog footer. */
+export function DialogSubmitFooter({ className, ...buttonProps }: DialogSubmitFooterProps) {
+  return (
+    <DialogFooter className={cn("gap-2 sm:gap-2", className)}>
+      <DialogSubmitButtons {...buttonProps} />
     </DialogFooter>
   );
 }

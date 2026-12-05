@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
-import { executePaginatedEntityQuery, executeAllEntityQuery } from "@/lib/api/query";
+import { executeEntityQuery } from "@/lib/api/query";
 import { updateCenterSchema, type Center } from "@/lib/schemas/centers";
 import {
   handleApiRoute,
   parseJsonBody,
+  PG_UNIQUE_VIOLATION,
   requireRoles,
   ServiceError,
   validationErrorResponse,
@@ -17,25 +18,16 @@ import { RBAC_MATRIX } from "@/lib/rbac";
 const ALLOWED_SORT_COLUMNS = ["id", "name", "created_at", "updated_at"] as const;
 
 export const GET = handleApiRoute(async (request: Request, context: ApiContext) => {
-  const { searchParams } = new URL(request.url);
-  const isAll = searchParams.get("all") === "true";
-
-  const options = {
+  return executeEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], Center>({
     request,
     factoryId: context.factory.id,
-    table: "centers" as const,
+    table: "centers",
     select: "id, name, created_at, updated_at",
     allowedSortColumns: ALLOWED_SORT_COLUMNS,
-    defaultSort: { col: "id" as const, ascending: false },
+    defaultSort: { col: "id", ascending: false },
     searchColumns: ["name"],
     integerColumns: ["id"],
-  };
-
-  if (isAll) {
-    return executeAllEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], Center>(options);
-  }
-
-  return executePaginatedEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], Center>(options);
+  });
 }, tableReadLimiters.centers);
 
 export const PATCH = handleApiRoute(async (request: Request, context: ApiContext) => {
@@ -58,7 +50,7 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
     .maybeSingle();
 
   if (error) {
-    if (error.code === "23505") {
+    if (error.code === PG_UNIQUE_VIOLATION) {
       throw new ServiceError(
         `Center with name "${name}" already exists in this factory.`,
         StatusCodes.CONFLICT,

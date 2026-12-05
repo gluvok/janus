@@ -19,5 +19,7 @@ export function downloadApiKeys({ factory, admin, centers }: CreatedFactory): vo
   link.href = url;
   link.download = `${admin.username.replace(/_admin$/, "")}_api_keys.csv`;
   link.click();
-  URL.revokeObjectURL(url);
+  // Revoking in the same task can cancel the download in some browsers, and these
+  // credentials can't be shown again.
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }

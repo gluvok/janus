@@ -1,5 +1,5 @@
 import type { ChartConfig } from "@/components/ui/chart";
-import { cn, formatKg, formatNumber } from "@/lib/utils";
+import { cn, formatNumber } from "@/lib/utils";
 import { SERIES_COLORS, type Series, type SeriesKey } from "../activity-series";
 
 /** Every series with its exact count and share (and net weight), even when it is zero. */
@@ -44,7 +44,7 @@ export function ChartLegend({
             </span>
             {showNet && (
               <span className="w-16 text-right font-medium text-foreground tabular-nums">
-                {item?.net === undefined ? "–" : formatKg(item.net)}
+                {item?.net === undefined ? "–" : formatNumber(item.net)}
               </span>
             )}
           </li>

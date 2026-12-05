@@ -35,10 +35,9 @@ export function FiltersToggleButton({
       <HugeiconsIcon icon={FilterHorizontalIcon} className="size-3.5 shrink-0" />
       <span>Filters</span>
       {filtersHidden && hasActiveFilters && (
-        <span
-          aria-label="Filters are applied"
-          className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-primary"
-        />
+        <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-primary">
+          <span className="sr-only">(filters are applied)</span>
+        </span>
       )}
     </Button>
   );

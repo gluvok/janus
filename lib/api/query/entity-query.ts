@@ -132,10 +132,15 @@ export async function executePaginatedEntityQuery<TCol extends string, TData = u
   );
 }
 
-export async function executeAllEntityQuery<TCol extends string, TData = unknown>({
+/** Every matching row when the request asks for `all=true`, otherwise one page. */
+export async function executeEntityQuery<TCol extends string, TData = unknown>({
   request,
   ...options
 }: PaginatedEntityQueryOptions<TCol>): Promise<NextResponse> {
   const { searchParams } = new URL(request.url);
-  return NextResponse.json(await buildAllEntityResult<TCol, TData>({ ...options, searchParams }));
+  const result =
+    searchParams.get("all") === "true"
+      ? await buildAllEntityResult<TCol, TData>({ ...options, searchParams })
+      : await buildPaginatedEntityResult<TCol, TData>({ ...options, searchParams });
+  return NextResponse.json(result);
 }

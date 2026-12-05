@@ -1,7 +1,8 @@
 import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
-import { ServiceError } from "@/lib/api";
+import { PG_FOREIGN_KEY_VIOLATION, ServiceError } from "@/lib/api";
 import { invalidateAllUserSessionCache } from "@/lib/auth";
+import { ADMIN_ROLE } from "@/lib/schemas/users";
 
 /**
  * Hard-deletes user accounts in a single batch operation with ON DELETE RESTRICT protection.
@@ -12,7 +13,7 @@ export async function deleteUserAccounts(targetIds: number[], factoryId: number)
     .select("id")
     .in("id", targetIds)
     .eq("factory_id", factoryId)
-    .eq("role", "admin");
+    .eq("role", ADMIN_ROLE);
 
   if (adminLookupErr) {
     console.error("[deleteUserAccounts] Role lookup failed:", adminLookupErr);
@@ -32,13 +33,13 @@ export async function deleteUserAccounts(targetIds: number[], factoryId: number)
     .in("id", targetIds)
     .eq("factory_id", factoryId)
     // Again in the write, so an account promoted since the check above is never deleted.
-    .neq("role", "admin")
+    .neq("role", ADMIN_ROLE)
     .select("id");
 
   if (deleteErr) {
-    if (deleteErr.code === "23503") {
+    if (deleteErr.code === PG_FOREIGN_KEY_VIOLATION) {
       throw new ServiceError(
-        "Cannot delete user account(s) because linked records (weighments, entries or changelog) exist.",
+        "Cannot delete user account(s) that have created manual entries, changelog records or support requests.",
         StatusCodes.CONFLICT,
       );
     }

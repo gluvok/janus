@@ -136,10 +136,8 @@ export function WeighmentsDataTable({ mode }: { mode: EntityMode }) {
 
       {canEditPlate && (
         <CorrectPlateDialog
-          open={dialogs.correctPlateRecord !== null}
-          onOpenChange={(open) => {
-            if (!open) dialogs.closeCorrectPlate();
-          }}
+          open={dialogs.isCorrectPlateOpen}
+          onOpenChange={dialogs.setIsCorrectPlateOpen}
           weighment={dialogs.correctPlateRecord}
           userRole={currentUser?.role}
           onSuccess={dataTable.refresh}

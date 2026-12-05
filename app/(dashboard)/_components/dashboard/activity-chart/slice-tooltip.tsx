@@ -1,5 +1,5 @@
 import { ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
-import { formatKg, formatNumber } from "@/lib/utils";
+import { formatNumber } from "@/lib/utils";
 import { SERIES_COLORS, type Series } from "../activity-series";
 
 /** Hovering a ring or slice: colour, label, count and share, plus net weight when it has one. */
@@ -20,7 +20,7 @@ export function sliceTooltip(config: ChartConfig) {
             <span className="flex-1 text-muted-foreground">{config[slice.key].label}</span>
             <span className="pl-3 font-medium text-foreground tabular-nums">
               {formatNumber(slice.value)} · {slice.share}%
-              {slice.net !== undefined && ` · ${formatKg(slice.net)} kg`}
+              {slice.net !== undefined && ` · ${formatNumber(slice.net)} kg`}
             </span>
           </>
         );

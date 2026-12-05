@@ -111,6 +111,8 @@ export function DataTableFacetedFilter({
             ))}
           </ComboboxValue>
           <ComboboxChipsInput
+            // The placeholder empties once something is picked, so it can't be the name.
+            aria-label={title}
             placeholder={placeholderText}
             size={
               selectedOptions.length === 0

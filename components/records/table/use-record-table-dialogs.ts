@@ -59,7 +59,9 @@ export function useRecordTableDialogs<TRecord extends RecordBase>({
   });
   const [changelogRecord, setChangelogRecord] = useState<ChangelogRecord | null>(null);
   const [isChangelogOpen, setIsChangelogOpen] = useState(false);
+  // Kept after closing, like voidRecord, so the dialog's text doesn't blank during its exit animation.
   const [correctPlateRecord, setCorrectPlateRecord] = useState<TRecord | null>(null);
+  const [isCorrectPlateOpen, setIsCorrectPlateOpen] = useState(false);
 
   return {
     kind,
@@ -76,7 +78,8 @@ export function useRecordTableDialogs<TRecord extends RecordBase>({
     isChangelogOpen,
     setIsChangelogOpen,
     correctPlateRecord,
-    closeCorrectPlate: () => setCorrectPlateRecord(null),
+    isCorrectPlateOpen,
+    setIsCorrectPlateOpen,
     onViewPhotos: (payload: PhotosPayload) => setPhotos({ open: true, ...payload }),
     onVoid: (record: TRecord) => {
       const block = getVoidBlock(record);
@@ -94,6 +97,7 @@ export function useRecordTableDialogs<TRecord extends RecordBase>({
         return;
       }
       setCorrectPlateRecord(record);
+      setIsCorrectPlateOpen(true);
     },
     onViewChangelog: (record: TRecord) => {
       setChangelogRecord({ kind, id: record.id, changes: record.changelogs });

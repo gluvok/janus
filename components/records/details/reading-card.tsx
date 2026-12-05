@@ -8,7 +8,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { DetailLine, IdName } from "@/components/record-details";
 import { appIcons } from "@/lib/icons";
-import { cn, formatDateTime, formatKg } from "@/lib/utils";
+import { cn, formatDateTime, formatNumber } from "@/lib/utils";
 
 /** One of a weighment's two readings: its weight, center, time and (manual) creator. */
 export function ReadingCard({
@@ -49,7 +49,7 @@ export function ReadingCard({
       </header>
       <p className="flex items-baseline gap-1">
         <span className="font-mono text-base font-semibold tabular-nums text-foreground">
-          {formatKg(weight)}
+          {formatNumber(weight)}
         </span>
         <span className="text-2xs text-muted-foreground">kg</span>
       </p>

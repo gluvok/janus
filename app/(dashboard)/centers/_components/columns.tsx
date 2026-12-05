@@ -6,8 +6,8 @@ import {
   createTimestampColumn,
   createIdColumn,
   createNameColumn,
-  createSelectColumn,
-  createEditableActionsColumn,
+  createMenuActionsColumn,
+  EditableRowActions,
   type DataTableFeatures,
 } from "@/components/data-table";
 import { type Center } from "@/lib/schemas/centers";
@@ -20,7 +20,6 @@ interface CentersTableMeta {
 const columnHelper = createColumnHelper<DataTableFeatures, Center>();
 
 export const columns = columnHelper.columns([
-  createSelectColumn(columnHelper),
   createIdColumn(columnHelper, ({ row }) => ({
     title: `Center #${row.original.id}`,
     icon: appIcons.centers,
@@ -30,7 +29,7 @@ export const columns = columnHelper.columns([
   createNameColumn(columnHelper),
   createTimestampColumn(columnHelper, "created_at"),
   createTimestampColumn(columnHelper, "updated_at"),
-  createEditableActionsColumn(columnHelper, ({ row, table }) => {
+  createMenuActionsColumn(columnHelper, EditableRowActions, ({ row, table }) => {
     const center = row.original;
     const onEditCenter = (table.options.meta as CentersTableMeta | undefined)?.onEditCenter;
 

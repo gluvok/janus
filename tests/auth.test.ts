@@ -3,7 +3,7 @@ import {
   AuthError,
   SESSION_COOKIE_NAME,
   getAuthSession,
-  hashSessionToken,
+  sha256Hex,
 } from "../lib/auth/index.ts";
 
 const { lookedUpHashes } = vi.hoisted(() => ({ lookedUpHashes: [] as string[] }));
@@ -34,7 +34,7 @@ test("the session token is read out of the Cookie header and URL-decoded", async
   const header = `sidebar_state=true; ${SESSION_COOKIE_NAME}=abc%20def; theme=dark`;
 
   await expect(getAuthSession(requestWithCookie(header))).rejects.toBeInstanceOf(AuthError);
-  expect(lookedUpHashes).toEqual([hashSessionToken("abc def")]);
+  expect(lookedUpHashes).toEqual([sha256Hex("abc def")]);
 });
 
 test("a request without the session cookie is unauthorized without a lookup", async () => {

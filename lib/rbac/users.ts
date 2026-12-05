@@ -1,4 +1,4 @@
-import type { UserRole } from "../schemas/users.ts";
+import { ADMIN_ROLE, type UserRole } from "../schemas/users.ts";
 import { RBAC_MATRIX, hasRoleAccess } from "./matrix.ts";
 
 /**
@@ -13,7 +13,7 @@ export function getUserRowPermissions(
 ): { canEdit: boolean; canDelete: boolean } {
   if (!actor) return { canEdit: false, canDelete: false };
   if (actor.id === target.id) return { canEdit: true, canDelete: false };
-  const canManage = hasRoleAccess(actor.role, RBAC_MATRIX.users.manage) && target.role !== "admin";
+  const canManage = hasRoleAccess(actor.role, RBAC_MATRIX.users.manage) && target.role !== ADMIN_ROLE;
   return { canEdit: canManage, canDelete: canManage };
 }
 
@@ -29,7 +29,7 @@ export function getUserDeleteBlockedReason(
   if (actor.id === target.id) {
     return "You can't delete your own account. Edit it from the account dialog instead.";
   }
-  if (target.role === "admin") {
+  if (target.role === ADMIN_ROLE) {
     return "Administrator accounts can't be deleted by another administrator.";
   }
   if (target.is_linked) {

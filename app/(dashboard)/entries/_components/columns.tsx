@@ -4,7 +4,6 @@ import { createColumnHelper, type ColumnDef } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
 import {
   DataTableColumnHeader,
-  createSelectColumn,
   createTimestampColumn,
   type DataTableFeatures,
 } from "@/components/data-table";
@@ -70,7 +69,6 @@ function creatorOf(entry: EntryRow) {
 }
 
 const leadingColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
-  createSelectColumn(helper),
   createRecordIdColumn(helper, DETAILS),
   createVehicleNumberColumn(helper),
   helper.accessor((row) => row.type, {

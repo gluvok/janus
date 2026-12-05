@@ -1,6 +1,6 @@
 import type { UserRole } from "../schemas/users.ts";
 import { getPlateEditPolicy, type OperationalMode, type PlateEditPolicy } from "./matrix.ts";
-import { hasTimestampBeenEdited } from "./record-changes.ts";
+import { hasTimestampBeenEdited, isWeighmentChanged } from "./record-changes.ts";
 
 export type PlateEditUnavailableReason =
   | "unsupported-mode"
@@ -36,10 +36,14 @@ export function evaluateWeighmentPlateEdit(input: {
     return { allowed: false, reason: "voided" };
   }
 
-  const hasBeenEdited =
-    hasTimestampBeenEdited(input.createdAt, input.updatedAt) ||
-    hasTimestampBeenEdited(input.inEntryCreatedAt, input.inEntryUpdatedAt) ||
-    hasTimestampBeenEdited(input.outEntryCreatedAt, input.outEntryUpdatedAt);
+  const hasBeenEdited = isWeighmentChanged({
+    created_at: input.createdAt,
+    updated_at: input.updatedAt,
+    in_entry_created_at: input.inEntryCreatedAt,
+    in_entry_updated_at: input.inEntryUpdatedAt,
+    out_entry_created_at: input.outEntryCreatedAt,
+    out_entry_updated_at: input.outEntryUpdatedAt,
+  });
 
   if (policy === "once" && hasBeenEdited) {
     return { allowed: false, reason: "already-edited" };

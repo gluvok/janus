@@ -97,3 +97,24 @@ test("removing a photo clears the error and frees its slot", async () => {
   expect(screen.getAllByRole("img")).toHaveLength(2);
   expect(screen.getByText("Drop photos here or click to browse")).toBeTruthy();
 });
+
+// The drop adds to the photos it started with, so a photo removed mid-compression would come back.
+test("photos can't be removed while new ones are being compressed", async () => {
+  await selectFiles([file("a.png", "image/png")]);
+  let finishCompression = () => {};
+  vi.mocked(compressImage).mockImplementationOnce(
+    (photo) => new Promise((resolve) => (finishCompression = () => resolve(photo))),
+  );
+
+  await act(async () => {
+    fireEvent.change(document.getElementById("photos")!, {
+      target: { files: [file("b.png", "image/png")] },
+    });
+  });
+  const remove = screen.getByRole("button", { name: "Remove photo 1" }) as HTMLButtonElement;
+  expect(remove.disabled).toBe(true);
+
+  await act(async () => finishCompression());
+  expect(screen.getAllByRole("img")).toHaveLength(2);
+  expect(remove.disabled).toBe(false);
+});

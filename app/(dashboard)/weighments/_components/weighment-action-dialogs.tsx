@@ -3,7 +3,7 @@
 import { http } from "@/lib/http";
 import { toast } from "@/components/ui/toast";
 import { CorrectPlateDialogShell } from "@/components/records/plate/correct-plate-dialog";
-import { formatDateTime, formatKg } from "@/lib/utils";
+import { formatDateTime, formatNumber } from "@/lib/utils";
 import type { UserRole } from "@/lib/schemas/users";
 import type { Weighment } from "@/lib/schemas/weighments";
 
@@ -80,7 +80,7 @@ export function CorrectPlateDialog({
                   {weighment.vehicle_number}
                 </span>
                 <span className="font-mono text-2xs text-muted-foreground">
-                  {formatKg(entry.weight)} kg
+                  {formatNumber(entry.weight)} kg
                 </span>
                 <span className="text-2xs text-muted-foreground">
                   <span className="font-mono">#{entry.centerId}</span> {entry.centerName}

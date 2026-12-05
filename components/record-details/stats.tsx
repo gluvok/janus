@@ -2,7 +2,7 @@ import type * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { PackageOpenIcon, ScaleIcon } from "@hugeicons/core-free-icons";
 import { appIcons, type AppIcon } from "@/lib/icons";
-import { cn, formatKg } from "@/lib/utils";
+import { cn, formatNumber } from "@/lib/utils";
 
 /** A labelled figure, e.g. a weight. `emphasis` marks the one the record is about. */
 export function StatTile({
@@ -57,9 +57,9 @@ export function WeighmentWeights({
 }) {
   return (
     <div className="grid grid-cols-3 gap-2">
-      <StatTile label="Net" icon={ScaleIcon} value={formatKg(weighment.net)} unit="kg" emphasis />
-      <StatTile label="Gross" icon={appIcons.gross} value={formatKg(weighment.gross)} unit="kg" />
-      <StatTile label="Tare" icon={PackageOpenIcon} value={formatKg(weighment.tare)} unit="kg" />
+      <StatTile label="Net" icon={ScaleIcon} value={formatNumber(weighment.net)} unit="kg" emphasis />
+      <StatTile label="Gross" icon={appIcons.gross} value={formatNumber(weighment.gross)} unit="kg" />
+      <StatTile label="Tare" icon={PackageOpenIcon} value={formatNumber(weighment.tare)} unit="kg" />
     </div>
   );
 }

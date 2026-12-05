@@ -1,9 +1,6 @@
 import "server-only";
 import crypto from "node:crypto";
-
-function digest(value: string): Buffer {
-  return crypto.createHash("sha256").update(value).digest();
-}
+import { sha256Hex } from "./hash";
 
 /**
  * Checks a password against ADMIN_PANEL_PASSWORD. Digests are compared so the comparison
@@ -12,5 +9,8 @@ function digest(value: string): Buffer {
 export function isAdminPassword(candidate: string | null): boolean {
   const expected = process.env.ADMIN_PANEL_PASSWORD;
   if (!expected || !candidate) return false;
-  return crypto.timingSafeEqual(digest(candidate), digest(expected));
+  return crypto.timingSafeEqual(
+    Buffer.from(sha256Hex(candidate)),
+    Buffer.from(sha256Hex(expected)),
+  );
 }
