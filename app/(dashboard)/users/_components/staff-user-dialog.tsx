@@ -6,7 +6,8 @@ import { http } from "@/lib/http";
 import { toast } from "@/components/ui/toast";
 import { setFormServerError } from "@/components/forms";
 import { UserAdd01Icon, UserEdit01Icon } from "@hugeicons/core-free-icons";
-import { UserDialogShell, UserForm, UserFormFields } from "./dialog-primitives";
+import { FormDialogShell } from "@/components/dialogs/form-dialog-shell";
+import { UserForm, UserFormFields } from "./dialog-primitives";
 import {
   createUserSchema,
   updateUserSchema,
@@ -24,15 +25,15 @@ interface CreateUserDialogProps {
 
 export function CreateUserDialog({ open, onOpenChange, onSuccess }: CreateUserDialogProps) {
   return (
-    <UserDialogShell
+    <FormDialogShell
       open={open}
       onOpenChange={onOpenChange}
       title="Add New Staff User"
       description="Provision a new system operator or staff account."
-      headerIcon={UserAdd01Icon}
+      icon={UserAdd01Icon}
     >
       <CreateUserForm onSuccess={onSuccess} onClose={() => onOpenChange(false)} />
-    </UserDialogShell>
+    </FormDialogShell>
   );
 }
 
@@ -88,15 +89,15 @@ interface EditUserDialogProps {
 
 export function EditUserDialog({ open, onOpenChange, user, onSuccess }: EditUserDialogProps) {
   return (
-    <UserDialogShell
+    <FormDialogShell
       open={open}
       onOpenChange={onOpenChange}
       title="Edit Staff User"
       description="Modify account credentials and system role."
-      headerIcon={UserEdit01Icon}
+      icon={UserEdit01Icon}
     >
       <EditUserForm user={user} onSuccess={onSuccess} onClose={() => onOpenChange(false)} />
-    </UserDialogShell>
+    </FormDialogShell>
   );
 }
 

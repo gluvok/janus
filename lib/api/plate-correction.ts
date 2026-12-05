@@ -88,6 +88,12 @@ export async function handleAutomaticPlateCorrection(
         StatusCodes.CONFLICT,
       );
     }
+    if (error.message.includes("Record was changed by another request")) {
+      throw new ServiceError(
+        "This record was changed by someone else. Refresh and try again.",
+        StatusCodes.CONFLICT,
+      );
+    }
     console.error(`[${config.logTag}] RPC failed:`, error);
     throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
   }

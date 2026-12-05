@@ -3,7 +3,6 @@
 import { http } from "@/lib/http";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Dialog, DialogContent, DialogDescription, DialogHeader } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
 import { Factory01Icon } from "@hugeicons/core-free-icons";
 import {
@@ -12,7 +11,7 @@ import {
   FormRootError,
   setFormServerError,
 } from "@/components/forms";
-import { IconDialogTitle } from "@/components/dialogs/icon-dialog-title";
+import { FormDialogShell } from "@/components/dialogs/form-dialog-shell";
 import { type Factory, factoryFormSchema, type FactoryFormInput } from "@/lib/schemas/factory";
 import { FactoryForm } from "@/components/layout/dialogs/settings/factory-form";
 import { useFactoryStore, factoryStore } from "@/stores/use-factory-store";
@@ -28,15 +27,16 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
   const factory = useFactoryStore((state) => state.factory);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg pb-3">
-        <DialogHeader>
-          <IconDialogTitle icon={Factory01Icon}>Factory Settings</IconDialogTitle>
-          <DialogDescription>Facility identity and receipt layout.</DialogDescription>
-        </DialogHeader>
-        {factory && <SettingsForm factory={factory} onClose={() => onOpenChange(false)} />}
-      </DialogContent>
-    </Dialog>
+    <FormDialogShell
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Factory Settings"
+      icon={Factory01Icon}
+      className="sm:max-w-lg pb-3"
+      description="Facility identity and receipt layout."
+    >
+      {factory && <SettingsForm factory={factory} onClose={() => onOpenChange(false)} />}
+    </FormDialogShell>
   );
 }
 

@@ -1,6 +1,5 @@
 "use client";
 
-import type { AppIcon } from "@/lib/icons";
 import type * as React from "react";
 import {
   FormProvider,
@@ -8,43 +7,9 @@ import {
   type SubmitHandler,
   type UseFormReturn,
 } from "react-hook-form";
-import { Dialog, DialogContent, DialogDescription, DialogHeader } from "@/components/ui/dialog";
 import { DialogActionFooter, FormRequiredNotice, FormRootError } from "@/components/forms";
-import { IconDialogTitle } from "@/components/dialogs/icon-dialog-title";
 import { FullNameField, PasswordField, UsernameField } from "@/components/forms/user-fields";
 import { SystemRoleSelect } from "./role-select";
-
-interface UserDialogShellProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  title: string;
-  description: string;
-  headerIcon: AppIcon;
-  /** The form. It mounts with the dialog, so every opening starts from fresh values. */
-  children: React.ReactNode;
-}
-
-/** Dialog frame for the staff user forms. */
-export function UserDialogShell({
-  open,
-  onOpenChange,
-  title,
-  description,
-  headerIcon,
-  children,
-}: UserDialogShellProps) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg pb-3">
-        <DialogHeader>
-          <IconDialogTitle icon={headerIcon}>{title}</IconDialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
-        {children}
-      </DialogContent>
-    </Dialog>
-  );
-}
 
 interface UserFormProps<TInput extends FieldValues, TOutput> {
   form: UseFormReturn<TInput, unknown, TOutput>;

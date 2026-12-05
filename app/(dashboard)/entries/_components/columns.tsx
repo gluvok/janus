@@ -1,6 +1,6 @@
 "use client";
 
-import { createColumnHelper, type ColumnDef } from "@tanstack/react-table";
+import { createColumnHelper } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
 import {
   DataTableColumnHeader,
@@ -68,7 +68,7 @@ function creatorOf(entry: EntryRow) {
   };
 }
 
-const leadingColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
+const leadingColumns = helper.columns([
   createRecordIdColumn(helper, DETAILS),
   createVehicleNumberColumn(helper),
   helper.accessor((row) => row.type, {
@@ -115,9 +115,9 @@ const leadingColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
   }),
   createCenterNameColumn(helper, CENTER_KEYS, "Center", Building02Icon),
   createCenterIdColumn(helper, CENTER_KEYS, "Center ID", Building02Icon),
-];
+]);
 
-const creatorColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
+const creatorColumns = helper.columns([
   createPersonColumn(
     helper,
     { id: "creator_name", title: "Created By", icon: UserEdit01Icon },
@@ -128,7 +128,7 @@ const creatorColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
     { id: "creator_id", title: "Creator ID", icon: UserEdit01Icon },
     creatorOf,
   ),
-];
+]);
 
 const photosColumn = createPhotosColumn(helper, (entry) => ({
   recordId: entry.id,
@@ -138,20 +138,20 @@ const photosColumn = createPhotosColumn(helper, (entry) => ({
   images: entry.images.map((url) => ({ url, direction: "in" as const })),
 }));
 
-const trailingColumns: ColumnDef<DataTableFeatures, EntryRow, any>[] = [
+const trailingColumns = helper.columns([
   createTimestampColumn(helper, "created_at"),
   createTimestampColumn(helper, "updated_at"),
   createRecordActionsColumn(helper, {
     ...DETAILS,
     isLinked: (entry) => entry.weighment_id !== null,
   }),
-];
+]);
 
-export function getEntryColumns(mode: EntityMode): ColumnDef<DataTableFeatures, EntryRow, any>[] {
-  return [
+export function getEntryColumns(mode: EntityMode) {
+  return helper.columns([
     ...leadingColumns,
     ...(mode === "manual" ? creatorColumns : []),
     photosColumn,
     ...trailingColumns,
-  ];
+  ]);
 }

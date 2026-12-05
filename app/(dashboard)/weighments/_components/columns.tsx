@@ -1,12 +1,10 @@
 "use client";
 
-import { type ColumnDef } from "@tanstack/react-table";
 import {
   DEFAULT_COLUMN_METADATA,
   DataTableColumnHeader,
   createTimestampColumn,
   createSelectColumn,
-  type DataTableFeatures,
 } from "@/components/data-table";
 import { WeighmentTypeBadge } from "@/components/badges/weighment-type-badge";
 import { WeighmentDetails } from "@/components/records/details/weighment-details";
@@ -76,7 +74,7 @@ function creatorOf(direction: "in" | "out") {
   };
 }
 
-const LEADING_COLUMNS: ColumnDef<DataTableFeatures, Weighment, any>[] = [
+const LEADING_COLUMNS = helper.columns([
   createSelectColumn(helper),
   createRecordIdColumn(helper, DETAILS),
   createVehicleNumberColumn(helper),
@@ -95,7 +93,7 @@ const LEADING_COLUMNS: ColumnDef<DataTableFeatures, Weighment, any>[] = [
   createCenterNameColumn(helper, OUT_CENTER, "Out Center", Building03Icon),
   createTimeColumn("in_time", "in_entry_id", "In Time", ClockArrowDownIcon),
   createTimeColumn("out_time", "out_entry_id", "Out Time", ClockArrowUpIcon),
-];
+]);
 
 const PHOTOS_COLUMN = createPhotosColumn(helper, (weighment) => ({
   recordId: weighment.id,
@@ -108,7 +106,7 @@ const PHOTOS_COLUMN = createPhotosColumn(helper, (weighment) => ({
   ],
 }));
 
-const MANUAL_VISIBLE_COLUMNS: ColumnDef<DataTableFeatures, Weighment, any>[] = [
+const MANUAL_VISIBLE_COLUMNS = helper.columns([
   createPersonColumn(
     helper,
     {
@@ -127,16 +125,16 @@ const MANUAL_VISIBLE_COLUMNS: ColumnDef<DataTableFeatures, Weighment, any>[] = [
     },
     creatorOf("out"),
   ),
-];
+]);
 
-const HIDDEN_COLUMNS: ColumnDef<DataTableFeatures, Weighment, any>[] = [
+const HIDDEN_COLUMNS = helper.columns([
   createEntryIdColumn("in", "In Entry ID"),
   createEntryIdColumn("out", "Out Entry ID"),
   createCenterIdColumn(helper, IN_CENTER, "In Center ID", Building02Icon),
   createCenterIdColumn(helper, OUT_CENTER, "Out Center ID", Building03Icon),
-];
+]);
 
-const MANUAL_HIDDEN_COLUMNS: ColumnDef<DataTableFeatures, Weighment, any>[] = [
+const MANUAL_HIDDEN_COLUMNS = helper.columns([
   createUserIdColumn(
     helper,
     {
@@ -165,23 +163,21 @@ const MANUAL_HIDDEN_COLUMNS: ColumnDef<DataTableFeatures, Weighment, any>[] = [
     DEFAULT_COLUMN_METADATA.out_creator_username.label,
   ),
   createCreatorRoleColumn("out_creator_role", DEFAULT_COLUMN_METADATA.out_creator_role.label),
-];
+]);
 
-const TRAILING_COLUMNS: ColumnDef<DataTableFeatures, Weighment, any>[] = [
+const TRAILING_COLUMNS = helper.columns([
   createTimestampColumn(helper, "created_at"),
   createTimestampColumn(helper, "updated_at"),
   createRecordActionsColumn(helper, DETAILS),
-];
+]);
 
-export function getWeighmentColumns(
-  mode: EntityMode,
-): ColumnDef<DataTableFeatures, Weighment, any>[] {
-  return [
+export function getWeighmentColumns(mode: EntityMode) {
+  return helper.columns([
     ...LEADING_COLUMNS,
     PHOTOS_COLUMN,
     ...(mode === "manual" ? MANUAL_VISIBLE_COLUMNS : []),
     ...HIDDEN_COLUMNS,
     ...(mode === "manual" ? MANUAL_HIDDEN_COLUMNS : []),
     ...TRAILING_COLUMNS,
-  ];
+  ]);
 }

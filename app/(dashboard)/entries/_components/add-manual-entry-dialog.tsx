@@ -5,7 +5,6 @@ import { http } from "@/lib/http";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "@/components/ui/toast";
-import { Dialog, DialogContent, DialogDescription, DialogHeader } from "@/components/ui/dialog";
 import { FieldGroup } from "@/components/ui/field";
 import type { FacetedFilterOption } from "@/components/data-table";
 import {
@@ -15,7 +14,7 @@ import {
   setFormServerError,
   VehicleNumberField,
 } from "@/components/forms";
-import { IconDialogTitle } from "@/components/dialogs/icon-dialog-title";
+import { FormDialogShell } from "@/components/dialogs/form-dialog-shell";
 import { ReadingFields } from "@/components/records/reading-fields";
 import { toFormData } from "@/lib/form-data";
 import { appIcons } from "@/lib/icons";
@@ -38,18 +37,15 @@ export function AddManualEntryDialog({
   ...formProps
 }: AddManualEntryDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md pb-3">
-        <DialogHeader>
-          <IconDialogTitle icon={appIcons.entries}>Add Manual Entry</IconDialogTitle>
-          <DialogDescription>
-            Record a single scale reading. If this vehicle has an open in entry, this reading
-            completes the weighment automatically.
-          </DialogDescription>
-        </DialogHeader>
-        <AddManualEntryForm onClose={() => onOpenChange(false)} {...formProps} />
-      </DialogContent>
-    </Dialog>
+    <FormDialogShell
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Add Manual Entry"
+      icon={appIcons.entries}
+      description="Record a single scale reading. If this vehicle has an open in entry, this reading completes the weighment automatically."
+    >
+      <AddManualEntryForm onClose={() => onOpenChange(false)} {...formProps} />
+    </FormDialogShell>
   );
 }
 

@@ -6,12 +6,22 @@ interface EnumColumnConfig {
   values: readonly string[];
 }
 
+/** An id column matched by the names of the centers or users it points to. */
+export interface RelationSearch {
+  idColumn: string;
+  source: "centers" | "users";
+}
+
 export interface SearchColumns {
   searchColumns?: readonly string[];
   integerColumns?: readonly string[];
   numericColumns?: readonly string[];
   enumColumns?: readonly EnumColumnConfig[];
+  relationSearch?: readonly RelationSearch[];
 }
+
+/** Ids matched by name for each relation column, from {@link resolveRelationIds}. */
+export type RelationIds = Readonly<Record<string, readonly number[]>>;
 
 const MAX_INT4 = 2_147_483_647;
 
@@ -30,12 +40,19 @@ export function sanitizePostgrestSearch(rawSearch: string): string {
 
 /**
  * Matches `search` against the text, integer, numeric and enum columns given: text columns by
- * substring, numbers only when the search is one, and enums by any value containing it.
+ * substring, relation columns by the ids their names resolved to, numbers only when the search
+ * is one, and enums by any value containing it.
  */
 export function applySearch(
   query: TableQuery,
   searchParam: string | null,
-  { searchColumns = [], integerColumns = [], numericColumns = [], enumColumns = [] }: SearchColumns,
+  {
+    searchColumns = [],
+    integerColumns = [],
+    numericColumns = [],
+    enumColumns = [],
+    relationIds = {},
+  }: SearchColumns & { relationIds?: RelationIds },
 ): TableQuery {
   const rawSearch = searchParam?.trim() ?? "";
   const search = sanitizePostgrestSearch(rawSearch);
@@ -45,6 +62,10 @@ export function applySearch(
 
   for (const col of searchColumns) {
     conditions.push(`${col}.ilike.%${search}%`);
+  }
+
+  for (const [col, ids] of Object.entries(relationIds)) {
+    if (ids.length > 0) conditions.push(`${col}.in.(${ids.join(",")})`);
   }
 
   // Integer columns with EQ (raw digits bounded to PostgreSQL int4)

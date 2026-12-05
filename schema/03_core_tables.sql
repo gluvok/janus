@@ -53,6 +53,7 @@ CREATE TABLE sessions (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_sessions_user_id ON sessions (user_id);
+CREATE INDEX idx_sessions_expires_at ON sessions (expires_at);
 
 -- Support requests (free-text messages from staff, reviewed in a future admin dashboard)
 CREATE TABLE support_requests (
@@ -65,3 +66,26 @@ CREATE TABLE support_requests (
 CREATE INDEX idx_support_requests_created_by ON support_requests (created_by);
 CREATE INDEX idx_support_requests_created_at ON support_requests (created_at DESC);
 
+
+-- Migration ledger: each file in migrations/ inserts its own name first, so applying one twice
+-- fails on the primary key and rolls back. A database built from schema.sql already holds every
+-- migration, so they are all recorded here; add each new migration's name to this list too.
+CREATE TABLE schema_migrations (
+  name TEXT PRIMARY KEY,
+  applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+INSERT INTO schema_migrations (name) VALUES
+  ('2026-12-01_changelog_views'),
+  ('2026-12-01_drop_unused_constraints'),
+  ('2026-12-01_entry_weighment_column'),
+  ('2026-12-02_changelog_vehicle_number'),
+  ('2026-12-02_entry_weights_and_write_guards'),
+  ('2026-12-03_api_key_hash'),
+  ('2026-12-03_changelog_entry_details'),
+  ('2026-12-03_dashboard_net_weight'),
+  ('2026-12-03_users_hard_delete'),
+  ('2026-12-06_01_migration_ledger'),
+  ('2026-12-06_02_default_privileges'),
+  ('2026-12-06_03_plate_correction_locks'),
+  ('2026-12-06_04_create_factory_rpc'),
+  ('2026-12-06_05_session_cleanup');

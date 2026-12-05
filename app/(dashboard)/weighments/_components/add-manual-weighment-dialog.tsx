@@ -5,7 +5,6 @@ import { http } from "@/lib/http";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "@/components/ui/toast";
-import { Dialog, DialogContent, DialogDescription, DialogHeader } from "@/components/ui/dialog";
 import type { FacetedFilterOption } from "@/components/data-table";
 import {
   DialogActionFooter,
@@ -14,7 +13,7 @@ import {
   setFormServerError,
   VehicleNumberField,
 } from "@/components/forms";
-import { IconDialogTitle } from "@/components/dialogs/icon-dialog-title";
+import { FormDialogShell } from "@/components/dialogs/form-dialog-shell";
 import { toFormData } from "@/lib/form-data";
 import { appIcons } from "@/lib/icons";
 import {
@@ -36,18 +35,16 @@ export function AddManualWeighmentDialog({
   ...formProps
 }: AddManualWeighmentDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="pb-3 sm:max-w-lg md:max-w-3xl">
-        <DialogHeader>
-          <IconDialogTitle icon={appIcons.weighments}>Add Manual Weighment</IconDialogTitle>
-          <DialogDescription>
-            Fill in both readings for the vehicle. Gross, tare, and net are calculated
-            automatically.
-          </DialogDescription>
-        </DialogHeader>
-        <AddManualWeighmentForm onClose={() => onOpenChange(false)} {...formProps} />
-      </DialogContent>
-    </Dialog>
+    <FormDialogShell
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Add Manual Weighment"
+      icon={appIcons.weighments}
+      className="pb-3 sm:max-w-lg md:max-w-3xl"
+      description="Fill in both readings for the vehicle. Gross, tare, and net are calculated automatically."
+    >
+      <AddManualWeighmentForm onClose={() => onOpenChange(false)} {...formProps} />
+    </FormDialogShell>
   );
 }
 

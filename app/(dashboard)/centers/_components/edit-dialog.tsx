@@ -4,7 +4,6 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { http } from "@/lib/http";
 import { toast } from "@/components/ui/toast";
-import { Dialog, DialogContent, DialogHeader, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   DialogActionFooter,
@@ -13,7 +12,7 @@ import {
   FormRootError,
   setFormServerError,
 } from "@/components/forms";
-import { IconDialogTitle } from "@/components/dialogs/icon-dialog-title";
+import { FormDialogShell } from "@/components/dialogs/form-dialog-shell";
 import { Building01Icon } from "@hugeicons/core-free-icons";
 import { updateCenterSchema, type UpdateCenterInput, type Center } from "@/lib/schemas/centers";
 import { useUpdateFilterOptions } from "@/hooks/use-filter-options";
@@ -27,15 +26,15 @@ interface CenterEditDialogProps {
 
 export function CenterEditDialog({ open, onOpenChange, ...formProps }: CenterEditDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md pb-3">
-        <DialogHeader>
-          <IconDialogTitle icon={Building01Icon}>Edit Center</IconDialogTitle>
-          <DialogDescription>Update the name of this weighment center.</DialogDescription>
-        </DialogHeader>
-        <CenterEditForm onClose={() => onOpenChange(false)} {...formProps} />
-      </DialogContent>
-    </Dialog>
+    <FormDialogShell
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Edit Center"
+      icon={Building01Icon}
+      description="Update the name of this weighment center."
+    >
+      <CenterEditForm onClose={() => onOpenChange(false)} {...formProps} />
+    </FormDialogShell>
   );
 }
 

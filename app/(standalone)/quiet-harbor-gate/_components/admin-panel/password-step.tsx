@@ -9,7 +9,7 @@ import { toast } from "@/components/ui/toast";
 import { ADMIN_PANEL_PATH } from "@/lib/auth/admin-panel-path";
 import { http } from "@/lib/http";
 import { adminPasswordSchema } from "@/lib/schemas/onboarding";
-import { SubmitButton } from "./submit-button";
+import { SubmitButton } from "@/components/forms";
 
 export function PasswordStep({ onUnlock }: { onUnlock: (password: string) => void }) {
   const {

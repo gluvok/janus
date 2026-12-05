@@ -1,24 +1,22 @@
 "use client";
 
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Login01Icon } from "@hugeicons/core-free-icons";
 import {
   FormField,
   FormRequiredNotice,
   FormRootError,
   setFormServerError,
+  SubmitButton,
 } from "@/components/forms";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { http } from "@/lib/http";
 import { cn, sanitizeRedirectPath } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { loginSchema, type LoginInput, type User } from "@/lib/schemas/users";
 import type { Factory } from "@/lib/schemas/factory";
@@ -111,23 +109,12 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
               </FormField>
             </FieldGroup>
 
-            <Button
-              type="submit"
-              disabled={isBusy}
-              className="w-full h-8 text-xs font-medium cursor-pointer"
-            >
-              {isBusy ? (
-                <div className="flex items-center gap-1.5">
-                  <Spinner className="size-3.5" />
-                  <span>Logging in...</span>
-                </div>
-              ) : (
-                <>
-                  <HugeiconsIcon icon={Login01Icon} className="size-3.5" data-icon="inline-start" />
-                  <span>Login</span>
-                </>
-              )}
-            </Button>
+            <SubmitButton
+              isSubmitting={isBusy}
+              icon={Login01Icon}
+              label="Login"
+              busyLabel="Logging in..."
+            />
           </form>
         </CardContent>
       </Card>

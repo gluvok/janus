@@ -48,9 +48,10 @@ export function executeChangelogsQuery(
       "new_vehicle_number",
       "vehicle_number",
       "reason",
-      "center_name",
-      "actor_name",
-      "actor_username",
+    ],
+    relationSearch: [
+      { idColumn: "center_id", source: "centers" },
+      { idColumn: "actor_id", source: "users" },
     ],
     integerColumns: ["id", "entry_id", "weighment_id"],
     enumColumns: [

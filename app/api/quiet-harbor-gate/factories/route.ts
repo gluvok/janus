@@ -17,7 +17,9 @@ import {
   createFactorySchema,
   type CreatedFactory,
 } from "@/lib/schemas/onboarding";
-import { ADMIN_ROLE } from "@/lib/schemas/users";
+
+/** The unique constraint on users.username, named by Postgres in a duplicate-key error. */
+const USERNAME_CONSTRAINT = "users_username_key";
 
 function newApiKey(): string {
   return crypto.randomBytes(32).toString("hex");
@@ -40,54 +42,34 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
     password: crypto.randomBytes(12).toString("base64url"),
   };
 
-  const { data: factory, error: factoryError } = await supabase
-    .from("factories")
-    // The column is required and unique, but no route authenticates with a factory key.
-    .insert({ name, api_key_hash: sha256Hex(newApiKey()) })
-    .select("id, name")
-    .single();
-
-  if (factoryError || !factory) {
-    console.error("[POST /api/quiet-harbor-gate/factories] Factory insert failed:", factoryError);
-    throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
-  }
-
   const centers = centerNames(name, centerCount).map((centerName) => ({
     name: centerName,
     api_key: newApiKey(),
   }));
 
-  const { error: userError } = await supabase.from("users").insert({
-    username: admin.username,
-    name: `Admin ${name}`,
-    role: ADMIN_ROLE,
-    password_hash: await argon2.hash(admin.password),
-    factory_id: factory.id,
+  // One database function inserts the factory, the admin and the centers in a single
+  // transaction, so a failure leaves nothing half-made.
+  const { data: factory, error } = await supabase.rpc("create_factory", {
+    p_name: name,
+    // The column is required and unique, but no route authenticates with a factory key.
+    p_api_key_hash: sha256Hex(newApiKey()),
+    p_admin_username: admin.username,
+    p_admin_name: `Admin ${name}`,
+    p_admin_password_hash: await argon2.hash(admin.password),
+    p_centers: centers.map((center) => ({
+      name: center.name,
+      api_key_hash: sha256Hex(center.api_key),
+    })),
   });
-  const { error: centersError } = userError
-    ? { error: null }
-    : await supabase.from("centers").insert(
-        centers.map((center) => ({
-          name: center.name,
-          factory_id: factory.id,
-          api_key_hash: sha256Hex(center.api_key),
-        })),
-      );
 
-  const error = userError ?? centersError;
   if (error) {
-    // The three inserts are separate statements, so a half-made factory is removed by hand.
-    await supabase.from("centers").delete().eq("factory_id", factory.id);
-    await supabase.from("users").delete().eq("factory_id", factory.id);
-    await supabase.from("factories").delete().eq("id", factory.id);
-
-    if (userError?.code === PG_UNIQUE_VIOLATION) {
+    if (error.code === PG_UNIQUE_VIOLATION && error.message.includes(USERNAME_CONSTRAINT)) {
       throw new ServiceError(
         `The username "${admin.username}" is already taken. Use a different factory name.`,
         StatusCodes.CONFLICT,
       );
     }
-    console.error("[POST /api/quiet-harbor-gate/factories] Insert failed:", error);
+    console.error("[POST /api/quiet-harbor-gate/factories] create_factory failed:", error);
     throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
   }
 

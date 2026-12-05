@@ -68,7 +68,8 @@ export async function executeAutomaticEntriesQuery(
     select: AUTOMATIC_ENTRY_SELECT_PROJECTION,
     allowedSortColumns: ALLOWED_AUTOMATIC_ENTRY_SORT_COLUMNS,
     defaultSort: { col: "created_at", ascending: false },
-    searchColumns: ["vehicle_number", "center_name"],
+    searchColumns: ["vehicle_number"],
+    relationSearch: [{ idColumn: "center_id", source: "centers" }],
     integerColumns: ["id", "weighment_id"],
     numericColumns: ["weight"],
     enumColumns: [{ column: "type", values: ENTRY_TYPES }],
@@ -88,7 +89,11 @@ export async function executeManualEntriesQuery(
     select: MANUAL_ENTRY_SELECT_PROJECTION,
     allowedSortColumns: ALLOWED_MANUAL_ENTRY_SORT_COLUMNS,
     defaultSort: { col: "created_at", ascending: false },
-    searchColumns: ["vehicle_number", "center_name", "creator_name", "creator_username"],
+    searchColumns: ["vehicle_number"],
+    relationSearch: [
+      { idColumn: "center_id", source: "centers" },
+      { idColumn: "creator_id", source: "users" },
+    ],
     integerColumns: ["id", "weighment_id"],
     numericColumns: ["weight"],
     enumColumns: [

@@ -20,7 +20,7 @@ import {
   type CreateFactoryInput,
   type CreatedFactory,
 } from "@/lib/schemas/onboarding";
-import { SubmitButton } from "./submit-button";
+import { SubmitButton } from "@/components/forms";
 
 export function CreateFactoryStep({
   password,

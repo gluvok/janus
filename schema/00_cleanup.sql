@@ -6,6 +6,15 @@
 -- DESTRUCTIVE: drops every table and its data. Use this file only to build a fresh
 -- database; change a live one with the files in migrations/.
 -- ----------------------------------------------------------------------------
+-- pg_cron may not be installed yet on a fresh database.
+DO $$
+BEGIN
+  IF to_regclass('cron.job') IS NOT NULL THEN
+    PERFORM cron.unschedule(jobid) FROM cron.job WHERE jobname = 'delete-expired-sessions';
+  END IF;
+END;
+$$;
+
 DROP VIEW IF EXISTS public.users_view CASCADE;
 DROP VIEW IF EXISTS public.manual_changelogs_view CASCADE;
 DROP VIEW IF EXISTS public.automatic_changelogs_view CASCADE;
@@ -29,9 +38,13 @@ DROP TABLE IF EXISTS public.sessions CASCADE;
 DROP TABLE IF EXISTS public.users CASCADE;
 DROP TABLE IF EXISTS public.centers CASCADE;
 DROP TABLE IF EXISTS public.factories CASCADE;
+DROP TABLE IF EXISTS public.schema_migrations CASCADE;
 
 DROP FUNCTION IF EXISTS public.correct_automatic_weighment_plate(int, int, text, role_enum) CASCADE;
 DROP FUNCTION IF EXISTS public.correct_automatic_weighment_plate(int, int, text, role_enum, int, text) CASCADE;
+DROP FUNCTION IF EXISTS public.delete_expired_sessions() CASCADE;
+DROP FUNCTION IF EXISTS public.create_factory(text, text, text, text, text, jsonb) CASCADE;
+DROP FUNCTION IF EXISTS public.lock_automatic_plates(int, text[]) CASCADE;
 DROP FUNCTION IF EXISTS public.create_automatic_entry(int, text, numeric, text[], uuid) CASCADE;
 DROP FUNCTION IF EXISTS public.correct_automatic_entry_plate(int, int, text, role_enum) CASCADE;
 DROP FUNCTION IF EXISTS public.correct_automatic_entry_plate(int, int, text, role_enum, int, text) CASCADE;

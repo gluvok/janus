@@ -38,6 +38,23 @@ BEGIN
 END;
 $$;
 
+-- Takes the per-plate pairing locks create_automatic_entry takes, for every plate a plate
+-- correction reads or writes. Sorted, so two corrections that share plates can't deadlock.
+CREATE OR REPLACE FUNCTION lock_automatic_plates(p_factory_id int, p_plates text[])
+RETURNS void
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+  v_plate text;
+BEGIN
+  FOR v_plate IN SELECT DISTINCT plate FROM unnest(p_plates) AS plate WHERE plate IS NOT NULL ORDER BY plate LOOP
+    PERFORM pg_advisory_xact_lock(p_factory_id, hashtext('automatic:' || v_plate));
+  END LOOP;
+END;
+$$;
+
 -- Correct vehicle plate on an automatic weighment and its paired entries (role & edit-once aware)
 CREATE OR REPLACE FUNCTION correct_automatic_weighment_plate(
   p_weighment_id int,
@@ -54,6 +71,7 @@ SET search_path = public
 AS $$
 DECLARE
   v_weighment RECORD;
+  v_locked_plates text[];
 BEGIN
   IF p_role NOT IN ('admin'::role_enum, 'manager'::role_enum, 'operator'::role_enum) THEN
     RAISE EXCEPTION 'Forbidden';
@@ -62,6 +80,15 @@ BEGIN
   IF p_vehicle_number IS NULL OR p_vehicle_number = 'NO_PLATE_DETECTED' THEN
     RAISE EXCEPTION 'Vehicle number cannot be NO_PLATE_DETECTED';
   END IF;
+
+  -- The plates must be locked before the rows, in the order create_automatic_entry uses, so a
+  -- reading that arrives meanwhile can't pair against a plate this correction is changing.
+  SELECT array_agg(e.vehicle_number) || p_vehicle_number
+  INTO v_locked_plates
+  FROM public.automatic_weighments w
+  JOIN public.automatic_entries e ON e.id IN (w.in_entry_id, w.out_entry_id)
+  WHERE w.id = p_weighment_id;
+  PERFORM lock_automatic_plates(p_factory_id, v_locked_plates);
 
   SELECT
     w.id,
@@ -73,19 +100,27 @@ BEGIN
     ie.type AS in_type,
     ie.created_at AS in_created_at,
     ie.updated_at AS in_updated_at,
+    ie.vehicle_number AS in_vehicle_number,
     oe.type AS out_type,
     oe.created_at AS out_created_at,
-    oe.updated_at AS out_updated_at
+    oe.updated_at AS out_updated_at,
+    oe.vehicle_number AS out_vehicle_number
   INTO v_weighment
   FROM public.automatic_weighments w
   JOIN public.automatic_entries ie ON ie.id = w.in_entry_id
   JOIN public.centers ic ON ic.id = ie.center_id
   JOIN public.automatic_entries oe ON oe.id = w.out_entry_id
   WHERE w.id = p_weighment_id
-    AND ic.factory_id = p_factory_id;
+    AND ic.factory_id = p_factory_id
+  FOR UPDATE OF w, ie, oe;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Weighment not found';
+  END IF;
+
+  IF NOT (v_weighment.in_vehicle_number = ANY (v_locked_plates)
+          AND v_weighment.out_vehicle_number = ANY (v_locked_plates)) THEN
+    RAISE EXCEPTION 'Record was changed by another request; retry';
   END IF;
 
   IF v_weighment.type = 'void'::weighment_type
@@ -154,6 +189,7 @@ DECLARE
   v_candidate_id int;
   v_weighment_id int;
   v_created_ids int[] := '{}';
+  v_locked_plates text[];
 BEGIN
   IF p_role NOT IN ('admin'::role_enum, 'manager'::role_enum, 'operator'::role_enum) THEN
     RAISE EXCEPTION 'Forbidden';
@@ -163,15 +199,34 @@ BEGIN
     RAISE EXCEPTION 'Vehicle number cannot be NO_PLATE_DETECTED';
   END IF;
 
+  -- Lock the entry's plate, its partner's (re-matched below) and the new one before any row, in
+  -- the order create_automatic_entry uses, so a reading that arrives meanwhile can't pair
+  -- against a plate this correction is changing.
+  SELECT array_agg(e.vehicle_number) || p_vehicle_number
+  INTO v_locked_plates
+  FROM public.automatic_entries e
+  WHERE e.id = p_entry_id
+     OR e.id IN (
+       SELECT CASE WHEN w.in_entry_id = p_entry_id THEN w.out_entry_id ELSE w.in_entry_id END
+       FROM public.automatic_weighments w
+       WHERE w.in_entry_id = p_entry_id OR w.out_entry_id = p_entry_id
+     );
+  PERFORM lock_automatic_plates(p_factory_id, v_locked_plates);
+
   SELECT e.id, e.type, e.vehicle_number, e.created_at, e.updated_at
   INTO v_entry
   FROM public.automatic_entries e
   JOIN public.centers c ON c.id = e.center_id
   WHERE e.id = p_entry_id
-    AND c.factory_id = p_factory_id;
+    AND c.factory_id = p_factory_id
+  FOR UPDATE OF e;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Entry not found';
+  END IF;
+
+  IF NOT (v_entry.vehicle_number = ANY (v_locked_plates)) THEN
+    RAISE EXCEPTION 'Record was changed by another request; retry';
   END IF;
 
   IF v_entry.type = 'void'::entry_type THEN
@@ -188,10 +243,18 @@ BEGIN
     RAISE EXCEPTION 'Plate is unchanged';
   END IF;
 
-  SELECT w.id, w.in_entry_id, w.out_entry_id
+  SELECT w.id, w.in_entry_id, w.out_entry_id, pe.vehicle_number AS partner_vehicle_number
   INTO v_weighment
   FROM public.automatic_weighments w
-  WHERE w.in_entry_id = p_entry_id OR w.out_entry_id = p_entry_id;
+  JOIN public.automatic_entries pe
+    ON pe.id = CASE WHEN w.in_entry_id = p_entry_id THEN w.out_entry_id ELSE w.in_entry_id END
+  WHERE w.in_entry_id = p_entry_id OR w.out_entry_id = p_entry_id
+  FOR UPDATE OF w, pe;
+
+  IF v_weighment.id IS NOT NULL
+     AND NOT (v_weighment.partner_vehicle_number = ANY (v_locked_plates)) THEN
+    RAISE EXCEPTION 'Record was changed by another request; retry';
+  END IF;
 
   -- v_weighment.id stays NULL when the entry is unlinked
   INSERT INTO public.automatic_changelogs
@@ -267,6 +330,62 @@ BEGIN
   END LOOP;
 
   RETURN jsonb_build_object('weighment_ids', to_jsonb(v_created_ids));
+END;
+$$;
+
+-- Onboards a factory with its first admin user and its centers in one transaction, so a failed
+-- insert leaves nothing behind. The caller hashes every key and the password; p_centers is a
+-- JSON array of {name, api_key_hash}. Returns the factory's id and name.
+CREATE OR REPLACE FUNCTION create_factory(
+  p_name text,
+  p_api_key_hash text,
+  p_admin_username text,
+  p_admin_name text,
+  p_admin_password_hash text,
+  p_centers jsonb
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+  v_factory_id int;
+BEGIN
+  INSERT INTO public.factories (name, api_key_hash)
+  VALUES (p_name, p_api_key_hash)
+  RETURNING id INTO v_factory_id;
+
+  INSERT INTO public.users (factory_id, username, name, role, password_hash)
+  VALUES (v_factory_id, p_admin_username, p_admin_name, 'admin'::role_enum, p_admin_password_hash);
+
+  INSERT INTO public.centers (factory_id, name, api_key_hash)
+  SELECT v_factory_id, c.name, c.api_key_hash
+  FROM jsonb_to_recordset(p_centers) AS c(name text, api_key_hash text);
+
+  RETURN jsonb_build_object('id', v_factory_id, 'name', p_name);
+END;
+$$;
+
+-- Removes expired sessions, at most one batch per call so a backlog never holds a long lock.
+-- A pg_cron job (schema/10_jobs.sql) calls it hourly; an expired session is also removed when
+-- its cookie is next used.
+CREATE OR REPLACE FUNCTION delete_expired_sessions()
+RETURNS int
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+  c_batch_size CONSTANT int := 10000;
+  v_deleted int;
+BEGIN
+  DELETE FROM public.sessions
+  WHERE id IN (
+    SELECT id FROM public.sessions WHERE expires_at < now() LIMIT c_batch_size
+  );
+  GET DIAGNOSTICS v_deleted = ROW_COUNT;
+  RETURN v_deleted;
 END;
 $$;
 
@@ -840,6 +959,9 @@ GRANT EXECUTE ON FUNCTION public.create_manual_entry(int, int, int, text, numeri
 REVOKE ALL ON FUNCTION public.create_automatic_entry(int, text, numeric, text[], uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.create_automatic_entry(int, text, numeric, text[], uuid) TO service_role;
 
+REVOKE ALL ON FUNCTION public.lock_automatic_plates(int, text[]) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.lock_automatic_plates(int, text[]) TO service_role;
+
 REVOKE ALL ON FUNCTION public.correct_automatic_weighment_plate(int, int, text, role_enum, int, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.correct_automatic_weighment_plate(int, int, text, role_enum, int, text) TO service_role;
 
@@ -858,3 +980,8 @@ GRANT EXECUTE ON FUNCTION public.void_automatic_weighment(int, int, int, text) T
 REVOKE ALL ON FUNCTION public.void_manual_weighment(int, int, int, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.void_manual_weighment(int, int, int, text) TO service_role;
 
+REVOKE ALL ON FUNCTION public.create_factory(text, text, text, text, text, jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.create_factory(text, text, text, text, text, jsonb) TO service_role;
+
+REVOKE ALL ON FUNCTION public.delete_expired_sessions() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.delete_expired_sessions() TO service_role;
