@@ -94,7 +94,7 @@ export const tableReadLimiters = {
 export const dashboardReadLimiter = limiter("read_dashboard", 10, MINUTE);
 
 /** The signed-in user's own record and factory settings. */
-export const accountReadLimiter = limiter("read_account", 10, MINUTE);
+export const accountReadLimiter = limiter("read_account", 30, MINUTE);
 export const factoryReadLimiter = limiter("read_factory", 10, MINUTE);
 
 /** Health checks, per address: the keep-warm cron sends one every 30 minutes. */

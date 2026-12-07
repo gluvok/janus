@@ -1,6 +1,10 @@
 import type * as React from "react";
 import type { EntityMode } from "@/stores/use-mode-store";
+import { factoryStore } from "@/stores/use-factory-store";
+import { userStore } from "@/stores/use-user-store";
+import { http } from "@/lib/http";
 import type { Factory } from "@/lib/schemas/factory";
+import type { User } from "@/lib/schemas/users";
 import { automaticWeighmentSchema, manualWeighmentSchema } from "@/lib/schemas/weighments";
 import { automaticEntrySchema, manualEntrySchema } from "@/lib/schemas/entries";
 import { EntryReceiptView } from "../views/entry-receipt-view";
@@ -35,6 +39,13 @@ const weighmentSchemaFor = (mode: EntityMode) =>
 const entrySchemaFor = (mode: EntityMode) =>
   mode === "automatic" ? automaticEntrySchema : manualEntrySchema;
 
+async function rehydrateSession(): Promise<void> {
+  const res = await http.get<{ data: { user: User; factory: Factory } }>("/api/users/me");
+  const { user, factory } = res.data.data;
+  userStore.getState().setUser(user);
+  factoryStore.getState().setFactory(factory);
+}
+
 async function executeReceiptPdfDownload<T extends ReceiptRecordIdentity & { type: string }>({
   endpoint,
   entityLabel,
@@ -55,7 +66,10 @@ async function executeReceiptPdfDownload<T extends ReceiptRecordIdentity & { typ
     readyDescription: `Print preview ready for ${record.vehicle_number}.`,
     errorFallback: `Failed to prepare ${entityLabel.toLowerCase()} receipt for printing.`,
     render: async () => {
-      const byId = await fetchRecordsById(endpoint, [record.id]);
+      const [byId] = await Promise.all([
+        fetchRecordsById(endpoint, [record.id]),
+        rehydrateSession(),
+      ]);
       const rawRecord = byId.get(record.id);
       if (!rawRecord) {
         throw new Error(`${entityLabel} #${record.id} could not be found.`);
@@ -116,10 +130,13 @@ export async function downloadWeighmentsBatchReceipt({
     errorFallback: "Failed to prepare weighment receipts for printing.",
     render: async () => {
       const endpoint = `/api/weighments/${mode}`;
-      const byId = await fetchRecordsById(
-        endpoint,
-        weighments.map((w) => w.id),
-      );
+      const [byId] = await Promise.all([
+        fetchRecordsById(
+          endpoint,
+          weighments.map((w) => w.id),
+        ),
+        rehydrateSession(),
+      ]);
       const schema = weighmentSchemaFor(mode);
       const verifiedItems: WeighmentReceiptData[] = weighments.map((w) => {
         const rawRecord = byId.get(w.id);
