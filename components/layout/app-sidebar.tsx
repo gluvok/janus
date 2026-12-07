@@ -17,7 +17,12 @@ import {
 } from "@/components/ui/sidebar";
 import { NavGroup } from "./nav-group";
 import { NavUser } from "./nav-user";
-import { operationsNavItems, managementNavItems, systemNavItems } from "@/lib/navigation";
+import {
+  operationsNavItems,
+  auditNavItems,
+  managementNavItems,
+  systemNavItems,
+} from "@/lib/navigation";
 import { useUserStore } from "@/stores/use-user-store";
 import { getInitials } from "@/lib/utils";
 
@@ -82,6 +87,7 @@ export function AppSidebar() {
         </SidebarHeader>
         <SidebarContent>
           <NavGroup label="Operations" items={operationsNavItems} />
+          <NavGroup label="Audit" items={auditNavItems} />
           <NavGroup label="Management" items={managementNavItems} />
           <NavGroup
             label="System"

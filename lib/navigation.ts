@@ -17,6 +17,9 @@ export const operationsNavItems: NavItem[] = [
     url: "/entries",
     icon: appIcons.entries,
   },
+];
+
+export const auditNavItems: NavItem[] = [
   {
     title: "Changelog",
     url: "/changelog",
@@ -55,7 +58,12 @@ export const systemNavItems: NavItem[] = [
   },
 ];
 
-const allNavItems: NavItem[] = [...operationsNavItems, ...managementNavItems, ...systemNavItems];
+const allNavItems: NavItem[] = [
+  ...operationsNavItems,
+  ...auditNavItems,
+  ...managementNavItems,
+  ...systemNavItems,
+];
 
 const routeTitleMap: Record<string, string> = allNavItems.reduce(
   (acc, item) => {
