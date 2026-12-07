@@ -5,7 +5,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { http } from "@/lib/http";
 import {
   DialogActionFooter,
-  FormErrorBanner,
   FormRequiredNotice,
   FormRootError,
   setFormServerError,
@@ -13,38 +12,28 @@ import {
 import { FullNameField, UsernameField } from "@/components/forms/user-fields";
 import { DetailsTimestamps } from "@/components/record-details";
 import { toast } from "@/components/ui/toast";
-import { getErrorMessage } from "@/lib/utils";
 import { createUpdateMeSchema, type UpdateMeInput, type User } from "@/lib/schemas/users";
 import { userStore } from "@/stores/use-user-store";
 import { useUpdateFilterOptions } from "@/hooks/use-filter-options";
 import { AccountPasswordFields } from "./account-password-fields";
 import { buildUpdateMePayload } from "./build-update-payload";
-import { useMyProfile } from "./use-my-profile";
 
-/**
- * Mounted with the dialog. It opens at once on the saved profile, as Factory Settings does, and
- * quietly re-reads it in the background to pick up changes made elsewhere.
- */
+/** Mounted after the fresh session profile loads, so every opening starts from latest values. */
 export function AccountForm({
   user,
   onSaved,
   onClose,
 }: {
-  /** The signed-in user, from the user store. */
+  /** The signed-in user from the fresh session response. */
   user: User;
   onSaved?: () => void;
   onClose: () => void;
 }) {
   const userOptions = useUpdateFilterOptions("users");
 
-  const profile = useMyProfile();
-
   const form = useForm({
     resolver: zodResolver(createUpdateMeSchema(user.username)),
-    // Follows the profile: the form restarts from it once the fresh copy arrives, keeping
-    // anything already typed, since the form is usable while that copy is on its way.
-    values: { name: user.name, username: user.username, currentPassword: "", password: "" },
-    resetOptions: { keepDirtyValues: true },
+    defaultValues: { name: user.name, username: user.username, currentPassword: "", password: "" },
   });
   const { handleSubmit, setError } = form;
 
@@ -86,13 +75,6 @@ export function AccountForm({
       <FormProvider {...form}>
         <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
           <FormRequiredNotice />
-          <FormErrorBanner
-            error={
-              profile.isError
-                ? getErrorMessage(profile.error, "Failed to load latest profile.")
-                : null
-            }
-          />
           <FormRootError />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

@@ -115,14 +115,7 @@ export function UsersDataTable() {
         />
       )}
 
-      {currentUser && (
-        <AccountDialog
-          open={accountOpen}
-          onOpenChange={setAccountOpen}
-          user={currentUser}
-          onSaved={dataTable.refresh}
-        />
-      )}
+      <AccountDialog open={accountOpen} onOpenChange={setAccountOpen} onSaved={dataTable.refresh} />
 
       <UsersDeleteDialogs
         userToDelete={userToDelete}

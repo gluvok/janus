@@ -4,7 +4,10 @@ import { http } from "@/lib/http";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "@/components/ui/toast";
-import { Factory01Icon } from "@hugeicons/core-free-icons";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { AlertCircleIcon, Factory01Icon, RefreshIcon } from "@hugeicons/core-free-icons";
 import {
   DialogActionFooter,
   FormRequiredNotice,
@@ -12,10 +15,12 @@ import {
   setFormServerError,
 } from "@/components/forms";
 import { FormDialogShell } from "@/components/dialogs/form-dialog-shell";
+import { getErrorMessage } from "@/lib/utils";
 import { type Factory, factoryFormSchema, type FactoryFormInput } from "@/lib/schemas/factory";
+import type { UserRole } from "@/lib/schemas/users";
 import { FactoryForm } from "@/components/layout/dialogs/settings/factory-form";
-import { useFactoryStore, factoryStore } from "@/stores/use-factory-store";
-import { useUserStore } from "@/stores/use-user-store";
+import { useMyProfile } from "@/components/layout/dialogs/account/use-my-profile";
+import { factoryStore } from "@/stores/use-factory-store";
 import { hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
 
 interface SettingsDialogProps {
@@ -24,7 +29,9 @@ interface SettingsDialogProps {
 }
 
 export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
-  const factory = useFactoryStore((state) => state.factory);
+  const profile = useMyProfile(open);
+  const isLoading = profile.isPending || profile.isFetching;
+  const data = !isLoading && !profile.isError ? profile.data : undefined;
 
   return (
     <FormDialogShell
@@ -35,15 +42,48 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
       className="sm:max-w-lg pb-3"
       description="Facility identity and receipt layout."
     >
-      {factory && <SettingsForm factory={factory} onClose={() => onOpenChange(false)} />}
+      {isLoading ? (
+        <div className="flex min-h-40 items-center justify-center">
+          <Spinner className="size-6 text-primary" />
+        </div>
+      ) : profile.isError || !data ? (
+        <div className="flex min-h-40 flex-col items-center justify-center gap-3 text-center">
+          <div className="flex items-center gap-2 rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            <HugeiconsIcon icon={AlertCircleIcon} className="size-4 shrink-0" />
+            <span>{getErrorMessage(profile.error, "Failed to load factory settings.")}</span>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => profile.refetch()}
+            className="h-8 gap-1.5 text-xs"
+          >
+            <HugeiconsIcon icon={RefreshIcon} className="size-3.5" data-icon="inline-start" />
+            Retry
+          </Button>
+        </div>
+      ) : (
+        <SettingsForm
+          factory={data.factory}
+          userRole={data.user.role}
+          onClose={() => onOpenChange(false)}
+        />
+      )}
     </FormDialogShell>
   );
 }
 
-/** Mounted with the dialog, so every opening starts from the saved factory. */
-function SettingsForm({ factory, onClose }: { factory: Factory; onClose: () => void }) {
-  const role = useUserStore((state) => state.user?.role);
-  const isAdmin = hasRoleAccess(role, RBAC_MATRIX.factories.update);
+/** Mounted after the fresh session loads, so every opening starts from the latest factory. */
+function SettingsForm({
+  factory,
+  userRole,
+  onClose,
+}: {
+  factory: Factory;
+  userRole: UserRole;
+  onClose: () => void;
+}) {
+  const isAdmin = hasRoleAccess(userRole, RBAC_MATRIX.factories.update);
 
   const { control, handleSubmit, setError } = useForm({
     resolver: zodResolver(factoryFormSchema),
