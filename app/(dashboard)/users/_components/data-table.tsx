@@ -91,7 +91,7 @@ export function UsersDataTable() {
       bulkActions={
         canManage && (
           <BulkDeleteBar
-            selectedCount={dataTable.selectedCount}
+            selectedCount={dataTable.selectedRows.length}
             onClearSelection={() => dataTable.setRowSelection({})}
             onDelete={openBatchDelete}
           />

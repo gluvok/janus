@@ -8,15 +8,12 @@ import { RoleBadge } from "@/components/badges/role-badge";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AlertCircleIcon, RefreshIcon, UserCircleIcon } from "@hugeicons/core-free-icons";
 import { getErrorMessage } from "@/lib/utils";
-import type { User } from "@/lib/schemas/users";
 import { AccountForm } from "./account-form";
 import { useMyProfile } from "./use-my-profile";
 
 interface AccountDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Optional legacy prop; the dialog always fetches and renders the fresh session user. */
-  user?: User;
   onSaved?: () => void;
 }
 

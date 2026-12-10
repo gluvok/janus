@@ -16,7 +16,7 @@ export function FormRequiredNotice() {
   );
 }
 
-export function FormErrorBanner({ error }: { error: string | null }) {
+function FormErrorBanner({ error }: { error: string | null }) {
   if (!error) return null;
   return (
     <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-2.5 text-xs text-destructive">

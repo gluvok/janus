@@ -7,14 +7,13 @@ import { VoidRecordDialog } from "@/components/records/void/void-record-dialog";
 import { VoidUnavailableDialog } from "@/components/records/void/void-unavailable-dialog";
 import type { EntityMode } from "@/stores/use-mode-store";
 import type { RecordBase } from "./types";
-import type { RecordTableDialogs as Dialogs } from "./use-record-table-dialogs";
+import { RECORD_LABELS, type RecordTableDialogs as Dialogs } from "./use-record-table-dialogs";
 
 const PhotosDialog = dynamic(() =>
   import("@/components/photos/photos-dialog/photos-dialog").then((m) => m.PhotosDialog),
 );
 
 const ENDPOINTS = { entry: "entries", weighment: "weighments" } as const;
-const LABELS = { entry: "Entry", weighment: "Weighment" } as const;
 
 /** The photos, void, changelog and "unavailable" dialogs of an entries or weighments table. */
 export function RecordTableDialogs<TRecord extends RecordBase>({
@@ -33,7 +32,7 @@ export function RecordTableDialogs<TRecord extends RecordBase>({
   onChanged: () => void;
 }) {
   const { kind, photos, voidRecord, voidBlocked, plateBlocked } = dialogs;
-  const label = LABELS[kind];
+  const label = RECORD_LABELS[kind];
 
   return (
     <>

@@ -41,8 +41,8 @@ export function createSelectColumn<TData extends RowData>(
 
 export function createIdColumn<TData extends { id: number }>(
   columnHelper: ColumnHelper<DataTableFeatures, TData>,
-  /** When given, the ID opens the row's details, like the eye button. */
-  getDetails?: (props: {
+  /** The ID opens the row's details, like the eye button. */
+  getDetails: (props: {
     row: Row<DataTableFeatures, TData>;
     table: Table<DataTableFeatures, TData>;
   }) => RowDetailsButtonProps,
@@ -53,12 +53,9 @@ export function createIdColumn<TData extends { id: number }>(
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title={meta.label} icon={meta.icon} />
     ),
-    cell: ({ row, table }) =>
-      getDetails ? (
-        <DetailsCellButton {...getDetails({ row, table })}>{row.original.id}</DetailsCellButton>
-      ) : (
-        <span className="font-mono text-xs">{row.original.id}</span>
-      ),
+    cell: ({ row, table }) => (
+      <DetailsCellButton {...getDetails({ row, table })}>{row.original.id}</DetailsCellButton>
+    ),
     meta: {
       title: meta.label,
       icon: meta.icon,

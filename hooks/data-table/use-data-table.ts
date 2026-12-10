@@ -132,7 +132,6 @@ export function useDataTable<TData extends RowData>({
   );
 
   const selectedRows = table.getSelectedRowModel().rows.map((r) => r.original);
-  const selectedCount = selectedRows.length;
 
   return {
     table,
@@ -151,7 +150,6 @@ export function useDataTable<TData extends RowData>({
     resetSorting,
     setRowSelection,
     selectedRows,
-    selectedCount,
     hasActiveSorts,
     hasActiveFilters,
     resetAllFilters,

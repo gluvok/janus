@@ -5,9 +5,9 @@ import type { VoidUnavailableReason } from "@/components/records/void/void-unava
 import type { PlateEditEvaluation, PlateEditUnavailableReason } from "@/lib/rbac";
 import type { RecordBase } from "./types";
 
-const RECORD_LABELS = { entry: "Entry", weighment: "Weighment" } as const;
+export const RECORD_LABELS = { entry: "Entry", weighment: "Weighment" } as const;
 
-type RecordKind = keyof typeof RECORD_LABELS;
+export type RecordKind = keyof typeof RECORD_LABELS;
 
 /** Why a record can't be voided; `weighmentId` names the weighment an entry is paired into. */
 export interface VoidBlock {

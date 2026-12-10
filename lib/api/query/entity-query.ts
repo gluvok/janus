@@ -30,7 +30,7 @@ interface BaseEntityQueryConfig extends SearchColumns {
   enumFilterColumns?: readonly EnumColumnConfig[];
 }
 
-export interface PaginatedEntityQueryOptions<TCol extends string> extends BaseEntityQueryConfig {
+interface PaginatedEntityQueryOptions<TCol extends string> extends BaseEntityQueryConfig {
   request: Request;
   factoryId: number;
   allowedSortColumns: readonly TCol[];
