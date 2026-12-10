@@ -3,11 +3,13 @@ import { cookies } from "next/headers";
 import { StatusCodes } from "http-status-codes";
 import { SESSION_COOKIE_NAME, invalidateSessionCache, sha256Hex } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
-import { toErrorResponse } from "@/lib/api";
+import { assertSameOrigin, toErrorResponse } from "@/lib/api";
 import { enforceRateLimit, getClientIp, logoutLimiter } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
   try {
+    // A cross-site page could otherwise sign the user out.
+    assertSameOrigin(request);
     await enforceRateLimit(logoutLimiter, getClientIp(request));
   } catch (err: unknown) {
     return toErrorResponse(err);

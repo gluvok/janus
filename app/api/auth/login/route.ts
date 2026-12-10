@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { USER_SELECT_PROJECTION, loginSchema } from "@/lib/schemas/users";
 import { FACTORY_SELECT_PROJECTION } from "@/lib/schemas/factory";
 import { AuthError, createSession, getSessionCookieOptions } from "@/lib/auth";
-import { internalError, parseJson, toErrorResponse } from "@/lib/api";
+import { assertSameOrigin, internalError, parseJson, toErrorResponse } from "@/lib/api";
 import {
   assertNotBlocked,
   clearFailures,
@@ -24,13 +24,16 @@ let dummyPasswordHash: Promise<string> | undefined;
 
 export async function POST(request: Request) {
   try {
-    const { username, password } = await parseJson(request, loginSchema);
+    // A cross-site page could otherwise sign the browser in to an account it chose.
+    assertSameOrigin(request);
 
-    // Every attempt counts against the address; wrong passwords also count against the
-    // username from that address, and five of those in 15 minutes lock it.
+    // Every attempt counts against the address, malformed ones included; wrong passwords also
+    // count against the username from that address, and five of those in 15 minutes lock it.
     const ip = getClientIp(request);
-    const failureKey = `${username}_${ip}`;
     await enforceRateLimit(loginAttemptLimiter, ip);
+
+    const { username, password } = await parseJson(request, loginSchema);
+    const failureKey = `${username}_${ip}`;
     await assertNotBlocked(loginFailureLimiter, failureKey);
 
     const { data: user, error: userError } = await supabase
