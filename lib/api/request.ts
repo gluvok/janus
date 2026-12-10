@@ -52,9 +52,10 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 export function assertSameOrigin(request: Request): void {
   if (SAFE_METHODS.has(request.method)) return;
   const origin = request.headers.get("origin");
+  // A chain of proxies lists every host; the first is the one the browser asked for.
   const host =
-    request.headers.get("x-forwarded-host") ??
-    request.headers.get("host") ??
+    request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ||
+    request.headers.get("host") ||
     new URL(request.url).host;
   if (!origin || URL.parse(origin)?.host !== host) {
     throw new ServiceError("Cross-origin request blocked.", StatusCodes.FORBIDDEN);

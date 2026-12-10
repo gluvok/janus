@@ -63,6 +63,16 @@ test("a state-changing request must come from this site's own origin", () => {
       }),
     ),
   ).not.toThrow();
+  // A chain of proxies lists every host; the first is the one the browser asked for.
+  expect(() =>
+    assertSameOrigin(
+      request("POST", {
+        host: "internal:3000",
+        "x-forwarded-host": "mesto.example, edge.internal",
+        origin: "https://mesto.example",
+      }),
+    ),
+  ).not.toThrow();
   // Reads change nothing, and same-origin GETs don't always carry Origin.
   expect(() => assertSameOrigin(request("GET", host))).not.toThrow();
 });
