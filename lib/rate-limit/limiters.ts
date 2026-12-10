@@ -5,10 +5,9 @@ const MINUTE = 60;
 const FIFTEEN_MINUTES = 15 * MINUTE;
 
 /** Wrong usernames or passwords for one username from one address. */
-export const LOGIN_FAILURES_ALLOWED = 5;
 export const loginFailureLimiter = limiter(
   "login_fail",
-  LOGIN_FAILURES_ALLOWED,
+  5,
   FIFTEEN_MINUTES,
   FIFTEEN_MINUTES,
 );
@@ -26,10 +25,9 @@ export const logoutLimiter = limiter("logout_ip", 30, FIFTEEN_MINUTES);
 export const deviceLimiter = limiter("device", 20, MINUTE);
 
 /** Wrong x-api-key values from one address, before any center is known. */
-export const DEVICE_KEY_FAILURES_ALLOWED = 10;
 export const deviceKeyFailureLimiter = limiter(
   "device_key_fail",
-  DEVICE_KEY_FAILURES_ALLOWED,
+  10,
   FIFTEEN_MINUTES,
   FIFTEEN_MINUTES,
 );
@@ -38,10 +36,9 @@ export const deviceKeyFailureLimiter = limiter(
 export const adminPanelLimiter = limiter("admin_panel", 5, MINUTE);
 
 /** Wrong passwords for the onboarding panel from one address. */
-export const ADMIN_PASSWORD_FAILURES_ALLOWED = 5;
 export const adminPasswordFailureLimiter = limiter(
   "admin_password_fail",
-  ADMIN_PASSWORD_FAILURES_ALLOWED,
+  5,
   FIFTEEN_MINUTES,
   FIFTEEN_MINUTES,
 );
@@ -66,10 +63,9 @@ export const userWriteLimiter = limiter("user_write", 10, MINUTE);
 export const accountUpdateLimiter = limiter("account_update", 5, FIFTEEN_MINUTES);
 
 /** Wrong current passwords in the account dialog. */
-export const ACCOUNT_PASSWORD_FAILURES_ALLOWED = 5;
 export const accountPasswordFailureLimiter = limiter(
   "account_password_fail",
-  ACCOUNT_PASSWORD_FAILURES_ALLOWED,
+  5,
   FIFTEEN_MINUTES,
   FIFTEEN_MINUTES,
 );

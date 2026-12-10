@@ -1,9 +1,8 @@
 import argon2 from "argon2";
 import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
-import { PG_UNIQUE_VIOLATION, ServiceError } from "@/lib/api";
-import type { CreateUserInput } from "@/lib/schemas/users";
-import { USER_SELECT_PROJECTION } from "./projections";
+import { internalError, PG_UNIQUE_VIOLATION, ServiceError } from "@/lib/api";
+import { USER_SELECT_PROJECTION, type CreateUserInput } from "@/lib/schemas/users";
 
 /**
  * Creates a staff user in the given factory. A taken username is caught by the UNIQUE
@@ -29,8 +28,7 @@ export async function createUserAccount(data: CreateUserInput, factoryId: number
     if (insertError.code === PG_UNIQUE_VIOLATION) {
       throw new ServiceError(`Username "${username}" is already taken.`, StatusCodes.CONFLICT);
     }
-    console.error("[createUserAccount] Insert failed:", insertError);
-    throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
+    internalError("[createUserAccount] Insert failed", insertError);
   }
 
   return created;

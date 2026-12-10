@@ -6,8 +6,8 @@ import { after, connection } from "next/server";
 import { parseCookie } from "cookie";
 import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
-import type { User } from "@/lib/schemas/users";
-import type { Factory } from "@/lib/schemas/factory";
+import { USER_SELECT_PROJECTION, type User } from "@/lib/schemas/users";
+import { FACTORY_SELECT_PROJECTION, type Factory } from "@/lib/schemas/factory";
 import { SESSION_COOKIE_NAME, SESSION_TTL_SECONDS } from "./cookies";
 import { AuthError } from "./errors";
 import { sha256Hex } from "./hash";
@@ -47,28 +47,10 @@ export async function getSessionUser(token: string): Promise<SessionData | null>
 
   const { data, error } = await supabase
     .from("sessions")
-    .select(`
-      id,
-      token_hash,
-      expires_at,
-      created_at,
-      user:users!user_id(
-        id,
-        username,
-        name,
-        role,
-        factory_id,
-        created_at,
-        updated_at,
-        factory:factories!factory_id(
-          id,
-          name,
-          receipt_images_per_row,
-          created_at,
-          updated_at
-        )
-      )
-    `)
+    .select(
+      `id, token_hash, expires_at, created_at,
+      user:users!user_id(${USER_SELECT_PROJECTION}, factory:factories!factory_id(${FACTORY_SELECT_PROJECTION}))` as const,
+    )
     .eq("token_hash", tokenHash)
     .maybeSingle();
 

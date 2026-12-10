@@ -10,8 +10,6 @@ import {
 } from "@/lib/auth";
 import { hasRoleAccess } from "@/lib/rbac";
 import {
-  ADMIN_PASSWORD_FAILURES_ALLOWED,
-  DEVICE_KEY_FAILURES_ALLOWED,
   type RateLimiter,
   adminPanelLimiter,
   adminPasswordFailureLimiter,
@@ -72,7 +70,7 @@ export function handleDeviceApiRoute(
   return async (request: Request) => {
     try {
       const ip = getClientIp(request);
-      await assertNotBlocked(deviceKeyFailureLimiter, ip, DEVICE_KEY_FAILURES_ALLOWED);
+      await assertNotBlocked(deviceKeyFailureLimiter, ip);
       const center = await authenticateCenter(request).catch(async (err: unknown) => {
         // Only a wrong key counts: a failed lookup must not block every scale behind this address.
         if (err instanceof AuthError && err.statusCode === StatusCodes.UNAUTHORIZED) {
@@ -102,7 +100,7 @@ export function handleAdminApiRoute(
       assertSameOrigin(request);
       const ip = getClientIp(request);
       await enforceRateLimit(adminPanelLimiter, ip);
-      await assertNotBlocked(adminPasswordFailureLimiter, ip, ADMIN_PASSWORD_FAILURES_ALLOWED);
+      await assertNotBlocked(adminPasswordFailureLimiter, ip);
       if (!isAdminPassword(request.headers.get("x-admin-password"))) {
         await recordFailure(adminPasswordFailureLimiter, ip);
         throw new ServiceError("Wrong password.", StatusCodes.FORBIDDEN);

@@ -2,7 +2,7 @@ import "server-only";
 import crypto from "node:crypto";
 import { DeleteObjectsCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { StatusCodes } from "http-status-codes";
-import { ServiceError } from "@/lib/api";
+import { internalError, parseInput, ServiceError } from "@/lib/api";
 import { R2_BUCKET, R2_PUBLIC_URL, r2 } from "@/lib/api/r2";
 import {
   type AllowedImageType,
@@ -26,43 +26,36 @@ export function getFormFiles(formData: FormData, field: string): File[] {
  * the URLs already stored.
  */
 export async function uploadEntryImages(factoryId: number, files: File[]): Promise<string[]> {
-  const validation = imageFilesSchema.safeParse(files);
-  if (!validation.success) {
-    throw new ServiceError(
-      validation.error.issues[0]?.message ?? "Invalid photos.",
-      StatusCodes.BAD_REQUEST,
-    );
-  }
+  const validFiles = parseInput(imageFilesSchema, files);
 
-  for (const file of validation.data) {
-    const header = new Uint8Array(await file.slice(0, IMAGE_SIGNATURE_BYTES).arrayBuffer());
-    if (detectImageType(header) !== file.type) {
-      throw new ServiceError(
-        "Photo content does not match its file type.",
-        StatusCodes.BAD_REQUEST,
-      );
-    }
-  }
+  // Every photo is checked before any is uploaded, so a bad one leaves nothing behind.
+  const photos = await Promise.all(
+    validFiles.map(async (file) => {
+      const body = Buffer.from(await file.arrayBuffer());
+      if (detectImageType(body.subarray(0, IMAGE_SIGNATURE_BYTES)) !== file.type) {
+        throw new ServiceError(
+          "Photo content does not match its file type.",
+          StatusCodes.BAD_REQUEST,
+        );
+      }
+      return { body, type: file.type as AllowedImageType };
+    }),
+  );
 
-  const urls: string[] = [];
-  try {
-    for (const file of validation.data) {
-      const extension = IMAGE_EXTENSIONS[file.type as AllowedImageType];
-      const path = `${factoryId}/${crypto.randomUUID()}.${extension}`;
+  const results = await Promise.allSettled(
+    photos.map(async ({ body, type }) => {
+      const path = `${factoryId}/${crypto.randomUUID()}.${IMAGE_EXTENSIONS[type]}`;
       await r2.send(
-        new PutObjectCommand({
-          Bucket: R2_BUCKET,
-          Key: path,
-          Body: Buffer.from(await file.arrayBuffer()),
-          ContentType: file.type,
-        }),
+        new PutObjectCommand({ Bucket: R2_BUCKET, Key: path, Body: body, ContentType: type }),
       );
-      urls.push(`${R2_PUBLIC_URL}/${path}`);
-    }
-  } catch (err: unknown) {
+      return `${R2_PUBLIC_URL}/${path}`;
+    }),
+  );
+  const urls = results.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
+  const failure = results.find((result) => result.status === "rejected");
+  if (failure) {
     await removeEntryImages(urls);
-    console.error("[uploadEntryImages] Upload failed:", err);
-    throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
+    internalError("[uploadEntryImages] Upload failed", failure.reason);
   }
   return urls;
 }

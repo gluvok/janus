@@ -64,11 +64,14 @@ export async function enforceRateLimit(limiter: RateLimiter, key: string | numbe
   if (waitMs !== null) throw new RateLimitError(toRetryAfterSeconds(waitMs));
 }
 
-/** Throws RateLimitError if `key` has already used up `points` without spending another. */
+/**
+ * Throws RateLimitError if `key` has already used up `points` (by default the limiter's own)
+ * without spending another.
+ */
 export async function assertNotBlocked(
   limiter: RateLimiter,
   key: string,
-  points: number,
+  points = limiter.memory.points,
 ): Promise<void> {
   const { used, msBeforeNext } = await getUsage(limiter, key);
   if (used >= points) throw new RateLimitError(toRetryAfterSeconds(msBeforeNext));

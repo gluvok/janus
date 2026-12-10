@@ -2,7 +2,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import * as z from "zod";
-import { parseJsonBody, ServiceError, validationErrorResponse, type ApiContext } from "@/lib/api";
+import { parseJson, rpcError, ServiceError, type ApiContext } from "@/lib/api";
 import { getPlateEditPolicy } from "@/lib/rbac";
 import { supabase } from "@/lib/supabase";
 import { plateCorrectionSchema } from "@/lib/validation/helpers";
@@ -52,14 +52,10 @@ export async function handleAutomaticPlateCorrection(
     throw new ServiceError("Forbidden", StatusCodes.FORBIDDEN);
   }
 
-  const body = await parseJsonBody(request);
-  const validation = correctPlateBodySchema.safeParse(body);
-  if (!validation.success) {
-    return validationErrorResponse(validation.error);
-  }
+  const input = await parseJson(request, correctPlateBodySchema);
 
   const config = TARGET_CONFIG[target];
-  const { id, vehicle_number, reason } = validation.data;
+  const { id, vehicle_number, reason } = input;
   const { data, error } = await supabase.rpc(config.rpcName, {
     [config.idParamName]: id,
     p_factory_id: context.factory.id,
@@ -70,32 +66,26 @@ export async function handleAutomaticPlateCorrection(
   });
 
   if (error) {
-    if (error.message.includes("Forbidden")) {
-      throw new ServiceError("Forbidden", StatusCodes.FORBIDDEN);
-    }
-    if (error.message.includes(`${config.entityLabel} not found`)) {
-      throw new ServiceError(`${config.entityLabel} not found.`, StatusCodes.NOT_FOUND);
-    }
-    if (error.message.includes("Cannot correct plate on a voided")) {
-      throw new ServiceError(config.voidedClientMessage, StatusCodes.CONFLICT);
-    }
-    if (error.message.includes("Plate is unchanged")) {
-      throw new ServiceError("The record already has this vehicle number.", StatusCodes.CONFLICT);
-    }
-    if (error.message.includes("Plate has already been edited once")) {
-      throw new ServiceError(
-        "Plate has already been edited once. Only an administrator can update it again.",
-        StatusCodes.CONFLICT,
-      );
-    }
-    if (error.message.includes("Record was changed by another request")) {
-      throw new ServiceError(
-        "This record was changed by someone else. Refresh and try again.",
-        StatusCodes.CONFLICT,
-      );
-    }
-    console.error(`[${config.logTag}] RPC failed:`, error);
-    throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
+    rpcError(
+      error,
+      [
+        ["Forbidden", "Forbidden", StatusCodes.FORBIDDEN],
+        [`${config.entityLabel} not found`, `${config.entityLabel} not found.`, StatusCodes.NOT_FOUND],
+        ["Cannot correct plate on a voided", config.voidedClientMessage, StatusCodes.CONFLICT],
+        ["Plate is unchanged", "The record already has this vehicle number.", StatusCodes.CONFLICT],
+        [
+          "Plate has already been edited once",
+          "Plate has already been edited once. Only an administrator can update it again.",
+          StatusCodes.CONFLICT,
+        ],
+        [
+          "Record was changed by another request",
+          "This record was changed by someone else. Refresh and try again.",
+          StatusCodes.CONFLICT,
+        ],
+      ],
+      `[${config.logTag}] RPC failed`,
+    );
   }
 
   return NextResponse.json({

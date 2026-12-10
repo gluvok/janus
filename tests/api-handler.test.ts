@@ -69,7 +69,7 @@ test("a state-changing request must come from this site's own origin", () => {
 
 test("a device key lookup that fails is a 500 and doesn't count as a wrong key", async () => {
   const { handleDeviceApiRoute } = await import("../lib/api/route-handlers.ts");
-  const { DEVICE_KEY_FAILURES_ALLOWED } = await import("../lib/rate-limit/index.ts");
+  const { deviceKeyFailureLimiter } = await import("../lib/rate-limit/index.ts");
   const route = handleDeviceApiRoute(async () => {
     throw new Error("unreachable");
   });
@@ -80,7 +80,7 @@ test("a device key lookup that fails is a 500 and doesn't count as a wrong key",
     });
 
   // A database outage must not lock every weighbridge behind the site's address out.
-  for (let i = 0; i <= DEVICE_KEY_FAILURES_ALLOWED; i++) {
+  for (let i = 0; i <= deviceKeyFailureLimiter.memory.points; i++) {
     expect((await route(deviceRequest())).status).toBe(500);
   }
 });

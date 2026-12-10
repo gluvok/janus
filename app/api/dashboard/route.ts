@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import * as z from "zod";
-import { handleApiRoute, ServiceError, validationErrorResponse } from "@/lib/api";
+import { handleApiRoute, internalError, parseInput } from "@/lib/api";
 import { dashboardReadLimiter } from "@/lib/rate-limit";
 import { supabase } from "@/lib/supabase";
 import type { DashboardStats } from "@/lib/schemas/dashboard";
@@ -20,12 +20,7 @@ const statsQuerySchema = z
 
 export const GET = handleApiRoute(async (request, context) => {
   const params = Object.fromEntries(new URL(request.url).searchParams);
-  const validation = statsQuerySchema.safeParse(params);
-  if (!validation.success) {
-    return validationErrorResponse(validation.error);
-  }
-
-  const { from, to } = validation.data;
+  const { from, to } = parseInput(statsQuerySchema, params);
   const { data, error } = await supabase.rpc("get_dashboard_stats", {
     p_factory_id: context.factory.id,
     p_from: from,
@@ -33,8 +28,7 @@ export const GET = handleApiRoute(async (request, context) => {
   });
 
   if (error) {
-    console.error("[GET /api/dashboard] Stats RPC failed:", error);
-    throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
+    internalError("[GET /api/dashboard] Stats RPC failed", error);
   }
 
   return NextResponse.json({ data: data as DashboardStats });

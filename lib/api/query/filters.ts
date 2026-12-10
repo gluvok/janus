@@ -35,21 +35,18 @@ export function applyCommaSeparatedIdFilter(
   return ids === null ? query : query.in(column, ids);
 }
 
-export function applyCommaSeparatedEnumFilter<T extends string>(
+export function applyCommaSeparatedEnumFilter(
   query: TableQuery,
   paramValue: string | null | undefined,
   column: string,
-  schema: z.ZodType<T>,
+  allowed: readonly string[],
 ): TableQuery {
   const trimmed = paramValue?.trim();
   if (!trimmed || trimmed === "all") return query;
   const values = trimmed
     .split(",")
     .map((s) => s.trim())
-    .filter(Boolean)
-    .map((s) => schema.safeParse(s))
-    .filter((r): r is { success: true; data: T } => r.success)
-    .map((r) => r.data);
+    .filter((s) => allowed.includes(s));
   if (values.length === 1) {
     return query.eq(column, values[0]);
   }

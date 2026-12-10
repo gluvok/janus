@@ -1,15 +1,8 @@
 import "server-only";
-import { NextResponse } from "next/server";
+import type { NextResponse } from "next/server";
 import { executePaginatedEntityQuery } from "./entity-query";
 import {
-  parseIdFilter,
-  applyCommaSeparatedIdFilter,
-  applyCommaSeparatedEnumFilter,
-  type TableQuery,
-} from "./filters";
-import {
   WEIGHMENT_TYPES,
-  weighmentTypeSchema,
   AUTOMATIC_WEIGHMENT_SELECT_PROJECTION,
   MANUAL_WEIGHMENT_SELECT_PROJECTION,
   type AutomaticWeighment,
@@ -52,35 +45,6 @@ const ALLOWED_MANUAL_WEIGHMENT_SORT_COLUMNS = [
 
 type ManualWeighmentSortColumn = (typeof ALLOWED_MANUAL_WEIGHMENT_SORT_COLUMNS)[number];
 
-function applyCommonWeighmentFilters(query: TableQuery, searchParams: URLSearchParams): TableQuery {
-  let filtered = query;
-  for (const column of ["id", "in_center_id", "out_center_id"]) {
-    filtered = applyCommaSeparatedIdFilter(filtered, searchParams.get(column), column);
-  }
-
-  // `center_ids` matches a weighment whose in or out reading was at any of the centers.
-  const centerIds = parseIdFilter(searchParams.get("center_ids") || searchParams.get("center_id"));
-  if (centerIds !== null) {
-    const idList = `(${centerIds.join(",")})`;
-    filtered = filtered.or(`in_center_id.in.${idList},out_center_id.in.${idList}`);
-  }
-
-  return applyCommaSeparatedEnumFilter(
-    filtered,
-    searchParams.get("type"),
-    "type",
-    weighmentTypeSchema,
-  );
-}
-
-function applyManualWeighmentFilters(query: TableQuery, searchParams: URLSearchParams): TableQuery {
-  let filtered = applyCommonWeighmentFilters(query, searchParams);
-  for (const column of ["in_creator_id", "out_creator_id"]) {
-    filtered = applyCommaSeparatedIdFilter(filtered, searchParams.get(column), column);
-  }
-  return filtered;
-}
-
 export async function executeAutomaticWeighmentsQuery(
   request: Request,
   factoryId: number,
@@ -100,7 +64,8 @@ export async function executeAutomaticWeighmentsQuery(
     integerColumns: ["id"],
     numericColumns: ["net", "gross", "tare"],
     enumColumns: [{ column: "type", values: WEIGHMENT_TYPES }],
-    applyCustomFilters: applyCommonWeighmentFilters,
+    integerFilterColumns: ["id", "in_center_id", "out_center_id"],
+    enumFilterColumns: [{ column: "type", values: WEIGHMENT_TYPES }],
   });
 }
 
@@ -129,6 +94,7 @@ export async function executeManualWeighmentsQuery(
       { column: "in_creator_role", values: USER_ROLES },
       { column: "out_creator_role", values: USER_ROLES },
     ],
-    applyCustomFilters: applyManualWeighmentFilters,
+    integerFilterColumns: ["id", "in_center_id", "out_center_id", "in_creator_id", "out_creator_id"],
+    enumFilterColumns: [{ column: "type", values: WEIGHMENT_TYPES }],
   });
 }

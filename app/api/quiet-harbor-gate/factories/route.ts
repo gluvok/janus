@@ -5,11 +5,11 @@ import argon2 from "argon2";
 import { supabase } from "@/lib/supabase";
 import { sha256Hex } from "@/lib/auth";
 import {
+  handleAdminApiRoute,
+  internalError,
+  parseJson,
   PG_UNIQUE_VIOLATION,
   ServiceError,
-  handleAdminApiRoute,
-  parseJsonBody,
-  validationErrorResponse,
 } from "@/lib/api";
 import {
   adminUsername,
@@ -30,12 +30,7 @@ function newApiKey(): string {
  * digest of each center API key is stored, so the raw keys in this response can't be read again.
  */
 export const POST = handleAdminApiRoute(async (request: Request) => {
-  const validation = createFactorySchema.safeParse(await parseJsonBody(request));
-  if (!validation.success) {
-    return validationErrorResponse(validation.error);
-  }
-
-  const { name, centers: centerCount } = validation.data;
+  const { name, centers: centerCount } = await parseJson(request, createFactorySchema);
   // A random password, shown once: one derived from the factory name could be guessed.
   const admin = {
     username: adminUsername(name),
@@ -69,8 +64,7 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
         StatusCodes.CONFLICT,
       );
     }
-    console.error("[POST /api/quiet-harbor-gate/factories] create_factory failed:", error);
-    throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
+    internalError("[POST /api/quiet-harbor-gate/factories] create_factory failed", error);
   }
 
   const data: CreatedFactory = {

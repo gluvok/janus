@@ -1,32 +1,21 @@
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
-import {
-  handleApiRoute,
-  parseJsonBody,
-  ServiceError,
-  validationErrorResponse,
-  type ApiContext,
-} from "@/lib/api";
+import { handleApiRoute, internalError, parseJson, type ApiContext } from "@/lib/api";
 import { supportLimiter } from "@/lib/rate-limit";
 import { supabase } from "@/lib/supabase";
 import { createSupportRequestSchema } from "@/lib/schemas/support";
 
 export const POST = handleApiRoute(async (request: Request, context: ApiContext) => {
-  const body = await parseJsonBody(request);
-  const validation = createSupportRequestSchema.safeParse(body);
-  if (!validation.success) {
-    return validationErrorResponse(validation.error);
-  }
+  const input = await parseJson(request, createSupportRequestSchema);
 
   const { data, error } = await supabase
     .from("support_requests")
-    .insert({ created_by: context.user.id, message: validation.data.message })
+    .insert({ created_by: context.user.id, message: input.message })
     .select("id")
     .single();
 
   if (error) {
-    console.error("[POST /api/support] Insert failed:", error);
-    throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
+    internalError("[POST /api/support] Insert failed", error);
   }
 
   return NextResponse.json(

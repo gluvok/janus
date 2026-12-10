@@ -4,9 +4,9 @@ import { StatusCodes } from "http-status-codes";
 import {
   handleApiRoute,
   parseFormData,
+  parseInput,
   requireRoles,
-  ServiceError,
-  validationErrorResponse,
+  rpcError,
   type ApiContext,
 } from "@/lib/api";
 import { manualEntryCreateLimiter, tableReadLimiters } from "@/lib/rate-limit";
@@ -24,17 +24,14 @@ export const POST = handleApiRoute(async (request: Request, context: ApiContext)
 
   const formData = await parseFormData(request);
 
-  const validation = createManualEntrySchema.safeParse({
+  const input = parseInput(createManualEntrySchema, {
     vehicle_number: formData.get("vehicle_number"),
     center_id: Number(formData.get("center_id")),
     weight: Number(formData.get("weight")),
     images: getFormFiles(formData, "images"),
   });
-  if (!validation.success) {
-    return validationErrorResponse(validation.error);
-  }
 
-  const { vehicle_number, center_id, weight, images } = validation.data;
+  const { vehicle_number, center_id, weight, images } = input;
   const imageUrls = await uploadEntryImages(context.factory.id, images);
 
   const { data, error } = await supabase.rpc("create_manual_entry", {
@@ -48,17 +45,18 @@ export const POST = handleApiRoute(async (request: Request, context: ApiContext)
 
   if (error) {
     await removeEntryImages(imageUrls);
-    if (error.message.includes("Center not found")) {
-      throw new ServiceError("Center not found.", StatusCodes.BAD_REQUEST);
-    }
-    if (error.message.includes("Duplicate entry")) {
-      throw new ServiceError(
-        "This reading was already recorded a moment ago. Refresh the table to see it.",
-        StatusCodes.CONFLICT,
-      );
-    }
-    console.error("[POST /api/entries/manual] RPC failed:", error);
-    throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
+    rpcError(
+      error,
+      [
+        ["Center not found", "Center not found.", StatusCodes.BAD_REQUEST],
+        [
+          "Duplicate entry",
+          "This reading was already recorded a moment ago. Refresh the table to see it.",
+          StatusCodes.CONFLICT,
+        ],
+      ],
+      "[POST /api/entries/manual] RPC failed",
+    );
   }
 
   return NextResponse.json(

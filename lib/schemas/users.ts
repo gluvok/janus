@@ -55,6 +55,9 @@ export const userSchema = z.strictObject({
 
 export type User = z.infer<typeof userSchema>;
 
+export const USER_SELECT_PROJECTION =
+  "id, username, name, role, factory_id, created_at, updated_at" as const;
+
 /** A row of the users table: true `is_linked` means other records reference the account. */
 export type UserRow = User & { is_linked: boolean };
 

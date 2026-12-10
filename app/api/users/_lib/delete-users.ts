@@ -1,6 +1,6 @@
 import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
-import { PG_FOREIGN_KEY_VIOLATION, ServiceError } from "@/lib/api";
+import { internalError, PG_FOREIGN_KEY_VIOLATION, ServiceError } from "@/lib/api";
 import { invalidateAllUserSessionCache } from "@/lib/auth";
 import { ADMIN_ROLE } from "@/lib/schemas/users";
 
@@ -16,8 +16,7 @@ export async function deleteUserAccounts(targetIds: number[], factoryId: number)
     .eq("role", ADMIN_ROLE);
 
   if (adminLookupErr) {
-    console.error("[deleteUserAccounts] Role lookup failed:", adminLookupErr);
-    throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
+    internalError("[deleteUserAccounts] Role lookup failed", adminLookupErr);
   }
 
   if (adminTargets.length > 0) {
@@ -43,8 +42,7 @@ export async function deleteUserAccounts(targetIds: number[], factoryId: number)
         StatusCodes.CONFLICT,
       );
     }
-    console.error("[deleteUserAccounts] Delete failed:", deleteErr);
-    throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
+    internalError("[deleteUserAccounts] Delete failed", deleteErr);
   }
 
   if (!data || data.length === 0) {

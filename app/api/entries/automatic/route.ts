@@ -6,8 +6,8 @@ import {
   handleApiRoute,
   handleDeviceApiRoute,
   parseFormData,
-  ServiceError,
-  validationErrorResponse,
+  parseInput,
+  rpcError,
   type ApiContext,
 } from "@/lib/api";
 import { plateCorrectionLimiter, tableReadLimiters } from "@/lib/rate-limit";
@@ -23,40 +23,34 @@ export const GET = handleApiRoute(async (request: Request, context: ApiContext) 
 }, tableReadLimiters.entriesAutomatic);
 
 export const POST = handleDeviceApiRoute(async (request: Request, center) => {
-  const idempotencyKey = idempotencyKeySchema.safeParse(request.headers.get("idempotency-key"));
-  if (!idempotencyKey.success) {
-    return validationErrorResponse(idempotencyKey.error);
-  }
+  const idempotencyKey = parseInput(idempotencyKeySchema, request.headers.get("idempotency-key"));
 
   const formData = await parseFormData(request);
   const plate = formData.get("vehicle_number");
-  const validation = postAutomaticEntrySchema.safeParse({
+  const input = parseInput(postAutomaticEntrySchema, {
     // A blank field means no plate was read, the same as leaving the field out.
     vehicle_number: typeof plate === "string" && plate.trim() === "" ? null : plate,
     weight: Number(formData.get("weight")),
     images: getFormFiles(formData, "images"),
   });
-  if (!validation.success) {
-    return validationErrorResponse(validation.error);
-  }
 
-  const { vehicle_number, weight, images } = validation.data;
+  const { vehicle_number, weight, images } = input;
   const imageUrls = await uploadEntryImages(center.factory_id, images);
   const { data, error } = await supabase.rpc("create_automatic_entry", {
     p_center_id: center.id,
     p_vehicle_number: vehicle_number,
     p_weight: weight,
     p_images: imageUrls,
-    p_idempotency_key: idempotencyKey.data,
+    p_idempotency_key: idempotencyKey,
   });
 
   if (error) {
     await removeEntryImages(imageUrls);
-    if (error.message.includes("Idempotency key conflict")) {
-      throw new ServiceError("Idempotency key conflict.", StatusCodes.CONFLICT);
-    }
-    console.error("[POST /api/entries/automatic] RPC failed:", error);
-    throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
+    rpcError(
+      error,
+      [["Idempotency key conflict", "Idempotency key conflict.", StatusCodes.CONFLICT]],
+      "[POST /api/entries/automatic] RPC failed",
+    );
   }
 
   const { created, ...entry } = data as {

@@ -2,13 +2,7 @@ import "server-only";
 import type { NextResponse } from "next/server";
 import { executePaginatedEntityQuery } from "./entity-query";
 import {
-  applyCommaSeparatedIdFilter,
-  applyCommaSeparatedEnumFilter,
-  type TableQuery,
-} from "./filters";
-import {
   ENTRY_TYPES,
-  entryTypeSchema,
   AUTOMATIC_ENTRY_SELECT_PROJECTION,
   MANUAL_ENTRY_SELECT_PROJECTION,
   type AutomaticEntry,
@@ -40,23 +34,6 @@ const ALLOWED_MANUAL_ENTRY_SORT_COLUMNS = [
 
 type ManualEntrySortColumn = (typeof ALLOWED_MANUAL_ENTRY_SORT_COLUMNS)[number];
 
-function applyCommonEntryFilters(query: TableQuery, searchParams: URLSearchParams): TableQuery {
-  const filtered = applyCommaSeparatedIdFilter(
-    query,
-    searchParams.get("center_id") || searchParams.get("center_ids"),
-    "center_id",
-  );
-  return applyCommaSeparatedEnumFilter(filtered, searchParams.get("type"), "type", entryTypeSchema);
-}
-
-function applyManualEntryFilters(query: TableQuery, searchParams: URLSearchParams): TableQuery {
-  return applyCommaSeparatedIdFilter(
-    applyCommonEntryFilters(query, searchParams),
-    searchParams.get("creator_id") || searchParams.get("creator_ids"),
-    "creator_id",
-  );
-}
-
 export async function executeAutomaticEntriesQuery(
   request: Request,
   factoryId: number,
@@ -73,8 +50,8 @@ export async function executeAutomaticEntriesQuery(
     integerColumns: ["id", "weighment_id"],
     numericColumns: ["weight"],
     enumColumns: [{ column: "type", values: ENTRY_TYPES }],
-    integerFilterColumns: ["id"],
-    applyCustomFilters: applyCommonEntryFilters,
+    integerFilterColumns: ["id", "center_id"],
+    enumFilterColumns: [{ column: "type", values: ENTRY_TYPES }],
   });
 }
 
@@ -100,7 +77,7 @@ export async function executeManualEntriesQuery(
       { column: "type", values: ENTRY_TYPES },
       { column: "creator_role", values: USER_ROLES },
     ],
-    integerFilterColumns: ["id"],
-    applyCustomFilters: applyManualEntryFilters,
+    integerFilterColumns: ["id", "center_id", "creator_id"],
+    enumFilterColumns: [{ column: "type", values: ENTRY_TYPES }],
   });
 }

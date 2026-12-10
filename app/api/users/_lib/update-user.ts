@@ -1,10 +1,9 @@
 import argon2 from "argon2";
 import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
-import { PG_UNIQUE_VIOLATION, ServiceError } from "@/lib/api";
+import { internalError, PG_UNIQUE_VIOLATION, ServiceError } from "@/lib/api";
 import { updateUserSessionCache, invalidateAllUserSessionCache } from "@/lib/auth";
-import { ADMIN_ROLE, type UpdateUserInput } from "@/lib/schemas/users";
-import { USER_SELECT_PROJECTION } from "./projections";
+import { ADMIN_ROLE, USER_SELECT_PROJECTION, type UpdateUserInput } from "@/lib/schemas/users";
 
 /**
  * Updates a user account, then drops or refreshes their cached sessions to match what the
@@ -27,8 +26,7 @@ export async function updateUserAccount(
     .maybeSingle();
 
   if (fetchError) {
-    console.error("[updateUserAccount] Lookup failed:", fetchError);
-    throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
+    internalError("[updateUserAccount] Lookup failed", fetchError);
   }
 
   if (!existing) {
@@ -66,8 +64,7 @@ export async function updateUserAccount(
     if (updateError.code === PG_UNIQUE_VIOLATION) {
       throw new ServiceError(`Username "${username}" is already taken.`, StatusCodes.CONFLICT);
     }
-    console.error("[updateUserAccount] Update failed:", updateError);
-    throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
+    internalError("[updateUserAccount] Update failed", updateError);
   }
 
   if (!updated) {

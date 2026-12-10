@@ -5,11 +5,11 @@ import { executeEntityQuery } from "@/lib/api/query";
 import { updateCenterSchema, type Center } from "@/lib/schemas/centers";
 import {
   handleApiRoute,
-  parseJsonBody,
+  internalError,
+  parseJson,
   PG_UNIQUE_VIOLATION,
   requireRoles,
   ServiceError,
-  validationErrorResponse,
   type ApiContext,
 } from "@/lib/api";
 import { centerUpdateLimiter, tableReadLimiters } from "@/lib/rate-limit";
@@ -33,13 +33,7 @@ export const GET = handleApiRoute(async (request: Request, context: ApiContext) 
 export const PATCH = handleApiRoute(async (request: Request, context: ApiContext) => {
   requireRoles(context, RBAC_MATRIX.centers.update);
 
-  const validation = updateCenterSchema.safeParse(await parseJsonBody(request));
-
-  if (!validation.success) {
-    return validationErrorResponse(validation.error);
-  }
-
-  const { id, name } = validation.data;
+  const { id, name } = await parseJson(request, updateCenterSchema);
 
   const { data, error } = await supabase
     .from("centers")
@@ -56,8 +50,7 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
         StatusCodes.CONFLICT,
       );
     }
-    console.error("[PATCH /api/centers] Update failed:", error);
-    throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
+    internalError("[PATCH /api/centers] Update failed", error);
   }
 
   if (!data) {

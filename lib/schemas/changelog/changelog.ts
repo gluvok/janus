@@ -1,6 +1,7 @@
 import * as z from "zod";
 import { automaticEntrySchema, manualEntrySchema } from "../entries/schemas.ts";
 import { recordChangeSchema } from "./record-change.ts";
+import { selectColumns } from "../select-columns.ts";
 
 export const changelogSchema = recordChangeSchema.extend({
   factory_id: z.int32().positive(),
@@ -14,23 +15,4 @@ export const changelogSchema = recordChangeSchema.extend({
 
 export type Changelog = z.infer<typeof changelogSchema>;
 
-export const CHANGELOG_SELECT_PROJECTION = `
-  id,
-  factory_id,
-  entry_id,
-  weighment_id,
-  action,
-  entry_type,
-  old_vehicle_number,
-  new_vehicle_number,
-  reason,
-  center_id,
-  center_name,
-  actor_id,
-  actor_name,
-  actor_username,
-  actor_role,
-  created_at,
-  vehicle_number,
-  entry
-` as const;
+export const CHANGELOG_SELECT_PROJECTION = selectColumns(changelogSchema);

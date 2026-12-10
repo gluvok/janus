@@ -1,10 +1,15 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
-import { applyCommaSeparatedIdFilter, applyDateRange, type TableQuery } from "./filters";
+import {
+  applyCommaSeparatedEnumFilter,
+  applyCommaSeparatedIdFilter,
+  applyDateRange,
+  type TableQuery,
+} from "./filters";
 import { formatPaginatedResponse, parsePagination, type PaginatedResult } from "./pagination";
 import { resolveRelationIds } from "./relation-search";
-import { applySearch, type RelationIds, type SearchColumns } from "./search";
+import { applySearch, type EnumColumnConfig, type RelationIds, type SearchColumns } from "./search";
 import { applySorting, applySortingAndPagination, parseSorting, type SortRule } from "./sorting";
 
 /** Every table and view these queries may read; each one is filtered by the caller's factory. */
@@ -19,8 +24,10 @@ const PAGE_PAST_END = "PGRST103";
 interface BaseEntityQueryConfig extends SearchColumns {
   table: TenantTable;
   select?: string;
+  /** Columns filtered by a comma-separated id list in the query param of the same name. */
   integerFilterColumns?: readonly string[];
-  applyCustomFilters?: (query: TableQuery, searchParams: URLSearchParams) => TableQuery;
+  /** Columns filtered by a comma-separated list of allowed values, likewise. */
+  enumFilterColumns?: readonly EnumColumnConfig[];
 }
 
 export interface PaginatedEntityQueryOptions<TCol extends string> extends BaseEntityQueryConfig {
@@ -30,12 +37,12 @@ export interface PaginatedEntityQueryOptions<TCol extends string> extends BaseEn
   defaultSort: SortRule<TCol>;
 }
 
-/** Base query for a table: tenant isolation, search, date range and custom filters. */
+/** Base query for a table: tenant isolation, search, date range and column filters. */
 function buildBaseEntityQuery({
   table,
   select = "*",
   integerFilterColumns = [],
-  applyCustomFilters,
+  enumFilterColumns = [],
   factoryId,
   searchParams,
   countExact,
@@ -59,9 +66,8 @@ function buildBaseEntityQuery({
   for (const col of integerFilterColumns) {
     query = applyCommaSeparatedIdFilter(query, searchParams.get(col), col);
   }
-
-  if (applyCustomFilters) {
-    query = applyCustomFilters(query, searchParams);
+  for (const { column, values } of enumFilterColumns) {
+    query = applyCommaSeparatedEnumFilter(query, searchParams.get(column), column, values);
   }
 
   return query;

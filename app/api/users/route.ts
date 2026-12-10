@@ -1,19 +1,11 @@
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
-import { executeEntityQuery, applyCommaSeparatedEnumFilter } from "@/lib/api/query";
-import {
-  handleApiRoute,
-  parseJsonBody,
-  requireRoles,
-  ServiceError,
-  validationErrorResponse,
-  type ApiContext,
-} from "@/lib/api";
+import { executeEntityQuery } from "@/lib/api/query";
+import { handleApiRoute, parseJson, requireRoles, ServiceError, type ApiContext } from "@/lib/api";
 import { tableReadLimiters, userWriteLimiter } from "@/lib/rate-limit";
 import { RBAC_MATRIX } from "@/lib/rbac";
 import {
   USER_ROLES,
-  userRoleEnum,
   createUserSchema,
   updateUserSchema,
   deleteUserSchema,
@@ -35,21 +27,16 @@ export const GET = handleApiRoute(async (request: Request, context: ApiContext) 
     searchColumns: ["name", "username"],
     integerColumns: ["id"],
     enumColumns: [{ column: "role", values: USER_ROLES }],
-    applyCustomFilters: (query, params) =>
-      applyCommaSeparatedEnumFilter(query, params.get("role"), "role", userRoleEnum),
+    enumFilterColumns: [{ column: "role", values: USER_ROLES }],
   });
 }, tableReadLimiters.users);
 
 export const POST = handleApiRoute(async (request: Request, context: ApiContext) => {
   requireRoles(context, RBAC_MATRIX.users.manage);
 
-  const validation = createUserSchema.safeParse(await parseJsonBody(request));
+  const input = await parseJson(request, createUserSchema);
 
-  if (!validation.success) {
-    return validationErrorResponse(validation.error);
-  }
-
-  const created = await createUserAccount(validation.data, context.factory.id);
+  const created = await createUserAccount(input, context.factory.id);
 
   return NextResponse.json(
     {
@@ -63,18 +50,14 @@ export const POST = handleApiRoute(async (request: Request, context: ApiContext)
 export const PATCH = handleApiRoute(async (request: Request, context: ApiContext) => {
   requireRoles(context, RBAC_MATRIX.users.manage);
 
-  const validation = updateUserSchema.safeParse(await parseJsonBody(request));
-
-  if (!validation.success) {
-    return validationErrorResponse(validation.error);
-  }
+  const input = await parseJson(request, updateUserSchema);
 
   // Own-account changes go through /api/users/me, which asks for the current password.
-  if (validation.data.id === context.user.id) {
+  if (input.id === context.user.id) {
     throw new ServiceError("Edit your own account from the account dialog.", StatusCodes.FORBIDDEN);
   }
 
-  const updated = await updateUserAccount(validation.data, context.factory.id, context.user.id);
+  const updated = await updateUserAccount(input, context.factory.id, context.user.id);
 
   return NextResponse.json({
     data: updated,
@@ -85,17 +68,13 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
 export const DELETE = handleApiRoute(async (request: Request, context: ApiContext) => {
   requireRoles(context, RBAC_MATRIX.users.manage);
 
-  const validation = deleteUserSchema.safeParse(await parseJsonBody(request));
+  const input = await parseJson(request, deleteUserSchema);
 
-  if (!validation.success) {
-    return validationErrorResponse(validation.error);
-  }
-
-  if (validation.data.ids.includes(context.user.id)) {
+  if (input.ids.includes(context.user.id)) {
     throw new ServiceError("You cannot delete your own account.", StatusCodes.BAD_REQUEST);
   }
 
-  const { deletedCount } = await deleteUserAccounts(validation.data.ids, context.factory.id);
+  const { deletedCount } = await deleteUserAccounts(input.ids, context.factory.id);
 
   return NextResponse.json({
     success: true,

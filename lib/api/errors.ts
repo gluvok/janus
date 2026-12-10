@@ -2,7 +2,6 @@ import "server-only";
 import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
-import type * as z from "zod";
 import { AuthError } from "@/lib/auth";
 import { RateLimitError } from "@/lib/rate-limit";
 
@@ -14,16 +13,36 @@ export class ServiceError extends Error {
   constructor(
     message: string,
     public statusCode: number,
+    options?: ErrorOptions,
   ) {
-    super(message);
+    super(message, options);
     this.name = "ServiceError";
   }
 }
-export function validationErrorResponse(error: z.ZodError): NextResponse {
-  return NextResponse.json(
-    { error: error.issues[0]?.message ?? "Validation failed" },
-    { status: StatusCodes.BAD_REQUEST },
-  );
+
+/**
+ * A failure the client can't act on. toErrorResponse logs it once, with `cause`, and answers a
+ * masked 500, so call sites don't log it themselves.
+ */
+export function internalError(context: string, cause: unknown): never {
+  throw new ServiceError(context, StatusCodes.INTERNAL_SERVER_ERROR, { cause });
+}
+
+/**
+ * A failure a database function raises on purpose: text its message contains, and what the
+ * client is told instead.
+ */
+export type RpcErrorRule = readonly [match: string, message: string, status: StatusCodes];
+
+/** Answers a failed RPC with the first rule its message matches, or a masked 500. */
+export function rpcError(
+  error: { message: string },
+  rules: readonly RpcErrorRule[],
+  context: string,
+): never {
+  const rule = rules.find(([match]) => error.message.includes(match));
+  if (rule) throw new ServiceError(rule[1], rule[2]);
+  internalError(context, error);
 }
 
 export function toErrorResponse(err: unknown): NextResponse {

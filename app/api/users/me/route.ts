@@ -1,15 +1,8 @@
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import argon2 from "argon2";
+import { handleApiRoute, internalError, parseJson, ServiceError, type ApiContext } from "@/lib/api";
 import {
-  handleApiRoute,
-  parseJsonBody,
-  ServiceError,
-  validationErrorResponse,
-  type ApiContext,
-} from "@/lib/api";
-import {
-  ACCOUNT_PASSWORD_FAILURES_ALLOWED,
   accountPasswordFailureLimiter,
   accountReadLimiter,
   accountUpdateLimiter,
@@ -32,15 +25,10 @@ export const GET = handleApiRoute(async (_request: Request, context: ApiContext)
 }, accountReadLimiter);
 
 export const PATCH = handleApiRoute(async (request: Request, context: ApiContext) => {
-  const validation = createUpdateMeSchema(context.user.username).safeParse(
-    await parseJsonBody(request),
+  const { name, username, currentPassword, password } = await parseJson(
+    request,
+    createUpdateMeSchema(context.user.username),
   );
-
-  if (!validation.success) {
-    return validationErrorResponse(validation.error);
-  }
-
-  const { name, username, currentPassword, password } = validation.data;
 
   const { data: existingUser, error: userFetchError } = await supabase
     .from("users")
@@ -50,8 +38,7 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
     .maybeSingle();
 
   if (userFetchError) {
-    console.error("[PATCH /api/users/me] User lookup failed:", userFetchError);
-    throw new ServiceError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
+    internalError("[PATCH /api/users/me] User lookup failed", userFetchError);
   }
 
   if (!existingUser) {
@@ -70,11 +57,7 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
 
     // Five wrong current passwords lock credential changes for 15 minutes.
     const failureKey = String(context.user.id);
-    await assertNotBlocked(
-      accountPasswordFailureLimiter,
-      failureKey,
-      ACCOUNT_PASSWORD_FAILURES_ALLOWED,
-    );
+    await assertNotBlocked(accountPasswordFailureLimiter, failureKey);
 
     const isCurrentPasswordValid = await argon2.verify(existingUser.password_hash, currentPassword);
     if (!isCurrentPasswordValid) {

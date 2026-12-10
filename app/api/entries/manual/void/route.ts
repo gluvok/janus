@@ -3,10 +3,5 @@ import { voidLimiter } from "@/lib/rate-limit";
 import { handleVoidRecord } from "@/lib/api/void-service";
 
 export const POST = handleApiRoute(async (request: Request, context: ApiContext) => {
-  return handleVoidRecord(request, context, {
-    rpcName: "void_manual_entry",
-    idParamName: "p_entry_id",
-    entityLabel: "Entry",
-    successMessage: "Entry marked as void.",
-  });
+  return handleVoidRecord(request, context, "entries", "manual");
 }, voidLimiter);

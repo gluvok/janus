@@ -19,6 +19,9 @@ export const factorySchema = z.strictObject({
   updated_at: z.string(),
 });
 
+export const FACTORY_SELECT_PROJECTION =
+  "id, name, receipt_images_per_row, created_at, updated_at" as const;
+
 export const updateFactorySchema = z
   .strictObject({
     name: factoryNameSchema.optional(),

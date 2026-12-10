@@ -1,7 +1,7 @@
 import "server-only";
 import type { TableQuery } from "./filters";
 
-interface EnumColumnConfig {
+export interface EnumColumnConfig {
   column: string;
   values: readonly string[];
 }
