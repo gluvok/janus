@@ -1479,7 +1479,7 @@ BEGIN
     );
   ELSE
     -- Serialize pairing per (factory_id, vehicle_number) across concurrent transactions
-    PERFORM pg_advisory_xact_lock(v_factory_id, hashtext('automatic:' || v_vehicle_number));
+    PERFORM lock_automatic_plates(v_factory_id, ARRAY[v_vehicle_number]);
   END IF;
 
   -- Re-check idempotency key after acquiring lock in case a concurrent duplicate committed
