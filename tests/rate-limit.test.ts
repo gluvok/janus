@@ -72,7 +72,7 @@ test("agreed limits", () => {
     [rateLimits.accountPasswordFailureLimiter, 5, 15 * MIN, 15 * MIN],
     [rateLimits.supportLimiter, 5, 60 * MIN, 0],
     [rateLimits.dashboardReadLimiter, 10, MIN, 0],
-    [rateLimits.accountReadLimiter, 10, MIN, 0],
+    [rateLimits.accountReadLimiter, 30, MIN, 0],
     [rateLimits.factoryReadLimiter, 10, MIN, 0],
     [rateLimits.anonymousLimiter, 30, MIN, 0],
     [rateLimits.loginFailureLimiter, 5, 15 * MIN, 15 * MIN],
