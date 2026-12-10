@@ -22,7 +22,7 @@ export const nameSchema = z
   .min(3, { error: "Name must be at least 3 characters" })
   .max(50, { error: "Name must not exceed 50 characters" });
 
-const passwordSchema = z
+export const passwordSchema = z
   .string()
   .trim()
   .min(6, { error: "Password must be at least 6 characters" })

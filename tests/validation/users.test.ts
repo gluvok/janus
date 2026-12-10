@@ -4,6 +4,7 @@ import {
   createUserSchema,
   deleteUserSchema,
   loginSchema,
+  passwordSchema,
   updateMeSchema,
   updateUserSchema,
   createUpdateMeSchema,
@@ -101,4 +102,12 @@ test("createUpdateMeSchema pairs the current and new passwords", () => {
   assert.ok(
     meSchema.safeParse({ ...meBase, username: "operator9", currentPassword: "old-pass" }).success,
   );
+});
+
+test("the seed's admin password follows the login rule, so the seeded admin can sign in", () => {
+  // scripts/seed.ts validates --admin-password with passwordSchema; login parses with loginSchema.
+  const seeded = passwordSchema.default("admin123").parse(undefined);
+  assert.equal(loginSchema.parse({ username: "admin1", password: seeded }).password, seeded);
+  assert.equal(passwordSchema.safeParse("abcd").success, false);
+  assert.equal(passwordSchema.parse("  secret12  "), "secret12");
 });

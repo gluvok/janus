@@ -11,6 +11,7 @@ import argon2 from "argon2";
 import * as z from "zod";
 import { SUPABASE_URL, supabase } from "./supabase.ts";
 import { sha256Hex } from "./crypto.ts";
+import { passwordSchema } from "../lib/schemas/users.ts";
 
 const cliOptionsSchema = z.strictObject({
   factory: z.string().trim().min(1).optional(),
@@ -34,10 +35,8 @@ const cliOptionsSchema = z.strictObject({
         .filter(Boolean),
     )
     .optional(),
-  admin_password: z
-    .string()
-    .min(4, { error: "Admin password must be at least 4 characters" })
-    .default("admin123"),
+  // The login form's own rule (trimmed, 6 to 128 characters), so the seeded admin can sign in.
+  admin_password: passwordSchema.default("admin123"),
   help: z.boolean().default(false),
 });
 
