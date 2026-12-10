@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import { SESSION_COOKIE_NAME, getSessionUser } from "@/lib/auth";
 import { rateLimitResponse } from "@/lib/api";
-import { sanitizeRedirectPath } from "@/lib/utils";
+import { sanitizeRedirectPath } from "@/lib/redirect";
 import { RateLimitError, anonymousLimiter, enforceRateLimit, getClientIp } from "@/lib/rate-limit";
 import { isAdminPanel, isDeviceApi, isPublicApi, isPublicAsset } from "@/lib/proxy/routes";
 import { applySecurityHeaders } from "@/lib/proxy/security-headers";
@@ -23,7 +23,7 @@ async function handleUnauthenticatedRequest(
   if (pathname === "/login") {
     const res = NextResponse.next();
     clearStaleSessionCookie(res, sessionToken);
-    return applySecurityHeaders(res);
+    return res;
   }
 
   // Signed-out traffic is counted per address, so nobody can hammer the session lookup.
@@ -31,13 +31,13 @@ async function handleUnauthenticatedRequest(
     await enforceRateLimit(anonymousLimiter, getClientIp(request));
   } catch (err: unknown) {
     if (!(err instanceof RateLimitError)) throw err;
-    return applySecurityHeaders(rateLimitResponse(err));
+    return rateLimitResponse(err);
   }
 
   if (pathname.startsWith("/api")) {
     const res = NextResponse.json({ error: "Unauthorized" }, { status: StatusCodes.UNAUTHORIZED });
     clearStaleSessionCookie(res, sessionToken);
-    return applySecurityHeaders(res);
+    return res;
   }
 
   const loginUrl = new URL("/login", request.url);
@@ -47,18 +47,21 @@ async function handleUnauthenticatedRequest(
   }
   const res = NextResponse.redirect(loginUrl);
   clearStaleSessionCookie(res, sessionToken);
-  return applySecurityHeaders(res);
+  return res;
 }
 
 export async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
-
-  if (isPublicAsset(pathname)) {
+  if (isPublicAsset(request.nextUrl.pathname)) {
     return NextResponse.next();
   }
+  return applySecurityHeaders(await route(request));
+}
+
+async function route(request: NextRequest): Promise<NextResponse> {
+  const { pathname } = request.nextUrl;
 
   if (isPublicApi(pathname) || isDeviceApi(request) || isAdminPanel(pathname)) {
-    return applySecurityHeaders(NextResponse.next());
+    return NextResponse.next();
   }
 
   const sessionToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
@@ -71,11 +74,9 @@ export async function proxy(request: NextRequest) {
       console.error("[proxy] Session lookup failed:", err);
       const message = "Service temporarily unavailable. Please try again.";
       const init = { status: StatusCodes.SERVICE_UNAVAILABLE, headers: { "Retry-After": "5" } };
-      return applySecurityHeaders(
-        pathname.startsWith("/api")
-          ? NextResponse.json({ error: message }, init)
-          : new NextResponse(message, init),
-      );
+      return pathname.startsWith("/api")
+        ? NextResponse.json({ error: message }, init)
+        : new NextResponse(message, init);
     }
   }
 
@@ -85,10 +86,10 @@ export async function proxy(request: NextRequest) {
 
   if (pathname === "/login") {
     const safeNext = sanitizeRedirectPath(request.nextUrl.searchParams.get("next"));
-    return applySecurityHeaders(NextResponse.redirect(new URL(safeNext, request.url)));
+    return NextResponse.redirect(new URL(safeNext, request.url));
   }
 
-  return applySecurityHeaders(NextResponse.next());
+  return NextResponse.next();
 }
 
 export const config = {

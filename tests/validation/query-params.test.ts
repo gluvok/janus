@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { paginationQuerySchema } from "../../lib/api/query/pagination.ts";
 import { sanitizePostgrestSearch } from "../../lib/api/query/search.ts";
-import { sanitizeRedirectPath } from "../../lib/utils.ts";
+import { sanitizeRedirectPath } from "../../lib/redirect.ts";
 
 test("paginationQuerySchema", () => {
   // paginationQuerySchema
