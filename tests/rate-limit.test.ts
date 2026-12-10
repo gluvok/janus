@@ -47,11 +47,18 @@ test("in-memory limiting, blocking and client address parsing", async () => {
 
   const ipRequest = (headers: Record<string, string>) =>
     new Request("http://localhost/api", { headers });
+  // The first x-forwarded-for entry is whatever the client sent; the last is the hop our own
+  // proxy appended, so a forged entry can't pick the rate-limit key.
   assert.equal(
-    getClientIp(ipRequest({ "x-forwarded-for": "203.0.113.5, 10.0.0.1" })),
+    getClientIp(ipRequest({ "x-forwarded-for": "1.2.3.4, 203.0.113.5" })),
     "203.0.113.5",
   );
   assert.equal(getClientIp(ipRequest({ "x-real-ip": "198.51.100.7" })), "198.51.100.7");
+  // x-real-ip is set by the platform itself, so it wins over the forwarded list.
+  assert.equal(
+    getClientIp(ipRequest({ "x-real-ip": "198.51.100.7", "x-forwarded-for": "1.2.3.4" })),
+    "198.51.100.7",
+  );
   assert.equal(getClientIp(ipRequest({})), "unknown");
 });
 
