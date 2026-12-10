@@ -4,6 +4,9 @@
  */
 
 import crypto from "node:crypto";
+import { sha256Hex, uuidv7At } from "../crypto.ts";
+
+export { uuidv7At };
 
 const NO_PLATE = "NO_PLATE_DETECTED";
 
@@ -160,20 +163,8 @@ const nameOk = (value: string) => {
   return length >= 3 && length <= 50;
 };
 
-const sha256 = (value: string) => crypto.createHash("sha256").update(value).digest("hex");
-
 export function normalizePlate(raw: string): string {
   return raw.toUpperCase().replace(/[\s-]/g, "");
-}
-
-/** UUIDv7 whose first 48 bits are `createdAt` in epoch ms, as janus's trigger expects */
-export function uuidv7At(createdAt: string): string {
-  const bytes = crypto.randomBytes(16);
-  bytes.writeUIntBE(new Date(createdAt).getTime(), 0, 6);
-  bytes[6] = (bytes[6] & 0x0f) | 0x70;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = bytes.toString("hex");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 export function transform(gluvok: GluvokData, options: TransformOptions): TransformResult {
@@ -194,7 +185,7 @@ export function transform(gluvok: GluvokData, options: TransformOptions): Transf
       id: f.id,
       name: f.name,
       receipt_images_per_row: Math.min(Math.max(f.receipt_images_per_row, 1), 2),
-      api_key_hash: sha256(apiKey),
+      api_key_hash: sha256Hex(apiKey),
       created_at: f.created_at,
       updated_at: f.updated_at,
     };
@@ -214,7 +205,7 @@ export function transform(gluvok: GluvokData, options: TransformOptions): Transf
       id: c.id,
       factory_id: c.factory_id,
       name: c.name,
-      api_key_hash: sha256(rawKey),
+      api_key_hash: sha256Hex(rawKey),
       created_at: c.created_at,
       updated_at: c.updated_at,
     };

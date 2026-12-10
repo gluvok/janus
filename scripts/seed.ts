@@ -10,6 +10,7 @@ import crypto from "node:crypto";
 import argon2 from "argon2";
 import * as z from "zod";
 import { SUPABASE_URL, supabase } from "./supabase.ts";
+import { sha256Hex } from "./crypto.ts";
 
 const cliOptionsSchema = z.strictObject({
   factory: z.string().trim().min(1).optional(),
@@ -170,7 +171,7 @@ async function main() {
       name: factoryName,
       receipt_images_per_row: args.receipt_images_per_row,
       // The column is required and unique, but nothing authenticates with a factory key.
-      api_key_hash: crypto.createHash("sha256").update(crypto.randomBytes(32)).digest("hex"),
+      api_key_hash: sha256Hex(crypto.randomBytes(32)),
     })
     .select("id, name")
     .single();
@@ -214,7 +215,7 @@ async function main() {
       name: centerName,
       factory_id: createdFactory.id,
       rawApiKey,
-      api_key_hash: crypto.createHash("sha256").update(rawApiKey).digest("hex"),
+      api_key_hash: sha256Hex(rawApiKey),
     };
   });
 

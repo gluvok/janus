@@ -5,6 +5,7 @@
 import crypto from "node:crypto";
 import { supabase } from "../supabase.ts";
 import type { FactoryConfig } from "./types.ts";
+import { sha256Hex } from "../crypto.ts";
 
 export async function seedFactories(): Promise<{
   primaryFactoryId: number;
@@ -35,7 +36,7 @@ export async function seedFactories(): Promise<{
     const factoriesToInsert = missingFactories.map((f) => ({
       name: f.name,
       receipt_images_per_row: f.receipt_images_per_row,
-      api_key_hash: crypto.createHash("sha256").update(crypto.randomBytes(32)).digest("hex"),
+      api_key_hash: sha256Hex(crypto.randomBytes(32)),
     }));
 
     const { data: createdFactories, error: insertFactoriesErr } = await supabase

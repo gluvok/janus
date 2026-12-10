@@ -5,6 +5,7 @@
 import crypto from "node:crypto";
 import { supabase } from "../supabase.ts";
 import type { CenterConfig } from "./types.ts";
+import { sha256Hex } from "../crypto.ts";
 
 export async function seedCenters({
   primaryFactoryId,
@@ -55,7 +56,7 @@ export async function seedCenters({
       return {
         name: c.name,
         factory_id: c.factory_id,
-        api_key_hash: crypto.createHash("sha256").update(rawKey).digest("hex"),
+        api_key_hash: sha256Hex(rawKey),
       };
     });
 

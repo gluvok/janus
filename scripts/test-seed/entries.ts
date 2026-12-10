@@ -7,6 +7,7 @@ import { supabase } from "../supabase.ts";
 import { SAMPLE_PLATES, daysAgo, requireUserId } from "./constants.ts";
 import { buildStoragePath, uploadAndVerifyPhotos, type PhotoTarget } from "./photos.ts";
 import type { SeedContext } from "./types.ts";
+import { uuidv7At } from "../crypto.ts";
 
 export interface SeededAutomaticEntry {
   id: number;
@@ -52,24 +53,6 @@ interface BaseEntrySpec {
   created_at: string;
   updated_at: string;
   role?: "pairedIn" | "pairedOut" | "standalone";
-}
-
-function uuidv7FromIso(iso: string): string {
-  const ms = Date.parse(iso);
-  const bytes = crypto.randomBytes(16);
-  const high = Math.floor(ms / 0x100000000);
-  const low = ms >>> 0;
-  bytes[0] = (high >>> 8) & 0xff;
-  bytes[1] = high & 0xff;
-  bytes[2] = (low >>> 24) & 0xff;
-  bytes[3] = (low >>> 16) & 0xff;
-  bytes[4] = (low >>> 8) & 0xff;
-  bytes[5] = low & 0xff;
-  bytes[6] = (bytes[6] & 0x0f) | 0x70; // version 7
-  bytes[8] = (bytes[8] & 0x3f) | 0x80; // variant RFC 4122/9562
-
-  const hex = bytes.toString("hex");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 function pairOutWeight(inWeight: number, index: number, deltaIn: number, deltaOut: number): number {
@@ -158,7 +141,7 @@ export async function seedEntries(ctx: SeedContext): Promise<SeededEntriesResult
         vehicle_number: plate,
         weight: inWeight,
         photoPaths: nextPhotos(opts.factoryId, "in", plate),
-        idempotency_key: opts.kind === "automatic" ? uuidv7FromIso(inTime) : undefined,
+        idempotency_key: opts.kind === "automatic" ? uuidv7At(inTime) : undefined,
         created_at: inTime,
         updated_at: inTime,
         role: "pairedIn",
@@ -171,7 +154,7 @@ export async function seedEntries(ctx: SeedContext): Promise<SeededEntriesResult
         vehicle_number: plate,
         weight: outWeight,
         photoPaths: nextPhotos(opts.factoryId, "out", plate),
-        idempotency_key: opts.kind === "automatic" ? uuidv7FromIso(outTime) : undefined,
+        idempotency_key: opts.kind === "automatic" ? uuidv7At(outTime) : undefined,
         created_at: outTime,
         updated_at: outTime,
         role: "pairedOut",
@@ -191,7 +174,7 @@ export async function seedEntries(ctx: SeedContext): Promise<SeededEntriesResult
         vehicle_number: plate,
         weight,
         photoPaths: nextPhotos(opts.factoryId, "in", plate),
-        idempotency_key: opts.kind === "automatic" ? uuidv7FromIso(time) : undefined,
+        idempotency_key: opts.kind === "automatic" ? uuidv7At(time) : undefined,
         created_at: time,
         updated_at: time,
         role: "standalone",
