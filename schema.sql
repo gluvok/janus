@@ -47,6 +47,7 @@ DROP FUNCTION IF EXISTS public.correct_automatic_weighment_plate(int, int, text,
 DROP FUNCTION IF EXISTS public.delete_expired_sessions() CASCADE;
 DROP FUNCTION IF EXISTS public.create_factory(text, text, text, text, text, jsonb) CASCADE;
 DROP FUNCTION IF EXISTS public.lock_automatic_plates(int, text[]) CASCADE;
+DROP FUNCTION IF EXISTS public.lock_manual_plates(int, text[]) CASCADE;
 DROP FUNCTION IF EXISTS public.create_automatic_entry(int, text, numeric, text[], uuid) CASCADE;
 DROP FUNCTION IF EXISTS public.correct_automatic_entry_plate(int, int, text, role_enum) CASCADE;
 DROP FUNCTION IF EXISTS public.correct_automatic_entry_plate(int, int, text, role_enum, int, text) CASCADE;
@@ -902,6 +903,21 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION lock_manual_plates(p_factory_id int, p_plates text[])
+RETURNS void
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+  v_plate text;
+BEGIN
+  FOR v_plate IN SELECT DISTINCT plate FROM unnest(p_plates) AS plate WHERE plate IS NOT NULL ORDER BY plate LOOP
+    PERFORM pg_advisory_xact_lock(p_factory_id, hashtext('manual:' || v_plate));
+  END LOOP;
+END;
+$$;
+
 -- Correct vehicle plate on an automatic weighment and its paired entries (role & edit-once aware)
 CREATE OR REPLACE FUNCTION correct_automatic_weighment_plate(
   p_weighment_id int,
@@ -1249,17 +1265,28 @@ SECURITY INVOKER
 SET search_path = public
 AS $$
 DECLARE
+  v_plate text;
   v_entry RECORD;
 BEGIN
-  SELECT e.id, e.type
+  -- The plate is locked before the row, in the order create_automatic_entry uses, so a reading
+  -- can't pair this entry into a weighment between the link check and the void.
+  SELECT e.vehicle_number INTO v_plate FROM public.automatic_entries e WHERE e.id = p_entry_id;
+  PERFORM lock_automatic_plates(p_factory_id, ARRAY[v_plate]);
+
+  SELECT e.id, e.type, e.vehicle_number
   INTO v_entry
   FROM public.automatic_entries e
   JOIN public.centers c ON c.id = e.center_id
   WHERE e.id = p_entry_id
-    AND c.factory_id = p_factory_id;
+    AND c.factory_id = p_factory_id
+  FOR UPDATE OF e;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Entry not found';
+  END IF;
+
+  IF v_entry.vehicle_number IS DISTINCT FROM v_plate THEN
+    RAISE EXCEPTION 'Record was changed by another request; retry';
   END IF;
 
   IF v_entry.type = 'void'::entry_type THEN
@@ -1296,17 +1323,28 @@ SECURITY INVOKER
 SET search_path = public
 AS $$
 DECLARE
+  v_plate text;
   v_entry RECORD;
 BEGIN
-  SELECT e.id, e.type
+  -- The plate is locked before the row, in the order create_manual_entry uses, so a reading
+  -- can't pair this entry into a weighment between the link check and the void.
+  SELECT e.vehicle_number INTO v_plate FROM public.manual_entries e WHERE e.id = p_entry_id;
+  PERFORM lock_manual_plates(p_factory_id, ARRAY[v_plate]);
+
+  SELECT e.id, e.type, e.vehicle_number
   INTO v_entry
   FROM public.manual_entries e
   JOIN public.centers c ON c.id = e.center_id
   WHERE e.id = p_entry_id
-    AND c.factory_id = p_factory_id;
+    AND c.factory_id = p_factory_id
+  FOR UPDATE OF e;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Entry not found';
+  END IF;
+
+  IF v_entry.vehicle_number IS DISTINCT FROM v_plate THEN
+    RAISE EXCEPTION 'Record was changed by another request; retry';
   END IF;
 
   IF v_entry.type = 'void'::entry_type THEN
@@ -1343,18 +1381,41 @@ SECURITY INVOKER
 SET search_path = public
 AS $$
 DECLARE
+  v_plates text[];
   v_weighment RECORD;
 BEGIN
-  SELECT w.id, w.in_entry_id, w.out_entry_id, w.type
+  -- Plates before rows, as the pairing and plate-correction functions lock them, so two voids
+  -- (or a void and a correction) of one weighment run one after the other.
+  SELECT array_agg(e.vehicle_number)
+  INTO v_plates
+  FROM public.automatic_weighments w
+  JOIN public.automatic_entries e ON e.id IN (w.in_entry_id, w.out_entry_id)
+  WHERE w.id = p_weighment_id;
+  PERFORM lock_automatic_plates(p_factory_id, v_plates);
+
+  SELECT
+    w.id,
+    w.in_entry_id,
+    w.out_entry_id,
+    w.type,
+    ie.vehicle_number AS in_vehicle_number,
+    oe.vehicle_number AS out_vehicle_number
   INTO v_weighment
   FROM public.automatic_weighments w
   JOIN public.automatic_entries ie ON ie.id = w.in_entry_id
   JOIN public.centers ic ON ic.id = ie.center_id
+  JOIN public.automatic_entries oe ON oe.id = w.out_entry_id
   WHERE w.id = p_weighment_id
-    AND ic.factory_id = p_factory_id;
+    AND ic.factory_id = p_factory_id
+  FOR UPDATE OF w, ie, oe;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Weighment not found';
+  END IF;
+
+  IF NOT (v_weighment.in_vehicle_number = ANY (v_plates)
+          AND v_weighment.out_vehicle_number = ANY (v_plates)) THEN
+    RAISE EXCEPTION 'Record was changed by another request; retry';
   END IF;
 
   IF v_weighment.type = 'void'::weighment_type THEN
@@ -1390,18 +1451,41 @@ SECURITY INVOKER
 SET search_path = public
 AS $$
 DECLARE
+  v_plates text[];
   v_weighment RECORD;
 BEGIN
-  SELECT w.id, w.in_entry_id, w.out_entry_id, w.type
+  -- Plates before rows, as the pairing and plate-correction functions lock them, so two voids
+  -- (or a void and a correction) of one weighment run one after the other.
+  SELECT array_agg(e.vehicle_number)
+  INTO v_plates
+  FROM public.manual_weighments w
+  JOIN public.manual_entries e ON e.id IN (w.in_entry_id, w.out_entry_id)
+  WHERE w.id = p_weighment_id;
+  PERFORM lock_manual_plates(p_factory_id, v_plates);
+
+  SELECT
+    w.id,
+    w.in_entry_id,
+    w.out_entry_id,
+    w.type,
+    ie.vehicle_number AS in_vehicle_number,
+    oe.vehicle_number AS out_vehicle_number
   INTO v_weighment
   FROM public.manual_weighments w
   JOIN public.manual_entries ie ON ie.id = w.in_entry_id
   JOIN public.centers ic ON ic.id = ie.center_id
+  JOIN public.manual_entries oe ON oe.id = w.out_entry_id
   WHERE w.id = p_weighment_id
-    AND ic.factory_id = p_factory_id;
+    AND ic.factory_id = p_factory_id
+  FOR UPDATE OF w, ie, oe;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Weighment not found';
+  END IF;
+
+  IF NOT (v_weighment.in_vehicle_number = ANY (v_plates)
+          AND v_weighment.out_vehicle_number = ANY (v_plates)) THEN
+    RAISE EXCEPTION 'Record was changed by another request; retry';
   END IF;
 
   IF v_weighment.type = 'void'::weighment_type THEN
@@ -1642,7 +1726,7 @@ BEGIN
   END IF;
 
   -- Serialize pairing per (factory_id, vehicle_number) across concurrent transactions
-  PERFORM pg_advisory_xact_lock(p_factory_id, hashtext('manual:' || p_vehicle_number));
+  PERFORM lock_manual_plates(p_factory_id, ARRAY[p_vehicle_number]);
 
   -- The same reading sent again (a double submit, or a retry after a lost response) would pair
   -- with its own copy, and equal weights void both entries.
@@ -1808,6 +1892,8 @@ GRANT EXECUTE ON FUNCTION public.create_automatic_entry(int, text, numeric, text
 
 REVOKE ALL ON FUNCTION public.lock_automatic_plates(int, text[]) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.lock_automatic_plates(int, text[]) TO service_role;
+REVOKE ALL ON FUNCTION public.lock_manual_plates(int, text[]) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.lock_manual_plates(int, text[]) TO service_role;
 
 REVOKE ALL ON FUNCTION public.correct_automatic_weighment_plate(int, int, text, role_enum, int, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.correct_automatic_weighment_plate(int, int, text, role_enum, int, text) TO service_role;

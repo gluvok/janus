@@ -52,6 +52,11 @@ export async function handleVoidRecord(
         ],
         ["already voided", `${config.entityLabel} is already voided.`, StatusCodes.CONFLICT],
         [
+          "Record was changed by another request",
+          "This record was changed by someone else. Refresh and try again.",
+          StatusCodes.CONFLICT,
+        ],
+        [
           "linked to a weighment",
           "Entry is linked to a weighment and cannot be voided directly.",
           StatusCodes.CONFLICT,
