@@ -1,10 +1,5 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import {
-  AuthError,
-  SESSION_COOKIE_NAME,
-  getAuthSession,
-  sha256Hex,
-} from "../lib/auth/index.ts";
+import { AuthError, SESSION_COOKIE_NAME, getAuthSession, sha256Hex } from "../lib/auth/index.ts";
 
 const { lookedUpHashes } = vi.hoisted(() => ({ lookedUpHashes: [] as string[] }));
 

@@ -94,7 +94,13 @@ export async function executeManualWeighmentsQuery(
       { column: "in_creator_role", values: USER_ROLES },
       { column: "out_creator_role", values: USER_ROLES },
     ],
-    integerFilterColumns: ["id", "in_center_id", "out_center_id", "in_creator_id", "out_creator_id"],
+    integerFilterColumns: [
+      "id",
+      "in_center_id",
+      "out_center_id",
+      "in_creator_id",
+      "out_creator_id",
+    ],
     enumFilterColumns: [{ column: "type", values: WEIGHMENT_TYPES }],
   });
 }

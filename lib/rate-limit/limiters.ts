@@ -5,12 +5,7 @@ const MINUTE = 60;
 const FIFTEEN_MINUTES = 15 * MINUTE;
 
 /** Wrong usernames or passwords for one username from one address. */
-export const loginFailureLimiter = limiter(
-  "login_fail",
-  5,
-  FIFTEEN_MINUTES,
-  FIFTEEN_MINUTES,
-);
+export const loginFailureLimiter = limiter("login_fail", 5, FIFTEEN_MINUTES, FIFTEEN_MINUTES);
 
 /** Every login attempt from one address, right or wrong. */
 export const loginAttemptLimiter = limiter("login_ip", 30, FIFTEEN_MINUTES);

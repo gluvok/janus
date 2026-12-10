@@ -70,7 +70,11 @@ export async function handleAutomaticPlateCorrection(
       error,
       [
         ["Forbidden", "Forbidden", StatusCodes.FORBIDDEN],
-        [`${config.entityLabel} not found`, `${config.entityLabel} not found.`, StatusCodes.NOT_FOUND],
+        [
+          `${config.entityLabel} not found`,
+          `${config.entityLabel} not found.`,
+          StatusCodes.NOT_FOUND,
+        ],
         ["Cannot correct plate on a voided", config.voidedClientMessage, StatusCodes.CONFLICT],
         ["Plate is unchanged", "The record already has this vehicle number.", StatusCodes.CONFLICT],
         [

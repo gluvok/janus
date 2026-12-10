@@ -50,9 +50,7 @@ test("numbers and enum values are still matched alongside the relations", () => 
     relationIds: { center_id: [12] },
   });
 
-  expect(calls).toEqual([
-    ["or", "vehicle_number.ilike.%12%,center_id.in.(12),id.eq.12,net.eq.12"],
-  ]);
+  expect(calls).toEqual([["or", "vehicle_number.ilike.%12%,center_id.in.(12),id.eq.12,net.eq.12"]]);
 });
 
 /** A stand-in for one supabase-js select chain: its name filter is the last call. */

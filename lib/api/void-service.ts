@@ -45,7 +45,11 @@ export async function handleVoidRecord(
     rpcError(
       error,
       [
-        [`${config.entityLabel} not found`, `${config.entityLabel} not found.`, StatusCodes.NOT_FOUND],
+        [
+          `${config.entityLabel} not found`,
+          `${config.entityLabel} not found.`,
+          StatusCodes.NOT_FOUND,
+        ],
         ["already voided", `${config.entityLabel} is already voided.`, StatusCodes.CONFLICT],
         [
           "linked to a weighment",

@@ -40,12 +40,7 @@ export function executeChangelogsQuery(
     select: CHANGELOG_SELECT_PROJECTION,
     allowedSortColumns: ALLOWED_SORT_COLUMNS,
     defaultSort: { col: "created_at", ascending: false },
-    searchColumns: [
-      "old_vehicle_number",
-      "new_vehicle_number",
-      "vehicle_number",
-      "reason",
-    ],
+    searchColumns: ["old_vehicle_number", "new_vehicle_number", "vehicle_number", "reason"],
     relationSearch: [
       { idColumn: "center_id", source: "centers" },
       { idColumn: "actor_id", source: "users" },

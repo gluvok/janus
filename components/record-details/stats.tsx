@@ -57,9 +57,25 @@ export function WeighmentWeights({
 }) {
   return (
     <div className="grid grid-cols-3 gap-2">
-      <StatTile label="Net" icon={ScaleIcon} value={formatNumber(weighment.net)} unit="kg" emphasis />
-      <StatTile label="Gross" icon={appIcons.gross} value={formatNumber(weighment.gross)} unit="kg" />
-      <StatTile label="Tare" icon={PackageOpenIcon} value={formatNumber(weighment.tare)} unit="kg" />
+      <StatTile
+        label="Net"
+        icon={ScaleIcon}
+        value={formatNumber(weighment.net)}
+        unit="kg"
+        emphasis
+      />
+      <StatTile
+        label="Gross"
+        icon={appIcons.gross}
+        value={formatNumber(weighment.gross)}
+        unit="kg"
+      />
+      <StatTile
+        label="Tare"
+        icon={PackageOpenIcon}
+        value={formatNumber(weighment.tare)}
+        unit="kg"
+      />
     </div>
   );
 }

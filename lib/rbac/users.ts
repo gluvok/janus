@@ -13,7 +13,8 @@ export function getUserRowPermissions(
 ): { canEdit: boolean; canDelete: boolean } {
   if (!actor) return { canEdit: false, canDelete: false };
   if (actor.id === target.id) return { canEdit: true, canDelete: false };
-  const canManage = hasRoleAccess(actor.role, RBAC_MATRIX.users.manage) && target.role !== ADMIN_ROLE;
+  const canManage =
+    hasRoleAccess(actor.role, RBAC_MATRIX.users.manage) && target.role !== ADMIN_ROLE;
   return { canEdit: canManage, canDelete: canManage };
 }
 

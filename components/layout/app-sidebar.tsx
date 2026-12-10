@@ -117,9 +117,7 @@ export function AppSidebar() {
       <SettingsDialog open={openDialog === "#settings"} onOpenChange={closeDialog} />
       <GuidebookDialog open={openDialog === "#guidebook"} onOpenChange={closeDialog} />
       <SupportDialog open={openDialog === "#support"} onOpenChange={closeDialog} />
-      {accountUser && (
-        <AccountDialog open={isAccountOpen} onOpenChange={setIsAccountOpen} />
-      )}
+      {accountUser && <AccountDialog open={isAccountOpen} onOpenChange={setIsAccountOpen} />}
     </>
   );
 }

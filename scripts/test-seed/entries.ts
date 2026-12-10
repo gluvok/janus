@@ -2,7 +2,6 @@
  * Generates tenant-isolated automatic and manual scale entries with verified open-license photos in Supabase Storage.
  */
 
-import crypto from "node:crypto";
 import { supabase } from "../supabase.ts";
 import { SAMPLE_PLATES, daysAgo, requireUserId } from "./constants.ts";
 import { buildStoragePath, uploadAndVerifyPhotos, type PhotoTarget } from "./photos.ts";

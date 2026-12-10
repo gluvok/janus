@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
 import { FACTORY_SELECT_PROJECTION, updateFactorySchema } from "@/lib/schemas/factory";
 import { handleApiRoute, internalError, parseJson, requireRoles, type ApiContext } from "@/lib/api";
