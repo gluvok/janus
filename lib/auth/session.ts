@@ -11,7 +11,11 @@ import { FACTORY_SELECT_PROJECTION, type Factory } from "@/lib/schemas/factory";
 import { SESSION_COOKIE_NAME, SESSION_TTL_SECONDS } from "./cookies";
 import { AuthError } from "./errors";
 import { sha256Hex } from "./hash";
-import { cacheSession, readCachedSession, type SessionData } from "./session-cache";
+
+export interface SessionData {
+  user: User;
+  factory: Factory;
+}
 
 /**
  * Creates a persistent database session for the given user ID with a 7-day expiration.
@@ -36,13 +40,10 @@ export async function createSession(userId: number): Promise<{ token: string; ex
 }
 
 /**
- * Validates a session token using short-TTL in-memory LRU cache and database verification.
- * Enforces 7-day session expiration.
+ * Validates a session token against the database on every call, so a revoked session, a changed
+ * role or new factory settings apply on the next request. Enforces 7-day session expiration.
  */
 export async function getSessionUser(token: string): Promise<SessionData | null> {
-  const cached = readCachedSession(token);
-  if (cached) return cached;
-
   const tokenHash = sha256Hex(token);
 
   const { data, error } = await supabase
@@ -76,9 +77,7 @@ export async function getSessionUser(token: string): Promise<SessionData | null>
   // sessions.user_id and users.factory_id are NOT NULL foreign keys, so both rows exist.
   const { factory, ...user } = data.user as unknown as User & { factory: Factory };
 
-  const sessionData: SessionData = { user, factory };
-  cacheSession(token, sessionData, expiresAtMs);
-  return sessionData;
+  return { user, factory };
 }
 
 /**

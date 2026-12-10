@@ -4,7 +4,6 @@ import { FACTORY_SELECT_PROJECTION, updateFactorySchema } from "@/lib/schemas/fa
 import { handleApiRoute, internalError, parseJson, requireRoles, type ApiContext } from "@/lib/api";
 import { factoryReadLimiter, factoryUpdateLimiter } from "@/lib/rate-limit";
 import { RBAC_MATRIX } from "@/lib/rbac";
-import { updateFactorySessionCache } from "@/lib/auth";
 
 export const GET = handleApiRoute(async (_request: Request, context: ApiContext) => {
   return NextResponse.json({ data: context.factory });
@@ -25,8 +24,6 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
   if (error) {
     internalError("[PATCH /api/factories] Update failed", error);
   }
-
-  updateFactorySessionCache(context.factory.id, data);
 
   return NextResponse.json({ data });
 }, factoryUpdateLimiter);

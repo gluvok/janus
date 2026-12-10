@@ -65,7 +65,7 @@ export function AccountForm({
   };
 
   return (
-    <div className="flex flex-col gap-4 pt-1 pb-0">
+    <div className="flex flex-1 flex-col gap-4 pt-1 pb-0">
       <DetailsTimestamps
         createdAt={user.created_at}
         updatedAt={user.updated_at}
@@ -73,7 +73,7 @@ export function AccountForm({
       />
 
       <FormProvider {...form}>
-        <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+        <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-1 flex-col gap-4">
           <FormRequiredNotice />
           <FormRootError />
 
@@ -84,7 +84,7 @@ export function AccountForm({
 
           <AccountPasswordFields currentUsername={user.username} />
 
-          <DialogActionFooter onCancel={onClose} submitLabel="Save Changes" />
+          <DialogActionFooter onCancel={onClose} submitLabel="Save Changes" className="mt-auto" />
         </form>
       </FormProvider>
     </div>

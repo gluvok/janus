@@ -23,6 +23,14 @@ import { useMyProfile } from "@/components/layout/dialogs/account/use-my-profile
 import { factoryStore } from "@/stores/use-factory-store";
 import { hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
 
+/**
+ * The body keeps one height from loading to loaded, for admins and view-only users alike, so the
+ * dialog never resizes. It is the tallest loaded state (the admin form with its footer) at each
+ * width, plus the 8px of the inset that keeps focus rings unclipped. Longer content, such as a
+ * save error, scrolls inside it.
+ */
+const BODY_CLASS = "-m-1 flex h-[516px] flex-col overflow-y-auto p-1 sm:h-[401px]";
+
 interface SettingsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -42,33 +50,35 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
       className="sm:max-w-lg pb-3"
       description="Facility identity and receipt layout."
     >
-      {isLoading ? (
-        <div className="flex min-h-40 items-center justify-center">
-          <Spinner className="size-6 text-primary" />
-        </div>
-      ) : profile.isError || !data ? (
-        <div className="flex min-h-40 flex-col items-center justify-center gap-3 text-center">
-          <div className="flex items-center gap-2 rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">
-            <HugeiconsIcon icon={AlertCircleIcon} className="size-4 shrink-0" />
-            <span>{getErrorMessage(profile.error, "Failed to load factory settings.")}</span>
+      <div className={BODY_CLASS}>
+        {isLoading ? (
+          <div className="flex flex-1 items-center justify-center">
+            <Spinner className="size-6 text-primary" />
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => profile.refetch()}
-            className="h-8 gap-1.5 text-xs"
-          >
-            <HugeiconsIcon icon={RefreshIcon} className="size-3.5" data-icon="inline-start" />
-            Retry
-          </Button>
-        </div>
-      ) : (
-        <SettingsForm
-          factory={data.factory}
-          userRole={data.user.role}
-          onClose={() => onOpenChange(false)}
-        />
-      )}
+        ) : profile.isError || !data ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+            <div className="flex items-center gap-2 rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              <HugeiconsIcon icon={AlertCircleIcon} className="size-4 shrink-0" />
+              <span>{getErrorMessage(profile.error, "Failed to load factory settings.")}</span>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => profile.refetch()}
+              className="h-8 gap-1.5 text-xs"
+            >
+              <HugeiconsIcon icon={RefreshIcon} className="size-3.5" data-icon="inline-start" />
+              Retry
+            </Button>
+          </div>
+        ) : (
+          <SettingsForm
+            factory={data.factory}
+            userRole={data.user.role}
+            onClose={() => onOpenChange(false)}
+          />
+        )}
+      </div>
     </FormDialogShell>
   );
 }
@@ -117,7 +127,11 @@ function SettingsForm({
   };
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 pt-1 pb-0">
+    <form
+      noValidate
+      onSubmit={handleSubmit(onSubmit)}
+      className="flex flex-1 flex-col gap-4 pt-1 pb-0"
+    >
       <FormRootError control={control} />
       {isAdmin ? (
         <FormRequiredNotice />
@@ -130,7 +144,12 @@ function SettingsForm({
       <FactoryForm factory={factory} control={control} readOnly={!isAdmin} />
 
       {isAdmin && (
-        <DialogActionFooter control={control} onCancel={onClose} submitLabel="Save Changes" />
+        <DialogActionFooter
+          control={control}
+          onCancel={onClose}
+          submitLabel="Save Changes"
+          className="mt-auto"
+        />
       )}
     </form>
   );

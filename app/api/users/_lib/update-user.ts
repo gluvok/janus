@@ -2,14 +2,13 @@ import argon2 from "argon2";
 import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
 import { internalError, PG_UNIQUE_VIOLATION, ServiceError } from "@/lib/api";
-import { updateUserSessionCache, invalidateAllUserSessionCache } from "@/lib/auth";
 import { ADMIN_ROLE, USER_SELECT_PROJECTION, type UpdateUserInput } from "@/lib/schemas/users";
 
 /**
- * Updates a user account, then drops or refreshes their cached sessions to match what the
- * database trigger did to the stored ones.
+ * Updates a user account. A change of password, username or role signs the user out everywhere:
+ * the database trigger deletes their sessions.
  * Omit `role` to leave it untouched: self-updates must never write a role, because the
- * caller's own role comes from a session cache that can lag behind a demotion.
+ * caller's own role was read at the start of the request and a demotion can land meanwhile.
  */
 export async function updateUserAccount(
   data: Omit<UpdateUserInput, "role"> & { role?: UpdateUserInput["role"] },
@@ -40,7 +39,6 @@ export async function updateUserAccount(
     );
   }
 
-  const role = data.role ?? existing.role;
   const updates: Record<string, unknown> = {
     username,
     name,
@@ -69,15 +67,6 @@ export async function updateUserAccount(
 
   if (!updated) {
     throw new ServiceError("User not found or has been deleted.", StatusCodes.NOT_FOUND);
-  }
-
-  const sessionsInvalidatedByTrigger =
-    Boolean(password) || existing.username !== username || existing.role !== role;
-
-  if (sessionsInvalidatedByTrigger) {
-    invalidateAllUserSessionCache(updated.id);
-  } else {
-    updateUserSessionCache(updated.id, updated);
   }
 
   return updated;

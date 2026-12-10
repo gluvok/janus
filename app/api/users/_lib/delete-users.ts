@@ -1,7 +1,6 @@
 import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
 import { internalError, PG_FOREIGN_KEY_VIOLATION, ServiceError } from "@/lib/api";
-import { invalidateAllUserSessionCache } from "@/lib/auth";
 import { ADMIN_ROLE } from "@/lib/schemas/users";
 
 /**
@@ -47,10 +46,6 @@ export async function deleteUserAccounts(targetIds: number[], factoryId: number)
 
   if (!data || data.length === 0) {
     throw new ServiceError("No users found matching the specified ID(s).", StatusCodes.NOT_FOUND);
-  }
-
-  for (const id of targetIds) {
-    invalidateAllUserSessionCache(id);
   }
 
   return { deletedCount: data.length };
