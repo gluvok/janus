@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { Geist, Geist_Mono, Manrope } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
@@ -68,11 +69,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       data-scroll-behavior="smooth"
     >
       <body>
-        <QueryProvider>
-          <Suspense fallback={<BootSplash />}>
-            <SessionShell>{children}</SessionShell>
-          </Suspense>
-        </QueryProvider>
+        <NuqsAdapter>
+          <QueryProvider>
+            <Suspense fallback={<BootSplash />}>
+              <SessionShell>{children}</SessionShell>
+            </Suspense>
+          </QueryProvider>
+        </NuqsAdapter>
         <Toaster />
       </body>
     </html>

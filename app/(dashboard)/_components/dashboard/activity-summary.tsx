@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import dynamic from "next/dynamic";
+import { useQueryStates } from "nuqs";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { RefreshIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ import { appIcons } from "@/lib/icons";
 import { useModeStore } from "@/stores/use-mode-store";
 import { buildConfig, buildSeries } from "./activity-series";
 import { ActivityError } from "./activity-error";
-import { describeRange, todayRange, type DayRange } from "./day-range";
+import { describeRange, parseAsLocalDay, rangeFromUrl } from "./day-range";
 import { useDashboardStats } from "./use-dashboard-stats";
 
 // The charting library is large and only this page draws charts, so it loads on its own.
@@ -31,7 +32,9 @@ const ChartPanel = dynamic(
  * the weighments they formed. Defaults to today.
  */
 export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
-  const [range, setRange] = React.useState<DayRange>(todayRange);
+  // The chosen days live in the URL, so a reload or a shared link keeps them. No days means today.
+  const [days, setDays] = useQueryStates({ from: parseAsLocalDay, to: parseAsLocalDay });
+  const range = rangeFromUrl(days);
 
   const mode = useModeStore((state) => state.modes.dashboard);
   const query = useDashboardStats(range);
@@ -63,7 +66,9 @@ export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
             <DatePickerWithRange
               date={range}
               onDateChange={(next) =>
-                setRange(next?.from ? { from: next.from, to: next.to } : todayRange())
+                void setDays(
+                  next?.from ? { from: next.from, to: next.to ?? null } : { from: null, to: null },
+                )
               }
             />
             <Button

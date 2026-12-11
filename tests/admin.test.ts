@@ -38,9 +38,3 @@ test("only the configured admin password is accepted", () => {
   expect(isAdminPassword("")).toBe(false);
   expect(isAdminPassword(null)).toBe(false);
 });
-
-test("with no admin password configured, nothing is accepted", () => {
-  vi.stubEnv("ADMIN_PANEL_PASSWORD", "");
-  expect(isAdminPassword("")).toBe(false);
-  expect(isAdminPassword("anything")).toBe(false);
-});

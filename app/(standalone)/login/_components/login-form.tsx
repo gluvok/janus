@@ -8,7 +8,8 @@ import {
   setFormServerError,
   SubmitButton,
 } from "@/components/forms";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useQueryState } from "nuqs";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { http } from "@/lib/http";
@@ -26,8 +27,8 @@ import { factoryStore } from "@/stores/use-factory-store";
 
 export function LoginForm({ className, ...props }: React.ComponentProps<"div">) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const nextUrl = sanitizeRedirectPath(searchParams.get("next"));
+  const [next] = useQueryState("next");
+  const nextUrl = sanitizeRedirectPath(next);
 
   const {
     control,

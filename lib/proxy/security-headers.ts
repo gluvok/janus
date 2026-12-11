@@ -1,9 +1,10 @@
 import "server-only";
 import type { NextResponse } from "next/server";
+import { env } from "@/env";
 
 // Photos are served from Supabase storage (older ones) and the R2 bucket (new ones); everything
 // else comes from this origin.
-const STORAGE_ORIGINS = [process.env.SUPABASE_URL, process.env.R2_PUBLIC_URL]
+const STORAGE_ORIGINS = [env.SUPABASE_URL, env.R2_PUBLIC_URL]
   .filter((url): url is string => Boolean(url))
   .map((url) => new URL(url).origin)
   .join(" ");
@@ -11,7 +12,7 @@ const STORAGE_ORIGINS = [process.env.SUPABASE_URL, process.env.R2_PUBLIC_URL]
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   // Next.js inlines its bootstrap scripts; development also evaluates code for fast refresh.
-  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}`,
+  `script-src 'self' 'unsafe-inline'${env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${STORAGE_ORIGINS}`.trim(),
   "font-src 'self' data:",

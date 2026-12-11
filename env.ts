@@ -1,0 +1,29 @@
+import { createEnv } from "@t3-oss/env-nextjs";
+import * as z from "zod";
+
+/**
+ * Every server variable the app needs, checked once when this module loads. All of them are
+ * required. Set SKIP_ENV_VALIDATION=1 to bypass the check (e.g. a build without secrets).
+ */
+export const env = createEnv({
+  server: {
+    SUPABASE_URL: z.url(),
+    SUPABASE_SECRET_KEY: z.string().min(1),
+    UPSTASH_REDIS_REST_URL: z.url(),
+    UPSTASH_REDIS_REST_TOKEN: z.string().min(1),
+    ADMIN_PANEL_PASSWORD: z.string().min(1),
+    R2_ACCOUNT_ID: z.string().min(1),
+    R2_ACCESS_KEY_ID: z.string().min(1),
+    R2_SECRET_ACCESS_KEY: z.string().min(1),
+    R2_BUCKET: z.string().min(1),
+    R2_PUBLIC_URL: z.url(),
+  },
+  shared: {
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  },
+  client: {},
+  experimental__runtimeEnv: { NODE_ENV: process.env.NODE_ENV },
+  // A blank value (e.g. `ADMIN_PANEL_PASSWORD=`) counts as missing, not as "".
+  emptyStringAsUndefined: true,
+  skipValidation: !!process.env.SKIP_ENV_VALIDATION || process.env.NODE_ENV === "test",
+});
