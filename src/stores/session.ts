@@ -10,37 +10,34 @@ export type SessionUser = {
 
 type SessionState = {
   user: SessionUser | null;
-  /** booting until the stored user is restored or the server answers. */
-  status: "booting" | "signedOut" | "signedIn";
   check: () => Promise<void>;
   /** Resolves to an error message, or null on success. */
   login: (username: string, password: string) => Promise<string | null>;
-  logout: () => Promise<void>;
+  /** Resolves to an error message, or null once the server session is gone. */
+  logout: () => Promise<string | null>;
   signedOut: () => void;
 };
 
 /** Bumped by every check and logout, so a slow response can't undo a newer one. */
 let requestSeq = 0;
 
-// The user is kept in sessionStorage so a reload shows the dashboard at once; check() still asks
-// the server, which owns the session cookie, and clears the stored user if it has expired.
+// The user is kept in sessionStorage, which persist reads synchronously while the store is
+// created, so a reload renders the dashboard at once. sessionStorage is per tab: a new tab starts
+// on the login form until check() asks the server, which owns the session cookie, and corrects
+// the stored user either way.
 export const useSession = create<SessionState>()(
   persist(
     (set, get) => ({
       user: null,
-      status: "booting",
 
       async check() {
         const seq = ++requestSeq;
         try {
           const { user } = await fetch("/api/session");
           // A login or logout that started after this check owns the state now.
-          if (seq !== requestSeq) return;
-          set({ user, status: user ? "signedIn" : "signedOut" });
+          if (seq === requestSeq) set({ user });
         } catch {
-          if (seq !== requestSeq) return;
-          // Offline or server error: keep a restored user, otherwise show the login form.
-          if (get().status === "booting") set({ status: get().user ? "signedIn" : "signedOut" });
+          // Offline or server error: keep what is stored; the dashboard's 401 handles expiry.
         }
       },
 
@@ -49,8 +46,8 @@ export const useSession = create<SessionState>()(
           await fetch("/api/login", { method: "POST", body: { username, password } });
         } catch (e) {
           if (!(e instanceof FetchError)) return "Sign-in failed, try again";
-          // 400 is the request validator ("Validation failed"), not a message for people.
-          if (e.status === 400) return "Enter your username and password";
+          // The form validates with the same schema, so a 400 only comes from a stale client.
+          if (e.status === 400) return "Check your username and password";
           const data = e.data as { error?: unknown } | undefined;
           return typeof data?.error === "string" ? data.error : "Sign-in failed, try again";
         }
@@ -59,27 +56,26 @@ export const useSession = create<SessionState>()(
       },
 
       async logout() {
-        requestSeq++;
         try {
-          await auth.signOut();
-        } finally {
-          get().signedOut();
+          // Better Auth resolves HTTP errors as { error }; only a network failure throws.
+          const { error } = await auth.signOut();
+          if (error) return "Couldn't sign out, try again";
+        } catch {
+          return "Couldn't sign out, try again";
         }
+        requestSeq++;
+        get().signedOut();
+        return null;
       },
 
       signedOut() {
-        set({ user: null, status: "signedOut" });
+        set({ user: null });
       },
     }),
     {
       name: "janus-session",
       storage: createJSONStorage(() => sessionStorage),
       partialize: (state) => ({ user: state.user }),
-      // A stored user shows the dashboard straight away while check() confirms it.
-      merge: (persisted, current) => {
-        const user = (persisted as Partial<SessionState> | undefined)?.user ?? null;
-        return { ...current, user, status: user ? "signedIn" : current.status };
-      },
     },
   ),
 );

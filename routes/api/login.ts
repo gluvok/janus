@@ -1,16 +1,12 @@
 import { defineHandler } from "void";
 import { getAuth } from "void/auth";
-import { z } from "zod";
 
-const credentials = z.object({
-  username: z.string().trim().min(1).max(64),
-  password: z.string().min(1).max(128),
-});
+import { loginSchema } from "@/schemas/login";
 
 // POST /api/login: username sign-in. Forwarded to Better Auth's own handler (not auth.api) so
 // its rate limits apply; the session cookie it sets is passed through. Bad credentials share
 // one message, so the response never says whether a username exists.
-export const POST = defineHandler.withValidator({ body: credentials })(async (c, { body }) => {
+export const POST = defineHandler.withValidator({ body: loginSchema })(async (c, { body }) => {
   // Login CSRF guard: only same-origin JSON requests. A cross-site page can send a form or
   // text/plain POST without a preflight, which would sign the visitor in as the attacker.
   const origin = c.req.header("origin");

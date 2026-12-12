@@ -1,3 +1,5 @@
+import { Logout03Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { fetch, FetchError } from "void/client";
 import { useEffect, useState } from "react";
 
@@ -14,6 +16,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "@/components/ui/toast";
 import { useSession } from "@/stores/session";
 
 const loadDashboard = () => fetch("/api/dashboard");
@@ -42,13 +45,21 @@ export function Dashboard() {
       })
       .catch((e: unknown) => {
         if (cancelled) return;
-        if (e instanceof FetchError && e.status === 401) signedOut();
-        else setError("Could not load your factory's data");
+        if (e instanceof FetchError && e.status === 401) {
+          signedOut();
+          toast.add({ type: "info", description: "Your session has ended. Sign in again." });
+        } else setError("Could not load your factory's data");
       });
     return () => {
       cancelled = true;
     };
   }, [signedOut]);
+
+  async function onLogout() {
+    const error = await logout();
+    if (error) toast.add({ type: "error", description: error });
+    else toast.add({ type: "success", description: "Signed out" });
+  }
 
   const recent: Weighment[] = data
     ? [
@@ -69,7 +80,8 @@ export function Dashboard() {
           <p className="text-sm text-muted-foreground">Signed in as {user?.name}</p>
         </div>
         <Badge variant="secondary">{user?.role}</Badge>
-        <Button variant="outline" className="ml-auto" onClick={logout}>
+        <Button variant="outline" className="ml-auto" onClick={onLogout}>
+          <HugeiconsIcon icon={Logout03Icon} strokeWidth={2} data-icon="inline-start" />
           Log out
         </Button>
       </header>
