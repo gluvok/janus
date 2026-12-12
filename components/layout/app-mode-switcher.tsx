@@ -52,7 +52,8 @@ export function AppModeSwitcher() {
           className="data-pressed:border-primary data-pressed:bg-primary data-pressed:text-primary-foreground data-pressed:hover:bg-primary data-pressed:hover:text-primary-foreground"
         >
           <HugeiconsIcon icon={option.icon} data-icon="inline-start" />
-          {option.label}
+          {/* Icons alone on phones; the label still names the button there. */}
+          <span className="sr-only sm:not-sr-only">{option.label}</span>
         </ToggleGroupItem>
       ))}
     </ToggleGroup>

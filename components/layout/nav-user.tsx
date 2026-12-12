@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { http } from "@/lib/http";
-import { getErrorMessage } from "@/lib/utils";
-import { userStore } from "@/stores/use-user-store";
+import { getErrorMessage, getInitials } from "@/lib/utils";
+import { userStore, useUserStore } from "@/stores/use-user-store";
 import { factoryStore } from "@/stores/use-factory-store";
 import {
   DropdownMenu,
@@ -13,19 +14,19 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  useSidebar,
-} from "@/components/ui/sidebar";
+import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { toast } from "@/components/ui/toast";
 import { Spinner } from "@/components/ui/spinner";
 import { RoleBadge } from "@/components/badges/role-badge";
 import type { UserRole } from "@/lib/schemas/users";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Logout01Icon, Sorting05Icon, UserCircleIcon } from "@hugeicons/core-free-icons";
+import { Logout01Icon, UserCircleIcon } from "@hugeicons/core-free-icons";
+
+// Opened from the menu on any page, so it stays out of every page's first load.
+const AccountDialog = dynamic(() =>
+  import("@/components/layout/dialogs/account/account-dialog").then((m) => m.AccountDialog),
+);
 
 type UserProps = {
   name: string;
@@ -34,12 +35,6 @@ type UserProps = {
   role: UserRole;
 };
 
-interface NavUserProps {
-  user: UserProps;
-  /** Opens the account dialog, which lives outside the sidebar so it survives the mobile drawer closing. */
-  onOpenAccount: () => void;
-}
-
 /** Rounded-square initials, as in shadcn's sidebar user menu. */
 function UserAvatar({ initials }: { initials: string }) {
   return (
@@ -47,19 +42,6 @@ function UserAvatar({ initials }: { initials: string }) {
     <Avatar className="rounded-lg after:rounded-lg">
       <AvatarFallback className="rounded-lg text-xs font-medium">{initials}</AvatarFallback>
     </Avatar>
-  );
-}
-
-// Two 16px lines beside the 32px avatar, so the text is exactly as tall as it.
-function UserAvatarInfo({ user }: { user: UserProps }) {
-  return (
-    <>
-      <UserAvatar initials={user.initials} />
-      <div className="grid min-w-0 flex-1">
-        <span className="truncate text-xs leading-4 font-medium">{user.name}</span>
-        <span className="truncate text-[11px] leading-4 text-current/60">@{user.username}</span>
-      </div>
-    </>
   );
 }
 
@@ -79,14 +61,23 @@ function UserMenuHeader({ user }: { user: UserProps }) {
   );
 }
 
-export function NavUser({ user, onOpenAccount }: NavUserProps) {
-  const { isMobile, setOpenMobile } = useSidebar();
+/** The signed-in user's avatar at the header's right: Account and Log out. */
+export function UserMenu() {
+  const accountUser = useUserStore((state) => state.user);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isAccountOpen, setIsAccountOpen] = useState(false);
+
+  if (!accountUser) return null;
+  const user: UserProps = {
+    name: accountUser.name,
+    username: accountUser.username,
+    initials: getInitials(accountUser.name),
+    role: accountUser.role,
+  };
 
   const handleLogout = async () => {
     if (isLoggingOut) return;
     setIsLoggingOut(true);
-    if (isMobile) setOpenMobile(false);
 
     const toastId = toast.add({
       title: "Signing you out...",
@@ -115,46 +106,35 @@ export function NavUser({ user, onOpenAccount }: NavUserProps) {
 
   return (
     <>
-      <SidebarMenu>
-        <SidebarMenuItem>
-          <DropdownMenu>
-            <DropdownMenuTrigger render={<SidebarMenuButton size="lg" />}>
-              <UserAvatarInfo user={user} />
-              <HugeiconsIcon icon={Sorting05Icon} />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-max max-w-72" side={isMobile ? "bottom" : "right"}>
-              <DropdownMenuGroup>
-                <UserMenuHeader user={user} />
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuItem
-                  onClick={() => {
-                    if (isMobile) setOpenMobile(false);
-                    onOpenAccount();
-                  }}
-                >
-                  <HugeiconsIcon icon={UserCircleIcon} />
-                  <span>Account</span>
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                variant="destructive"
-                onClick={handleLogout}
-                disabled={isLoggingOut}
-              >
-                {isLoggingOut ? (
-                  <Spinner className="size-4 animate-spin" />
-                ) : (
-                  <HugeiconsIcon icon={Logout01Icon} />
-                )}
-                <span>{isLoggingOut ? "Logging out..." : "Log out"}</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </SidebarMenuItem>
-      </SidebarMenu>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={<Button variant="ghost" size="icon-lg" aria-label="Account menu" />}
+        >
+          <UserAvatar initials={user.initials} />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="w-max max-w-72" side="bottom" align="end">
+          <DropdownMenuGroup>
+            <UserMenuHeader user={user} />
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
+            <DropdownMenuItem onClick={() => setIsAccountOpen(true)}>
+              <HugeiconsIcon icon={UserCircleIcon} />
+              <span>Account</span>
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" onClick={handleLogout} disabled={isLoggingOut}>
+            {isLoggingOut ? (
+              <Spinner className="size-4 animate-spin" />
+            ) : (
+              <HugeiconsIcon icon={Logout01Icon} />
+            )}
+            <span>{isLoggingOut ? "Logging out..." : "Log out"}</span>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <AccountDialog open={isAccountOpen} onOpenChange={setIsAccountOpen} />
     </>
   );
 }

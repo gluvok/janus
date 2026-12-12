@@ -7,7 +7,6 @@ import Image from "next/image";
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -16,22 +15,16 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { NavGroup } from "./nav-group";
-import { NavUser } from "./nav-user";
 import {
   operationsNavItems,
   auditNavItems,
   managementNavItems,
   systemNavItems,
 } from "@/lib/navigation";
-import { useUserStore } from "@/stores/use-user-store";
-import { getInitials } from "@/lib/utils";
 
 // Opened from the sidebar on any page, so they stay out of every page's first load.
 const SettingsDialog = dynamic(() =>
   import("@/components/layout/dialogs/settings/settings-dialog").then((m) => m.SettingsDialog),
-);
-const AccountDialog = dynamic(() =>
-  import("@/components/layout/dialogs/account/account-dialog").then((m) => m.AccountDialog),
 );
 const GuidebookDialog = dynamic(() =>
   import("@/components/guidebook/guidebook-dialog").then((m) => m.GuidebookDialog),
@@ -48,9 +41,7 @@ function isSystemDialog(url: string): url is SystemDialog {
 }
 
 export function AppSidebar() {
-  const accountUser = useUserStore((state) => state.user);
   const [openDialog, setOpenDialog] = React.useState<SystemDialog | null>(null);
-  const [isAccountOpen, setIsAccountOpen] = React.useState(false);
   const { isMobile, setOpenMobile } = useSidebar();
 
   const closeDialog = (open: boolean) => {
@@ -98,26 +89,12 @@ export function AppSidebar() {
             className="mt-auto"
           />
         </SidebarContent>
-        <SidebarFooter>
-          {accountUser && (
-            <NavUser
-              user={{
-                name: accountUser.name,
-                username: accountUser.username,
-                initials: getInitials(accountUser.name),
-                role: accountUser.role,
-              }}
-              onOpenAccount={() => setIsAccountOpen(true)}
-            />
-          )}
-        </SidebarFooter>
         <SidebarRail />
       </Sidebar>
 
       <SettingsDialog open={openDialog === "#settings"} onOpenChange={closeDialog} />
       <GuidebookDialog open={openDialog === "#guidebook"} onOpenChange={closeDialog} />
       <SupportDialog open={openDialog === "#support"} onOpenChange={closeDialog} />
-      {accountUser && <AccountDialog open={isAccountOpen} onOpenChange={setIsAccountOpen} />}
     </>
   );
 }
