@@ -64,7 +64,6 @@ export function useDataTable<TData extends RowData>({
     resetSorting,
     setPagination,
     setColumnVisibility,
-    setFiltersHidden,
     resetAllFilters,
   } = tableActions(tableId);
 
@@ -154,8 +153,6 @@ export function useDataTable<TData extends RowData>({
     hasActiveFilters,
     resetAllFilters,
     setFilter,
-    filtersHidden: tableState.filtersHidden,
-    setFiltersHidden,
     refresh,
     tableState,
   };

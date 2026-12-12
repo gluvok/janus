@@ -2,18 +2,17 @@
 
 import * as React from "react";
 import dynamic from "next/dynamic";
-import { useQueryStates } from "nuqs";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { RefreshIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
-import { InkStroke } from "@/components/app-shell/ink";
 import { DatePickerWithRange } from "@/components/data-table/date-range-picker/date-range-picker";
 import { cn, getErrorMessage } from "@/lib/utils";
 import { appIcons } from "@/lib/icons";
 import { useModeStore } from "@/stores/use-mode-store";
+import { useDashboardRangeStore } from "@/stores/use-dashboard-range-store";
 import { buildConfig, buildSeries } from "./activity-series";
 import { ActivityError } from "./activity-error";
-import { describeRange, parseAsLocalDay, rangeFromUrl } from "./day-range";
+import { describeRange, formatLocalDay, parseLocalDay, rangeFromDays } from "./day-range";
 import { useDashboardStats } from "./use-dashboard-stats";
 
 // The charting library is large and only this page draws charts, so it loads on its own.
@@ -32,9 +31,11 @@ const ChartPanel = dynamic(
  * the weighments they formed. Defaults to today.
  */
 export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
-  // The chosen days live in the URL, so a reload or a shared link keeps them. No days means today.
-  const [days, setDays] = useQueryStates({ from: parseAsLocalDay, to: parseAsLocalDay });
-  const range = rangeFromUrl(days);
+  // The chosen days last for this browser tab, reloads included. No days means today.
+  const from = useDashboardRangeStore((state) => state.from);
+  const to = useDashboardRangeStore((state) => state.to);
+  const setDays = useDashboardRangeStore((state) => state.setDays);
+  const range = rangeFromDays({ from: parseLocalDay(from), to: parseLocalDay(to) });
 
   const mode = useModeStore((state) => state.modes.dashboard);
   const query = useDashboardStats(range);
@@ -60,14 +61,18 @@ export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
             >
               {describeRange(range)}
             </h2>
-            <InkStroke className="h-1.5 w-0 min-w-full" />
           </div>
           <div className="flex min-w-0 items-center gap-2">
             <DatePickerWithRange
               date={range}
               onDateChange={(next) =>
-                void setDays(
-                  next?.from ? { from: next.from, to: next.to ?? null } : { from: null, to: null },
+                setDays(
+                  next?.from
+                    ? {
+                        from: formatLocalDay(next.from),
+                        to: next.to ? formatLocalDay(next.to) : null,
+                      }
+                    : { from: null, to: null },
                 )
               }
             />

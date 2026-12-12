@@ -1,6 +1,5 @@
 import type * as React from "react";
 import { Calendar01Icon } from "@hugeicons/core-free-icons";
-import { InkStroke } from "@/components/app-shell/ink";
 import { formatDateTime } from "@/lib/utils";
 import type { Factory } from "@/lib/schemas/factory";
 import type { WeighmentType } from "@/lib/schemas/weighments";
@@ -44,7 +43,6 @@ function BaseReceiptHeader({
           <span className="font-heading text-lg leading-tight font-bold tracking-tight text-[#1f241d]">
             {documentTitle}
           </span>
-          <InkStroke className="w-28 text-[#4a6741]" />
         </div>
         <span className="font-mono text-sm font-bold text-[#4a6741] tabular-nums">
           {titleLabel}

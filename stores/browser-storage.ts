@@ -1,9 +1,11 @@
 import { createJSONStorage } from "zustand/middleware";
 
-export function browserStorage<S>() {
+export type BrowserStorageKind = "localStorage" | "sessionStorage";
+
+export function browserStorage<S>(kind: BrowserStorageKind = "localStorage") {
   return createJSONStorage<S>(() =>
     typeof window !== "undefined"
-      ? window.localStorage
+      ? window[kind]
       : {
           getItem: () => null,
           setItem: () => {},

@@ -7,6 +7,7 @@ import { userStore } from "@/stores/use-user-store";
 import { factoryStore } from "@/stores/use-factory-store";
 import { useDataTableStore } from "@/stores/data-table";
 import { useModeStore } from "@/stores/use-mode-store";
+import { useDashboardRangeStore } from "@/stores/use-dashboard-range-store";
 import { BootSplash } from "@/components/app-shell/boot-splash";
 import { SidebarDefaultProvider } from "@/components/app-shell/sidebar-default";
 import { toast } from "@/components/ui/toast";
@@ -34,7 +35,7 @@ export function BootingScreen({
     factoryStore.getState().setFactory(initialFactory);
   }, [initialUser, initialFactory]);
 
-  // Load everything saved in the browser (table state, automatic/manual) before any page
+  // Load everything saved in the browser (table state, automatic/manual, Home's days) before any page
   // mounts, so nothing renders with defaults and then changes.
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -42,6 +43,7 @@ export function BootingScreen({
     void Promise.all([
       useDataTableStore.persist.rehydrate(),
       useModeStore.persist.rehydrate(),
+      useDashboardRangeStore.persist.rehydrate(),
     ]).then(() => {
       if (!cancelled) setReady(true);
     });

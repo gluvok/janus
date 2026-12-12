@@ -1,5 +1,4 @@
 import { DialogIconBadge } from "@/components/dialogs/dialog-icon-badge";
-import { InkStroke } from "@/components/app-shell/ink";
 import type { GuidebookSection } from "./sections";
 
 export function GuidebookTopic({ section }: { section: GuidebookSection }) {
@@ -17,7 +16,6 @@ export function GuidebookTopic({ section }: { section: GuidebookSection }) {
           >
             {section.title}
           </h3>
-          <InkStroke className="w-16" />
         </div>
       </div>
       {section.content}

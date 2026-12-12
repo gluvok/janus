@@ -1,5 +1,4 @@
 import { Camera01Icon } from "@hugeicons/core-free-icons";
-import { InkStroke } from "@/components/app-shell/ink";
 import { cn } from "@/lib/utils";
 import { ReceiptIcon } from "./section";
 
@@ -36,7 +35,6 @@ export function ReceiptPhotos({
           <ReceiptIcon icon={Camera01Icon} color="#4a6741" className="size-3.5" />
           {heading} ({totalPhotosCount})
         </span>
-        <InkStroke className="h-1.5 w-12 text-[#4a6741]" />
       </div>
 
       <div className={cn("grid gap-3", isSingleColumn ? "grid-cols-1" : "grid-cols-2")}>

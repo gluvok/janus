@@ -43,7 +43,7 @@ export function DataTablePagination<TData extends RowData>({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-between gap-2.5 px-0.5 py-2 sm:px-2.5 lg:flex-row lg:gap-3 transition-opacity duration-150",
+        "flex flex-col items-center justify-between gap-2.5 px-0.5 pt-2 pb-3.5 sm:px-2.5 lg:flex-row lg:gap-3 transition-opacity duration-150",
         loading && "opacity-40 pointer-events-none select-none",
       )}
     >

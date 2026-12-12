@@ -5,6 +5,7 @@ import {
   Building01Icon,
   ContainerTruck01Icon,
   CustomerSupportIcon,
+  Home03Icon,
   Settings01Icon,
   TransactionHistoryIcon,
   UserIcon,
@@ -17,6 +18,7 @@ import {
 export type AppIcon = ComponentProps<typeof HugeiconsIcon>["icon"];
 
 export const appIcons = {
+  home: Home03Icon,
   centers: Building01Icon,
   weighments: ContainerTruck01Icon,
   entries: WeightScale01Icon,

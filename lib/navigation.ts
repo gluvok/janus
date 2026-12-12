@@ -79,3 +79,13 @@ export function getRouteTitle(pathname: string | null | undefined): string {
   if (!pathname) return "Home";
   return routeTitleMap[pathname] || "Not Found";
 }
+
+const routeIconMap: Record<string, AppIcon> = Object.fromEntries([
+  ["/", appIcons.home],
+  ...allNavItems.map((item) => [item.url, item.icon] as const),
+]);
+
+/** The page's sidebar icon, or null for pages outside the nav (such as Not Found). */
+export function getRouteIcon(pathname: string | null | undefined): AppIcon | null {
+  return routeIconMap[pathname || "/"] ?? null;
+}

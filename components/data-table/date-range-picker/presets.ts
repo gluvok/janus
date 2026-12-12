@@ -100,3 +100,8 @@ export function isPresetSelected(preset: DatePreset, current: DateRange | undefi
 
   return isSameDay(current.from, p.from) && isSameDay(currentTo, pTo);
 }
+
+/** The preset a range matches, if any, so the trigger can name it. */
+export function findPreset(current: DateRange | undefined): DatePreset | undefined {
+  return PRESETS.find((preset) => isPresetSelected(preset, current));
+}

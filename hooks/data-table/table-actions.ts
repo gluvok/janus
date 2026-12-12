@@ -26,7 +26,6 @@ export function tableActions(tableId: string) {
       store().setTablePagination(tableId, updater),
     setColumnVisibility: (updater: Updater<ColumnVisibilityState>) =>
       store().setTableColumnVisibility(tableId, updater),
-    setFiltersHidden: (hidden: boolean) => store().setTableFiltersHidden(tableId, hidden),
     resetAllFilters: () => store().resetTableFilters(tableId),
   };
 }

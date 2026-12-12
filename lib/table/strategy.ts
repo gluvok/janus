@@ -7,7 +7,6 @@ export interface TableItemState {
   pagination: PaginationState;
   columnVisibility: ColumnVisibilityState;
   filters: Record<string, string>;
-  filtersHidden: boolean;
 }
 
 const DEFAULT_TABLE_ITEM_STATE: TableItemState = {
@@ -17,7 +16,6 @@ const DEFAULT_TABLE_ITEM_STATE: TableItemState = {
   pagination: { pageIndex: 0, pageSize: 15 },
   columnVisibility: {},
   filters: {},
-  filtersHidden: false,
 };
 
 function createTableStrategy(

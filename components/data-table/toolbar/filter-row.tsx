@@ -16,16 +16,18 @@ const DataTableCriteriaBar = dynamic(() =>
   import("./criteria-bar").then((m) => m.DataTableCriteriaBar),
 );
 
-/** Date range, faceted filters, Clear all and, with several sorts, the sort chips. */
+/** Date range, faceted filters, Clear filters and, with several sorts, the sort chips. */
 export function DataTableFilterRow<TData extends RowData>({
   instance,
   filterConfigs,
   filtersReady,
+  className,
 }: {
   instance: UseDataTableReturn<TData>;
   filterConfigs: DataTableFilterConfig[];
   /** Saved filters and their options are known; until then the row is held back, hidden. */
   filtersReady: boolean;
+  className?: string;
 }) {
   const {
     dateRange,
@@ -33,7 +35,6 @@ export function DataTableFilterRow<TData extends RowData>({
     tableState,
     setFilter,
     hasActiveFilters,
-    filtersHidden,
     resetAllFilters,
     hasActiveSorts,
     sorting,
@@ -56,7 +57,7 @@ export function DataTableFilterRow<TData extends RowData>({
   }, [filtersReady, filterConfigs, filters, setFilter]);
 
   return (
-    <div className="mt-2">
+    <div className={className}>
       {/* Until saved filters and their options are known, the row keeps its real size but
       stays hidden, so a saved choice never flashes as "All ..." and nothing below shifts.
       The table's own spinner is the only one on screen meanwhile. */}
@@ -64,12 +65,7 @@ export function DataTableFilterRow<TData extends RowData>({
         inert={!filtersReady}
         className={cn("flex flex-wrap items-center gap-2", !filtersReady && "invisible")}
       >
-        <div
-          className={cn(
-            "grid w-full grid-cols-2 gap-2 sm:contents",
-            filtersHidden && hasActiveSorts && "hidden!",
-          )}
-        >
+        <div className="grid w-full grid-cols-2 gap-2 sm:contents">
           <DatePickerWithRange date={dateRange} onDateChange={setDateRange} />
           {filterConfigs.map((config) => (
             <DataTableFacetedFilter
@@ -83,9 +79,7 @@ export function DataTableFilterRow<TData extends RowData>({
           ))}
         </div>
 
-        {hasActiveFilters && !(filtersHidden && hasActiveSorts) && (
-          <DataTableClearButton label="Clear all" onClick={resetAllFilters} />
-        )}
+        {hasActiveFilters && <DataTableClearButton label="Clear filters" onClick={resetAllFilters} />}
 
         {hasActiveSorts && (
           <DataTableCriteriaBar

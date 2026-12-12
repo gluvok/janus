@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon, Search01Icon } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
+import { CommandShortcutKbd } from "@/components/layout/command-shortcut";
 
 interface DataTableSearchInputProps {
   value: string;
@@ -24,7 +25,7 @@ export function DataTableSearchInput({ value, onChange, placeholder }: DataTable
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={cn("h-8 w-full pl-8 text-sm sm:text-xs", value ? "pr-8" : "pr-2.5")}
+        className={cn("h-8 w-full pl-8 text-sm sm:text-xs", value ? "pr-8" : "pr-2.5 md:pr-14")}
       />
       {value ? (
         <Button
@@ -37,7 +38,9 @@ export function DataTableSearchInput({ value, onChange, placeholder }: DataTable
         >
           <HugeiconsIcon icon={Cancel01Icon} className="size-3" />
         </Button>
-      ) : null}
+      ) : (
+        <CommandShortcutKbd className="absolute right-1.5 top-1/2 -translate-y-1/2" />
+      )}
     </div>
   );
 }

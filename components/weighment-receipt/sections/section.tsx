@@ -1,6 +1,5 @@
 import type * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { InkStroke } from "@/components/app-shell/ink";
 import { cn } from "@/lib/utils";
 import type { AppIcon } from "@/lib/icons";
 
@@ -20,7 +19,7 @@ export function ReceiptIcon({
   return <HugeiconsIcon icon={icon} color={color} className={cn("size-3 shrink-0", className)} />;
 }
 
-/** Bordered block of the slip, titled with a short brush stroke. */
+/** Bordered block of the slip, with a title. */
 export function ReceiptSection({
   title,
   icon,
@@ -37,7 +36,6 @@ export function ReceiptSection({
           {icon && <ReceiptIcon icon={icon} color="#4a6741" className="size-3.5" />}
           {title}
         </span>
-        <InkStroke className="h-1.5 w-12 text-[#4a6741]" />
       </div>
       {children}
     </div>

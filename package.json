@@ -33,6 +33,7 @@
     "argon2": "^0.45.2",
     "axios": "^1.22.0",
     "class-variance-authority": "^0.7.1",
+    "cmdk": "^1.1.1",
     "cn": "^0.5.2",
     "cookie": "^2.0.2",
     "date-fns": "^4.4.0",

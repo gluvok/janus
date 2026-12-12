@@ -1,8 +1,14 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { InkStroke } from "@/components/app-shell/ink";
-import { getRouteTitle } from "@/lib/navigation";
+import { HugeiconsIcon } from "@hugeicons/react";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbList,
+  BreadcrumbPage,
+} from "@/components/ui/breadcrumb";
+import { getRouteIcon, getRouteTitle } from "@/lib/navigation";
 import type { ModeEntity } from "@/stores/use-mode-store";
 
 const MODE_ENTITY_TITLES: Record<ModeEntity, string> = {
@@ -33,10 +39,22 @@ export function AppBreadcrumb() {
   const modeRoute = parseModeRoute(pathname);
   const title = modeRoute ? modeRoute.title : getRouteTitle(pathname);
 
+  const icon = getRouteIcon(pathname);
+
   return (
-    <span className="flex min-w-0 flex-col">
-      <span className="truncate text-sm font-medium">{title}</span>
-      <InkStroke className="-mt-0.5 h-1.5 w-9" />
-    </span>
+    <Breadcrumb className="min-w-0">
+      <BreadcrumbList className="flex-nowrap">
+        <BreadcrumbItem className="min-w-0 gap-2">
+          {icon && (
+            <HugeiconsIcon
+              icon={icon}
+              aria-hidden="true"
+              className="size-4 shrink-0 text-muted-foreground"
+            />
+          )}
+          <BreadcrumbPage className="truncate">{title}</BreadcrumbPage>
+        </BreadcrumbItem>
+      </BreadcrumbList>
+    </Breadcrumb>
   );
 }

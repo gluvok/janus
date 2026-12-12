@@ -11,10 +11,12 @@ import { parseModeRoute } from "./app-breadcrumb";
 const MODE_OPTIONS: Array<{
   value: EntityMode;
   label: string;
+  /** What phones show, where the full label would crowd the header. */
+  shortLabel: string;
   icon: AppIcon;
 }> = [
-  { value: "automatic", label: "Automatic", icon: CpuIcon },
-  { value: "manual", label: "Manual", icon: UserEdit01Icon },
+  { value: "automatic", label: "Automatic", shortLabel: "Auto", icon: CpuIcon },
+  { value: "manual", label: "Manual", shortLabel: "Manual", icon: UserEdit01Icon },
 ];
 
 export function AppModeSwitcher() {
@@ -52,8 +54,8 @@ export function AppModeSwitcher() {
           className="data-pressed:border-primary data-pressed:bg-primary data-pressed:text-primary-foreground data-pressed:hover:bg-primary data-pressed:hover:text-primary-foreground"
         >
           <HugeiconsIcon icon={option.icon} data-icon="inline-start" />
-          {/* Icons alone on phones; the label still names the button there. */}
-          <span className="sr-only sm:not-sr-only">{option.label}</span>
+          <span className="sm:hidden">{option.shortLabel}</span>
+          <span className="hidden sm:inline">{option.label}</span>
         </ToggleGroupItem>
       ))}
     </ToggleGroup>
