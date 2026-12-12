@@ -1,4 +1,4 @@
-import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, usePrefetchQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { http } from "@/lib/http";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -20,8 +20,8 @@ const filterOptionsQuery = (kind: OptionKind) =>
       });
       return res.data.data;
     },
-    // Fetched once per page load and kept for all of it, even while no filter is on screen.
-    staleTime: Infinity,
+    // Users and centers change: every table that mounts fetches the list again. The last list
+    // is kept so the filters show at once while that fetch runs, and if it fails.
     gcTime: Infinity,
   });
 
@@ -30,15 +30,17 @@ function useOptions(kind: OptionKind, enabled: boolean) {
   const query = useQuery({ ...filterOptionsQuery(kind), enabled });
   return {
     options: query.data ?? NO_OPTIONS,
-    // A failed load is not fatal: the filters show with whatever lists did arrive.
-    loading: enabled && query.isPending,
+    // Only until the first fetch settles: later fetches, a retry of a failed one included, run
+    // quietly. A failed load is not fatal: the filters show with whatever lists did arrive.
+    loading: enabled && !query.isFetched,
   };
 }
 
 /**
  * Center (and optionally user) lists for table filters. `loading` stays true until every
- * requested list has arrived, so a table can hold its filter row back instead of flashing
- * "All centers" over a saved choice.
+ * requested list has been fetched once, so a table can hold its filter row back instead of
+ * flashing "All centers" over a saved choice. Only a list whose first fetch failed can still
+ * flash that way, while it is retried.
  */
 export function useFilterOptions({ includeUsers }: { includeUsers: boolean }): {
   centers: FilterOption[];
@@ -54,12 +56,21 @@ export function useFilterOptions({ includeUsers }: { includeUsers: boolean }): {
   };
 }
 
+/**
+ * Starts both lists loading as soon as the app shell is up, before any table asks, so the first
+ * table opened usually finds them ready. A failure is left for that table to retry.
+ */
+export function usePrefetchFilterOptions() {
+  usePrefetchQuery(filterOptionsQuery("centers"));
+  usePrefetchQuery(filterOptionsQuery("users"));
+}
+
 const byName = (a: FilterOption, b: FilterOption) => a.name.localeCompare(b.name);
 
 /**
  * For screens that rename a center or change the users: patches the cached list from the
- * saved record instead of fetching it again. A list that isn't cached yet is left alone; it is
- * fetched fresh when a table first needs it.
+ * saved record, so the filters on screen follow the change without fetching again. A list that
+ * isn't cached yet is left alone; it is fetched when the dashboard opens or a table needs it.
  */
 export function useUpdateFilterOptions(kind: OptionKind): {
   upsert: (record: FilterOption) => void;

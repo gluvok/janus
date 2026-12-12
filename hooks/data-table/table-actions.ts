@@ -12,7 +12,8 @@ export function tableActions(tableId: string) {
   const store = () => useDataTableStore.getState();
   return {
     setSearch: (val: string) => store().setTableSearch(tableId, val),
-    setFilter: (key: string, val: string) => store().setTableFilter(tableId, key, val),
+    setFilter: (key: string, val: string, options?: { keepPage?: boolean }) =>
+      store().setTableFilter(tableId, key, val, options),
     setDateRange: (range: DateRange | undefined) =>
       store().setTableDateRange(
         tableId,

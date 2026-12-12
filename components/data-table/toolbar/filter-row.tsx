@@ -1,9 +1,10 @@
 "use client";
 
+import { useEffect } from "react";
 import dynamic from "next/dynamic";
 import type { RowData } from "@tanstack/react-table";
-import { Spinner } from "@/components/ui/spinner";
 import type { UseDataTableReturn } from "@/hooks/data-table/use-data-table";
+import { prunedFilterValue } from "@/lib/table/filter-helpers";
 import { cn } from "@/lib/utils";
 import { DatePickerWithRange } from "../date-range-picker/date-range-picker";
 import { DataTableClearButton } from "./clear-button";
@@ -23,7 +24,7 @@ export function DataTableFilterRow<TData extends RowData>({
 }: {
   instance: UseDataTableReturn<TData>;
   filterConfigs: DataTableFilterConfig[];
-  /** Saved filters and their options are known; until then the row waits under a spinner. */
+  /** Saved filters and their options are known; until then the row is held back, hidden. */
   filtersReady: boolean;
 }) {
   const {
@@ -42,11 +43,23 @@ export function DataTableFilterRow<TData extends RowData>({
   } = instance;
   const filters = tableState.filters;
 
+  // A saved choice can name a user or center that has since been removed. Drop the ids that the
+  // lists no longer hold, again whenever a re-fetch changes them, so the filter and its rows agree. A removed user or center
+  // has no rows, so the page stays where it was.
+  useEffect(() => {
+    if (!filtersReady) return;
+    for (const config of filterConfigs) {
+      const saved = filters[config.key];
+      const next = saved ? prunedFilterValue(saved, config.options) : null;
+      if (next !== null) setFilter(config.key, next, { keepPage: true });
+    }
+  }, [filtersReady, filterConfigs, filters, setFilter]);
+
   return (
-    <div className="relative mt-2">
+    <div className="mt-2">
       {/* Until saved filters and their options are known, the row keeps its real size but
-      stays hidden under a spinner, so a saved choice never flashes as "All ..." and
-      nothing below shifts. */}
+      stays hidden, so a saved choice never flashes as "All ..." and nothing below shifts.
+      The table's own spinner is the only one on screen meanwhile. */}
       <div
         inert={!filtersReady}
         className={cn("flex flex-wrap items-center gap-2", !filtersReady && "invisible")}
@@ -83,15 +96,6 @@ export function DataTableFilterRow<TData extends RowData>({
           />
         )}
       </div>
-
-      {!filtersReady && (
-        <output
-          aria-label="Loading filters"
-          className="absolute inset-0 flex items-center justify-center rounded-md border border-dashed border-border bg-muted/40"
-        >
-          <Spinner className="size-3.5 text-primary" />
-        </output>
-      )}
     </div>
   );
 }

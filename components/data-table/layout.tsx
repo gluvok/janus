@@ -13,7 +13,7 @@ interface DataTableLayoutProps<TData extends RowData> {
   /** Buttons at the end of the toolbar. */
   actions?: ReactNode;
   filterConfigs?: DataTableFilterConfig[];
-  /** True while the options behind `filterConfigs` are still being fetched. */
+  /** True until the options behind `filterConfigs` first arrive. */
   filtersLoading?: boolean;
   /** Shown between the toolbar and the rows, e.g. a bulk actions bar. */
   bulkActions?: ReactNode;
@@ -29,12 +29,14 @@ export function DataTableLayout<TData extends RowData>({
   searchPlaceholder,
   actions,
   filterConfigs,
-  filtersLoading,
+  filtersLoading = false,
   bulkActions,
   emptyMessage,
   getRowClassName,
   children,
 }: DataTableLayoutProps<TData>) {
+  // Rows wait for the filters the first time, so one spinner covers both and they show together.
+  const loading = instance.loading || filtersLoading;
   return (
     <div className="flex flex-1 flex-col gap-2 min-w-0 min-h-0 h-full overflow-hidden p-1">
       <DataTableToolbar
@@ -47,17 +49,14 @@ export function DataTableLayout<TData extends RowData>({
       {bulkActions}
       <DataTableContent
         table={instance.table}
-        loading={instance.loading}
+        loading={loading}
         isRefreshing={instance.isRefreshing}
         error={instance.error}
         onRetry={instance.refresh}
         emptyMessage={emptyMessage}
         getRowClassName={getRowClassName}
       />
-      <DataTablePagination
-        table={instance.table}
-        loading={instance.loading || instance.isRefreshing}
-      />
+      <DataTablePagination table={instance.table} loading={loading || instance.isRefreshing} />
       {children}
     </div>
   );

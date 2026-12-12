@@ -15,10 +15,10 @@ type Page = { data: Row[]; totalCount: number };
 
 const TABLE_ID = "test_table";
 
-function renderWithClient<T>(hook: () => T) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
-  });
+const newClient = () =>
+  new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+
+function renderWithClient<T>(hook: () => T, client = newClient()) {
   return renderHook(hook, {
     wrapper: ({ children }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -179,4 +179,72 @@ test("a failed refresh keeps the rows on screen and says why in a toast", async 
   expect(result.current.error).toBeNull();
   expect(result.current.isRefreshing).toBe(false);
   expect(result.current.data).toEqual([{ id: 1 }]);
+});
+
+/** A fetch that answers only when the test says so. */
+function controlledFetch() {
+  const pending: ((page: Page) => void)[] = [];
+  const fetchData = vi.fn(
+    (_params: Record<string, unknown>) => new Promise<Page>((resolve) => pending.push(resolve)),
+  );
+  const answer = (page: Page) => act(() => pending.shift()?.(page));
+  return { fetchData, answer, pending };
+}
+
+test("a table opened again dims its last rows while it re-checks them", async () => {
+  const client = newClient();
+  const { fetchData, answer, pending } = controlledFetch();
+  const options = { tableId: TABLE_ID, columns: [], fetchData };
+  const first = renderWithClient(() => useDataTable<Row>(options), client);
+  await waitFor(() => expect(pending).toHaveLength(1));
+  answer({ data: [{ id: 1 }], totalCount: 1 });
+  await waitFor(() => expect(first.result.current.data).toEqual([{ id: 1 }]));
+  first.unmount();
+
+  const second = renderWithClient(() => useDataTable<Row>(options), client);
+
+  await waitFor(() => expect(fetchData).toHaveBeenCalledTimes(2));
+  expect(second.result.current).toMatchObject({
+    data: [{ id: 1 }],
+    loading: false,
+    isRefreshing: true,
+  });
+  answer({ data: [{ id: 2 }], totalCount: 1 });
+  await waitFor(() => expect(second.result.current.data).toEqual([{ id: 2 }]));
+  expect(second.result.current.isRefreshing).toBe(false);
+});
+
+test("the last page's rows are dimmed while the next page loads", async () => {
+  const { fetchData, answer, pending } = controlledFetch();
+  const { result } = renderWithClient(() =>
+    useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
+  );
+  await waitFor(() => expect(pending).toHaveLength(1));
+  answer({ data: [{ id: 1 }], totalCount: 100 });
+  await waitFor(() => expect(result.current.data).toEqual([{ id: 1 }]));
+
+  goToPage(1);
+
+  await waitFor(() => expect(result.current.isRefreshing).toBe(true));
+  expect(result.current.data).toEqual([{ id: 1 }]);
+  answer({ data: [{ id: 2 }], totalCount: 100 });
+  await waitFor(() => expect(result.current.isRefreshing).toBe(false));
+  expect(result.current.data).toEqual([{ id: 2 }]);
+});
+
+test("Refresh dims the rows until the new ones arrive", async () => {
+  const { fetchData, answer, pending } = controlledFetch();
+  const { result } = renderWithClient(() =>
+    useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
+  );
+  await waitFor(() => expect(pending).toHaveLength(1));
+  answer({ data: [{ id: 1 }], totalCount: 1 });
+  await waitFor(() => expect(result.current.data).toEqual([{ id: 1 }]));
+
+  act(() => result.current.refresh());
+
+  await waitFor(() => expect(result.current.isRefreshing).toBe(true));
+  answer({ data: [{ id: 2 }], totalCount: 1 });
+  await waitFor(() => expect(result.current.isRefreshing).toBe(false));
+  expect(result.current.data).toEqual([{ id: 2 }]);
 });

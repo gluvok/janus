@@ -20,7 +20,13 @@ interface DataTableStoreState {
   tables: Record<string, TableItemState>;
 
   setTableSearch: (tableId: string, search: string) => void;
-  setTableFilter: (tableId: string, key: string, value: string) => void;
+  /** `keepPage` is for tidying a saved choice whose rows don't change, e.g. a removed id. */
+  setTableFilter: (
+    tableId: string,
+    key: string,
+    value: string,
+    options?: { keepPage?: boolean },
+  ) => void;
   setTableDateRange: (
     tableId: string,
     dateRange: { from?: string; to?: string } | undefined,
@@ -66,7 +72,7 @@ export const useDataTableStore = create<DataTableStoreState>()(
           })),
         ),
 
-      setTableFilter: (tableId, key, value) =>
+      setTableFilter: (tableId, key, value, options) =>
         set((state) =>
           updateTableState(state, tableId, (prev) => {
             const updatedFilters = { ...prev.filters };
@@ -77,7 +83,9 @@ export const useDataTableStore = create<DataTableStoreState>()(
             }
             return {
               filters: updatedFilters,
-              pagination: { ...prev.pagination, pageIndex: 0 },
+              pagination: options?.keepPage
+                ? prev.pagination
+                : { ...prev.pagination, pageIndex: 0 },
             };
           }),
         ),

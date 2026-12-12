@@ -24,7 +24,7 @@ interface DataTableToolbarProps<TData extends RowData> {
   searchPlaceholder: string;
   actions?: React.ReactNode;
   filterConfigs?: DataTableFilterConfig[];
-  /** True while the options behind `filterConfigs` are still being fetched. */
+  /** True until the options behind `filterConfigs` first arrive. */
   filtersLoading?: boolean;
 }
 
