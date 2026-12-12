@@ -79,7 +79,7 @@ function parseCliArgs(argv: string[]): CliOptions {
   if (!result.success) {
     console.error("❌ Invalid CLI arguments:");
     console.error(z.prettifyError(result.error));
-    process.exit(1);
+    return process.exit(1);
   }
 
   return result.data;

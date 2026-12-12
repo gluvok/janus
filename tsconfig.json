@@ -11,7 +11,17 @@
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
-    "types": ["void/env"]
+    "types": ["void/env", "vite/client"],
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": ["./src/*"],
+      "void/db": ["./.void/db.d.ts"],
+      "@schema": ["./db/schema.ts"],
+      "@schema/*": ["./db/schema/*"],
+      "void/routes": ["./.void/routes.d.ts"],
+      "@auth-schema": ["./.void/better-auth-schema.ts"]
+    },
+    "lib": ["ES2022", "DOM", "DOM.Iterable"]
   },
   "include": [
     "src",
@@ -24,5 +34,6 @@
     "db",
     "scripts",
     "auth.ts"
-  ]
+  ],
+  "files": ["./.void/routes.d.ts", "./.void/db.d.ts", "./.void/auth.d.ts"]
 }
