@@ -1,30 +1,33 @@
 /**
- * Strongly-typed interfaces for the test seed pipeline.
+ * Shared shapes for the test seed pipeline.
  */
 
-export interface FactoryConfig {
-  name: string;
-  receipt_images_per_row: number;
-}
-
-export interface UserConfig {
-  username: string;
-  name: string;
-  role: "admin" | "manager" | "operator";
-  password_hash: string;
-  factory_id: number;
-}
-
-export interface CenterConfig {
-  name: string;
-  factory_id: number;
-}
+import type { Row } from "../sql.ts";
 
 export interface SeedContext {
   primaryFactoryId: number;
   secondaryFactoryId: number;
-  userMap: Map<string, number>;
+  /** Username → Better Auth user id. */
+  userIds: Map<string, string>;
   primaryCenterIds: number[];
   secondaryCenterIds: number[];
-  centerNameMap: Map<number, string>;
 }
+
+/** Entry rows with the fields the builders read set to plain values. */
+interface BuiltEntry {
+  id: number;
+  centerId: number;
+  vehicleNumber: string;
+  weight: number;
+  type: "in" | "out" | "void";
+  images: string[];
+  createdAt: string;
+}
+export type AutomaticEntryRow = Row<"automatic_entries"> & BuiltEntry;
+export type ManualEntryRow = Row<"manual_entries"> & BuiltEntry;
+export type WeighmentRow = Row<"automatic_weighments"> & {
+  id: number;
+  inEntryId: number;
+  outEntryId: number;
+  type: "inbound" | "outbound" | "void";
+};

@@ -1,164 +1,193 @@
 /**
- * Voids and plate corrections made through the same database functions the app
- * calls, so every seeded changelog row matches the state of the record it describes.
+ * Voids and plate corrections on a few seeded records, applied the way the app applies them:
+ * each changelog row records the entry as it was before the change, and the entry and
+ * weighment rows are updated to match.
  */
 
-import { supabase } from "../supabase.ts";
+import type { Row } from "../sql.ts";
 import { requireUserId } from "./constants.ts";
-import type { EntryGroup, SeededAutomaticEntry, SeededManualEntry } from "./entries.ts";
-import type { SeededWeighmentRow } from "./weighments.ts";
-import type { SeedContext } from "./types.ts";
+import type { EntryGroup } from "./entries.ts";
+import type { AutomaticEntryRow, ManualEntryRow, SeedContext, WeighmentRow } from "./types.ts";
 
-interface ChangeStep {
-  rpc: string;
-  args: Record<string, unknown>;
-}
+type Entry = AutomaticEntryRow | ManualEntryRow;
+type ChangelogRow = Row<"automatic_changelogs">;
 
 /** The changeable weighments and unpaired entries of one factory, picked out by its centers. */
-function forFactory<T extends { id: number; center_id: number }>(
+function forFactory<T extends Entry>(
   centerIds: number[],
   group: EntryGroup<T>,
-  weighments: SeededWeighmentRow[],
-): { weighmentIds: number[]; standaloneIds: number[] } {
-  const inCenters = (entry: T) => centerIds.includes(entry.center_id);
+  weighments: WeighmentRow[],
+): { weighments: WeighmentRow[]; standalone: T[] } {
+  const inCenters = (entry: T) => centerIds.includes(entry.centerId);
   const inEntryIds = new Set(group.pairedInEntries.filter(inCenters).map((entry) => entry.id));
   return {
     // Pairs seeded with equal weights are created void, and a void record can't be changed.
-    weighmentIds: weighments
-      .filter((w) => inEntryIds.has(w.in_entry_id) && w.type !== "void")
-      .map((w) => w.id),
-    standaloneIds: group.standaloneEntries.filter(inCenters).map((entry) => entry.id),
+    weighments: weighments.filter((w) => inEntryIds.has(w.inEntryId) && w.type !== "void"),
+    standalone: group.standaloneEntries.filter(inCenters),
   };
 }
 
-export async function seedChangelogs({
+class Changes {
+  readonly rows: ChangelogRow[] = [];
+  private readonly byId: Map<number, Entry>;
+  private readonly now: string;
+
+  constructor(entries: EntryGroup<Entry>, now: string) {
+    this.byId = new Map(
+      [...entries.pairedInEntries, ...entries.pairedOutEntries, ...entries.standaloneEntries].map(
+        (e) => [e.id, e],
+      ),
+    );
+    this.now = now;
+  }
+
+  private entry(id: number): Entry {
+    const entry = this.byId.get(id);
+    if (!entry) throw new Error(`No seeded entry ${id}`);
+    return entry;
+  }
+
+  private log(entry: Entry, change: Omit<ChangelogRow, "entryId" | "entryType" | "createdAt">) {
+    this.rows.push({
+      entryId: entry.id,
+      weighmentId: change.weighmentId,
+      action: change.action,
+      entryType: entry.type,
+      oldVehicleNumber: change.oldVehicleNumber,
+      newVehicleNumber: change.newVehicleNumber,
+      reason: change.reason,
+      actorId: change.actorId,
+      createdAt: this.now,
+    });
+  }
+
+  correctWeighmentPlate(w: WeighmentRow, plate: string, actorId: string, reason: string) {
+    for (const entry of [this.entry(w.inEntryId), this.entry(w.outEntryId)]) {
+      if (entry.vehicleNumber === plate) continue;
+      this.log(entry, {
+        weighmentId: w.id,
+        action: "plate_correction",
+        oldVehicleNumber: entry.vehicleNumber,
+        newVehicleNumber: plate,
+        reason,
+        actorId,
+      });
+      Object.assign(entry, { vehicleNumber: plate, updatedAt: this.now });
+    }
+    Object.assign(w, { updatedAt: this.now });
+  }
+
+  /** On an unlinked entry, so nothing needs re-pairing. */
+  correctEntryPlate(entry: Entry, plate: string, actorId: string, reason: string) {
+    this.log(entry, {
+      weighmentId: null,
+      action: "plate_correction",
+      oldVehicleNumber: entry.vehicleNumber,
+      newVehicleNumber: plate,
+      reason,
+      actorId,
+    });
+    Object.assign(entry, { vehicleNumber: plate, updatedAt: this.now });
+  }
+
+  voidWeighment(w: WeighmentRow, actorId: string, reason: string) {
+    const entries = [this.entry(w.inEntryId), this.entry(w.outEntryId)];
+    // Logged first, so entry_type records each entry's type before the void.
+    for (const entry of entries) {
+      this.log(entry, {
+        weighmentId: w.id,
+        action: "void",
+        oldVehicleNumber: null,
+        newVehicleNumber: null,
+        reason,
+        actorId,
+      });
+    }
+    Object.assign(w, { type: "void", updatedAt: this.now });
+    for (const entry of entries) Object.assign(entry, { type: "void", updatedAt: this.now });
+  }
+
+  voidEntry(entry: Entry, actorId: string, reason: string) {
+    this.log(entry, {
+      weighmentId: null,
+      action: "void",
+      oldVehicleNumber: null,
+      newVehicleNumber: null,
+      reason,
+      actorId,
+    });
+    Object.assign(entry, { type: "void", updatedAt: this.now });
+  }
+}
+
+export function applyChangelogs({
   ctx,
   entries,
   weighments,
 }: {
   ctx: SeedContext;
-  entries: {
-    automatic: EntryGroup<SeededAutomaticEntry>;
-    manual: EntryGroup<SeededManualEntry>;
-  };
-  weighments: { automatic: SeededWeighmentRow[]; manual: SeededWeighmentRow[] };
-}): Promise<void> {
-  console.log("\n📝 [6/6] Seeding Changelogs (voids & plate corrections via the app's RPCs)...");
+  entries: { automatic: EntryGroup<AutomaticEntryRow>; manual: EntryGroup<ManualEntryRow> };
+  weighments: { automatic: WeighmentRow[]; manual: WeighmentRow[] };
+}): { automatic: ChangelogRow[]; manual: Row<"manual_changelogs">[] } {
+  const now = new Date().toISOString();
+  const automatic = new Changes(entries.automatic, now);
+  const manual = new Changes(entries.manual, now);
 
   const factories = [
     {
-      id: ctx.primaryFactoryId,
       centerIds: ctx.primaryCenterIds,
-      admin: requireUserId(ctx.userMap, "admin1"),
-      manager: requireUserId(ctx.userMap, "manager1"),
-      operator: requireUserId(ctx.userMap, "operator1"),
+      admin: requireUserId(ctx.userIds, "admin1"),
+      manager: requireUserId(ctx.userIds, "manager1"),
+      operator: requireUserId(ctx.userIds, "operator1"),
       plates: ["MH12ZZ9001", "MH12ZZ9002"],
     },
     {
-      id: ctx.secondaryFactoryId,
       centerIds: ctx.secondaryCenterIds,
-      admin: requireUserId(ctx.userMap, "admin2"),
-      manager: requireUserId(ctx.userMap, "manager2"),
-      operator: requireUserId(ctx.userMap, "operatorApex1"),
+      admin: requireUserId(ctx.userIds, "admin2"),
+      manager: requireUserId(ctx.userIds, "manager2"),
+      operator: requireUserId(ctx.userIds, "operatorApex1"),
       plates: ["KA05ZZ9001", "KA05ZZ9002"],
     },
   ];
 
-  const steps: ChangeStep[] = [];
   for (const factory of factories) {
     const auto = forFactory(factory.centerIds, entries.automatic, weighments.automatic);
-    const manual = forFactory(factory.centerIds, entries.manual, weighments.manual);
-    const base = { p_factory_id: factory.id };
+    const man = forFactory(factory.centerIds, entries.manual, weighments.manual);
 
-    steps.push(
-      // An operator's one allowed correction, then an admin correcting the same weighment
-      // again: two rounds of history on one record.
-      {
-        rpc: "correct_automatic_weighment_plate",
-        args: {
-          ...base,
-          p_weighment_id: auto.weighmentIds[0],
-          p_vehicle_number: factory.plates[0],
-          p_role: "operator",
-          p_actor_id: factory.operator,
-          p_reason: "Camera misread the last two digits",
-        },
-      },
-      {
-        rpc: "correct_automatic_weighment_plate",
-        args: {
-          ...base,
-          p_weighment_id: auto.weighmentIds[0],
-          p_vehicle_number: factory.plates[1],
-          p_role: "admin",
-          p_actor_id: factory.admin,
-          p_reason: "Checked against the gate pass, earlier correction was wrong",
-        },
-      },
-      {
-        rpc: "correct_automatic_entry_plate",
-        args: {
-          ...base,
-          p_entry_id: auto.standaloneIds[0],
-          // Unique per entry: a repeated plate would pair it with an earlier run's entry.
-          p_vehicle_number: `MH12ZZ${String(auto.standaloneIds[0]).padStart(4, "0")}`,
-          p_role: "manager",
-          p_actor_id: factory.manager,
-          p_reason: "Plate was covered in mud, read from the photo",
-        },
-      },
-      {
-        rpc: "void_automatic_weighment",
-        args: {
-          ...base,
-          p_weighment_id: auto.weighmentIds[1],
-          p_actor_id: factory.manager,
-          p_reason: "Vehicle weighed twice by mistake",
-        },
-      },
-      {
-        rpc: "void_automatic_entry",
-        args: {
-          ...base,
-          p_entry_id: auto.standaloneIds[1],
-          p_actor_id: factory.admin,
-          p_reason: "Test reading taken during scale calibration",
-        },
-      },
-      {
-        rpc: "void_manual_weighment",
-        args: {
-          ...base,
-          p_weighment_id: manual.weighmentIds[0],
-          p_actor_id: factory.manager,
-          p_reason: "Entered against the wrong vehicle",
-        },
-      },
-      {
-        rpc: "void_manual_entry",
-        args: {
-          ...base,
-          p_entry_id: manual.standaloneIds[0],
-          p_actor_id: factory.admin,
-          p_reason: "Duplicate of an automatic reading",
-        },
-      },
+    // An operator's one allowed correction, then an admin correcting the same weighment
+    // again: two rounds of history on one record.
+    automatic.correctWeighmentPlate(
+      auto.weighments[0],
+      factory.plates[0],
+      factory.operator,
+      "Camera misread the last two digits",
     );
+    automatic.correctWeighmentPlate(
+      auto.weighments[0],
+      factory.plates[1],
+      factory.admin,
+      "Checked against the gate pass, earlier correction was wrong",
+    );
+    automatic.correctEntryPlate(
+      auto.standalone[0],
+      // Unique per entry, so the corrected entry has no other entry to pair with.
+      `MH12ZZ${String(auto.standalone[0].id).padStart(4, "0")}`,
+      factory.manager,
+      "Plate was covered in mud, read from the photo",
+    );
+    automatic.voidWeighment(
+      auto.weighments[1],
+      factory.manager,
+      "Vehicle weighed twice by mistake",
+    );
+    automatic.voidEntry(
+      auto.standalone[1],
+      factory.admin,
+      "Test reading taken during scale calibration",
+    );
+    manual.voidWeighment(man.weighments[0], factory.manager, "Entered against the wrong vehicle");
+    manual.voidEntry(man.standalone[0], factory.admin, "Duplicate of an automatic reading");
   }
 
-  // In order: the second correction of a weighment depends on the first.
-  for (const step of steps) {
-    const { error } = await supabase.rpc(step.rpc, step.args);
-    if (error) {
-      throw new Error(`Failed to seed a changelog via ${step.rpc}: ${error.message}`);
-    }
-  }
-
-  const [{ count: autoCount }, { count: manualCount }] = await Promise.all([
-    supabase.from("automatic_changelogs").select("id", { count: "exact", head: true }),
-    supabase.from("manual_changelogs").select("id", { count: "exact", head: true }),
-  ]);
-  console.log(
-    `  ✓ Seeded ${autoCount ?? 0} automatic_changelogs and ${manualCount ?? 0} manual_changelogs.`,
-  );
+  return { automatic: automatic.rows, manual: manual.rows };
 }

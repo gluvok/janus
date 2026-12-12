@@ -1,106 +1,56 @@
 /**
- * Provisions tenant users covering all 3 role_enum variants.
+ * Test users covering all three roles in both factories.
  */
 
-import argon2 from "argon2";
-import { supabase } from "../supabase.ts";
-import type { UserConfig } from "./types.ts";
+import { type StaffUser, staffRows } from "../users.ts";
 
-export async function seedUsers({
+export async function buildUsers({
   primaryFactoryId,
   secondaryFactoryId,
 }: {
   primaryFactoryId: number;
   secondaryFactoryId: number;
-}): Promise<Map<string, number>> {
-  console.log("\n👥 [2/6] Seeding Users with all role_enum variants...");
+}) {
+  const admin = { role: "admin", password: "admin123" } as const;
+  const manager = { role: "manager", password: "manager123" } as const;
+  const operator = { role: "operator", password: "operator123" } as const;
 
-  const [adminHash, managerHash, operatorHash] = await Promise.all([
-    argon2.hash("admin123"),
-    argon2.hash("manager123"),
-    argon2.hash("operator123"),
-  ]);
-
-  const userConfigs: UserConfig[] = [
-    // Factory 1 Users (Alpha)
+  const users: StaffUser[] = [
+    // Factory 1 (Alpha)
+    { ...admin, username: "admin1", name: "System Administrator", factoryId: primaryFactoryId },
     {
-      username: "admin1",
-      name: "System Administrator",
-      role: "admin",
-      password_hash: adminHash,
-      factory_id: primaryFactoryId,
-    },
-    {
+      ...manager,
       username: "manager1",
       name: "Operations Manager Alpha",
-      role: "manager",
-      password_hash: managerHash,
-      factory_id: primaryFactoryId,
+      factoryId: primaryFactoryId,
     },
     {
+      ...operator,
       username: "operator1",
       name: "Main Scale Operator Alpha",
-      role: "operator",
-      password_hash: operatorHash,
-      factory_id: primaryFactoryId,
+      factoryId: primaryFactoryId,
     },
     {
+      ...operator,
       username: "operator2",
       name: "Inbound Gate Operator Alpha",
-      role: "operator",
-      password_hash: operatorHash,
-      factory_id: primaryFactoryId,
+      factoryId: primaryFactoryId,
     },
-    // Factory 2 Users (Apex)
+    // Factory 2 (Apex)
+    { ...admin, username: "admin2", name: "Admin Apex Logistics", factoryId: secondaryFactoryId },
     {
-      username: "admin2",
-      name: "Admin Apex Logistics",
-      role: "admin",
-      password_hash: adminHash,
-      factory_id: secondaryFactoryId,
-    },
-    {
+      ...manager,
       username: "manager2",
       name: "Apex Logistics Manager",
-      role: "manager",
-      password_hash: managerHash,
-      factory_id: secondaryFactoryId,
+      factoryId: secondaryFactoryId,
     },
     {
+      ...operator,
       username: "operatorApex1",
       name: "Apex Gate Operator",
-      role: "operator",
-      password_hash: operatorHash,
-      factory_id: secondaryFactoryId,
+      factoryId: secondaryFactoryId,
     },
   ];
 
-  const targetUsernames = userConfigs.map((u) => u.username);
-  const { data: existingUsers, error: existingUsersErr } = await supabase
-    .from("users")
-    .select("id, username")
-    .in("username", targetUsernames);
-
-  if (existingUsersErr) throw existingUsersErr;
-
-  const userMap = new Map<string, number>();
-  for (const u of existingUsers ?? []) {
-    userMap.set(u.username, u.id);
-  }
-
-  const missingUsers = userConfigs.filter((u) => !userMap.has(u.username));
-  if (missingUsers.length > 0) {
-    const { data: createdUsers, error: insertUsersErr } = await supabase
-      .from("users")
-      .insert(missingUsers)
-      .select("id, username");
-
-    if (insertUsersErr || !createdUsers) throw insertUsersErr;
-    for (const u of createdUsers) {
-      userMap.set(u.username, u.id);
-    }
-  }
-
-  console.log(`  ✓ Users ready: ${userMap.size} users across 3 roles.`);
-  return userMap;
+  return staffRows(users);
 }

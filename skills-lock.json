@@ -14,6 +14,13 @@
       "source": "vercel-labs/skills",
       "sourceType": "github"
     },
+    "postgres": {
+      "commit": "f6ed002d03084cb39c01d1d58904d47a36f5322a",
+      "computedHash": "16e451102fbc0c5daf2f8fe01c860b68a7fd272207f8f59ccf8dbfda98254442",
+      "skillPath": "skills/postgres/SKILL.md",
+      "source": "planetscale/database-skills",
+      "sourceType": "github"
+    },
     "shadcn": {
       "commit": "c666d3cf934de461faf5ebfb24717cf06ab3bbd5",
       "computedHash": "837ecde5b9364a0fd9b8c422c00476e7b3e962d94d6380d6a203d5b6913463ed",

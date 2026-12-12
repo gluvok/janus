@@ -1,9 +1,7 @@
 /**
- * Curated Wikimedia Commons open-license transport photos with Supabase Storage
- * upload, live HTTP verification, and resilient fallback.
+ * Curated Wikimedia Commons open-license transport photos, uploaded into the local R2 bucket
+ * through the dev-only route routes/api/seed-photos.dev.ts (so `pnpm dev` must be running).
  */
-
-import { SUPABASE_URL, supabase } from "../supabase.ts";
 
 interface CuratedAsset {
   title: string;
@@ -149,188 +147,85 @@ export interface PhotoTarget {
   plate: string;
 }
 
+/** The R2 key an entry's `images` array holds. */
 export function buildStoragePath({
   factoryId,
   entryIndex,
   direction,
   photoIndex,
-}: {
-  factoryId: number;
-  entryIndex: number;
-  direction: "in" | "out";
-  photoIndex: number;
-}): string {
+}: Omit<PhotoTarget, "plate">): string {
   return `${factoryId}/entry_${entryIndex}_${direction}_${photoIndex}.jpg`;
 }
 
-// In-memory cache for downloaded base images to avoid repeated network calls
-const baseImagePromiseCache = new Map<number, Promise<Buffer | null>>();
-let wikimediaUnreachable = false;
-let consecutiveFetchFailures = 0;
+export const SEED_PHOTOS_URL =
+  process.env.SEED_PHOTOS_URL ?? "http://localhost:5173/api/seed-photos";
 
-async function getBaseImageBuffer(assetIndex: number): Promise<Buffer | null> {
-  const normalizedIndex = assetIndex % COMMONS_PHOTOS.length;
-  if (baseImagePromiseCache.has(normalizedIndex)) {
-    return baseImagePromiseCache.get(normalizedIndex)!;
+// Each base image is downloaded once and reused across entries.
+const baseImageCache = new Map<number, Promise<ArrayBuffer | null>>();
+
+function getBaseImage(assetIndex: number): Promise<ArrayBuffer | null> {
+  const index = assetIndex % COMMONS_PHOTOS.length;
+  let cached = baseImageCache.get(index);
+  if (!cached) {
+    cached = fetch(COMMONS_PHOTOS[index].url, {
+      headers: { "User-Agent": "janus-test-seed/1.0" },
+      signal: AbortSignal.timeout(10_000),
+    })
+      .then(async (res) => (res.ok ? await res.arrayBuffer() : null))
+      .catch(() => null);
+    baseImageCache.set(index, cached);
   }
+  return cached;
+}
 
-  if (wikimediaUnreachable) {
-    return null;
+async function devRouteReachable(): Promise<boolean> {
+  try {
+    // A bad key is refused with 400 before anything is written, which proves the route is up.
+    const res = await fetch(`${SEED_PHOTOS_URL}?key=probe`, {
+      method: "PUT",
+      signal: AbortSignal.timeout(3000),
+    });
+    return res.status === 400;
+  } catch {
+    return false;
   }
-
-  const fetchPromise = (async () => {
-    const asset = COMMONS_PHOTOS[normalizedIndex];
-    try {
-      const res = await fetch(asset.url, {
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-        },
-        signal: AbortSignal.timeout(4000),
-      });
-
-      if (!res.ok) {
-        consecutiveFetchFailures++;
-        if (consecutiveFetchFailures >= 3) {
-          wikimediaUnreachable = true;
-          console.warn(
-            "  ℹ️ Wikimedia rate-limited or unreachable; using direct open-license URLs.",
-          );
-        }
-        return null;
-      }
-
-      consecutiveFetchFailures = 0;
-      const arrayBuffer = await res.arrayBuffer();
-      return Buffer.from(arrayBuffer);
-    } catch {
-      consecutiveFetchFailures++;
-      if (consecutiveFetchFailures >= 3) {
-        wikimediaUnreachable = true;
-        console.warn("  ℹ️ Wikimedia network timeout; switching to direct open-license URLs.");
-      }
-      return null;
-    }
-  })();
-
-  baseImagePromiseCache.set(normalizedIndex, fetchPromise);
-  return fetchPromise;
 }
 
 /**
- * Uploads photos directly into the Supabase Storage 'mesto' bucket and verifies
- * that each public URL returns HTTP 200 OK.
+ * Uploads every target photo and returns the keys that were stored. Entries keep only those
+ * keys, so a skipped upload leaves `images` empty rather than pointing at missing objects.
  */
-export async function uploadAndVerifyPhotos(targets: PhotoTarget[]): Promise<Map<string, string>> {
-  const urlMap = new Map<string, string>();
-  if (targets.length === 0) return urlMap;
+export async function uploadPhotos(targets: PhotoTarget[]): Promise<Set<string>> {
+  const uploaded = new Set<string>();
+  if (targets.length === 0) return uploaded;
 
-  console.log(
-    `\n📸 Processing ${targets.length} open-license transport photos for Supabase Storage ('mesto' bucket)...`,
-  );
+  if (!(await devRouteReachable())) {
+    console.warn(
+      `  ⚠️ ${SEED_PHOTOS_URL} is not reachable; entries are seeded without photos.` +
+        " Start `pnpm dev` (or set SEED_PHOTOS_URL) and re-run with --reset to include them.",
+    );
+    return uploaded;
+  }
 
-  let rlsBlocked = false;
-  let offline = false;
-  let uploadSuccessCount = 0;
-  let verified200Count = 0;
-
-  // Process in parallel chunks of 8
+  console.log(`\n📸 Uploading ${targets.length} open-license transport photos to local R2...`);
   const CHUNK_SIZE = 8;
   for (let i = 0; i < targets.length; i += CHUNK_SIZE) {
-    const chunk = targets.slice(i, i + CHUNK_SIZE);
-
-    const chunkPromises = chunk.map(async (target, idx) => {
-      const globalIndex = i + idx;
-      const storagePath = buildStoragePath(target);
-      const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/mesto/${storagePath}`;
-      const asset = COMMONS_PHOTOS[globalIndex % COMMONS_PHOTOS.length];
-
-      if (rlsBlocked || offline) {
-        urlMap.set(
-          storagePath,
-          `${asset.url}?transit=${target.factoryId}_${target.entryIndex}_${target.direction}_${target.photoIndex}`,
-        );
-        return;
-      }
-
-      // 1. Obtain base photo buffer
-      const buffer = await getBaseImageBuffer(globalIndex);
-      if (!buffer) {
-        urlMap.set(
-          storagePath,
-          `${asset.url}?transit=${target.factoryId}_${target.entryIndex}_${target.direction}_${target.photoIndex}`,
-        );
-        return;
-      }
-
-      // 2. Upload to Supabase Storage 'mesto' bucket
-      try {
-        const { error } = await supabase.storage.from("mesto").upload(storagePath, buffer, {
-          contentType: "image/jpeg",
-          upsert: true,
+    await Promise.all(
+      targets.slice(i, i + CHUNK_SIZE).map(async (target, offset) => {
+        const image = await getBaseImage(i + offset);
+        if (!image) return;
+        const key = buildStoragePath(target);
+        const res = await fetch(`${SEED_PHOTOS_URL}?key=${encodeURIComponent(key)}`, {
+          method: "PUT",
+          headers: { "Content-Type": "image/jpeg" },
+          body: image,
         });
-
-        if (error) {
-          if (
-            error.message.includes("row-level security") ||
-            (error as { statusCode?: string }).statusCode === "403"
-          ) {
-            rlsBlocked = true;
-          }
-          urlMap.set(
-            storagePath,
-            `${asset.url}?transit=${target.factoryId}_${target.entryIndex}_${target.direction}_${target.photoIndex}`,
-          );
-          return;
-        }
-
-        uploadSuccessCount++;
-
-        // 3. Verify public URL returns HTTP 200 OK
-        try {
-          const verifyRes = await fetch(publicUrl, {
-            method: "HEAD",
-            signal: AbortSignal.timeout(4000),
-          });
-
-          if (verifyRes.ok) {
-            verified200Count++;
-            urlMap.set(storagePath, publicUrl);
-          } else {
-            console.warn(`  ⚠️ Public URL returned ${verifyRes.status}: ${publicUrl}`);
-            urlMap.set(storagePath, publicUrl);
-          }
-        } catch {
-          urlMap.set(storagePath, publicUrl);
-        }
-      } catch {
-        offline = true;
-        urlMap.set(
-          storagePath,
-          `${asset.url}?transit=${target.factoryId}_${target.entryIndex}_${target.direction}_${target.photoIndex}`,
-        );
-      }
-    });
-
-    await Promise.all(chunkPromises);
-  }
-
-  if (uploadSuccessCount > 0) {
-    console.log(
-      `  ✓ Uploaded ${uploadSuccessCount} photos to 'mesto' bucket (${verified200Count} verified HTTP 200 OK).`,
-    );
-  } else if (rlsBlocked) {
-    console.warn(
-      "  ⚠️ Supabase Storage upload blocked by RLS policy. Please apply the updated policy from schema.sql in Supabase SQL Editor.",
-    );
-    console.log(
-      "  ℹ️ Used verified direct open-license Wikimedia Commons photo URLs across all weighments.",
-    );
-  } else if (offline) {
-    console.warn(
-      "  ⚠️ Supabase Storage is unreachable. Used verified direct open-license Wikimedia Commons photo URLs.",
+        if (res.ok) uploaded.add(key);
+        else console.warn(`  ⚠️ Upload of ${key} failed with HTTP ${res.status}`);
+      }),
     );
   }
 
-  return urlMap;
+  console.log(`  ✓ Uploaded ${uploaded.size} of ${targets.length} photos.`);
+  return uploaded;
 }

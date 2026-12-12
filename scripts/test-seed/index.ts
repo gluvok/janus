@@ -1,62 +1,126 @@
 /**
- * Master orchestrator for the modular high-volume test database seeder.
+ * Test data seeder: factories, users, centers, entries with photos, weighments and changelogs,
+ * written to D1 in one SQL run.
+ *
+ *   pnpm seed:test --reset    reset the local database first (drops all local data)
+ *   pnpm seed:test            seed the local database, which must be empty
+ *   pnpm seed:test --remote   seed the deployed database, which must be empty
+ *
+ * Photos go to local R2 through the dev-only upload route, so run `pnpm dev` alongside.
  */
 
-import { SUPABASE_URL } from "../supabase.ts";
-import { clearDatabase } from "./clear.ts";
-import { cleanTarget } from "./confirm-clean.ts";
-import { seedFactories } from "./factories.ts";
-import { seedUsers } from "./users.ts";
-import { seedCenters } from "./centers.ts";
-import { seedEntries } from "./entries.ts";
-import { seedWeighments } from "./weighments.ts";
-import { seedChangelogs } from "./changelogs.ts";
+import { spawnSync } from "node:child_process";
+import { insertSql, isEmpty, parseTarget, runSql } from "../sql.ts";
+import { buildCenters } from "./centers.ts";
+import { applyChangelogs } from "./changelogs.ts";
+import { type EntryGroup, buildEntries } from "./entries.ts";
+import { buildFactories } from "./factories.ts";
+import { uploadPhotos } from "./photos.ts";
 import type { SeedContext } from "./types.ts";
+import { buildUsers } from "./users.ts";
+import { pairEntries } from "./weighments.ts";
 
 async function main() {
-  const shouldClean = cleanTarget(process.argv.slice(2), SUPABASE_URL);
+  const argv = process.argv.slice(2);
+  const target = parseTarget(argv);
+  const reset = argv.includes("--reset");
 
   console.log("=================================================");
-  console.log("🚀 Starting Mesto Modular Test Database Seeder");
-  console.log(`📡 Supabase Endpoint: ${SUPABASE_URL}`);
+  console.log("🚀 Janus Test Database Seeder");
+  console.log(`🗄️  Database: ${target.remote ? "deployed D1 (--remote)" : "local D1"}`);
   console.log("=================================================");
 
-  if (shouldClean) {
-    await clearDatabase();
+  if (reset) {
+    if (target.remote) throw new Error("--reset only works on the local database.");
+    console.log("\n🧹 Resetting the local database...");
+    const result = spawnSync("pnpm", ["exec", "void", "db", "reset", "--yes"], {
+      stdio: "inherit",
+    });
+    if (result.status !== 0) throw new Error("void db reset failed");
   }
 
-  // 1. Factories
-  const { primaryFactoryId, secondaryFactoryId } = await seedFactories();
+  // Ids are assigned here, so the target must not already hold rows they could collide with.
+  if (!isEmpty(target)) {
+    throw new Error(
+      target.remote
+        ? "The deployed database already has data; the test seed only writes to an empty one."
+        : "The local database already has data. Re-run with --reset to start from an empty one.",
+    );
+  }
 
-  // 2. Users
-  const userMap = await seedUsers({ primaryFactoryId, secondaryFactoryId });
-
-  // 3. Centers
-  const { primaryCenterIds, secondaryCenterIds, centerNameMap } = await seedCenters({
-    primaryFactoryId,
-    secondaryFactoryId,
-  });
+  console.log("\n🏭 Building factories, users and centers...");
+  const { rows: factories, primaryFactoryId, secondaryFactoryId } = buildFactories();
+  const users = await buildUsers({ primaryFactoryId, secondaryFactoryId });
+  const centers = buildCenters({ primaryFactoryId, secondaryFactoryId });
 
   const ctx: SeedContext = {
     primaryFactoryId,
     secondaryFactoryId,
-    userMap,
-    primaryCenterIds,
-    secondaryCenterIds,
-    centerNameMap,
+    userIds: users.ids,
+    primaryCenterIds: centers.primaryCenterIds,
+    secondaryCenterIds: centers.secondaryCenterIds,
   };
 
-  // 4. Raw Scale Entries (Automatic & Manual)
-  const { automatic, manual } = await seedEntries(ctx);
+  console.log("⚖️ Building entries, weighments and changelogs...");
+  const entries = buildEntries(ctx);
+  const weighments = {
+    automatic: pairEntries(entries.automatic),
+    manual: pairEntries(entries.manual),
+  };
+  const changelogs = applyChangelogs({ ctx, entries, weighments });
 
-  // 5. Weighments Pairs (Trigger-driven gross/tare/type computation)
-  const weighments = await seedWeighments({ automatic, manual });
+  // The upload route only exists in local development.
+  const uploaded = target.remote ? new Set<string>() : await uploadPhotos(entries.photoTargets);
+  if (target.remote) console.warn("  ⚠️ Photos are not uploaded to the deployed R2 bucket.");
 
-  // 6. Changelogs (voids & plate corrections on a few of the records above)
-  await seedChangelogs({ ctx, entries: { automatic, manual }, weighments });
+  // In id order, keeping only photos that were stored.
+  const flat = <T extends { id: number; images: string[] }>(group: EntryGroup<T>) =>
+    [...group.pairedInEntries, ...group.pairedOutEntries, ...group.standaloneEntries]
+      .map((row) => ({ ...row, images: row.images.filter((key) => uploaded.has(key)) }))
+      .sort((a, b) => a.id - b.id);
+
+  const automaticEntries = flat(entries.automatic);
+  const manualEntries = flat(entries.manual);
+
+  console.log("\n💾 Writing to the database...");
+  runSql(
+    [
+      ...insertSql("factories", factories),
+      ...insertSql("user", users.user),
+      ...insertSql("account", users.account),
+      ...insertSql("centers", centers.rows),
+      ...insertSql("automatic_entries", automaticEntries),
+      ...insertSql("manual_entries", manualEntries),
+      ...insertSql("automatic_weighments", weighments.automatic),
+      ...insertSql("manual_weighments", weighments.manual),
+      ...insertSql("automatic_changelogs", changelogs.automatic),
+      ...insertSql("manual_changelogs", changelogs.manual),
+    ],
+    target,
+  );
 
   console.log("\n=================================================");
-  console.log("🎉 Test database seeding complete with zero errors!");
+  console.log("🎉 Test database seeded:");
+  console.log(
+    `  • ${factories.length} factories, ${users.user.length} users, ${centers.rows.length} centers`,
+  );
+  console.log(
+    `  • ${automaticEntries.length} automatic and ${manualEntries.length} manual entries`,
+  );
+  console.log(
+    `  • ${weighments.automatic.length} automatic and ${weighments.manual.length} manual weighments`,
+  );
+  console.log(
+    `  • ${changelogs.automatic.length} automatic and ${changelogs.manual.length} manual changelogs`,
+  );
+  console.log(`  • ${uploaded.size} photos`);
+  console.log(
+    "  • Logins: admin1/admin123, manager1/manager123, operator1/operator123 (and Apex: admin2, manager2, operatorApex1)",
+  );
+  console.log("  • Center API keys:");
+  for (const center of centers.rows) {
+    console.log(`    - ${center.name} (ID: ${center.id}) ➜ ${centers.rawApiKeys.get(center.id)}`);
+  }
   console.log("=================================================");
 }
 

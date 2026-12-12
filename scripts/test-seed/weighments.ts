@@ -1,71 +1,40 @@
 /**
- * Generates completed automatic and manual weighments pairing in/out entries and invoking triggers.
+ * Completed weighments pairing each in-entry with its out-entry. gross, tare and type are
+ * computed here, as the app does when it pairs entries: the heavier reading is gross, and
+ * equal readings make the weighment and both of its entries void.
  */
 
-import { supabase } from "../supabase.ts";
-import type { EntryGroup, SeededAutomaticEntry, SeededManualEntry } from "./entries.ts";
+import type { EntryGroup } from "./entries.ts";
+import type { AutomaticEntryRow, ManualEntryRow, WeighmentRow } from "./types.ts";
 
-export interface SeededWeighmentRow {
-  id: number;
-  in_entry_id: number;
-  out_entry_id: number;
-  type: "inbound" | "outbound" | "void";
-}
-
-async function insertWeighmentBatch(
-  table: "automatic_weighments" | "manual_weighments",
-  pairedInEntries: Array<{ id: number }>,
-  pairedOutEntries: Array<{ id: number }>,
-): Promise<SeededWeighmentRow[]> {
-  if (pairedInEntries.length !== pairedOutEntries.length) {
-    throw new Error(
-      `Mismatched ${table} pairs: ${pairedInEntries.length} in-entries vs ${pairedOutEntries.length} out-entries`,
-    );
+export function pairEntries(
+  group: EntryGroup<AutomaticEntryRow | ManualEntryRow>,
+  firstId = 1,
+): WeighmentRow[] {
+  const { pairedInEntries: ins, pairedOutEntries: outs } = group;
+  if (ins.length !== outs.length) {
+    throw new Error(`Mismatched pairs: ${ins.length} in-entries vs ${outs.length} out-entries`);
   }
 
-  const inserts = pairedInEntries.map((inEntry, i) => ({
-    in_entry_id: inEntry.id,
-    out_entry_id: pairedOutEntries[i].id,
-  }));
-
-  const { data, error } = await supabase
-    .from(table)
-    .insert(inserts)
-    .select("id, in_entry_id, out_entry_id, gross, tare, net, type");
-
-  if (error || !data) {
-    throw new Error(`Failed to seed ${table}: ${error?.message}`);
-  }
-
-  return data;
-}
-
-export async function seedWeighments({
-  automatic,
-  manual,
-}: {
-  automatic: EntryGroup<SeededAutomaticEntry>;
-  manual: EntryGroup<SeededManualEntry>;
-}): Promise<{
-  automatic: SeededWeighmentRow[];
-  manual: SeededWeighmentRow[];
-}> {
-  console.log(
-    "\n🚛 [5/6] Seeding Automatic & Manual Weighment Pairs (invoking trigger_weighments_auto_populate)...",
-  );
-
-  const [createdAuto, createdManual] = await Promise.all([
-    insertWeighmentBatch(
-      "automatic_weighments",
-      automatic.pairedInEntries,
-      automatic.pairedOutEntries,
-    ),
-    insertWeighmentBatch("manual_weighments", manual.pairedInEntries, manual.pairedOutEntries),
-  ]);
-
-  console.log(
-    `  ✓ Seeded ${createdAuto.length} automatic_weighments and ${createdManual.length} manual_weighments (gross, tare, net, type computed automatically).`,
-  );
-
-  return { automatic: createdAuto, manual: createdManual };
+  return ins.map((inEntry, i) => {
+    const outEntry = outs[i];
+    const inWeight = inEntry.weight;
+    const outWeight = outEntry.weight;
+    const type = inWeight > outWeight ? "inbound" : inWeight < outWeight ? "outbound" : "void";
+    if (type === "void") {
+      inEntry.type = "void";
+      outEntry.type = "void";
+    }
+    return {
+      id: firstId + i,
+      inEntryId: inEntry.id,
+      outEntryId: outEntry.id,
+      gross: Math.max(inWeight, outWeight),
+      tare: Math.min(inWeight, outWeight),
+      type,
+      // The weighment completes when the vehicle leaves.
+      createdAt: outEntry.createdAt,
+      updatedAt: outEntry.createdAt,
+    };
+  });
 }

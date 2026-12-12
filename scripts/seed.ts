@@ -1,17 +1,17 @@
 /**
- * Client onboarding seed script for GluVok, following the rules in schema.sql.
- * Provisions core infrastructure required to onboard a new client:
- * 1. A new Factory (with receipt_images_per_row constraint validation: 1-2, auto-generated API key)
- * 2. A new Admin user (dynamically numbered based on existing admins)
- * 3. Centers for the new factory with dedicated API keys
+ * Client onboarding seed. Adds to whatever is in the database:
+ * 1. A new factory (receipt images per row 1 to 2, generated API key)
+ * 2. A new admin user, numbered after the existing admins, who signs in by username
+ * 3. N centers, each with its own API key
+ *
+ * Local D1 by default; pass --remote to write to the deployed database.
  */
 
 import crypto from "node:crypto";
-import argon2 from "argon2";
 import * as z from "zod";
-import { SUPABASE_URL, supabase } from "./supabase.ts";
 import { sha256Hex } from "./crypto.ts";
-import { passwordSchema } from "../lib/schemas/users.ts";
+import { Raw, type Target, insertSql, queryJson, runSql } from "./sql.ts";
+import { checkPassword, staffRows } from "./users.ts";
 
 const cliOptionsSchema = z.strictObject({
   factory: z.string().trim().min(1).optional(),
@@ -36,7 +36,21 @@ const cliOptionsSchema = z.strictObject({
     )
     .optional(),
   // The login form's own rule (trimmed, 6 to 128 characters), so the seeded admin can sign in.
-  admin_password: passwordSchema.default("admin123"),
+  admin_password: z
+    .string()
+    .default("admin123")
+    .refine(
+      (pw) => {
+        try {
+          checkPassword(pw);
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      { error: "Password must be 6 to 128 characters" },
+    ),
+  remote: z.boolean().default(false),
   help: z.boolean().default(false),
 });
 
@@ -75,7 +89,7 @@ function printHelp() {
   console.log(`
 Client Onboarding Seeder (scripts/seed.ts)
 
-Provisions the minimal entities to onboard a new client, following schema.sql:
+Provisions the minimal entities to onboard a new client:
   • 1 New Factory (receipt_images_per_row: 1 to 2, auto-generated API key)
   • 1 New Admin user (username auto-indexed from current admin count)
   • N New Centers with dedicated API keys and unique factory constraints
@@ -89,12 +103,14 @@ Options:
   --centers <count>                Number of centers to create (default: 1)
   --center-names <names>           Comma-separated center names (e.g. 'Terminal A,Terminal B')
   --admin-password <pass>          Admin password (default: 'admin123')
+  --remote                         Write to the deployed D1 database instead of the local one
   -h, --help                       Show this help guide
 
 Examples:
   pnpm run seed
   pnpm run seed --factory "Apex Agro" --centers 2
   pnpm run seed --factory "Delta Grain" --center-names "Main Weighbridge,North Scale" --receipt-images-per-row 2
+  pnpm run seed --factory "Apex Agro" --remote
 `);
 }
 
@@ -118,40 +134,32 @@ async function main() {
     return;
   }
 
+  const target: Target = { remote: args.remote };
+
   console.log("=================================================");
-  console.log("🚀 Mesto Client Onboarding Seeder");
-  console.log(`📡 Supabase Endpoint: ${SUPABASE_URL}`);
+  console.log("🚀 Janus Client Onboarding Seeder");
+  console.log(`🗄️  Database: ${target.remote ? "deployed D1 (--remote)" : "local D1"}`);
   console.log("=================================================");
 
-  // Existing counts and name suffixes, in one batch
   console.log("\n🔍 Inspecting existing database state...");
-
-  const [factoriesRes, adminsRes] = await Promise.all([
-    supabase.from("factories").select("id, name"),
-    supabase.from("users").select("id, username").eq("role", "admin"),
-  ]);
-
-  if (factoriesRes.error) throw factoriesRes.error;
-  if (adminsRes.error) throw adminsRes.error;
-
-  const existingFactories = factoriesRes.data ?? [];
-  const existingAdmins = adminsRes.data ?? [];
+  const [existingFactories, existingAdmins] = queryJson<{ name: string }>(
+    `SELECT name FROM factories; SELECT displayUsername AS name FROM "user" WHERE role = 'admin';`,
+    target,
+  );
 
   const nextFactoryNum = getNextSuffix(
     existingFactories.map((f) => f.name),
     /^Factory\s+(\d+)$/i,
     existingFactories.length,
   );
-
   const nextAdminNum = getNextSuffix(
-    existingAdmins.map((u) => u.username),
+    existingAdmins.map((u) => u.name),
     /^admin(\d+)$/i,
     existingAdmins.length,
   );
 
   const factoryName = args.factory ?? `Factory ${nextFactoryNum}`;
   const adminUsername = `admin${nextAdminNum}`;
-  const adminName = `Admin ${factoryName}`;
 
   console.log(
     `  • Existing Factories: ${existingFactories.length} → Next Factory: '${factoryName}'`,
@@ -160,93 +168,73 @@ async function main() {
     `  • Existing Admins:    ${existingAdmins.length} → Next Admin:   '${adminUsername}'`,
   );
 
-  // Factory
-  console.log(
-    `\n🏭 Creating factory '${factoryName}' (receipt images per row: ${args.receipt_images_per_row})...`,
-  );
-  const { data: createdFactory, error: factoryError } = await supabase
-    .from("factories")
-    .insert({
-      name: factoryName,
-      receipt_images_per_row: args.receipt_images_per_row,
-      // The column is required and unique, but nothing authenticates with a factory key.
-      api_key_hash: sha256Hex(crypto.randomBytes(32)),
-    })
-    .select("id, name")
-    .single();
+  // The factory's id is assigned by the insert, so later rows look it up by its unique key.
+  // Nothing authenticates with a factory key; the column is required and unique.
+  const factoryKeyHash = sha256Hex(crypto.randomBytes(32));
+  const factoryId = new Raw(`(SELECT id FROM factories WHERE api_key_hash = '${factoryKeyHash}')`);
 
-  if (factoryError || !createdFactory) {
-    throw factoryError;
-  }
-  console.log(`  ✓ Factory created (ID: ${createdFactory.id}, Name: '${createdFactory.name}')`);
-
-  // Admin user
-  console.log(`\n👤 Provisioning admin user '${adminUsername}'...`);
-  const adminHash = await argon2.hash(args.admin_password);
-  const { data: createdAdmin, error: adminError } = await supabase
-    .from("users")
-    .insert({
+  const staff = await staffRows([
+    {
       username: adminUsername,
-      name: adminName,
+      name: `Admin ${factoryName}`,
       role: "admin",
-      password_hash: adminHash,
-      factory_id: createdFactory.id,
-    })
-    .select("id, username")
-    .single();
+      factoryId,
+      password: args.admin_password,
+    },
+  ]);
 
-  if (adminError || !createdAdmin) {
-    throw adminError || new Error(`Failed to create admin user ${adminUsername}`);
-  }
-  console.log(
-    `  ✓ Admin user created (ID: ${createdAdmin.id}, Username: '${createdAdmin.username}')`,
-  );
-
-  // Centers with API keys, in one insert
-  console.log(`\n⚖️ Provisioning ${args.centers} center(s) with dedicated API keys...`);
-
-  const centersToInsert = Array.from({ length: args.centers }, (_, i) => {
-    const centerIndex = i + 1;
-    const centerName =
-      args.center_names && args.center_names[i] ? args.center_names[i] : `Center ${centerIndex}`;
+  const centers = Array.from({ length: args.centers }, (_, i) => {
     const rawApiKey = crypto.randomBytes(32).toString("hex");
     return {
-      name: centerName,
-      factory_id: createdFactory.id,
+      name: args.center_names?.[i] ?? `Center ${i + 1}`,
       rawApiKey,
-      api_key_hash: sha256Hex(rawApiKey),
+      apiKeyHash: sha256Hex(rawApiKey),
     };
   });
 
-  const { data: insertedCenters, error: centersError } = await supabase
-    .from("centers")
-    .insert(centersToInsert.map(({ rawApiKey: _rawApiKey, ...center }) => center))
-    .select("id, name");
+  console.log(
+    `\n🏭 Writing factory '${factoryName}', admin '${adminUsername}' and ${centers.length} center(s)...`,
+  );
+  runSql(
+    [
+      ...insertSql("factories", [
+        {
+          name: factoryName,
+          receiptImagesPerRow: args.receipt_images_per_row,
+          apiKeyHash: factoryKeyHash,
+        },
+      ]),
+      ...insertSql("user", staff.user),
+      ...insertSql("account", staff.account),
+      ...insertSql(
+        "centers",
+        centers.map((c) => ({ factoryId, name: c.name, apiKeyHash: c.apiKeyHash })),
+      ),
+    ],
+    target,
+  );
 
-  if (centersError || !insertedCenters) {
-    throw centersError || new Error("Failed to bulk create centers");
-  }
+  const [[factory], createdCenters] = queryJson<{ id: number; name: string; api_key_hash: string }>(
+    `SELECT id, name, api_key_hash FROM factories WHERE api_key_hash = '${factoryKeyHash}';
+     SELECT c.id, c.name, c.api_key_hash FROM centers c JOIN factories f ON f.id = c.factory_id
+       WHERE f.api_key_hash = '${factoryKeyHash}' ORDER BY c.id;`,
+    target,
+  );
 
   // Only the SHA-256 hash is stored; the raw key is shown once here for device provisioning.
-  const rawKeyByName = new Map(centersToInsert.map((c) => [c.name, c.rawApiKey]));
-  const createdCenters = insertedCenters.map((c) => ({ ...c, api_key: rawKeyByName.get(c.name) }));
+  const rawKeyByHash = new Map(centers.map((c) => [c.apiKeyHash, c.rawApiKey]));
 
-  for (const center of createdCenters) {
-    console.log(`  ✓ Center '${center.name}' (ID: ${center.id}, API Key: ${center.api_key})`);
-  }
-
-  // Summary
   console.log("\n=================================================");
   console.log("🎉 Client Onboarding Completed Successfully!");
   console.log("=================================================");
   console.log("📋 Summary of Provisioned Resources:");
-  console.log(`  • Factory:   ${createdFactory.name} (ID: ${createdFactory.id})`);
-  console.log(
-    `  • Admin:     ${createdAdmin.username} / ${args.admin_password} (ID: ${createdAdmin.id})`,
-  );
+  console.log(`  • Factory:   ${factory.name} (ID: ${factory.id})`);
+  console.log(`  • Admin:     ${adminUsername} / ${args.admin_password}`);
   console.log("  • Centers & Scale API Keys:");
   for (const center of createdCenters) {
-    console.log(`    - ${center.name} (ID: ${center.id}) ➜ API Key: ${center.api_key}`);
+    console.log(
+      `    - ${center.name} (ID: ${center.id}) ➜ API Key: ${rawKeyByHash.get(center.api_key_hash)}`,
+    );
   }
   console.log("=================================================");
 }

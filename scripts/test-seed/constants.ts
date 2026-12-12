@@ -1,20 +1,6 @@
 /**
- * Invariant database table clear order and sample vehicle registrations.
+ * Sample vehicle registrations and time helpers for the test seed.
  */
-
-export const TABLES_IN_CLEAR_ORDER = [
-  "manual_changelogs",
-  "automatic_changelogs",
-  "manual_weighments",
-  "automatic_weighments",
-  "manual_entries",
-  "automatic_entries",
-  "sessions",
-  "support_requests",
-  "centers",
-  "users",
-  "factories",
-] as const;
 
 export const SAMPLE_PLATES = [
   "MH12AB1234",
@@ -38,10 +24,10 @@ export function daysAgo(days: number, minutesOffset = 0): string {
   return d.toISOString();
 }
 
-export function requireUserId(userMap: Map<string, number>, username: string): number {
-  const id = userMap.get(username);
+export function requireUserId(userIds: Map<string, string>, username: string): string {
+  const id = userIds.get(username);
   if (id === undefined) {
-    throw new Error(`Missing required seeded user '${username}' in userMap.`);
+    throw new Error(`Missing required seeded user '${username}'.`);
   }
   return id;
 }

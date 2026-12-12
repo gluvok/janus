@@ -1,34 +1,12 @@
 /**
- * Generates tenant-isolated automatic and manual scale entries with verified open-license photos in Supabase Storage.
+ * Tenant-isolated automatic and manual scale entries. Ids are assigned here, in insert
+ * order, so weighments and changelogs can point at them without reading anything back.
  */
 
-import { supabase } from "../supabase.ts";
-import { SAMPLE_PLATES, daysAgo, requireUserId } from "./constants.ts";
-import { buildStoragePath, uploadAndVerifyPhotos, type PhotoTarget } from "./photos.ts";
-import type { SeedContext } from "./types.ts";
 import { uuidv7At } from "../crypto.ts";
-
-export interface SeededAutomaticEntry {
-  id: number;
-  center_id: number;
-  vehicle_number: string;
-  weight: number;
-  images: string[];
-  idempotency_key: string;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface SeededManualEntry {
-  id: number;
-  center_id: number;
-  creator_id: number;
-  vehicle_number: string;
-  weight: number;
-  images: string[];
-  created_at: string;
-  updated_at: string;
-}
+import { SAMPLE_PLATES, daysAgo, requireUserId } from "./constants.ts";
+import { type PhotoTarget, buildStoragePath } from "./photos.ts";
+import type { AutomaticEntryRow, ManualEntryRow, SeedContext } from "./types.ts";
 
 export interface EntryGroup<T> {
   pairedInEntries: T[];
@@ -36,93 +14,72 @@ export interface EntryGroup<T> {
   standaloneEntries: T[];
 }
 
-interface SeededEntriesResult {
-  automatic: EntryGroup<SeededAutomaticEntry>;
-  manual: EntryGroup<SeededManualEntry>;
+export interface SeededEntries {
+  automatic: EntryGroup<AutomaticEntryRow>;
+  manual: EntryGroup<ManualEntryRow>;
+  photoTargets: PhotoTarget[];
 }
 
-interface BaseEntrySpec {
-  kind: "automatic" | "manual";
-  center_id: number;
-  creator_id?: number;
-  vehicle_number: string;
+type Role = "pairedIn" | "pairedOut" | "standalone";
+
+interface EntrySpec {
+  centerId: number;
+  creatorId?: string;
+  vehicleNumber: string;
   weight: number;
-  photoPaths: string[];
-  idempotency_key?: string;
-  created_at: string;
-  updated_at: string;
-  role?: "pairedIn" | "pairedOut" | "standalone";
+  images: string[];
+  createdAt: string;
+  role: Role;
 }
 
 function pairOutWeight(inWeight: number, index: number, deltaIn: number, deltaOut: number): number {
   const scenario = index % 3;
   if (scenario === 0) return inWeight - deltaIn;
   if (scenario === 1) return inWeight + deltaOut;
+  // Equal weights: the weighment and both entries are created void.
   return inWeight;
 }
 
-function splitGroup<T>(specs: BaseEntrySpec[], rows: T[]): EntryGroup<T> {
-  const pairedInEntries: T[] = [];
-  const pairedOutEntries: T[] = [];
-  const standaloneEntries: T[] = [];
-
-  for (let i = 0; i < rows.length; i++) {
-    const role = specs[i].role;
-    if (role === "pairedIn") {
-      pairedInEntries.push(rows[i]);
-    } else if (role === "pairedOut") {
-      pairedOutEntries.push(rows[i]);
-    } else {
-      standaloneEntries.push(rows[i]);
-    }
-  }
-
-  return { pairedInEntries, pairedOutEntries, standaloneEntries };
+function group<T>(specs: EntrySpec[], rows: T[]): EntryGroup<T> {
+  const pick = (role: Role) => rows.filter((_, i) => specs[i].role === role);
+  return {
+    pairedInEntries: pick("pairedIn"),
+    pairedOutEntries: pick("pairedOut"),
+    standaloneEntries: pick("standalone"),
+  };
 }
 
-export async function seedEntries(ctx: SeedContext): Promise<SeededEntriesResult> {
-  console.log(
-    "\n⚖️ [4/6] Seeding Automatic & Manual Scale Entries with unique photos & idempotency keys...",
-  );
-
-  const { primaryFactoryId, secondaryFactoryId, userMap, primaryCenterIds, secondaryCenterIds } =
+export function buildEntries(ctx: SeedContext): SeededEntries {
+  const { primaryFactoryId, secondaryFactoryId, userIds, primaryCenterIds, secondaryCenterIds } =
     ctx;
 
   const photoTargets: PhotoTarget[] = [];
-  function registerPhoto(target: PhotoTarget): string {
-    photoTargets.push(target);
-    return buildStoragePath(target);
-  }
-
-  const operator1Id = requireUserId(userMap, "operator1");
-  const operator2Id = requireUserId(userMap, "operator2");
-  const operatorApexId = requireUserId(userMap, "operatorApex1");
-
-  const specs: BaseEntrySpec[] = [];
   let globalEntryIndex = 0;
-
   const nextPhotos = (factoryId: number, direction: "in" | "out", plate: string): string[] => {
-    const idx = globalEntryIndex++;
-    return Array.from({ length: 2 }, (_, p) =>
-      registerPhoto({ factoryId, entryIndex: idx, direction, photoIndex: p, plate }),
-    );
+    const entryIndex = globalEntryIndex++;
+    return Array.from({ length: 2 }, (_, photoIndex) => {
+      const target = { factoryId, entryIndex, direction, photoIndex, plate };
+      photoTargets.push(target);
+      return buildStoragePath(target);
+    });
   };
 
+  const autoSpecs: EntrySpec[] = [];
+  const manualSpecs: EntrySpec[] = [];
+
   function addPairedAndStandalone(opts: {
-    kind: "automatic" | "manual";
+    specs: EntrySpec[];
     factoryId: number;
     centerIds: number[];
     pairedCount: number;
     standaloneCount: number;
     plateOffset: number;
     baseInWeight: number;
-    inCreatorId?: number;
-    outCreatorId?: number;
+    inCreatorId?: string;
+    outCreatorId?: string;
   }) {
     for (let i = 0; i < opts.pairedCount; i++) {
       const plate = SAMPLE_PLATES[(i + opts.plateOffset) % SAMPLE_PLATES.length];
-      const inCenterId = opts.centerIds[i % opts.centerIds.length];
-      const outCenterId = opts.centerIds[(i + 1) % opts.centerIds.length];
       const inTime = daysAgo(Math.floor(i / 3), (i % 24) * 20);
       const outTime = daysAgo(Math.floor(i / 3), (i % 24) * 20 - 45);
       const inWeight = opts.baseInWeight + ((i * 370) % 15000);
@@ -133,49 +90,37 @@ export async function seedEntries(ctx: SeedContext): Promise<SeededEntriesResult
         9500 + ((i * 200) % 4000),
       );
 
-      specs.push({
-        kind: opts.kind,
-        center_id: inCenterId,
-        creator_id: opts.inCreatorId,
-        vehicle_number: plate,
-        weight: inWeight,
-        photoPaths: nextPhotos(opts.factoryId, "in", plate),
-        idempotency_key: opts.kind === "automatic" ? uuidv7At(inTime) : undefined,
-        created_at: inTime,
-        updated_at: inTime,
-        role: "pairedIn",
-      });
-
-      specs.push({
-        kind: opts.kind,
-        center_id: outCenterId,
-        creator_id: opts.outCreatorId,
-        vehicle_number: plate,
-        weight: outWeight,
-        photoPaths: nextPhotos(opts.factoryId, "out", plate),
-        idempotency_key: opts.kind === "automatic" ? uuidv7At(outTime) : undefined,
-        created_at: outTime,
-        updated_at: outTime,
-        role: "pairedOut",
-      });
+      opts.specs.push(
+        {
+          centerId: opts.centerIds[i % opts.centerIds.length],
+          creatorId: opts.inCreatorId,
+          vehicleNumber: plate,
+          weight: inWeight,
+          images: nextPhotos(opts.factoryId, "in", plate),
+          createdAt: inTime,
+          role: "pairedIn",
+        },
+        {
+          centerId: opts.centerIds[(i + 1) % opts.centerIds.length],
+          creatorId: opts.outCreatorId,
+          vehicleNumber: plate,
+          weight: outWeight,
+          images: nextPhotos(opts.factoryId, "out", plate),
+          createdAt: outTime,
+          role: "pairedOut",
+        },
+      );
     }
 
     for (let s = 0; s < opts.standaloneCount; s++) {
       const plate = SAMPLE_PLATES[(s + opts.plateOffset + 5) % SAMPLE_PLATES.length];
-      const centerId = opts.centerIds[s % opts.centerIds.length];
-      const time = daysAgo(s, s * 30 + 10);
-      const weight = 20000 + ((s * 410) % 10000);
-
-      specs.push({
-        kind: opts.kind,
-        center_id: centerId,
-        creator_id: opts.inCreatorId,
-        vehicle_number: plate,
-        weight,
-        photoPaths: nextPhotos(opts.factoryId, "in", plate),
-        idempotency_key: opts.kind === "automatic" ? uuidv7At(time) : undefined,
-        created_at: time,
-        updated_at: time,
+      opts.specs.push({
+        centerId: opts.centerIds[s % opts.centerIds.length],
+        creatorId: opts.inCreatorId,
+        vehicleNumber: plate,
+        weight: 20000 + ((s * 410) % 10000),
+        images: nextPhotos(opts.factoryId, "in", plate),
+        createdAt: daysAgo(s, s * 30 + 10),
         role: "standalone",
       });
     }
@@ -183,7 +128,7 @@ export async function seedEntries(ctx: SeedContext): Promise<SeededEntriesResult
 
   // Automatic entries: Factory 1 (20 paired + 6 standalone) and Factory 2 (10 paired + 4 standalone)
   addPairedAndStandalone({
-    kind: "automatic",
+    specs: autoSpecs,
     factoryId: primaryFactoryId,
     centerIds: primaryCenterIds,
     pairedCount: 20,
@@ -192,7 +137,7 @@ export async function seedEntries(ctx: SeedContext): Promise<SeededEntriesResult
     baseInWeight: 25000,
   });
   addPairedAndStandalone({
-    kind: "automatic",
+    specs: autoSpecs,
     factoryId: secondaryFactoryId,
     centerIds: secondaryCenterIds,
     pairedCount: 10,
@@ -202,19 +147,20 @@ export async function seedEntries(ctx: SeedContext): Promise<SeededEntriesResult
   });
 
   // Manual entries: Factory 1 (15 paired + 5 standalone) and Factory 2 (10 paired + 4 standalone)
+  const operatorApexId = requireUserId(userIds, "operatorApex1");
   addPairedAndStandalone({
-    kind: "manual",
+    specs: manualSpecs,
     factoryId: primaryFactoryId,
     centerIds: primaryCenterIds,
     pairedCount: 15,
     standaloneCount: 5,
     plateOffset: 2,
     baseInWeight: 26000,
-    inCreatorId: operator1Id,
-    outCreatorId: operator2Id,
+    inCreatorId: requireUserId(userIds, "operator1"),
+    outCreatorId: requireUserId(userIds, "operator2"),
   });
   addPairedAndStandalone({
-    kind: "manual",
+    specs: manualSpecs,
     factoryId: secondaryFactoryId,
     centerIds: secondaryCenterIds,
     pairedCount: 10,
@@ -225,58 +171,36 @@ export async function seedEntries(ctx: SeedContext): Promise<SeededEntriesResult
     outCreatorId: operatorApexId,
   });
 
-  const resolvedPhotoUrls = await uploadAndVerifyPhotos(photoTargets);
+  // Pairing sets each entry's final type; buildWeighments voids equal-weight pairs.
+  const typeFor = (role: Role) => (role === "pairedOut" ? "out" : "in");
 
-  const autoSpecs = specs.filter((s) => s.kind === "automatic");
-  const manualSpecs = specs.filter((s) => s.kind === "manual");
+  const automaticRows: AutomaticEntryRow[] = autoSpecs.map((spec, i) => ({
+    id: i + 1,
+    centerId: spec.centerId,
+    vehicleNumber: spec.vehicleNumber,
+    weight: spec.weight,
+    type: typeFor(spec.role),
+    images: spec.images,
+    idempotencyKey: uuidv7At(spec.createdAt),
+    createdAt: spec.createdAt,
+    updatedAt: spec.createdAt,
+  }));
 
-  const { data: createdAuto, error: autoErr } = await supabase
-    .from("automatic_entries")
-    .insert(
-      autoSpecs.map((spec) => ({
-        center_id: spec.center_id,
-        vehicle_number: spec.vehicle_number,
-        weight: spec.weight,
-        images: spec.photoPaths.map((p) => resolvedPhotoUrls.get(p) ?? p),
-        idempotency_key: spec.idempotency_key!,
-      })),
-    )
-    .select(
-      "id, center_id, vehicle_number, weight, images, idempotency_key, created_at, updated_at",
-    );
-
-  if (autoErr || !createdAuto) {
-    throw new Error(`Failed to seed automatic_entries: ${autoErr?.message}`);
-  }
-
-  const { data: createdManual, error: manualErr } = await supabase
-    .from("manual_entries")
-    .insert(
-      manualSpecs.map((spec) => ({
-        center_id: spec.center_id,
-        creator_id: spec.creator_id!,
-        vehicle_number: spec.vehicle_number,
-        weight: spec.weight,
-        // Set here so pairing has nothing to rewrite: any later write to a manual entry
-        // moves its updated_at, which would make every out entry look edited.
-        type: spec.role === "pairedOut" ? "out" : "in",
-        images: spec.photoPaths.map((p) => resolvedPhotoUrls.get(p) ?? p),
-        created_at: spec.created_at,
-        updated_at: spec.updated_at,
-      })),
-    )
-    .select("id, center_id, creator_id, vehicle_number, weight, images, created_at, updated_at");
-
-  if (manualErr || !createdManual) {
-    throw new Error(`Failed to seed manual_entries: ${manualErr?.message}`);
-  }
-
-  console.log(
-    `  ✓ Seeded ${createdAuto.length} automatic_entries and ${createdManual.length} manual_entries across both factories.`,
-  );
+  const manualRows: ManualEntryRow[] = manualSpecs.map((spec, i) => ({
+    id: i + 1,
+    centerId: spec.centerId,
+    creatorId: spec.creatorId!,
+    vehicleNumber: spec.vehicleNumber,
+    weight: spec.weight,
+    type: typeFor(spec.role),
+    images: spec.images,
+    createdAt: spec.createdAt,
+    updatedAt: spec.createdAt,
+  }));
 
   return {
-    automatic: splitGroup(autoSpecs, createdAuto as SeededAutomaticEntry[]),
-    manual: splitGroup(manualSpecs, createdManual as SeededManualEntry[]),
+    automatic: group(autoSpecs, automaticRows),
+    manual: group(manualSpecs, manualRows),
+    photoTargets,
   };
 }
