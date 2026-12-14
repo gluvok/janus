@@ -2,6 +2,7 @@
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
 import { Factory01Icon } from "@hugeicons/core-free-icons";
 import {
   FormField,
@@ -21,6 +22,7 @@ import {
   type CreatedFactory,
 } from "@/lib/schemas/onboarding";
 import { SubmitButton } from "@/components/forms";
+import { addFactoryToCache } from "./use-admin-factories";
 
 export function CreateFactoryStep({
   password,
@@ -29,6 +31,7 @@ export function CreateFactoryStep({
   password: string;
   onCreated: (created: CreatedFactory) => void;
 }) {
+  const queryClient = useQueryClient();
   const {
     control,
     handleSubmit,
@@ -47,6 +50,8 @@ export function CreateFactoryStep({
         { headers: { "x-admin-password": password } },
       );
       toast.add({ type: "success", title: "Factory created", description: res.data.message });
+      const { factory, centers } = res.data.data;
+      addFactoryToCache(queryClient, { ...factory, center_count: centers.length });
       onCreated(res.data.data);
     } catch (err: unknown) {
       toast.add({

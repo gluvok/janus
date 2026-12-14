@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import argon2 from "argon2";
 import { supabase } from "@/lib/supabase";
-import { sha256Hex } from "@/lib/auth";
+import { newApiKey, sha256Hex } from "@/lib/auth";
 import {
   handleAdminApiRoute,
   internalError,
@@ -14,6 +14,7 @@ import {
 import {
   adminUsername,
   centerNames,
+  type AdminFactory,
   createFactorySchema,
   type CreatedFactory,
 } from "@/lib/schemas/onboarding";
@@ -21,9 +22,24 @@ import {
 /** The unique constraint on users.username, named by Postgres in a duplicate-key error. */
 const USERNAME_CONSTRAINT = "users_username_key";
 
-function newApiKey(): string {
-  return crypto.randomBytes(32).toString("hex");
-}
+/** Every factory with its number of centers, for the panel's "Add centers" picker. */
+export const GET = handleAdminApiRoute(async () => {
+  const { data, error } = await supabase
+    .from("factories")
+    .select("id, name, centers(count)")
+    .order("name");
+
+  if (error) {
+    internalError("[GET /api/quiet-harbor-gate/factories] list failed", error);
+  }
+
+  const factories: AdminFactory[] = data.map(({ id, name, centers }) => ({
+    id,
+    name,
+    center_count: centers[0]?.count ?? 0,
+  }));
+  return NextResponse.json({ data: factories });
+});
 
 /**
  * Onboards a factory: the factory, its first admin user and its centers. Only the SHA-256

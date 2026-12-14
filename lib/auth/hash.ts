@@ -5,3 +5,8 @@ import crypto from "node:crypto";
 export function sha256Hex(value: string): string {
   return crypto.createHash("sha256").update(value).digest("hex");
 }
+
+/** A new random API key, shown once; only its sha256Hex digest is stored. */
+export function newApiKey(): string {
+  return crypto.randomBytes(32).toString("hex");
+}
