@@ -5,8 +5,17 @@ import { authenticateCenter } from "@/device-ingest/center-auth";
 import { parseEntryForm } from "@/device-ingest/form";
 import { readPhotos } from "@/device-ingest/images";
 import { createdAtFromUuidv7, idempotencyKeySchema, toWholeKg } from "@/device-ingest/input";
-import { recordAutomaticEntry } from "@/device-ingest/pairing";
-import { uploadPhotos, type PhotoBucket } from "@/device-ingest/photo-store";
+import {
+  findEntryByKey,
+  recordAutomaticEntry,
+  type IngestParams,
+  type IngestRow,
+} from "@/device-ingest/pairing";
+import {
+  removeUnreferencedPhotos,
+  uploadPhotos,
+  type PhotoBucket,
+} from "@/device-ingest/photo-store";
 
 /** Largest accepted request body: 3 photos of 1 MB plus form fields and multipart overhead. */
 export const MAX_BODY_BYTES = 4_000_000;
@@ -72,27 +81,55 @@ async function ingest(request: Request, deps: IngestDeps): Promise<Response> {
   const photos = await readPhotos(parsed.value.images);
   if (!photos.ok) return fail(photos.error, 400);
 
-  // A replay lookup by idempotency key (findEntryByKey) belongs here, before any upload.
+  // A device retry is answered from the stored row: no upload, no write.
+  const existing = await findEntryByKey(deps.db, idempotencyKey);
+  if (existing) return respond(existing, false, center.id);
+
   const images = await uploadPhotos(deps.storage, center.factoryId, photos.photos);
-  const { created, row } = await recordAutomaticEntry(deps.db, {
+  const { created, row } = await recordKeepingPhotos(deps.db, images, {
     centerId: center.id,
     factoryId: center.factoryId,
     vehicleNumber: parsed.value.vehicle_number,
     weight,
-    images: JSON.stringify(images),
     idempotencyKey,
     createdAt: createdAtFromUuidv7(idempotencyKey, (deps.now ?? Date.now)()),
   });
-  // Cleanup of the uploaded `images` when created === false belongs here.
+  if (!created) {
+    // A concurrent request won the key: drop our uploads unless its stored row references them.
+    // A failed or empty lookup means "unknown": nothing is deleted and the keys are logged.
+    const stored = await findEntryByKey(deps.db, idempotencyKey).catch(() => undefined);
+    await removeUnreferencedPhotos(deps.storage, images, stored ?? "unknown");
+  }
   if (!row) {
     console.error("entries/automatic: readback failed", { centerId: center.id, idempotencyKey });
     return fail("Internal Server Error", 500);
   }
-  if (!created && row.center_id !== center.id) return fail("Idempotency key conflict.", 409);
+  return respond(row, created, center.id);
+}
 
+/** 201 for a new entry; for an existing one, 200 if it is this center's, else 409. */
+function respond(row: IngestRow, created: boolean, centerId: number): Response {
+  if (!created && row.center_id !== centerId) return fail("Idempotency key conflict.", 409);
   const data = { entry_id: row.entry_id, type: row.type, weighment_id: row.weighment_id };
   if (!created) return Response.json({ data, message: "Entry already recorded." }, { status: 200 });
   return Response.json({ data, message: "Entry recorded successfully." }, { status: 201 });
+}
+
+/**
+ * Runs the D1 batch. If it throws, a committed row may still reference the uploaded keys, so
+ * nothing is deleted: the keys are logged once as orphans and the error is rethrown.
+ */
+async function recordKeepingPhotos(
+  db: D1Database,
+  images: string[],
+  params: Omit<IngestParams, "images">,
+): ReturnType<typeof recordAutomaticEntry> {
+  try {
+    return await recordAutomaticEntry(db, { ...params, images: JSON.stringify(images) });
+  } catch (error) {
+    if (images.length > 0) console.error("entries/automatic: cleanup skipped", { keys: images });
+    throw error;
+  }
 }
 
 /** POST /api/entries/automatic. Any unexpected throw is logged and answered with a 500. */
