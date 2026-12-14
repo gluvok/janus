@@ -17,7 +17,7 @@ const createdAtFromUuidv7 = (key: string) =>
 
 export const POST = defineHandler(async (c) => {
   try {
-    const center = await authenticateCenter(c.req.header("x-api-key"));
+    const center = await authenticateCenter(env.DB, c.req.header("x-api-key"));
     if (!center) return c.json({ error: "Unauthorized" }, 401);
 
     const key = idempotencyKeySchema.safeParse(c.req.header("idempotency-key"));
