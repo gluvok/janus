@@ -33,6 +33,7 @@
     "workflows",
     "db",
     "scripts",
+    "tests",
     "auth.ts"
   ],
   "files": ["./.void/routes.d.ts", "./.void/db.d.ts", "./.void/auth.d.ts"]

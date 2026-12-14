@@ -8,7 +8,7 @@
   "type": "module",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "vitest run",
     "dev": "vite",
     "build": "vite build",
     "type-check": "tsc --noEmit",
@@ -43,6 +43,7 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.0.10",
+    "vitest": "^5.1.2",
     "void": "^1.14.0",
     "zod": "^4.6.7"
   },
