@@ -1,9 +1,10 @@
 "use client";
 
+import { useRef, type RefObject } from "react";
+import { useResizeObserver } from "usehooks-ts";
 import type { AppIcon } from "@/lib/icons";
 import type { ChartConfig } from "@/components/ui/chart";
 import { Spinner } from "@/components/ui/spinner";
-import { useElementSize } from "@/hooks/use-element-size";
 import { cn } from "@/lib/utils";
 import type { Series } from "../activity-series";
 import { ChartEmptyState } from "./chart-empty-state";
@@ -44,7 +45,12 @@ export function ChartPanel({
   const showNet = netTotal !== undefined;
   // The chart grows with the card: the radial rings get thicker with it, and small pies
   // wrap each slice's name onto two lines.
-  const { ref: boxRef, width, height } = useElementSize<HTMLDivElement>(192);
+  const boxRef = useRef<HTMLDivElement>(null);
+  // 192 stands in until the box is first measured. The cast: usehooks-ts v3 types its ref
+  // without React 19's `| null`.
+  const { width = 192, height = 192 } = useResizeObserver({
+    ref: boxRef as RefObject<HTMLDivElement>,
+  });
   const chartSize = Math.min(width, height);
   const ringSize = Math.round(Math.max(18, chartSize * 0.058));
   const compactLabels = chartSize < COMPACT_LABEL_BELOW;

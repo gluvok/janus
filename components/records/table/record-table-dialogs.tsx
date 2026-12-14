@@ -5,6 +5,7 @@ import { ChangelogDialog } from "@/components/changelog/changelog-dialog";
 import { PlateEditUnavailableDialog } from "@/components/records/plate/plate-edit-unavailable-dialog";
 import { VoidRecordDialog } from "@/components/records/void/void-record-dialog";
 import { VoidUnavailableDialog } from "@/components/records/void/void-unavailable-dialog";
+import { DialogBoundary } from "@/components/app-shell/dialog-boundary";
 import type { EntityMode } from "@/stores/use-mode-store";
 import type { RecordBase } from "./types";
 import { RECORD_LABELS, type RecordTableDialogs as Dialogs } from "./use-record-table-dialogs";
@@ -33,19 +34,22 @@ export function RecordTableDialogs<TRecord extends RecordBase>({
 }) {
   const { kind, photos, voidRecord, voidBlocked, plateBlocked } = dialogs;
   const label = RECORD_LABELS[kind];
+  const setPhotosOpen = (open: boolean) => dialogs.setPhotos((prev) => ({ ...prev, open }));
 
   return (
     <>
-      <PhotosDialog
-        open={photos.open}
-        onOpenChange={(open) => dialogs.setPhotos((prev) => ({ ...prev, open }))}
-        recordId={photos.recordId}
-        vehicleNumber={photos.vehicleNumber}
-        inCenter={photos.inCenter}
-        outCenter={photos.outCenter}
-        images={photos.images}
-        entityLabel={label}
-      />
+      <DialogBoundary open={photos.open} onOpenChange={setPhotosOpen}>
+        <PhotosDialog
+          open={photos.open}
+          onOpenChange={setPhotosOpen}
+          recordId={photos.recordId}
+          vehicleNumber={photos.vehicleNumber}
+          inCenter={photos.inCenter}
+          outCenter={photos.outCenter}
+          images={photos.images}
+          entityLabel={label}
+        />
+      </DialogBoundary>
 
       <VoidRecordDialog
         open={dialogs.isVoidOpen}
@@ -58,11 +62,13 @@ export function RecordTableDialogs<TRecord extends RecordBase>({
         onSuccess={onChanged}
       />
 
-      <ChangelogDialog
-        open={dialogs.isChangelogOpen}
-        record={dialogs.changelogRecord}
-        onClose={() => dialogs.setIsChangelogOpen(false)}
-      />
+      <DialogBoundary open={dialogs.isChangelogOpen} onOpenChange={dialogs.setIsChangelogOpen}>
+        <ChangelogDialog
+          open={dialogs.isChangelogOpen}
+          record={dialogs.changelogRecord}
+          onClose={() => dialogs.setIsChangelogOpen(false)}
+        />
+      </DialogBoundary>
 
       <VoidUnavailableDialog
         open={voidBlocked.open}

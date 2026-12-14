@@ -4,6 +4,7 @@ import * as React from "react";
 import dynamic from "next/dynamic";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { RefreshIcon } from "@hugeicons/core-free-icons";
+import { ErrorBoundary } from "react-error-boundary";
 import { Button } from "@/components/ui/button";
 import { DatePickerWithRange } from "@/components/data-table/date-range-picker/date-range-picker";
 import { cn, getErrorMessage } from "@/lib/utils";
@@ -48,6 +49,10 @@ export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
       ? getErrorMessage(query.error, "Couldn't load activity for these dates.")
       : null;
   const reload = () => void query.refetch();
+  // A chart that fails to draw gets its own error card, and tries again once anything it draws
+  // from changes.
+  const chartResetKeys = [from, to, mode, query.dataUpdatedAt];
+  const chartError = <ActivityError message="Couldn't draw this chart." onRetry={reload} />;
 
   return (
     <section aria-labelledby="activity-heading" className="flex flex-1 flex-col gap-4">
@@ -98,36 +103,40 @@ export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
         <ActivityError message={error} onRetry={reload} />
       ) : (
         <div aria-busy={isLoading} className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
-          <ChartPanel
-            title="Entries"
-            icon={appIcons.entries}
-            variant="radial"
-            config={buildConfig("In", "Out", mode)}
-            series={stats && buildSeries(stats, mode, ["In", "Out"], "inEntries", "outEntries")}
-            total={modeStats && modeStats.inEntries + modeStats.outEntries}
-            loading={isLoading}
-          />
-          <ChartPanel
-            title="Weighments"
-            icon={appIcons.weighments}
-            variant="pie"
-            config={buildConfig("Inbound", "Outbound", mode)}
-            series={
-              stats &&
-              buildSeries(
-                stats,
-                mode,
-                ["Inbound", "Outbound"],
-                "inbound",
-                "outbound",
-                "inboundNet",
-                "outboundNet",
-              )
-            }
-            total={modeStats && modeStats.inbound + modeStats.outbound}
-            netTotal={modeStats && modeStats.inboundNet + modeStats.outboundNet}
-            loading={isLoading}
-          />
+          <ErrorBoundary resetKeys={chartResetKeys} fallback={chartError}>
+            <ChartPanel
+              title="Entries"
+              icon={appIcons.entries}
+              variant="radial"
+              config={buildConfig("In", "Out", mode)}
+              series={stats && buildSeries(stats, mode, ["In", "Out"], "inEntries", "outEntries")}
+              total={modeStats && modeStats.inEntries + modeStats.outEntries}
+              loading={isLoading}
+            />
+          </ErrorBoundary>
+          <ErrorBoundary resetKeys={chartResetKeys} fallback={chartError}>
+            <ChartPanel
+              title="Weighments"
+              icon={appIcons.weighments}
+              variant="pie"
+              config={buildConfig("Inbound", "Outbound", mode)}
+              series={
+                stats &&
+                buildSeries(
+                  stats,
+                  mode,
+                  ["Inbound", "Outbound"],
+                  "inbound",
+                  "outbound",
+                  "inboundNet",
+                  "outboundNet",
+                )
+              }
+              total={modeStats && modeStats.inbound + modeStats.outbound}
+              netTotal={modeStats && modeStats.inboundNet + modeStats.outboundNet}
+              loading={isLoading}
+            />
+          </ErrorBoundary>
         </div>
       )}
     </section>

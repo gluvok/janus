@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, test } from "vitest";
+import { getDefaultTableState } from "@/lib/table/strategy";
 import { useDataTableStore } from "@/stores/data-table";
 
 const TABLE_ID = "test_table";
@@ -26,4 +27,23 @@ test("dropping removed ids from a saved filter keeps the page", () => {
   store().setTableFilter(TABLE_ID, "actor_id", "all", { keepPage: true });
   expect(table()?.filters).toEqual({});
   expect(table()?.pagination.pageIndex).toBe(3);
+});
+
+test("changing one table leaves the defaults and other tables alone", () => {
+  const before = structuredClone(getDefaultTableState("other_table"));
+  store().setTableFilter("other_table", "center_id", "2");
+  store().setTablePagination("other_table", (prev) => ({ ...prev, pageIndex: 4 }));
+  store().setTableSorting("other_table", [{ id: "name", desc: false }]);
+
+  expect(getDefaultTableState("other_table")).toEqual(before);
+  expect(getDefaultTableState("third_table")).toEqual(before);
+  expect(table()?.filters).toEqual({ actor_id: "5,9" });
+  expect(table()?.pagination.pageIndex).toBe(3);
+});
+
+test("a change that changes nothing keeps the same state", () => {
+  store().setTablePagination(TABLE_ID, (prev) => ({ ...prev, pageIndex: 0 }));
+  const tables = store().tables;
+  store().setTableFilter(TABLE_ID, "actor_id", "5,9");
+  expect(store().tables).toBe(tables);
 });

@@ -2,9 +2,11 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { useEventListener } from "usehooks-ts";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Search01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
+import { DialogBoundary } from "@/components/app-shell/dialog-boundary";
 import {
   Command,
   CommandDialog,
@@ -63,6 +65,17 @@ export function CommandMenuTrigger() {
  * Mounted once in the shell; ⌘K on a Mac, Ctrl+K elsewhere, opens it from any page.
  */
 export function CommandMenu() {
+  const open = useShellDialogStore((state) => state.commandOpen);
+  const setOpen = useShellDialogStore((state) => state.setCommandOpen);
+  // Closing it after a failure brings the menu, and its shortcut, back.
+  return (
+    <DialogBoundary open={open} onOpenChange={setOpen}>
+      <CommandMenuDialog />
+    </DialogBoundary>
+  );
+}
+
+function CommandMenuDialog() {
   const router = useRouter();
   const open = useShellDialogStore((state) => state.commandOpen);
   const setOpen = useShellDialogStore((state) => state.setCommandOpen);
@@ -71,15 +84,12 @@ export function CommandMenu() {
   const setTableSearch = useDataTableStore((state) => state.setTableSearch);
   const [query, setQuery] = React.useState("");
 
-  React.useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (!isCommandMenuShortcut(event)) return;
-      event.preventDefault();
-      setOpen(!useShellDialogStore.getState().commandOpen);
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [setOpen]);
+  // On window: a document ref can't be made during the server render.
+  useEventListener("keydown", (event) => {
+    if (!isCommandMenuShortcut(event)) return;
+    event.preventDefault();
+    setOpen(!useShellDialogStore.getState().commandOpen);
+  });
 
   const changeOpen = (next: boolean) => {
     setOpen(next);

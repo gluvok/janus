@@ -26,6 +26,7 @@ import {
 import { useUserStore } from "@/stores/use-user-store";
 import { isSystemDialog, useShellDialogStore } from "@/stores/use-shell-dialog-store";
 import { getInitials } from "@/lib/utils";
+import { DialogBoundary } from "@/components/app-shell/dialog-boundary";
 
 // Opened from the sidebar on any page, so they stay out of every page's first load.
 const SettingsDialog = dynamic(() =>
@@ -109,10 +110,20 @@ export function AppSidebar() {
         <SidebarRail />
       </Sidebar>
 
-      <SettingsDialog open={openDialog === "#settings"} onOpenChange={closeDialog} />
-      <GuidebookDialog open={openDialog === "#guidebook"} onOpenChange={closeDialog} />
-      <SupportDialog open={openDialog === "#support"} onOpenChange={closeDialog} />
-      {accountUser && <AccountDialog open={isAccountOpen} onOpenChange={setIsAccountOpen} />}
+      <DialogBoundary open={openDialog === "#settings"} onOpenChange={closeDialog}>
+        <SettingsDialog open={openDialog === "#settings"} onOpenChange={closeDialog} />
+      </DialogBoundary>
+      <DialogBoundary open={openDialog === "#guidebook"} onOpenChange={closeDialog}>
+        <GuidebookDialog open={openDialog === "#guidebook"} onOpenChange={closeDialog} />
+      </DialogBoundary>
+      <DialogBoundary open={openDialog === "#support"} onOpenChange={closeDialog}>
+        <SupportDialog open={openDialog === "#support"} onOpenChange={closeDialog} />
+      </DialogBoundary>
+      {accountUser && (
+        <DialogBoundary open={isAccountOpen} onOpenChange={setIsAccountOpen}>
+          <AccountDialog open={isAccountOpen} onOpenChange={setIsAccountOpen} />
+        </DialogBoundary>
+      )}
     </>
   );
 }

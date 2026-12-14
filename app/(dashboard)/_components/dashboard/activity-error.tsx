@@ -2,7 +2,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { AlertCircleIcon, RefreshIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 
-/** Stands in for both charts when the numbers couldn't be loaded. */
+/** Stands in for both charts when the numbers couldn't be loaded, or for one that couldn't be drawn. */
 export function ActivityError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div className="flex min-h-60 flex-col items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-4 text-center shadow-xs">
