@@ -25,9 +25,18 @@ describe("normalizeVehicleNumber", () => {
     expect(normalizeVehicleNumber(input)).toBe(expected);
   });
 
+  it("strips tab, newline and NBSP as whitespace", () => {
+    expect(normalizeVehicleNumber("mh\t12\nab 1234\r")).toBe("MH12AB1234");
+  });
+
   it("is idempotent and leaves no whitespace or dash (property)", () => {
+    // fc.string() alone emits printable ASCII only, so mix in the characters under test.
+    const unit = fc.oneof(
+      fc.constantFrom("\t", "\n", "\r", " ", " ", " ", "-"),
+      fc.string({ unit: "binary", minLength: 1, maxLength: 1 }),
+    );
     fc.assert(
-      fc.property(fc.string(), (s) => {
+      fc.property(fc.string({ unit }), (s) => {
         const once = normalizeVehicleNumber(s);
         expect(normalizeVehicleNumber(once)).toBe(once);
         expect(once).not.toMatch(/[\s-]/);
