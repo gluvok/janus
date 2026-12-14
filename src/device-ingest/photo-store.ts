@@ -1,0 +1,77 @@
+// Device ingest photo storage in R2, ported from the migration (lib/api/entry-images.ts:45-79).
+// Called by ingest.ts: uploadPhotos before the D1 batch, removeUnreferencedPhotos only on the
+// definite replay/conflict paths. Keys are `${factoryId}/${uuid}.${ext}`; no client filename.
+// Cleanup never deletes a key the stored row references, and never throws.
+import { IMAGE_EXTENSIONS, type Photo } from "@/device-ingest/images";
+import type { StoredEntry } from "@/device-ingest/pairing";
+
+export type PhotoBucket = Pick<R2Bucket, "put" | "delete">;
+
+const CLEANUP_FAILED = "entries/automatic: cleanup failed";
+
+export class PhotoUploadError extends Error {
+  constructor(cause: unknown) {
+    super("Photo upload failed.", { cause });
+    this.name = "PhotoUploadError";
+  }
+}
+
+/** Uploads every photo; if any put fails, deletes the ones that landed and throws PhotoUploadError. */
+export async function uploadPhotos(
+  bucket: PhotoBucket,
+  factoryId: number,
+  photos: Photo[],
+): Promise<string[]> {
+  const results = await Promise.allSettled(
+    photos.map(async ({ bytes, type }) => {
+      const key = `${factoryId}/${crypto.randomUUID()}.${IMAGE_EXTENSIONS[type]}`;
+      await bucket.put(key, bytes, { httpMetadata: { contentType: type } });
+      return key;
+    }),
+  );
+  const keys = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+  const failure = results.find((r) => r.status === "rejected");
+  if (failure) {
+    await removeUnreferencedPhotos(bucket, keys, undefined);
+    throw new PhotoUploadError(failure.reason);
+  }
+  return keys;
+}
+
+/** Keys referenced by the stored row, or null if its images column is not a JSON string array. */
+function referencedKeys(stored: StoredEntry): Set<string> | null {
+  try {
+    const parsed: unknown = JSON.parse(stored.images);
+    if (Array.isArray(parsed) && parsed.every((k) => typeof k === "string")) {
+      return new Set(parsed);
+    }
+  } catch {
+    // Falls through: an unreadable reference list means nothing may be deleted.
+  }
+  return null;
+}
+
+/**
+ * Best-effort delete of `keys` not referenced by `stored` (undefined = no row references them).
+ * "unknown" or an unreadable images column deletes nothing. Failures are logged, never thrown.
+ */
+export async function removeUnreferencedPhotos(
+  bucket: PhotoBucket,
+  keys: string[],
+  stored: StoredEntry | undefined | "unknown",
+): Promise<void> {
+  if (keys.length === 0) return;
+  const referenced =
+    stored === undefined ? new Set<string>() : stored === "unknown" ? null : referencedKeys(stored);
+  if (referenced === null) {
+    console.error(CLEANUP_FAILED, { keys, reason: "stored entry unknown" });
+    return;
+  }
+  const unreferenced = keys.filter((key) => !referenced.has(key));
+  if (unreferenced.length === 0) return;
+  try {
+    await bucket.delete(unreferenced);
+  } catch (err: unknown) {
+    console.error(CLEANUP_FAILED, { keys: unreferenced, err });
+  }
+}
