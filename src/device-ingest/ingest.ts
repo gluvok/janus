@@ -27,6 +27,31 @@ export interface IngestDeps {
 }
 
 const fail = (error: string, status: number) => Response.json({ error }, { status });
+
+type Stage = "auth" | "lookup" | "upload" | "batch" | "readback";
+/** Logged with every stage failure; empty at auth, where the key is not yet validated. */
+type LogContext = { centerId: number; idempotencyKey: string } | Record<string, never>;
+
+/** A failure inside a named stage; handleAutomaticEntry logs it under that stage's tag. */
+class StageError extends Error {
+  readonly stage: Stage;
+  readonly context: LogContext;
+
+  constructor(stage: Stage, context: LogContext, cause: unknown) {
+    super(`${stage} failed`, { cause });
+    this.stage = stage;
+    this.context = context;
+  }
+}
+
+/** Runs `work`, tagging any throw with `stage` and the log context. */
+async function inStage<T>(stage: Stage, context: LogContext, work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    throw new StageError(stage, context, error);
+  }
+}
 const tooLarge = () => fail("Request body too large.", 413);
 const notMultipart = () => fail("Expected multipart form data.", 400);
 
@@ -65,12 +90,14 @@ async function readForm(request: Request): Promise<FormData | Response> {
 }
 
 async function ingest(request: Request, deps: IngestDeps): Promise<Response> {
-  const center = await authenticateCenter(deps.db, request.headers.get("x-api-key") ?? undefined);
+  const apiKey = request.headers.get("x-api-key") ?? undefined;
+  const center = await inStage("auth", {}, () => authenticateCenter(deps.db, apiKey));
   if (!center) return fail("Unauthorized", 401);
 
   const key = idempotencyKeySchema.safeParse(request.headers.get("idempotency-key") ?? "");
   if (!key.success) return fail(key.error.issues[0]?.message ?? "Invalid Idempotency-Key.", 400);
   const idempotencyKey = key.data.toLowerCase();
+  const context = { centerId: center.id, idempotencyKey };
 
   const form = await readForm(request);
   if (form instanceof Response) return form;
@@ -82,29 +109,45 @@ async function ingest(request: Request, deps: IngestDeps): Promise<Response> {
   if (!photos.ok) return fail(photos.error, 400);
 
   // A device retry is answered from the stored row: no upload, no write.
-  const existing = await findEntryByKey(deps.db, idempotencyKey);
+  const existing = await inStage("lookup", context, () => findEntryByKey(deps.db, idempotencyKey));
   if (existing) return respond(existing, false, center.id);
 
-  const images = await uploadPhotos(deps.storage, center.factoryId, photos.photos);
-  const { created, row } = await recordKeepingPhotos(deps.db, images, {
-    centerId: center.id,
-    factoryId: center.factoryId,
-    vehicleNumber: parsed.value.vehicle_number,
-    weight,
-    idempotencyKey,
-    createdAt: createdAtFromUuidv7(idempotencyKey, (deps.now ?? Date.now)()),
-  });
-  if (!created) {
-    // A concurrent request won the key: drop our uploads unless its stored row references them.
-    // A failed or empty lookup means "unknown": nothing is deleted and the keys are logged.
-    const stored = await findEntryByKey(deps.db, idempotencyKey).catch(() => undefined);
-    await removeUnreferencedPhotos(deps.storage, images, stored ?? "unknown");
-  }
-  if (!row) {
-    console.error("entries/automatic: readback failed", { centerId: center.id, idempotencyKey });
-    return fail("Internal Server Error", 500);
-  }
+  const images = await inStage("upload", context, () =>
+    uploadPhotos(deps.storage, center.factoryId, photos.photos),
+  );
+  const createdAt = createdAtFromUuidv7(idempotencyKey, (deps.now ?? Date.now)());
+  const { created, row } = await inStage("batch", context, () =>
+    recordKeepingPhotos(deps.db, images, {
+      centerId: center.id,
+      factoryId: center.factoryId,
+      vehicleNumber: parsed.value.vehicle_number,
+      weight,
+      idempotencyKey,
+      createdAt,
+    }),
+  );
+  if (!created) await dropLosingUploads(deps, images, context);
+  if (!row) throw new StageError("readback", context, new Error("No row after the batch."));
   return respond(row, created, center.id);
+}
+
+/**
+ * A concurrent request won the key: drop our uploads unless its stored row references them.
+ * A failed or empty lookup means "unknown": nothing is deleted and the keys are logged.
+ */
+async function dropLosingUploads(
+  deps: IngestDeps,
+  images: string[],
+  context: { centerId: number; idempotencyKey: string },
+): Promise<void> {
+  let stored: Awaited<ReturnType<typeof findEntryByKey>>;
+  try {
+    stored = await findEntryByKey(deps.db, context.idempotencyKey);
+  } catch (error) {
+    console.error("entries/automatic: cleanup failed", { ...context, error, keys: images });
+    return;
+  }
+  await removeUnreferencedPhotos(deps.storage, images, stored ?? "unknown");
 }
 
 /** 201 for a new entry; for an existing one, 200 if it is this center's, else 409. */
@@ -132,12 +175,20 @@ async function recordKeepingPhotos(
   }
 }
 
-/** POST /api/entries/automatic. Any unexpected throw is logged and answered with a 500. */
+/**
+ * POST /api/entries/automatic. Any throw is answered with a 500 and logged once, tagged with its
+ * stage (`entries/automatic: <stage> failed`), or `unexpected` outside a stage.
+ */
 export async function handleAutomaticEntry(request: Request, deps: IngestDeps): Promise<Response> {
   try {
     return await ingest(request, deps);
   } catch (error) {
-    console.error("entries/automatic: unexpected failed", { error });
+    if (error instanceof StageError) {
+      const tag = `entries/automatic: ${error.stage} failed`;
+      console.error(tag, { ...error.context, error: error.cause });
+    } else {
+      console.error("entries/automatic: unexpected failed", { error });
+    }
     return fail("Internal Server Error", 500);
   }
 }
