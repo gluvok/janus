@@ -1,7 +1,6 @@
 // Device ingest photo validation, ported from the migration (lib/validation/images.ts and
 // lib/api/entry-images.ts): size/count/MIME schema, magic-byte check, multipart field reader.
-// Called by form.ts (schema, getFormFiles), photo-store.ts (IMAGE_EXTENSIONS, Photo) and ingest.ts
-// (readPhotos). Error texts match the migration byte for byte.
+// Error texts match the migration byte for byte.
 import * as z from "zod";
 
 export const MAX_IMAGE_BYTES = 1_000_000;

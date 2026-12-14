@@ -17,7 +17,7 @@ export const toWholeKg = (weight: number): number => Math.round(weight);
 /**
  * created_at from the UUIDv7's first 48 bits (epoch ms), as ISO with ms and Z.
  *
- * Void delta (e): the migration used server now(). The key's clock is device-controlled, so a
+ * Differs from the migration: it used server now(). The key's clock is device-controlled, so a
  * value outside [now - 30 d, now + 5 min] (epoch 0, year 10889 whose ISO form breaks text
  * sorting) falls back to server time `nowMs`. Pairing orders by id, so it is unaffected.
  */

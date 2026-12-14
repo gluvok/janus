@@ -1,6 +1,6 @@
-// Device ingest orchestrator for POST /api/entries/automatic (design record 0001). The route
-// passes the raw Request plus its bindings; this returns the Response. Order: auth, idempotency
-// key, body-size guard, multipart, form, whole-kg weight, photos, upload, D1 batch, respond.
+// Device ingest orchestrator for POST /api/entries/automatic. The route passes the raw Request
+// plus its bindings; this returns the Response. Order: auth, idempotency key, body-size guard,
+// multipart, form, whole-kg weight, photos, replay lookup, upload, D1 batch, respond.
 import { authenticateCenter } from "@/device-ingest/center-auth";
 import { parseEntryForm } from "@/device-ingest/form";
 import { readPhotos } from "@/device-ingest/images";
