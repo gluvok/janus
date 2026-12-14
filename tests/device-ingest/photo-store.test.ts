@@ -168,18 +168,24 @@ describe("removeUnreferencedPhotos", () => {
 
   it("property: deleted ∩ referenced = ∅", async () => {
     const key = fc.stringMatching(/^[1-9]\d{0,3}\/[a-z0-9]{1,8}\.(jpg|png|webp)$/);
+    // referenced = some offered keys plus unrelated ones, so the property sees real overlap.
+    const keysAndReferenced = fc
+      .uniqueArray(key, { maxLength: 6 })
+      .chain((keys) =>
+        fc.tuple(fc.constant(keys), fc.subarray(keys), fc.uniqueArray(key, { maxLength: 3 })),
+      );
+    let overlapRuns = 0;
     await fc.assert(
-      fc.asyncProperty(
-        fc.uniqueArray(key, { maxLength: 6 }),
-        fc.uniqueArray(key, { maxLength: 6 }),
-        async (keys, referenced) => {
-          const fake = fakeBucket();
-          await removeUnreferencedPhotos(fake.bucket, keys, stored(referenced));
-          const deleted = deletedKeys(fake.deletes);
-          expect(deleted.filter((k) => referenced.includes(k))).toEqual([]);
-          expect([...deleted].sort()).toEqual(keys.filter((k) => !referenced.includes(k)).sort());
-        },
-      ),
+      fc.asyncProperty(keysAndReferenced, async ([keys, picked, extra]) => {
+        const referenced = [...picked, ...extra];
+        if (keys.some((k) => referenced.includes(k))) overlapRuns++;
+        const fake = fakeBucket();
+        await removeUnreferencedPhotos(fake.bucket, keys, stored(referenced));
+        const deleted = deletedKeys(fake.deletes);
+        expect(deleted.filter((k) => referenced.includes(k))).toEqual([]);
+        expect([...deleted].sort()).toEqual(keys.filter((k) => !referenced.includes(k)).sort());
+      }),
     );
+    expect(overlapRuns).toBeGreaterThan(0);
   });
 });
