@@ -36,12 +36,22 @@ function form(fields: { plate?: string; weight?: string; images?: File[] }): For
   return f;
 }
 
+const URL_AUTOMATIC = "http://localhost/api/entries/automatic";
+
 function post(body: BodyInit, headers: Record<string, string> = {}): Request {
-  return new Request("http://localhost/api/entries/automatic", {
+  return new Request(URL_AUTOMATIC, {
     method: "POST",
     body,
     headers: { "x-api-key": API_KEY, "idempotency-key": KEY_UPPER, ...headers },
   });
+}
+
+/** A header-less multipart body of exactly `size` bytes: the weight field plus ASCII filler. */
+function multipartOfSize(size: number): Blob {
+  const part = (name: string) => `--b\r\ncontent-disposition: form-data; name="${name}"\r\n\r\n`;
+  const head = `${part("weight")}1234.5\r\n${part("filler")}`;
+  const tail = "\r\n--b--\r\n";
+  return new Blob([head, "x".repeat(size - head.length - tail.length), tail]);
 }
 
 async function call(request: Request) {
@@ -54,13 +64,19 @@ const error = (status: number, text: string) => ({ status, body: { error: text }
 
 describe("auth and headers", () => {
   it("401 for a missing api key", async () => {
-    const request = post(form({}), { "x-api-key": "" });
+    const headers = { "idempotency-key": KEY_UPPER };
+    const request = new Request(URL_AUTOMATIC, { method: "POST", body: form({}), headers });
+    expect(request.headers.has("x-api-key")).toBe(false);
     expect(await call(request)).toEqual(error(401, "Unauthorized"));
   });
 
-  it("401 for an unknown api key", async () => {
+  it("401 for an unknown api key, before any body read", async () => {
     const request = post(form({}), { "x-api-key": "d".repeat(64) });
+    const formData = vi.spyOn(request, "formData");
+    const getReader = vi.spyOn(request.body!, "getReader");
     expect(await call(request)).toEqual(error(401, "Unauthorized"));
+    expect(formData).not.toHaveBeenCalled();
+    expect(getReader).not.toHaveBeenCalled();
   });
 
   it("400 for a UUIDv4 idempotency key", async () => {
@@ -84,9 +100,29 @@ describe("body size guard", () => {
 
   it("content-length exactly 4000000 passes", async () => {
     const request = post(form({}), { "content-length": String(MAX_BODY_BYTES) });
-    const spy = vi.spyOn(request, "formData");
     expect((await call(request)).status).toBe(201);
-    expect(spy).toHaveBeenCalledOnce();
+  });
+
+  it("413 for a body over the cap whose content-length says 100", async () => {
+    const big = photo(JPEG, "image/jpeg", MAX_BODY_BYTES + 1);
+    const request = post(form({ images: [big] }), { "content-length": "100" });
+    const spy = vi.spyOn(request, "formData");
+    expect(await call(request)).toEqual(error(413, "Request body too large."));
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it.each(["", "-1", "1.5", "abc"])("413 for content-length %j", async (length) => {
+    const request = post(form({}), { "content-length": length });
+    expect(request.headers.get("content-length")).toBe(length);
+    expect(await call(request)).toEqual(error(413, "Request body too large."));
+  });
+
+  it("a header-less body of exactly 4000000 bytes is parsed", async () => {
+    const body = multipartOfSize(MAX_BODY_BYTES);
+    expect(body.size).toBe(MAX_BODY_BYTES);
+    const request = post(body, { "content-type": "multipart/form-data; boundary=b" });
+    expect(request.headers.get("content-length")).toBeNull();
+    expect((await call(request)).status).toBe(201);
   });
 
   it("413 for a header-less body over the cap", async () => {

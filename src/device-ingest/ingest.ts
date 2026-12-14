@@ -38,21 +38,20 @@ async function readCappedBody(body: ReadableStream<Uint8Array> | null): Promise<
 }
 
 /**
- * The multipart form, or the 413/400 response. A Content-Length over the cap is refused before
- * reading; a body without one (chunked) is read through a byte-counting reader first.
+ * The multipart form, or the 413/400 response. A Content-Length that is not a whole number, or is
+ * over the cap, is refused before reading. The body is always read through the byte-counting
+ * reader, since a header can understate the real body.
  */
 async function readForm(request: Request): Promise<FormData | Response> {
   const length = request.headers.get("content-length");
-  if (length !== null && !(Number(length) <= MAX_BODY_BYTES)) return tooLarge();
+  const lengthOk = length === null || (/^\d+$/.test(length) && Number(length) <= MAX_BODY_BYTES);
+  if (!lengthOk) return tooLarge();
   const contentType = request.headers.get("content-type") ?? "";
   if (!contentType.startsWith("multipart/form-data")) return notMultipart();
 
-  let source: Request | Response = request;
-  if (length === null) {
-    const body = await readCappedBody(request.body);
-    if (body === null) return tooLarge();
-    source = new Response(body, { headers: { "content-type": contentType } });
-  }
+  const body = await readCappedBody(request.body);
+  if (body === null) return tooLarge();
+  const source = new Response(body, { headers: { "content-type": contentType } });
   return source.formData().catch(notMultipart);
 }
 
@@ -73,7 +72,7 @@ async function ingest(request: Request, deps: IngestDeps): Promise<Response> {
   const photos = await readPhotos(parsed.value.images);
   if (!photos.ok) return fail(photos.error, 400);
 
-  // Task 10: replay lookup (findEntryByKey) goes here, before any upload.
+  // A replay lookup by idempotency key (findEntryByKey) belongs here, before any upload.
   const images = await uploadPhotos(deps.storage, center.factoryId, photos.photos);
   const { created, row } = await recordAutomaticEntry(deps.db, {
     centerId: center.id,
@@ -84,7 +83,7 @@ async function ingest(request: Request, deps: IngestDeps): Promise<Response> {
     idempotencyKey,
     createdAt: createdAtFromUuidv7(idempotencyKey, (deps.now ?? Date.now)()),
   });
-  // Task 10: cleanup of `images` when created === false goes here.
+  // Cleanup of the uploaded `images` when created === false belongs here.
   if (!row) {
     console.error("entries/automatic: readback failed", { centerId: center.id, idempotencyKey });
     return fail("Internal Server Error", 500);
