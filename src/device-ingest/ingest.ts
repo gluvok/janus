@@ -96,7 +96,8 @@ async function ingest(request: Request, deps: IngestDeps): Promise<Response> {
   });
   if (!created) {
     // A concurrent request won the key: drop our uploads unless its stored row references them.
-    const stored = await findEntryByKey(deps.db, idempotencyKey);
+    // A failed or empty lookup means "unknown": nothing is deleted and the keys are logged.
+    const stored = await findEntryByKey(deps.db, idempotencyKey).catch(() => undefined);
     await removeUnreferencedPhotos(deps.storage, images, stored ?? "unknown");
   }
   if (!row) {
@@ -126,7 +127,7 @@ async function recordKeepingPhotos(
   try {
     return await recordAutomaticEntry(db, { ...params, images: JSON.stringify(images) });
   } catch (error) {
-    console.error("entries/automatic: cleanup skipped", { keys: images });
+    if (images.length > 0) console.error("entries/automatic: cleanup skipped", { keys: images });
     throw error;
   }
 }
