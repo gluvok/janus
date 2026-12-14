@@ -1,5 +1,5 @@
 // Device ingest pairing: one D1 batch (one transaction) records a reading and, when it is the
-// second reading of a plate, its weighment. SQL from design record 0001 ("Pairing algorithm").
+// second reading of a plate, its weighment.
 // Params: ?1 center_id, ?2 factory_id, ?3 vehicle_number, ?4 weight (kg), ?5 images JSON,
 // ?6 idempotency_key (lowercase), ?7 created_at.
 

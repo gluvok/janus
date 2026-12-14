@@ -1,6 +1,6 @@
 // Device ingest form parsing, ported from the migration (lib/schemas/entries/inputs.ts:16-23 and
-// app/api/entries/automatic/route.ts:28-35). Called by ingest.ts (parseEntryForm) after the
-// multipart body is read; errors are the first zod issue message, as in lib/api/request.ts.
+// app/api/entries/automatic/route.ts:28-35). Errors are the first zod issue message, as in
+// lib/api/request.ts.
 import * as z from "zod";
 
 import { NO_PLATE } from "../../db/schema/columns.ts";

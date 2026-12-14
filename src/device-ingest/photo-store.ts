@@ -1,6 +1,5 @@
 // Device ingest photo storage in R2, ported from the migration (lib/api/entry-images.ts:45-79).
-// Called by ingest.ts: uploadPhotos before the D1 batch, removeUnreferencedPhotos only on the
-// definite replay/conflict paths. Keys are `${factoryId}/${uuid}.${ext}`; no client filename.
+// Keys are `${factoryId}/${uuid}.${ext}`; no client filename.
 // Cleanup never deletes a key the stored row references, and never throws.
 import { IMAGE_EXTENSIONS, type Photo } from "@/device-ingest/images";
 import type { StoredEntry } from "@/device-ingest/pairing";

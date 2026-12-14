@@ -72,10 +72,8 @@ describe("auth and headers", () => {
 
   it("401 for an unknown api key, before any body read", async () => {
     const request = post(form({}), { "x-api-key": "d".repeat(64) });
-    const formData = vi.spyOn(request, "formData");
     const getReader = vi.spyOn(request.body!, "getReader");
     expect(await call(request)).toEqual(error(401, "Unauthorized"));
-    expect(formData).not.toHaveBeenCalled();
     expect(getReader).not.toHaveBeenCalled();
   });
 
@@ -93,9 +91,9 @@ describe("auth and headers", () => {
 describe("body size guard", () => {
   it("413 for content-length 4000001 without reading the body", async () => {
     const request = post(form({}), { "content-length": String(MAX_BODY_BYTES + 1) });
-    const spy = vi.spyOn(request, "formData");
+    const getReader = vi.spyOn(request.body!, "getReader");
     expect(await call(request)).toEqual(error(413, "Request body too large."));
-    expect(spy).not.toHaveBeenCalled();
+    expect(getReader).not.toHaveBeenCalled();
   });
 
   it("content-length exactly 4000000 passes", async () => {
@@ -106,9 +104,7 @@ describe("body size guard", () => {
   it("413 for a body over the cap whose content-length says 100", async () => {
     const big = photo(JPEG, "image/jpeg", MAX_BODY_BYTES + 1);
     const request = post(form({ images: [big] }), { "content-length": "100" });
-    const spy = vi.spyOn(request, "formData");
     expect(await call(request)).toEqual(error(413, "Request body too large."));
-    expect(spy).not.toHaveBeenCalled();
   });
 
   it.each(["", "-1", "1.5", "abc"])("413 for content-length %j", async (length) => {

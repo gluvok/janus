@@ -58,7 +58,7 @@ it("second reading of a plate pairs as out with an outbound weighment", async ()
   ]);
 });
 
-it("replay after weighments were deleted does not re-pair (fix 3)", async () => {
+it("replay after weighments were deleted does not re-pair", async () => {
   const db = seededDb();
   const d1 = asD1(db);
   await recordAutomaticEntry(d1, reading(1, 1000));
