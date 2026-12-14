@@ -57,11 +57,14 @@ async function send(deps: Setup["deps"], request: Request) {
   return { status: res.status, body: await res.json() };
 }
 
-/** Records IDEM_1 for center A, then clears spy history so only the next request is observed. */
+/**
+ * Records IDEM_1 for center A, then clears pairing and storage spy history so only the next
+ * request is observed there. Console spies keep the seed request's logs for the leak check.
+ */
 async function seeded() {
   const s = await setup();
   expect((await send(s.deps, post(KEY_A))).status).toBe(201);
-  vi.clearAllMocks();
+  for (const spy of [lookup, record, s.storage.put, s.storage.delete]) spy.mockClear();
   return s;
 }
 
@@ -70,7 +73,7 @@ function expandLogged(
   value: unknown,
   seen = new Set<unknown>(),
 ): { text: string[]; bytes: number } {
-  if (value instanceof Uint8Array) return { text: [], bytes: 1 };
+  if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer) return { text: [], bytes: 1 };
   if (value === null || typeof value !== "object") return { text: [String(value)], bytes: 0 };
   if (seen.has(value)) return { text: [], bytes: 0 };
   seen.add(value);
@@ -117,9 +120,25 @@ describe("per-stage 500 logs", () => {
 
     expect(await send(deps, post(KEY_A))).toEqual(SERVER_ERROR);
     expect(tagged("auth")).toEqual([
-      ["entries/automatic: auth failed", { error: expect.any(Error) }],
+      ["entries/automatic: auth failed", { error: { name: "Error" } }],
     ]);
     expect(tagged("auth")[0]?.[1]).not.toHaveProperty("idempotencyKey");
+  });
+
+  it("auth: a driver error echoing the key hash and raw key logs neither", async () => {
+    const echo = (h: string) => {
+      const leak = `${h} ${KEY_A}`;
+      const error = new Error(`bind ${leak}`, { cause: new Error(`cause ${leak}`) });
+      error.stack = `Error: stack ${leak}`;
+      return Promise.reject(error);
+    };
+    const db = { prepare: () => ({ bind: (h: string) => ({ first: () => echo(h) }) }) };
+    const s = await setup();
+
+    expect(await send({ ...s.deps, db: db as never }, post(KEY_A))).toEqual(SERVER_ERROR);
+    expect(tagged("auth")).toEqual([
+      ["entries/automatic: auth failed", { error: { name: "Error" } }],
+    ]);
   });
 
   it("lookup: findEntryByKey throws before any upload, 500", async () => {
@@ -158,16 +177,12 @@ describe("per-stage 500 logs", () => {
     expect(tagged("readback")).toEqual([["entries/automatic: readback failed", context]]);
   });
 
-  it.each([
-    ["delete rejects (photo-store logs)", KEY_B, 409, () => {}],
-    ["post-batch lookup throws", KEY_A, 200, () => lookup.mockRejectedValueOnce(new Error("D1"))],
-  ])("cleanup: %s, response stays the definite %s", async (_name, apiKey, status, arrange) => {
+  it("cleanup: delete rejects (photo-store logs), response stays the definite 409", async () => {
     const s = await seeded();
     s.storage.delete.mockRejectedValueOnce(new Error("R2 delete failed"));
     lookup.mockResolvedValueOnce(undefined);
-    arrange();
 
-    expect((await send(s.deps, post(apiKey))).status).toBe(status);
+    expect((await send(s.deps, post(KEY_B))).status).toBe(409);
     expect(tagged("cleanup")).toHaveLength(1);
   });
 

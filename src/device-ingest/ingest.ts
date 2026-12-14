@@ -185,7 +185,10 @@ export async function handleAutomaticEntry(request: Request, deps: IngestDeps): 
   } catch (error) {
     if (error instanceof StageError) {
       const tag = `entries/automatic: ${error.stage} failed`;
-      console.error(tag, { ...error.context, error: error.cause });
+      // Auth binds only the API key's SHA-256 hex, which a driver error may echo: log its name alone.
+      const cause = error.cause;
+      const name = cause instanceof Error ? cause.name : typeof cause;
+      console.error(tag, { ...error.context, error: error.stage === "auth" ? { name } : cause });
     } else {
       console.error("entries/automatic: unexpected failed", { error });
     }
