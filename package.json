@@ -9,6 +9,7 @@
   "main": "index.js",
   "scripts": {
     "test": "vitest run",
+    "coverage": "vitest run --coverage --coverage.include=src/device-ingest/** --coverage.thresholds.lines=80 --coverage.thresholds.branches=80",
     "dev": "vite",
     "build": "vite build",
     "type-check": "tsc --noEmit",
@@ -37,7 +38,9 @@
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@vitest/coverage-v8": "5.1.2",
     "better-auth": "1.7.30",
+    "fast-check": "4.11.0",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
     "tailwindcss": "^4.3.5",
