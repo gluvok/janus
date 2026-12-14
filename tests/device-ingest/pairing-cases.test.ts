@@ -117,11 +117,25 @@ it("a void candidate is skipped, so the next reading is in", async () => {
   const d1 = asD1(db);
   await recordAutomaticEntry(d1, reading(1, 1000));
   await recordAutomaticEntry(d1, reading(2, 1000));
+  expect(snapshot(db).entries.map((e) => e.type)).toEqual(["void", "void"]);
 
   const next = await recordAutomaticEntry(d1, reading(3, 1300));
 
   expect(next.row).toMatchObject({ entry_id: 3, type: "in", weighment_id: null });
   expect(snapshot(db).weighments).toHaveLength(1);
+});
+
+it("an unpaired void entry is never a candidate, so the next reading is in", async () => {
+  const db = seededDb();
+  const d1 = asD1(db);
+  await recordAutomaticEntry(d1, reading(1, 1000));
+  db.exec("UPDATE automatic_entries SET type = 'void' WHERE id = 1");
+
+  const next = await recordAutomaticEntry(d1, reading(2, 1300));
+
+  expect(next.row).toMatchObject({ entry_id: 2, type: "in", weighment_id: null });
+  expect(snapshot(db).entries.map((e) => e.type)).toEqual(["void", "in"]);
+  expect(snapshot(db).weighments).toEqual([]);
 });
 
 it("a plain replay returns created false with the stored data and writes nothing", async () => {
