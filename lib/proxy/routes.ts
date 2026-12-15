@@ -19,7 +19,12 @@ export function isDeviceApi(request: NextRequest): boolean {
   return request.method === "POST" && request.nextUrl.pathname === "/api/entries/automatic";
 }
 
-const FACTORY_API_PATHS = new Set(["/api/v1/weighments", "/api/v1/entries"]);
+const FACTORY_API_PATHS = new Set([
+  "/api/v1/weighments/automatic",
+  "/api/v1/weighments/manual",
+  "/api/v1/entries/automatic",
+  "/api/v1/entries/manual",
+]);
 
 // A factory's own systems read its records with the factory's x-api-key, checked in the route.
 export function isFactoryApi(request: NextRequest): boolean {

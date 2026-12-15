@@ -3,10 +3,47 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import html2canvas from "html2canvas-pro";
 import jsPDF from "jspdf";
+import { http } from "@/lib/http";
+
+/**
+ * Stores the slip in R2 and returns the address it is served at, which ends in its file name:
+ * Chrome's PDF viewer suggests an address's last segment when Download is used, but a random id
+ * for a blob: address.
+ */
+async function uploadSlip(blob: Blob, fileName: string): Promise<string> {
+  const form = new FormData();
+  form.append("name", fileName);
+  form.append("file", blob, fileName);
+  const { data } = await http.post<{ data: { url: string } }>("/api/slips/upload", form);
+  return data.data.url;
+}
+
+/** Shows the slip from memory, as a blob: address, kept until its tab is closed. */
+function openFromMemory(blob: Blob, tab: Window | null): void {
+  const blobUrl = URL.createObjectURL(blob);
+  const viewer = tab && !tab.closed ? tab : window.open(blobUrl, "_blank");
+  if (!viewer) {
+    URL.revokeObjectURL(blobUrl);
+    throw popupBlocked();
+  }
+  if (viewer === tab) viewer.location.href = blobUrl;
+  // The viewer reads the file again when Download is used, so keep it while the tab lives.
+  const watch = window.setInterval(() => {
+    if (viewer.closed) {
+      window.clearInterval(watch);
+      URL.revokeObjectURL(blobUrl);
+    }
+  }, 10_000);
+}
+
+const popupBlocked = () =>
+  new Error("The browser blocked the slip's tab. Allow pop-ups for this site and try again.");
 
 export async function generateReceiptPdf(
   receiptElement: React.ReactElement,
   fileName: string,
+  /** Opened during the click, since a tab opened once the PDF is ready is blocked as a pop-up. */
+  tab: Window | null,
 ): Promise<void> {
   const offscreenContainer = document.createElement("div");
   offscreenContainer.style.position = "fixed";
@@ -36,7 +73,7 @@ export async function generateReceiptPdf(
     }
 
     const pdf = new jsPDF("p", "mm", "a4");
-    // Shown by the browser's print preview and PDF viewer in place of the blob address.
+    // The PDF viewer shows this as the tab title in place of the blob address.
     pdf.setProperties({
       title: fileName.replace(/\.pdf$/, ""),
       subject: "Scale slip",
@@ -62,66 +99,19 @@ export async function generateReceiptPdf(
       pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight);
     }
 
-    pdf.autoPrint();
     const blob = pdf.output("blob");
-    const blobUrl = URL.createObjectURL(blob);
-
-    // Saving from the print dialog is not a download, so Chrome never lists it. A real
-    // <a download> click is, and it carries the file name. The anchor must be in the document
-    // for every browser to follow it; the URL stays alive until cleanup, well after the click.
-    const anchor = document.createElement("a");
-    anchor.href = blobUrl;
-    anchor.download = fileName;
-    anchor.rel = "noopener";
-    anchor.style.display = "none";
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-
-    const openFallbackWindow = () => {
-      window.open(blobUrl, "_blank", "noopener,noreferrer");
-    };
-
-    const iframe = document.createElement("iframe");
-    iframe.style.position = "fixed";
-    iframe.style.right = "0";
-    iframe.style.bottom = "0";
-    iframe.style.width = "0";
-    iframe.style.height = "0";
-    iframe.style.border = "0";
-    iframe.setAttribute("aria-hidden", "true");
-    iframe.title = fileName;
-
-    const cleanup = () => {
-      if (document.body.contains(iframe)) {
-        document.body.removeChild(iframe);
-      }
-      URL.revokeObjectURL(blobUrl);
-    };
-
-    iframe.onload = () => {
-      try {
-        const win = iframe.contentWindow;
-        if (!win) {
-          openFallbackWindow();
-          return;
-        }
-        win.focus();
-        win.print();
-      } catch {
-        openFallbackWindow();
-      } finally {
-        setTimeout(cleanup, 60_000);
-      }
-    };
-
-    iframe.onerror = () => {
-      openFallbackWindow();
-      setTimeout(cleanup, 60_000);
-    };
-
-    iframe.src = blobUrl;
-    document.body.appendChild(iframe);
+    const fileUrl = await uploadSlip(blob, fileName).catch((err: unknown) => {
+      // The slip still opens, only under a random file name: printing must not depend on R2.
+      console.warn("[generateReceiptPdf] Slip upload failed; opening it from memory.", err);
+      return null;
+    });
+    if (!fileUrl) {
+      openFromMemory(blob, tab);
+      return;
+    }
+    const viewer = tab && !tab.closed ? tab : window.open(fileUrl, "_blank");
+    if (!viewer) throw popupBlocked();
+    if (viewer === tab) viewer.location.href = fileUrl;
   } finally {
     root.unmount();
     if (document.body.contains(offscreenContainer)) {

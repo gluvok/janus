@@ -1,5 +1,5 @@
 /**
- * Creates the test factories, each with a generated API key.
+ * Creates the test factories and issues each a fresh API key, printed for testing /api/v1.
  */
 
 import crypto from "node:crypto";
@@ -50,9 +50,25 @@ export async function seedFactories(): Promise<{
     }
   }
 
+  // Only the key's hash is stored, so a fresh key is issued on every run and printed for testing
+  // /api/v1 (see docs/api-v1.md).
+  const factoryApiKeys = new Map<string, string>();
+  for (const [name, id] of factoryMap) {
+    const rawKey = crypto.randomBytes(32).toString("hex");
+    const { error: keyErr } = await supabase
+      .from("factories")
+      .update({ api_key_hash: sha256Hex(rawKey) })
+      .eq("id", id);
+    if (keyErr) throw keyErr;
+    factoryApiKeys.set(name, rawKey);
+  }
+
   const primaryFactoryId = factoryMap.get("Meow Meow factory name")!;
   const secondaryFactoryId = factoryMap.get("Apex Agro Logistics")!;
   console.log(`  ✓ Factories ready (Alpha: ${primaryFactoryId}, Apex: ${secondaryFactoryId})`);
+  for (const [name, rawKey] of factoryApiKeys) {
+    console.log(`  ✓ Factory '${name}' (ID: ${factoryMap.get(name)}) API Key: ${rawKey}`);
+  }
 
   return { primaryFactoryId, secondaryFactoryId };
 }

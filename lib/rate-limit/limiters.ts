@@ -77,6 +77,9 @@ export const accountPasswordFailureLimiter = limiter(
   FIFTEEN_MINUTES,
 );
 
+/** Printed slips uploaded to R2: one per Print PDF click. */
+export const slipUploadLimiter = limiter("slip_upload", 10, MINUTE);
+
 /** Support messages. */
 export const supportLimiter = limiter("support", 5, 60 * MINUTE);
 

@@ -1,4 +1,4 @@
-import { Camera01Icon } from "@hugeicons/core-free-icons";
+import { ArrowDownRight01Icon, ArrowUpRight01Icon, Camera01Icon } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
 import { ReceiptIcon } from "./section";
 
@@ -62,12 +62,16 @@ export function ReceiptPhotos({
                 <div className="absolute top-2 left-2 flex items-center gap-1">
                   <span
                     className={cn(
-                      "font-heading text-2xs font-semibold px-2 py-0.5 rounded-md",
+                      "flex items-center gap-1 font-heading text-2xs font-semibold px-2 py-0.5 rounded-md",
                       photo.direction === "in"
                         ? "bg-[#4a6741] text-[#f7f6f2]"
                         : "bg-[#9c4a2d] text-[#f7f6f2]",
                     )}
                   >
+                    <ReceiptIcon
+                      icon={photo.direction === "in" ? ArrowDownRight01Icon : ArrowUpRight01Icon}
+                      color="#f7f6f2"
+                    />
                     {photo.direction === "in" ? "In" : "Out"}
                   </span>
                 </div>

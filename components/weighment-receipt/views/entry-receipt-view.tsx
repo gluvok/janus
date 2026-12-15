@@ -3,6 +3,7 @@ import type { EntityMode } from "@/stores/use-mode-store";
 import { ReceiptContinuationHeader } from "../sections/continuation-header";
 import { EntryReceiptHeader } from "../sections/header";
 import { EntryReceiptDetails } from "../sections/entry-details";
+import { EntryReceiptPairing } from "../sections/entry-pairing";
 import type { ReceiptPhotoItem } from "../sections/photos";
 import { EntryReceiptWeight } from "../sections/weights";
 import type { EntryReceiptData } from "../types";
@@ -15,7 +16,10 @@ interface EntryReceiptViewProps {
 }
 
 export function EntryReceiptView({ entry, factory, mode }: EntryReceiptViewProps) {
-  const allPhotos: ReceiptPhotoItem[] = entry.images.map((url) => ({ url }));
+  const allPhotos: ReceiptPhotoItem[] = entry.images.map((url) => ({
+    url,
+    direction: entry.type === "void" ? undefined : entry.type,
+  }));
 
   return (
     <CommonReceiptLayout
@@ -42,10 +46,10 @@ export function EntryReceiptView({ entry, factory, mode }: EntryReceiptViewProps
         <>
           <EntryReceiptDetails entry={entry} />
           <EntryReceiptWeight weight={entry.weight} type={entry.type} />
+          <EntryReceiptPairing entry={entry} />
         </>
       }
       photosHeading="Scale Capture Evidence"
-      footerLabel="Official Entry Slip • Mesto Automations"
     />
   );
 }

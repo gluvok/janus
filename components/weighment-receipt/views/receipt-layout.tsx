@@ -11,7 +11,6 @@ interface CommonReceiptLayoutProps {
   continuationHeader: React.ReactNode;
   summarySections: React.ReactNode;
   photosHeading: string;
-  footerLabel: string;
 }
 
 /** Splits the photos into pages. A receipt always has one page, even without photos. */
@@ -32,7 +31,6 @@ export function CommonReceiptLayout({
   continuationHeader,
   summarySections,
   photosHeading,
-  footerLabel,
 }: CommonReceiptLayoutProps) {
   const photosPerPage = factory.receipt_images_per_row === 1 ? 2 : 6;
   const photoPages = partitionPhotos(photos, photosPerPage);
@@ -69,7 +67,6 @@ export function CommonReceiptLayout({
             />
 
             <ReceiptPageFooter
-              label={footerLabel}
               printedAt={printedAt}
               printedBy={printedBy}
               page={pageIdx + 1}

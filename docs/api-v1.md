@@ -5,10 +5,14 @@ systems. Every request authenticates with the factory's API key (shown once, whe
 is set up in the onboarding panel).
 
 ```
-GET /api/v1/weighments?mode=automatic|manual
-GET /api/v1/entries?mode=automatic|manual
+GET /api/v1/weighments/automatic
+GET /api/v1/weighments/manual
+GET /api/v1/entries/automatic
+GET /api/v1/entries/manual
 x-api-key: <factory key>
 ```
+
+Automatic and manual records have separate endpoints, as in the app itself.
 
 - JSON keys are snake_case. Times are ISO 8601 with an offset, in UTC. Weights are numbers in kg.
   Photos are absolute URLs.
@@ -40,7 +44,6 @@ Each parameter may be sent once. An unknown parameter is a 400, so a typo isn't 
 
 | Parameter                       | Lists          | Meaning                                                                                     |
 | ------------------------------- | -------------- | ------------------------------------------------------------------------------------------- |
-| `mode`                          | all (required) | `automatic` or `manual`                                                                     |
 | `sort`                          | all            | `desc` (newest first, the default) or `asc`, by `created_at`                                |
 | `page`                          | all            | page number, from 1 (default 1)                                                             |
 | `page_size`                     | all            | records per page, 1–100, default 50                                                         |

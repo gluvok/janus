@@ -4,49 +4,41 @@ import { formatDateTime } from "@/lib/utils";
 import { ReceiptRolePill } from "./role-pill";
 import { ReceiptIcon } from "./section";
 
-/** Every page's footer: the slip's name, when and by whom it was printed, and the page count. */
+/** Every page's footer: when and by whom it was printed, and the page count, on one line. */
 export function ReceiptPageFooter({
-  label,
   printedAt,
   printedBy,
   page,
   totalPages,
 }: {
-  label: string;
   printedAt: string;
   printedBy: User | null;
   page: number;
   totalPages: number;
 }) {
   return (
-    // Equal side columns keep the middle block on the page's centre; every line is h-4 so the
-    // single-line sides sit on the same centre line as the two-line middle block.
-    <div className="mt-auto pt-3 border-t border-[#cfccbf] grid grid-cols-[1fr_auto_1fr] items-center gap-3 font-sans text-2xs leading-4 text-[#5f6558]">
-      <span className="h-4 flex items-center justify-self-start font-semibold text-[#4a6741] whitespace-nowrap">
-        {label}
-      </span>
-      <div className="flex items-center gap-1.5 min-w-0">
-        <ReceiptIcon icon={PrinterIcon} className="size-3.5" />
-        <div className="flex flex-col items-center gap-1 min-w-0">
-          <span className="h-4 flex items-center whitespace-nowrap">
-            Printed {formatDateTime(printedAt)} &bull; Computer-generated slip
-          </span>
-          {printedBy && (
-            <span className="h-4 flex items-center gap-1 whitespace-nowrap">
-              <span>by</span>
-              <span>#{printedBy.id}</span>
-              <span className="font-semibold text-[#1f241d]">{printedBy.name}</span>
-              <span>@{printedBy.username}</span>
-              <ReceiptRolePill role={printedBy.role} />
-            </span>
-          )}
-        </div>
+    // One line, so every part shares a single centre line; the slip's header already names it.
+    <div className="mt-auto pt-3 border-t border-[#cfccbf] flex items-center justify-between gap-6 font-sans text-2xs leading-4 text-[#5f6558]">
+      <div className="flex items-center gap-1 min-w-0 whitespace-nowrap">
+        <ReceiptIcon icon={PrinterIcon} />
+        <span>Printed {formatDateTime(printedAt)}</span>
+        {printedBy && (
+          <>
+            <span aria-hidden>&middot;</span>
+            <span>by #{printedBy.id}</span>
+            <span className="font-semibold text-[#1f241d] truncate">{printedBy.name}</span>
+            <span>@{printedBy.username}</span>
+            <ReceiptRolePill role={printedBy.role} />
+          </>
+        )}
       </div>
-      <div className="h-4 flex items-center justify-self-end gap-1 whitespace-nowrap">
-        <span>Page</span>
-        <strong className="text-[#1f241d] font-bold">{page}</strong>
-        <span>of</span>
-        <strong className="text-[#1f241d] font-bold">{totalPages}</strong>
+      <div className="flex items-center gap-1 shrink-0 whitespace-nowrap">
+        <span>Computer-generated slip</span>
+        <span aria-hidden>&middot;</span>
+        <span>
+          Page <strong className="font-bold text-[#1f241d]">{page}</strong> of{" "}
+          <strong className="font-bold text-[#1f241d]">{totalPages}</strong>
+        </span>
       </div>
     </div>
   );

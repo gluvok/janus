@@ -83,11 +83,13 @@ export async function runPdfPrintJob({
   preparingDescription,
   readyDescription,
   errorFallback,
+  tab,
   render,
 }: {
   preparingDescription: string;
   readyDescription: string;
   errorFallback: string;
+  tab: Window | null;
   render: () => Promise<void>;
 }): Promise<void> {
   toast.add({
@@ -100,10 +102,11 @@ export async function runPdfPrintJob({
     await render();
     toast.add({
       type: "success",
-      title: "Receipt Downloaded",
+      title: "Slip Opened",
       description: readyDescription,
     });
   } catch (err) {
+    tab?.close();
     toast.add({
       type: "error",
       title: "Print Failed",

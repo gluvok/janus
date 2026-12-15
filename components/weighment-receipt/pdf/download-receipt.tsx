@@ -23,16 +23,22 @@ import {
 interface DownloadWeighmentReceiptOptions {
   weighment: ReceiptRecordIdentity;
   mode: EntityMode;
+  /** The tab the slip opens in, opened during the click. */
+  tab: Window | null;
 }
 
 interface DownloadEntryReceiptOptions {
   entry: ReceiptRecordIdentity;
   mode: EntityMode;
+  /** The tab the slip opens in, opened during the click. */
+  tab: Window | null;
 }
 
 interface DownloadWeighmentsBatchReceiptOptions {
   weighments: ReceiptRecordIdentity[];
   mode: EntityMode;
+  /** The tab the slip opens in, opened during the click. */
+  tab: Window | null;
 }
 
 const weighmentSchemaFor = (mode: EntityMode) =>
@@ -55,6 +61,7 @@ async function executeReceiptPdfDownload<T extends ReceiptRecordIdentity & { typ
   parseRecord,
   buildFileName,
   renderReceipt,
+  tab,
 }: {
   endpoint: string;
   entityLabel: string;
@@ -62,10 +69,12 @@ async function executeReceiptPdfDownload<T extends ReceiptRecordIdentity & { typ
   parseRecord: (raw: unknown) => T;
   buildFileName: (verified: T) => string;
   renderReceipt: (verified: T, factory: Factory) => React.ReactElement;
+  tab: Window | null;
 }): Promise<void> {
   return runPdfPrintJob({
     preparingDescription: `Preparing ${entityLabel.toLowerCase()} slip for ${record.vehicle_number}...`,
-    readyDescription: `Saved the slip for ${record.vehicle_number} and opened the print dialog.`,
+    readyDescription: `Slip for ${record.vehicle_number} opened in a new tab.`,
+    tab,
     errorFallback: `Failed to prepare ${entityLabel.toLowerCase()} receipt for printing.`,
     render: async () => {
       const [byId] = await Promise.all([
@@ -80,7 +89,7 @@ async function executeReceiptPdfDownload<T extends ReceiptRecordIdentity & { typ
       const verified = parsePrintableRecord(rawRecord, parseRecord, entityLabel, record.id);
       const factory = getFactoryOrThrow();
       const { generateReceiptPdf } = await import("./generate-pdf");
-      await generateReceiptPdf(renderReceipt(verified, factory), buildFileName(verified));
+      await generateReceiptPdf(renderReceipt(verified, factory), buildFileName(verified), tab);
     },
   });
 }
@@ -88,11 +97,13 @@ async function executeReceiptPdfDownload<T extends ReceiptRecordIdentity & { typ
 export async function downloadWeighmentReceipt({
   weighment,
   mode,
+  tab,
 }: DownloadWeighmentReceiptOptions): Promise<void> {
   return executeReceiptPdfDownload<WeighmentReceiptData>({
     endpoint: `/api/weighments/${mode}`,
     entityLabel: "Weighment",
     record: weighment,
+    tab,
     parseRecord: (raw) => weighmentSchemaFor(mode).parse(raw),
     buildFileName: (verified) => receiptFileName("weighment", verified),
     renderReceipt: (verified, factory) => (
@@ -104,11 +115,13 @@ export async function downloadWeighmentReceipt({
 export async function downloadEntryReceipt({
   entry,
   mode,
+  tab,
 }: DownloadEntryReceiptOptions): Promise<void> {
   return executeReceiptPdfDownload<EntryReceiptData>({
     endpoint: `/api/entries/${mode}`,
     entityLabel: "Entry",
     record: entry,
+    tab,
     parseRecord: (raw) => entrySchemaFor(mode).parse(raw),
     buildFileName: (verified) => receiptFileName("entry", verified),
     renderReceipt: (verified, factory) => (
@@ -120,6 +133,7 @@ export async function downloadEntryReceipt({
 export async function downloadWeighmentsBatchReceipt({
   weighments,
   mode,
+  tab,
 }: DownloadWeighmentsBatchReceiptOptions): Promise<void> {
   if (weighments.length === 0) {
     return;
@@ -128,7 +142,8 @@ export async function downloadWeighmentsBatchReceipt({
   const pluralSuffix = weighments.length > 1 ? "s" : "";
   return runPdfPrintJob({
     preparingDescription: `Preparing ${weighments.length} weighment slip${pluralSuffix}...`,
-    readyDescription: `Saved ${weighments.length} weighment slip${pluralSuffix} and opened the print dialog.`,
+    readyDescription: `${weighments.length} weighment slip${pluralSuffix} opened in a new tab.`,
+    tab,
     errorFallback: "Failed to prepare weighment receipts for printing.",
     render: async () => {
       const endpoint = `/api/weighments/${mode}`;
@@ -157,6 +172,7 @@ export async function downloadWeighmentsBatchReceipt({
           ))}
         </>,
         batchReceiptFileName(verifiedItems),
+        tab,
       );
     },
   });

@@ -45,8 +45,15 @@ function query(table: string) {
 
 vi.mock("@/lib/supabase", () => ({ supabase: { from: (table: string) => query(table) } }));
 
-const weighmentsRoute = await import("../app/api/v1/weighments/route.ts");
-const entriesRoute = await import("../app/api/v1/entries/route.ts");
+const routes = {
+  "/api/v1/weighments/automatic": await import("../app/api/v1/weighments/automatic/route.ts"),
+  "/api/v1/weighments/manual": await import("../app/api/v1/weighments/manual/route.ts"),
+  "/api/v1/entries/automatic": await import("../app/api/v1/entries/automatic/route.ts"),
+  "/api/v1/entries/manual": await import("../app/api/v1/entries/manual/route.ts"),
+};
+/** The route a path is served by, as the app router would pick it. */
+const routeFor = (path: string) => routes[path.split("?")[0] as keyof typeof routes];
+const GET_ = (request: Request) => routeFor(new URL(request.url).pathname).GET(request);
 const { toPublicEntry, toPublicWeighment } = await import("../lib/api/factory-api/serialize.ts");
 const { factoryKeyFailureLimiter } = await import("../lib/rate-limit/index.ts");
 
@@ -264,7 +271,7 @@ test("an unpaired manual entry has no weighment and says who entered it", () => 
 });
 
 test("a missing or wrong key is a 401 with a code, a challenge and no caching", async () => {
-  const missing = await weighmentsRoute.GET(get("/api/v1/weighments?mode=automatic", null));
+  const missing = await GET_(get("/api/v1/weighments/automatic", null));
   expect(missing.status).toBe(401);
   expect(missing.headers.get("www-authenticate")).toBe('ApiKey header="x-api-key"');
   expect(missing.headers.get("cache-control")).toBe("private, no-store");
@@ -272,7 +279,7 @@ test("a missing or wrong key is a 401 with a code, a challenge and no caching", 
     error: "Send the factory's API key in the x-api-key header.",
     code: "unauthorized",
   });
-  const wrong = await weighmentsRoute.GET(get("/api/v1/weighments?mode=automatic", "a".repeat(64)));
+  const wrong = await GET_(get("/api/v1/weighments/automatic", "a".repeat(64)));
   expect(wrong.status).toBe(401);
   expect((await wrong.json()).error).toBe("The API key is not valid.");
   expect(viewCalls("select")).toHaveLength(0);
@@ -280,12 +287,12 @@ test("a missing or wrong key is a 401 with a code, a challenge and no caching", 
 
 test("an address that keeps sending wrong keys is blocked before any lookup", async () => {
   const headers = { "x-forwarded-for": "10.8.0.1", "x-api-key": "b".repeat(64) };
-  const request = () => new Request("http://localhost/api/v1/entries?mode=manual", { headers });
+  const request = () => new Request("http://localhost/api/v1/entries/manual", { headers });
   for (let i = 0; i < factoryKeyFailureLimiter.memory.points; i++) {
-    await entriesRoute.GET(request());
+    await GET_(request());
   }
   calls.length = 0;
-  const blocked = await entriesRoute.GET(request());
+  const blocked = await GET_(request());
   expect(blocked.status).toBe(429);
   expect(blocked.headers.get("retry-after")).toMatch(/^\d+$/);
   expect((await blocked.json()).code).toBe("rate_limited");
@@ -293,41 +300,39 @@ test("an address that keeps sending wrong keys is blocked before any lookup", as
 });
 
 test.each([
-  ["/api/v1/weighments", "mode must be automatic or manual."],
-  ["/api/v1/entries?mode=both", "mode must be automatic or manual."],
-  ["/api/v1/entries?mode=manual&search=OD02", "Unknown parameter: search."],
-  ["/api/v1/entries?mode=manual&in_center_id=1", "Unknown parameter: in_center_id."],
-  ["/api/v1/weighments?mode=manual&center_id=1", "Unknown parameter: center_id."],
-  ["/api/v1/entries?mode=manual&sort=newest", "sort must be asc or desc."],
-  ["/api/v1/entries?mode=manual&page=0", "page must be a whole number from 1."],
-  ["/api/v1/entries?mode=manual&page_size=500", "page_size must be a whole number from 1 to 100."],
-  ["/api/v1/entries?mode=manual&page_size=2.5", "page_size must be a whole number from 1 to 100."],
-  ["/api/v1/entries?mode=manual&to=yesterday", expect.stringMatching(/^to must be an ISO/)],
+  ["/api/v1/weighments/manual?mode=automatic", "Unknown parameter: mode."],
+  ["/api/v1/entries/manual?search=OD02", "Unknown parameter: search."],
+  ["/api/v1/entries/manual?in_center_id=1", "Unknown parameter: in_center_id."],
+  ["/api/v1/weighments/manual?center_id=1", "Unknown parameter: center_id."],
+  ["/api/v1/entries/manual?sort=newest", "sort must be asc or desc."],
+  ["/api/v1/entries/manual?page=0", "page must be a whole number from 1."],
+  ["/api/v1/entries/manual?page_size=500", "page_size must be a whole number from 1 to 100."],
+  ["/api/v1/entries/manual?page_size=2.5", "page_size must be a whole number from 1 to 100."],
+  ["/api/v1/entries/manual?to=yesterday", expect.stringMatching(/^to must be an ISO/)],
   [
-    "/api/v1/entries?mode=manual&type=in,sideways",
+    "/api/v1/entries/manual?type=in,sideways",
     "type must be a comma-separated list of: in, out, void.",
   ],
-  ["/api/v1/weighments?mode=manual&type=in", expect.stringMatching(/^type must be .* inbound/)],
+  ["/api/v1/weighments/manual?type=in", expect.stringMatching(/^type must be .* inbound/)],
   [
-    "/api/v1/entries?mode=manual&center_id=1,x",
+    "/api/v1/entries/manual?center_id=1,x",
     "center_id must be a comma-separated list of up to 100 ids.",
   ],
-  ["/api/v1/entries?mode=manual&id=0x10", "id must be a comma-separated list of up to 100 ids."],
+  ["/api/v1/entries/manual?id=0x10", "id must be a comma-separated list of up to 100 ids."],
   [
-    `/api/v1/entries?mode=manual&id=${Array.from({ length: 101 }, (_, i) => i + 1).join(",")}`,
+    `/api/v1/entries/manual?id=${Array.from({ length: 101 }, (_, i) => i + 1).join(",")}`,
     "id must be a comma-separated list of up to 100 ids.",
   ],
   [
-    "/api/v1/entries?mode=manual&vehicle_number=*",
+    "/api/v1/entries/manual?vehicle_number=*",
     "vehicle_number must hold at least one letter or digit.",
   ],
   [
-    "/api/v1/entries?mode=manual&mode=automatic",
-    expect.stringMatching(/^mode was sent more than once/),
+    "/api/v1/entries/manual?sort=asc&sort=desc",
+    expect.stringMatching(/^sort was sent more than once/),
   ],
 ])("%s is a 400 that says what is wrong", async (path, error) => {
-  const route = path.startsWith("/api/v1/weighments") ? weighmentsRoute : entriesRoute;
-  const response = await route.GET(get(path));
+  const response = await routeFor(path).GET(get(path));
   expect(response.status).toBe(400);
   expect(await response.json()).toEqual({ error, code: "invalid_parameter" });
   expect(viewCalls("select")).toHaveLength(0);
@@ -336,7 +341,7 @@ test.each([
 test("each mode reads its own view, scoped to the key's factory, newest first", async () => {
   viewRows = [automaticWeighment];
   viewCount = 1;
-  const response = await weighmentsRoute.GET(get("/api/v1/weighments?mode=automatic"));
+  const response = await GET_(get("/api/v1/weighments/automatic"));
   expect(response.status).toBe(200);
   expect(response.headers.get("cache-control")).toBe("private, no-store");
   expect(viewCalls("select")[0]).toEqual({
@@ -364,7 +369,7 @@ test("each mode reads its own view, scoped to the key's factory, newest first", 
 
   calls.length = 0;
   viewRows = [unpairedManualEntry];
-  const entries = await entriesRoute.GET(get("/api/v1/entries?mode=manual"));
+  const entries = await GET_(get("/api/v1/entries/manual"));
   expect(viewCalls("select")[0]?.table).toBe("manual_entries_view");
   expect(viewCalls("eq")).toContainEqual({
     table: "manual_entries_view",
@@ -377,7 +382,7 @@ test("each mode reads its own view, scoped to the key's factory, newest first", 
 test("sort=asc lists oldest first; page and page_size pick the range", async () => {
   viewCount = 120;
   const body = await (
-    await entriesRoute.GET(get("/api/v1/entries?mode=automatic&sort=asc&page=3&page_size=20"))
+    await GET_(get("/api/v1/entries/automatic?sort=asc&page=3&page_size=20"))
   ).json();
   expect(viewCalls("order").map((c) => c.args)).toEqual([
     ["created_at", { ascending: true }],
@@ -390,7 +395,7 @@ test("sort=asc lists oldest first; page and page_size pick the range", async () 
 test("without to the list ends now; without from it has no start", async () => {
   vi.useFakeTimers({ now: new Date("2026-12-14T12:00:00Z"), toFake: ["Date"] });
   try {
-    await entriesRoute.GET(get("/api/v1/entries?mode=automatic"));
+    await GET_(get("/api/v1/entries/automatic"));
   } finally {
     vi.useRealTimers();
   }
@@ -399,9 +404,9 @@ test("without to the list ends now; without from it has no start", async () => {
 });
 
 test("filters narrow the list; a date-only to covers that whole UTC day", async () => {
-  await entriesRoute.GET(
+  await GET_(
     get(
-      "/api/v1/entries?mode=automatic&from=2026-12-01&to=2026-12-14&type=in,void&center_id=3,4&vehicle_number=od02",
+      "/api/v1/entries/automatic?from=2026-12-01&to=2026-12-14&type=in,void&center_id=3,4&vehicle_number=od02",
     ),
   );
   const filters = calls
@@ -415,14 +420,14 @@ test("filters narrow the list; a date-only to covers that whole UTC day", async 
 });
 
 test("a date-time to is used as sent", async () => {
-  await weighmentsRoute.GET(get("/api/v1/weighments?mode=manual&to=2026-12-14T05:30:00Z"));
+  await GET_(get("/api/v1/weighments/manual?to=2026-12-14T05:30:00Z"));
   expect(viewCalls("lte").map((c) => c.args)).toEqual([["created_at", "2026-12-14T05:30:00Z"]]);
 });
 
 test("a page past the end is empty and still gives the total", async () => {
   pageError = { code: "PGRST103", message: "Requested range not satisfiable" };
   viewCount = 7;
-  const response = await entriesRoute.GET(get("/api/v1/entries?mode=manual&page=9"));
+  const response = await GET_(get("/api/v1/entries/manual?page=9"));
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({
     data: [],
@@ -440,11 +445,14 @@ test("a page past the end is empty and still gives the total", async () => {
 
 test("the proxy lets factory GETs under /api/v1 through to the route, which checks the key", async () => {
   const { isFactoryApi } = await import("../lib/proxy/routes.ts");
-  expect(isFactoryApi(new NextRequest("http://localhost/api/v1/weighments"))).toBe(true);
-  expect(isFactoryApi(new NextRequest("http://localhost/api/v1/entries?mode=manual"))).toBe(true);
-  expect(isFactoryApi(new NextRequest("http://localhost/api/v1/entries", { method: "POST" }))).toBe(
-    false,
-  );
+  for (const path of ["weighments/automatic", "weighments/manual", "entries/automatic", "entries/manual"]) {
+    expect(isFactoryApi(new NextRequest(`http://localhost/api/v1/${path}`))).toBe(true);
+  }
+  expect(
+    isFactoryApi(new NextRequest("http://localhost/api/v1/entries/manual", { method: "POST" })),
+  ).toBe(false);
+  // The mode is part of the path: the bare lists no longer exist.
+  expect(isFactoryApi(new NextRequest("http://localhost/api/v1/weighments"))).toBe(false);
   expect(isFactoryApi(new NextRequest("http://localhost/api/v10/entries"))).toBe(false);
   expect(isFactoryApi(new NextRequest("http://localhost/api/v1/anything"))).toBe(false);
   expect(isFactoryApi(new NextRequest("http://localhost/api/weighments/automatic"))).toBe(false);
