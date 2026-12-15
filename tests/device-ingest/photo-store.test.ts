@@ -5,6 +5,7 @@ import type { Photo } from "@/device-ingest/images";
 import type { StoredEntry } from "@/device-ingest/pairing";
 import {
   PhotoUploadError,
+  removeUnreferencedKeys,
   removeUnreferencedPhotos,
   uploadPhotos,
   type PhotoBucket,
@@ -184,6 +185,60 @@ describe("removeUnreferencedPhotos", () => {
         const deleted = deletedKeys(fake.deletes);
         expect(deleted.filter((k) => referenced.includes(k))).toEqual([]);
         expect([...deleted].sort()).toEqual(keys.filter((k) => !referenced.includes(k)).sort());
+      }),
+    );
+    expect(overlapRuns).toBeGreaterThan(0);
+  });
+});
+
+describe("custom cleanup log tag", () => {
+  const TAG = "weighments/manual: cleanup failed";
+
+  it("removeUnreferencedPhotos logs under the given tag when delete throws", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const fake = fakeBucket({ deleteThrows: true });
+    await removeUnreferencedPhotos(fake.bucket, ["1/a.jpg"], undefined, TAG);
+    expect(log).toHaveBeenCalledWith(TAG, expect.anything());
+    expect(log).not.toHaveBeenCalledWith(CLEANUP_LOG, expect.anything());
+  });
+
+  it("removeUnreferencedKeys deletes nothing and logs the tag when references are unknown", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const fake = fakeBucket();
+    await removeUnreferencedKeys(fake.bucket, ["1/a.jpg"], null, TAG);
+    expect(fake.bucket.delete).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledWith(TAG, { keys: ["1/a.jpg"], reason: "stored entry unknown" });
+  });
+
+  it("removeUnreferencedKeys logs the tag and does not throw when delete throws", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const fake = fakeBucket({ deleteThrows: true });
+    await expect(
+      removeUnreferencedKeys(fake.bucket, ["1/a.jpg", "1/b.png"], new Set(["1/a.jpg"]), TAG),
+    ).resolves.toBeUndefined();
+    expect(fake.deletes).toEqual([["1/b.png"]]);
+    expect(log).toHaveBeenCalledWith(TAG, expect.objectContaining({ keys: ["1/b.png"] }));
+  });
+});
+
+describe("removeUnreferencedKeys", () => {
+  it("property: deleted ∩ referenced = ∅", async () => {
+    const key = fc.stringMatching(/^[1-9]\d{0,3}\/[a-z0-9]{1,8}\.(jpg|png|webp)$/);
+    const keysAndReferenced = fc
+      .uniqueArray(key, { maxLength: 6 })
+      .chain((keys) =>
+        fc.tuple(fc.constant(keys), fc.subarray(keys), fc.uniqueArray(key, { maxLength: 3 })),
+      );
+    let overlapRuns = 0;
+    await fc.assert(
+      fc.asyncProperty(keysAndReferenced, async ([keys, picked, extra]) => {
+        const referenced = new Set([...picked, ...extra]);
+        if (keys.some((k) => referenced.has(k))) overlapRuns++;
+        const fake = fakeBucket();
+        await removeUnreferencedKeys(fake.bucket, keys, referenced, "test: cleanup failed");
+        const deleted = deletedKeys(fake.deletes);
+        expect(deleted.filter((k) => referenced.has(k))).toEqual([]);
+        expect([...deleted].sort()).toEqual(keys.filter((k) => !referenced.has(k)).sort());
       }),
     );
     expect(overlapRuns).toBeGreaterThan(0);

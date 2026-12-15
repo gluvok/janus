@@ -58,12 +58,27 @@ export async function removeUnreferencedPhotos(
   bucket: PhotoBucket,
   keys: string[],
   stored: StoredEntry | undefined | "unknown",
+  logTag = CLEANUP_FAILED,
 ): Promise<void> {
   if (keys.length === 0) return;
   const referenced =
     stored === undefined ? new Set<string>() : stored === "unknown" ? null : referencedKeys(stored);
+  await removeUnreferencedKeys(bucket, keys, referenced, logTag);
+}
+
+/**
+ * Best-effort delete of `keys` not in `referenced`. null means the references are unknown, so
+ * nothing is deleted. Failures are logged under `logTag`, never thrown.
+ */
+export async function removeUnreferencedKeys(
+  bucket: PhotoBucket,
+  keys: string[],
+  referenced: Set<string> | null,
+  logTag: string,
+): Promise<void> {
+  if (keys.length === 0) return;
   if (referenced === null) {
-    console.error(CLEANUP_FAILED, { keys, reason: "stored entry unknown" });
+    console.error(logTag, { keys, reason: "stored entry unknown" });
     return;
   }
   const unreferenced = keys.filter((key) => !referenced.has(key));
@@ -71,6 +86,6 @@ export async function removeUnreferencedPhotos(
   try {
     await bucket.delete(unreferenced);
   } catch (err: unknown) {
-    console.error(CLEANUP_FAILED, { keys: unreferenced, err });
+    console.error(logTag, { keys: unreferenced, err });
   }
 }
