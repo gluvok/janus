@@ -10,13 +10,14 @@ const PUBLIC_API = new Set([
 // The onboarding panel has no session; its routes check the panel password themselves.
 const ADMIN_PANEL_PATH = "/quiet-harbor-gate";
 
-// The only Better Auth endpoints we serve. Every other one (sign-in/username, update-user, ...)
-// would skip our limiters and session rules.
-const AUTH_ALLOWED = new Set(["/api/auth/get-session", "/api/auth/sign-out"]);
+// The only Better Auth endpoint we serve. Every other one (sign-in/username, update-user, sign-out,
+// callback/:id, ...) would skip our limiters and session rules; sign-out goes through /api/logout.
+const AUTH_ALLOWED = new Set(["/api/auth/get-session"]);
 
 // Vite serves source modules through the Worker in dev; built assets never reach it in production.
 const DEV_SOURCE_PREFIXES = ["/@", "/src/", "/pages/", "/node_modules/", "/.void/"];
 
+/** Takes the raw pathname: only the exact, canonical form of an entry is public. */
 export function isPublicPath(method: string, path: string): boolean {
   return (
     path === "/login" ||
@@ -29,6 +30,24 @@ export function isPublicPath(method: string, path: string): boolean {
   );
 }
 
+/**
+ * The form every guard check matches on: percent-decoded once, lower-cased, `//` collapsed and
+ * no trailing `/`. Null when the encoding is malformed, or still holds a `%` after one decode
+ * (a double encoding), so the result never changes when normalised again.
+ */
+export function normalizePath(path: string): string | null {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(path);
+  } catch {
+    return null;
+  }
+  if (decoded.includes("%")) return null;
+  const collapsed = decoded.toLowerCase().replace(/\/{2,}/g, "/");
+  return collapsed.length > 1 && collapsed.endsWith("/") ? collapsed.slice(0, -1) : collapsed;
+}
+
+/** Takes a normalised path; true for every Better Auth path we don't serve. */
 export function isBlockedAuthPath(path: string): boolean {
-  return path.startsWith("/api/auth/") && !AUTH_ALLOWED.has(path);
+  return (path === "/api/auth" || path.startsWith("/api/auth/")) && !AUTH_ALLOWED.has(path);
 }
