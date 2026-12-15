@@ -5,9 +5,8 @@ const PUBLIC_API = new Set([
   "POST /api/logout",
   "GET /api/health",
   "POST /api/entries/automatic",
-  // Void's job triggers: Void checks x-void-dev-trigger / x-void-internal itself (401 otherwise).
+  // Void's cron trigger: Void refuses it without its own token (x-void-dev-trigger / x-void-internal).
   "POST /__void/scheduled",
-  "POST /__void/queue",
 ]);
 
 // The onboarding panel has no session; its routes check the panel password themselves.

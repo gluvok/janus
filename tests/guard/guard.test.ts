@@ -313,12 +313,10 @@ test("a non-canonical variant of a public path is not public", async () => {
   expect(mocks.enforceRateLimit).not.toHaveBeenCalled();
 });
 
-// Void checks its own token on its job triggers, so the guard hands them over untouched.
-test("Void's job triggers reach Void without a session; only the exact POST", async () => {
+// Void checks its own token on its cron trigger, so the guard hands it over untouched.
+test("Void's cron trigger reaches Void without a session; only the exact POST", async () => {
   signedOut();
-  for (const path of ["/__void/scheduled", "/__void/queue"]) {
-    expect((await run(path, { method: "POST" })).passed, path).toBe(true);
-  }
+  expect((await run("/__void/scheduled", { method: "POST" })).passed).toBe(true);
   expect(mocks.enforceRateLimit).not.toHaveBeenCalled();
 
   for (const [path, method] of [
