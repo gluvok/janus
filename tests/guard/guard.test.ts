@@ -292,7 +292,7 @@ test("a non-canonical variant of a public path is not public", async () => {
   signedOut();
   for (const path of ["/API/ENTRIES/AUTOMATIC", "/api/entries/automatic%2F"]) {
     mocks.enforceRateLimit.mockClear();
-    const { response, passed } = await run(path, { method: "POST" });
+    const { response, passed } = await run(path, { method: "POST", headers: { origin: ORIGIN } });
     expect(passed, path).toBe(false);
     expect(response?.status, path).toBe(401);
     expect(mocks.enforceRateLimit, path).toHaveBeenCalledExactlyOnceWith(
@@ -311,6 +311,18 @@ test("a non-canonical variant of a public path is not public", async () => {
   expect((await run("/api/entries/automatic", { method: "POST" })).passed).toBe(true);
   expect((await run("/login")).passed).toBe(true);
   expect(mocks.enforceRateLimit).not.toHaveBeenCalled();
+});
+
+// The device exemption is for the exact path only; a variant gets the normal origin check.
+test("a non-canonical device path gets the origin check", async () => {
+  signedIn();
+  for (const headers of [{ origin: "https://evil.example" }, {}] as Record<string, string>[]) {
+    const { response, passed } = await run("/API/ENTRIES/AUTOMATIC", { method: "POST", headers });
+    expect(passed).toBe(false);
+    expect(response?.status).toBe(403);
+    expect(await response?.json()).toEqual({ error: "Cross-origin request blocked." });
+  }
+  expect((await run("/api/entries/automatic", { method: "POST" })).passed).toBe(true);
 });
 
 test("a signed-in request passes with only the shared user fields", async () => {

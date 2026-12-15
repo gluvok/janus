@@ -9,14 +9,16 @@ const DEV_ORIGIN_EXEMPT = new Set(["PUT /api/seed-photos"]);
 /**
  * True for an `/api` write whose Origin is not this site, the check Server Actions had built in
  * (MIG/lib/api/request.ts). Browsers always send Origin on writes, so a missing one is refused too.
- * `path` is the guard's normalised path.
+ * `path` is the guard's normalised path; exemptions use the raw one.
  */
 export function isCrossOriginWrite(request: Request, path: string): boolean {
   const method = request.method.toUpperCase();
   if (SAFE_METHODS.has(method) || !path.startsWith("/api/")) return false;
-  const route = `${method} ${path}`;
+  const url = new URL(request.url);
+  // Exemptions match the raw path exactly, so a non-canonical variant gets the normal check.
+  const route = `${method} ${url.pathname}`;
   if (ORIGIN_EXEMPT.has(route) || (import.meta.env.DEV && DEV_ORIGIN_EXEMPT.has(route))) {
     return false;
   }
-  return request.headers.get("origin") !== new URL(request.url).origin;
+  return request.headers.get("origin") !== url.origin;
 }
