@@ -24,11 +24,13 @@ export interface ListQuery<T> {
   limit(limit: number): ListQuery<T>;
   offset(offset: number): ListQuery<T>;
   all(): Promise<T[]>;
+  toSQL(): { sql: string; params: unknown[] };
 }
 
 /**
  * The search term inside a search condition. The engine binds the term once, as the statement's
  * first parameter, so every later use reads it back as ?1 (D1 allows 100 parameters, F9).
+ * runList checks the slot and refuses a source that binds anything before it.
  */
 export const SEARCH_TERM = sql`?1`;
 
@@ -94,6 +96,17 @@ function searchCondition<TRaw, TRow>(
   return sql`(${sql.join(conditions, sql` OR `)})`;
 }
 
+/** A source that binds a value before WHERE would point every ?1 at that value instead. */
+function assertTermFirst(term: string, statements: readonly { toSQL(): { params: unknown[] } }[]) {
+  for (const statement of statements) {
+    if (statement.toSQL().params[0] !== term) {
+      throw new Error(
+        "List source binds a parameter before the search term: its rows and count queries must bind nothing outside WHERE (SEARCH_TERM is ?1).",
+      );
+    }
+  }
+}
+
 function facetConditions<TRaw, TRow>(source: ListSource<TRaw, TRow>, params: URLSearchParams) {
   const conditions: SQL[] = [];
   for (const [name, column] of Object.entries(source.idFilters)) {
@@ -149,17 +162,21 @@ export async function runList<TRaw, TRow>(
     .where(where)
     .orderBy(...orderBy(source, all && sortRules.length === 0 ? [source.defaultSort] : sortRules));
 
+  // Built for the check even under `all`, where it is never run.
+  const counted = source.count(db).where(where);
+  if (term !== null) assertTermFirst(term, [rows, counted]);
+
   if (all) {
     const data = (await rows.all()).map(source.toRow);
     return { data, totalCount: data.length, page: 1, pageSize: data.length, totalPages: 1 };
   }
 
   const { page, pageSize, offset } = parsePagination(searchParams);
-  const [raw, counted] = await Promise.all([
+  const [raw, totals] = await Promise.all([
     rows.limit(pageSize).offset(offset).all(),
-    source.count(db).where(where).all(),
+    counted.all(),
   ]);
-  const totalCount = counted[0]?.n ?? 0;
+  const totalCount = totals[0]?.n ?? 0;
   return {
     data: raw.map(source.toRow),
     totalCount,

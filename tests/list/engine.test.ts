@@ -1,9 +1,9 @@
 import { automaticEntries, centers } from "@schema";
 import fc from "fast-check";
-import { and, desc, eq } from "void/db";
+import { and, count, desc, eq, ne } from "void/db";
 import { describe, expect, test } from "vitest";
 
-import { runList } from "@/server/list/engine";
+import { type ListSource, runList } from "@/server/list/engine";
 import { automaticEntriesSource } from "@/server/list/sources/automatic-entries";
 
 import { seedTenants } from "../server/seed-db";
@@ -74,6 +74,12 @@ describe("pagination", () => {
     expect(result).toMatchObject({ totalCount: 6, page: 1, pageSize: 6, totalPages: 1 });
     expect(log).toHaveLength(1);
   });
+
+  test("all with sort=none keeps the default order (created_at desc, id desc)", async () => {
+    const { list } = seeded();
+    const { data } = await list("sort=none", { all: true });
+    expect(ids(data)).toEqual([11, 7, 3, 2, 10, 6, 5, 1, 9, 8, 4, 12]);
+  });
 });
 
 describe("sorting", () => {
@@ -121,12 +127,32 @@ describe("search and facets SQL", () => {
     expect((await list("search=center two")).totalCount).toBe(0);
   });
 
+  test("the relation subquery binds the session factory in its own slot", async () => {
+    const { db, log, tenants } = seeded();
+    const factoryId = tenants.factories.two;
+    await runList(db, automaticEntriesSource, new URLSearchParams("search=center"), factoryId);
+    for (const { sql, params } of log) {
+      const at = sql.indexOf("sc.factory_id = ?");
+      expect(at).toBeGreaterThan(-1);
+      const slot = sql.slice(0, at).match(/\?(?!\d)/g)?.length ?? 0;
+      expect(params[slot]).toBe(factoryId);
+    }
+  });
+
   test("numbers match id, weighment id and weight; enum values by substring", async () => {
     const { list } = seeded();
     // 2: id 2, weighment 2 (entries 5, 6), and plate MH12AB1234 (entries 3, 6, 9, 12).
     expect(ids((await list("search=2")).data).sort((a, b) => a - b)).toEqual([2, 3, 5, 6, 9, 12]);
     expect(ids((await list("search=303")).data)).toEqual([3]);
     expect((await list("search=OU")).totalCount).toBe(6);
+  });
+
+  test("only plain decimals reach the weight column (101 is entry 1's weight)", async () => {
+    const { list } = seeded();
+    expect(ids((await list("search=101")).data)).toEqual([1]);
+    for (const term of ["1.01e2", "0x65", "Infinity"]) {
+      expect((await list(`search=${term}`)).totalCount).toBe(0);
+    }
   });
 
   test("facet lists are bound as one JSON parameter through json_each(?)", async () => {
@@ -221,4 +247,46 @@ describe("oracle", () => {
       { numRuns: 60 },
     );
   });
+});
+
+describe("search term slot", () => {
+  /** A source whose join binds a value before WHERE, which would shift the term off ?1. */
+  const bindsInJoin = (where: "rows" | "count"): ListSource<{ id: number }, { id: number }> => {
+    const join = (bind: boolean) =>
+      and(
+        eq(centers.id, automaticEntries.centerId),
+        bind ? ne(centers.name, "outbound") : undefined,
+      );
+    return {
+      ...automaticEntriesSource,
+      rows: (db) =>
+        db
+          .select({ id: automaticEntries.id })
+          .from(automaticEntries)
+          .innerJoin(centers, join(where === "rows"))
+          .$dynamic(),
+      count: (db) =>
+        db
+          .select({ n: count() })
+          .from(automaticEntries)
+          .innerJoin(centers, join(where === "count"))
+          .$dynamic(),
+      search: { ...automaticEntriesSource.search, integer: [], relations: [] },
+      toRow: (raw) => raw,
+    };
+  };
+
+  test.each(["rows", "count"] as const)(
+    "a source that binds a value in its %s query is refused when searching",
+    async (where) => {
+      const { db, log } = seeded();
+      const source = bindsInJoin(where);
+      await expect(runList(db, source, new URLSearchParams("search=ka01cd"), 1)).rejects.toThrow(
+        /search term/,
+      );
+      expect(log).toHaveLength(0);
+      // Without a search there is no ?1, so the same source still lists.
+      expect((await runList(db, source, new URLSearchParams(""), 1)).totalCount).toBe(12);
+    },
+  );
 });
