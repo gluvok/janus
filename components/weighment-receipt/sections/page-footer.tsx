@@ -25,10 +25,13 @@ export function ReceiptPageFooter({
         {printedBy && (
           <>
             <span aria-hidden>&middot;</span>
-            <span>by #{printedBy.id}</span>
+            <span>By #{printedBy.id}</span>
             <span className="font-semibold text-[#1f241d] truncate">{printedBy.name}</span>
             <span>@{printedBy.username}</span>
-            <ReceiptRolePill role={printedBy.role} />
+            <ReceiptRolePill
+              role={printedBy.role}
+              className="gap-0.5 px-1 py-px text-3xs leading-none [&_svg]:size-2.5"
+            />
           </>
         )}
       </div>

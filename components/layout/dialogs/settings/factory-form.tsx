@@ -71,7 +71,7 @@ export function FactoryForm({ factory, control, readOnly = false }: FactoryFormP
             onBlur={onBlur}
             value={String(value)}
             onValueChange={(next) => {
-              if (!readOnly && next) onChange(Number(next));
+              if (next) onChange(Number(next));
             }}
             disabled={readOnly}
             className="grid grid-cols-1 sm:grid-cols-2 gap-3"

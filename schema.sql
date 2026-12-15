@@ -18,8 +18,8 @@ END;
 $$;
 
 DROP VIEW IF EXISTS public.users_view CASCADE;
-DROP VIEW IF EXISTS public.manual_changelogs_view CASCADE;
-DROP VIEW IF EXISTS public.automatic_changelogs_view CASCADE;
+DROP VIEW IF EXISTS public.manual_changes_view CASCADE;
+DROP VIEW IF EXISTS public.automatic_changes_view CASCADE;
 DROP VIEW IF EXISTS public.manual_weighments_view CASCADE;
 DROP VIEW IF EXISTS public.automatic_weighments_view CASCADE;
 DROP VIEW IF EXISTS public.manual_entries_view CASCADE;
@@ -27,8 +27,8 @@ DROP VIEW IF EXISTS public.automatic_entries_view CASCADE;
 DROP VIEW IF EXISTS public.weighments_view CASCADE;
 DROP VIEW IF EXISTS public.entries_view CASCADE;
 
-DROP TABLE IF EXISTS public.manual_changelogs CASCADE;
-DROP TABLE IF EXISTS public.automatic_changelogs CASCADE;
+DROP TABLE IF EXISTS public.manual_changes CASCADE;
+DROP TABLE IF EXISTS public.automatic_changes CASCADE;
 DROP TABLE IF EXISTS public.manual_weighments CASCADE;
 DROP TABLE IF EXISTS public.automatic_weighments CASCADE;
 DROP TABLE IF EXISTS public.manual_entries CASCADE;
@@ -70,7 +70,7 @@ DROP FUNCTION IF EXISTS public.trigger_weighments_auto_populate() CASCADE;
 DROP FUNCTION IF EXISTS public.reset_all_sequences() CASCADE;
 DROP FUNCTION IF EXISTS public.reset_table_sequence(text) CASCADE;
 
-DROP TYPE IF EXISTS public.changelog_action CASCADE;
+DROP TYPE IF EXISTS public.change_action CASCADE;
 DROP TYPE IF EXISTS public.entry_type CASCADE;
 DROP TYPE IF EXISTS public.weighment_type CASCADE;
 DROP TYPE IF EXISTS public.role_enum CASCADE;
@@ -84,9 +84,12 @@ CREATE EXTENSION IF NOT EXISTS pg_cron;
 -- 2. Custom Enumerated Types
 -- ----------------------------------------------------------------------------
 CREATE TYPE role_enum      AS ENUM ('admin', 'manager', 'operator');
-CREATE TYPE weighment_type AS ENUM ('inbound', 'outbound', 'void');
+-- 'split': an automatic weighment broken up by a plate correction on one of its entries. It is
+-- kept (records are never deleted) but no longer pairs its entries; see correct_automatic_entry_plate.
+CREATE TYPE weighment_type AS ENUM ('inbound', 'outbound', 'void', 'split');
 CREATE TYPE entry_type AS ENUM ('in', 'out', 'void');
-CREATE TYPE changelog_action AS ENUM ('void', 'plate_correction');
+-- 'split': the former partner of an entry whose plate correction split their weighment.
+CREATE TYPE change_action AS ENUM ('void', 'plate_correction', 'split');
 -- ----------------------------------------------------------------------------
 -- 3. Core Tables: Factories, Centers, Users, Sessions
 -- ----------------------------------------------------------------------------
@@ -263,8 +266,19 @@ CREATE TABLE automatic_weighments (
   type  weighment_type NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  CONSTRAINT uq_automatic_weighments_in_entry UNIQUE (in_entry_id),
-  CONSTRAINT uq_automatic_weighments_out_entry UNIQUE (out_entry_id),
+  -- An entry is in at most one weighment that isn't split; a split weighment keeps its entries
+  -- for the record but no longer pairs them. active_*_entry_id is the entry id until the
+  -- weighment is split and NULL after, so a plain UNIQUE enforces this. Every "which weighment
+  -- is this entry in" query joins on these columns: unlike a partial unique index, a plain one
+  -- lets the planner prove the join unique and drop it when nothing reads it.
+  active_in_entry_id INT GENERATED ALWAYS AS (
+    CASE WHEN type <> 'split'::weighment_type THEN in_entry_id END
+  ) STORED,
+  active_out_entry_id INT GENERATED ALWAYS AS (
+    CASE WHEN type <> 'split'::weighment_type THEN out_entry_id END
+  ) STORED,
+  CONSTRAINT uq_automatic_weighments_in_entry UNIQUE (active_in_entry_id),
+  CONSTRAINT uq_automatic_weighments_out_entry UNIQUE (active_out_entry_id),
   CONSTRAINT chk_automatic_weighments_distinct_entries CHECK (out_entry_id <> in_entry_id),
   CONSTRAINT chk_automatic_weighments_gross_tare CHECK (gross >= tare)
 );
@@ -288,7 +302,9 @@ CREATE TABLE manual_weighments (
   CONSTRAINT uq_manual_weighments_in_entry UNIQUE (in_entry_id),
   CONSTRAINT uq_manual_weighments_out_entry UNIQUE (out_entry_id),
   CONSTRAINT chk_manual_weighments_distinct_entries CHECK (out_entry_id <> in_entry_id),
-  CONSTRAINT chk_manual_weighments_gross_tare CHECK (gross >= tare)
+  CONSTRAINT chk_manual_weighments_gross_tare CHECK (gross >= tare),
+  -- Manual weighments are never split (there is no manual entry plate correction)
+  CONSTRAINT chk_manual_weighments_not_split CHECK (type <> 'split'::weighment_type)
 );
 CREATE INDEX idx_manual_weighments_created_at ON manual_weighments (created_at DESC);
 CREATE INDEX idx_manual_weighments_gross ON manual_weighments (gross);
@@ -296,51 +312,75 @@ CREATE INDEX idx_manual_weighments_tare  ON manual_weighments (tare);
 CREATE INDEX idx_manual_weighments_net   ON manual_weighments (net);
 CREATE INDEX idx_manual_weighments_type  ON manual_weighments (type);
 
--- Automatic changelogs: one row per entry affected by a void or plate correction.
--- weighment_id has no foreign key because re-matching deletes and recreates weighments.
-CREATE TABLE automatic_changelogs (
+-- Automatic changes: one row per entry affected by a void, a plate correction or a split.
+-- Insert-only. weighment_id is the weighment the entry was in before the change and
+-- new_weighment_id the one it is in after (each NULL when there is none):
+--   weighment plate correction / weighment void: both the weighment's id;
+--   entry void (only unlinked entries): both NULL;
+--   plate correction of an unlinked entry: NULL -> the weighment the re-match paired it into;
+--   plate correction of a paired entry: the weighment is marked 'split' (kept, never deleted);
+--     the corrected entry gets a 'plate_correction' row and its former partner a 'split' row,
+--     both with weighment_id = the split weighment and new_weighment_id = wherever the re-match
+--     left each one.
+-- An entry the re-match pulls into a new weighment as the candidate gets no row of its own; the
+-- new weighment's history shows how it was formed through new_weighment_id. A correction that
+-- re-forms the same pair still splits the old weighment and forms a new one.
+CREATE TABLE automatic_changes (
   id SERIAL PRIMARY KEY,
   entry_id INT NOT NULL REFERENCES automatic_entries(id) ON DELETE RESTRICT,
-  weighment_id INT,
-  action changelog_action NOT NULL,
+  weighment_id INT REFERENCES automatic_weighments(id) ON DELETE RESTRICT,
+  new_weighment_id INT REFERENCES automatic_weighments(id) ON DELETE RESTRICT,
+  action change_action NOT NULL,
   entry_type entry_type NOT NULL,
   old_vehicle_number TEXT,
   new_vehicle_number TEXT,
   reason TEXT NOT NULL,
   actor_id INT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  CONSTRAINT chk_automatic_changelogs_reason CHECK (length(trim(reason)) BETWEEN 5 AND 500),
-  CONSTRAINT chk_automatic_changelogs_plates CHECK (
+  CONSTRAINT chk_automatic_changes_reason CHECK (length(trim(reason)) BETWEEN 5 AND 500),
+  CONSTRAINT chk_automatic_changes_plates CHECK (
     (action = 'plate_correction') = (old_vehicle_number IS NOT NULL AND new_vehicle_number IS NOT NULL)
     AND (old_vehicle_number IS NULL) = (new_vehicle_number IS NULL)
-  )
+  ),
+  CONSTRAINT chk_automatic_changes_split CHECK (action <> 'split'::change_action OR weighment_id IS NOT NULL)
 );
-CREATE INDEX idx_automatic_changelogs_entry_id ON automatic_changelogs (entry_id);
-CREATE INDEX idx_automatic_changelogs_actor_id ON automatic_changelogs (actor_id);
-CREATE INDEX idx_automatic_changelogs_created_at ON automatic_changelogs (created_at DESC);
+CREATE INDEX idx_automatic_changes_entry_id ON automatic_changes (entry_id);
+CREATE INDEX idx_automatic_changes_weighment_id ON automatic_changes (weighment_id)
+  WHERE weighment_id IS NOT NULL;
+CREATE INDEX idx_automatic_changes_new_weighment_id ON automatic_changes (new_weighment_id)
+  WHERE new_weighment_id IS NOT NULL;
+CREATE INDEX idx_automatic_changes_actor_id ON automatic_changes (actor_id);
+CREATE INDEX idx_automatic_changes_created_at ON automatic_changes (created_at DESC);
 
--- Manual changelogs: one row per entry affected by a void or plate correction.
--- weighment_id has no foreign key because re-matching deletes and recreates weighments.
-CREATE TABLE manual_changelogs (
+-- Manual changes: one row per entry affected by a void or plate correction. Insert-only, with
+-- the same weighment_id / new_weighment_id meaning as automatic_changes. Manual weighments are
+-- never split, so there are no 'split' rows.
+CREATE TABLE manual_changes (
   id SERIAL PRIMARY KEY,
   entry_id INT NOT NULL REFERENCES manual_entries(id) ON DELETE RESTRICT,
-  weighment_id INT,
-  action changelog_action NOT NULL,
+  weighment_id INT REFERENCES manual_weighments(id) ON DELETE RESTRICT,
+  new_weighment_id INT REFERENCES manual_weighments(id) ON DELETE RESTRICT,
+  action change_action NOT NULL,
   entry_type entry_type NOT NULL,
   old_vehicle_number TEXT,
   new_vehicle_number TEXT,
   reason TEXT NOT NULL,
   actor_id INT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  CONSTRAINT chk_manual_changelogs_reason CHECK (length(trim(reason)) BETWEEN 5 AND 500),
-  CONSTRAINT chk_manual_changelogs_plates CHECK (
+  CONSTRAINT chk_manual_changes_reason CHECK (length(trim(reason)) BETWEEN 5 AND 500),
+  CONSTRAINT chk_manual_changes_plates CHECK (
     (action = 'plate_correction') = (old_vehicle_number IS NOT NULL AND new_vehicle_number IS NOT NULL)
     AND (old_vehicle_number IS NULL) = (new_vehicle_number IS NULL)
-  )
+  ),
+  CONSTRAINT chk_manual_changes_not_split CHECK (action <> 'split'::change_action)
 );
-CREATE INDEX idx_manual_changelogs_entry_id ON manual_changelogs (entry_id);
-CREATE INDEX idx_manual_changelogs_actor_id ON manual_changelogs (actor_id);
-CREATE INDEX idx_manual_changelogs_created_at ON manual_changelogs (created_at DESC);
+CREATE INDEX idx_manual_changes_entry_id ON manual_changes (entry_id);
+CREATE INDEX idx_manual_changes_weighment_id ON manual_changes (weighment_id)
+  WHERE weighment_id IS NOT NULL;
+CREATE INDEX idx_manual_changes_new_weighment_id ON manual_changes (new_weighment_id)
+  WHERE new_weighment_id IS NOT NULL;
+CREATE INDEX idx_manual_changes_actor_id ON manual_changes (actor_id);
+CREATE INDEX idx_manual_changes_created_at ON manual_changes (created_at DESC);
 -- ----------------------------------------------------------------------------
 -- 5. Views
 -- ----------------------------------------------------------------------------
@@ -351,14 +391,27 @@ CREATE INDEX idx_manual_changelogs_created_at ON manual_changelogs (created_at D
 -- The manual view's in_entry_updated_at and out_entry_updated_at were added later, so they come
 -- after the weights.
 
--- Security invoker view joining paired automatic weighments with in/out entries & centers
+-- Security invoker view joining paired automatic weighments with in/out entries & centers.
+-- A split weighment's vehicle_number is the plate it had when it was split (the old plate of the
+-- plate correction that split it), not its entries' current plates.
 CREATE OR REPLACE VIEW automatic_weighments_view WITH (security_invoker = true) AS
 SELECT
   w.id,
   ic.factory_id,
   w.in_entry_id,
   w.out_entry_id,
-  ie.vehicle_number,
+  CASE
+    WHEN w.type = 'split'::weighment_type THEN (
+      SELECT l.old_vehicle_number
+      FROM public.automatic_changes l
+      WHERE l.weighment_id = w.id
+        AND l.action = 'plate_correction'::change_action
+        AND l.new_weighment_id IS DISTINCT FROM w.id
+      ORDER BY l.id DESC
+      LIMIT 1
+    )
+    ELSE ie.vehicle_number
+  END AS vehicle_number,
   w.gross,
   w.tare,
   w.net,
@@ -382,6 +435,7 @@ SELECT
         'id', l.id,
         'entry_id', l.entry_id,
         'weighment_id', l.weighment_id,
+        'new_weighment_id', l.new_weighment_id,
         'action', l.action,
         'entry_type', l.entry_type,
         'old_vehicle_number', l.old_vehicle_number,
@@ -395,10 +449,15 @@ SELECT
       )
       ORDER BY l.created_at DESC, l.id DESC
     )
-    FROM public.automatic_changelogs l
+    FROM public.automatic_changes l
     JOIN public.users lu ON lu.id = l.actor_id
-    WHERE l.entry_id IN (w.in_entry_id, w.out_entry_id)
-  ), '[]'::jsonb) AS changelogs,
+    WHERE l.weighment_id = w.id
+       OR l.new_weighment_id = w.id
+       OR (l.entry_id IN (w.in_entry_id, w.out_entry_id)
+           AND l.weighment_id IS NULL
+           AND l.new_weighment_id IS NULL
+           AND l.created_at <= w.created_at)
+  ), '[]'::jsonb) AS changes,
   w.created_at,
   w.updated_at,
   ie.weight AS in_weight,
@@ -444,6 +503,7 @@ SELECT
         'id', l.id,
         'entry_id', l.entry_id,
         'weighment_id', l.weighment_id,
+        'new_weighment_id', l.new_weighment_id,
         'action', l.action,
         'entry_type', l.entry_type,
         'old_vehicle_number', l.old_vehicle_number,
@@ -457,10 +517,15 @@ SELECT
       )
       ORDER BY l.created_at DESC, l.id DESC
     )
-    FROM public.manual_changelogs l
+    FROM public.manual_changes l
     JOIN public.users lu ON lu.id = l.actor_id
-    WHERE l.entry_id IN (w.in_entry_id, w.out_entry_id)
-  ), '[]'::jsonb) AS changelogs,
+    WHERE l.weighment_id = w.id
+       OR l.new_weighment_id = w.id
+       OR (l.entry_id IN (w.in_entry_id, w.out_entry_id)
+           AND l.weighment_id IS NULL
+           AND l.new_weighment_id IS NULL
+           AND l.created_at <= w.created_at)
+  ), '[]'::jsonb) AS changes,
   w.created_at,
   w.updated_at,
   ie.weight AS in_weight,
@@ -478,8 +543,14 @@ JOIN public.users ou ON ou.id = oe.creator_id;
 -- Entry views: an entry is either the in entry (wi) or the out entry (wo) of its weighment, and
 -- lo/li are the partner entry in each case. Every LEFT JOIN is a plain equality on a unique key,
 -- so the planner drops the ones a query doesn't read (notably the row count behind each page).
--- changelogs is the record's own history, newest first, so the tables know which rows have one
--- without a second request. A weighment's history is that of the two entries it pairs.
+-- changes is the record's own history, newest first, so the tables know which rows have one
+-- without a second request. A weighment's history is every change whose weighment_id or
+-- new_weighment_id is the weighment (so a split weighment keeps the correction that split it, and
+-- a weighment formed by a re-match shows the correction that formed it), plus the changes made to
+-- its entries before they were paired (rows with neither id, up to the weighment's creation).
+-- The automatic view joins on active_in_entry_id / active_out_entry_id, which are NULL on a split
+-- weighment, so an entry still has one row, for the weighment it is in now, and the joins stay
+-- on unique keys. Manual weighments are never split, so the manual view joins the entry ids.
 -- weighment is the entry's full weighment row (as its weighments view returns it), so the tables
 -- can show the weighment without a second request. It is the last column so that
 -- CREATE OR REPLACE VIEW can add it in place, and the weighment views come first because the
@@ -513,6 +584,7 @@ SELECT
         'id', l.id,
         'entry_id', l.entry_id,
         'weighment_id', l.weighment_id,
+        'new_weighment_id', l.new_weighment_id,
         'action', l.action,
         'entry_type', l.entry_type,
         'old_vehicle_number', l.old_vehicle_number,
@@ -526,10 +598,10 @@ SELECT
       )
       ORDER BY l.created_at DESC, l.id DESC
     )
-    FROM public.automatic_changelogs l
+    FROM public.automatic_changes l
     JOIN public.users lu ON lu.id = l.actor_id
     WHERE l.entry_id = e.id
-  ), '[]'::jsonb) AS changelogs,
+  ), '[]'::jsonb) AS changes,
   e.created_at,
   e.updated_at,
   (
@@ -539,8 +611,8 @@ SELECT
   ) AS weighment
 FROM public.automatic_entries e
 JOIN public.centers c ON c.id = e.center_id
-LEFT JOIN public.automatic_weighments wi ON wi.in_entry_id = e.id
-LEFT JOIN public.automatic_weighments wo ON wo.out_entry_id = e.id
+LEFT JOIN public.automatic_weighments wi ON wi.active_in_entry_id = e.id
+LEFT JOIN public.automatic_weighments wo ON wo.active_out_entry_id = e.id
 LEFT JOIN public.automatic_entries lo ON lo.id = wi.out_entry_id
 LEFT JOIN public.automatic_entries li ON li.id = wo.in_entry_id
 LEFT JOIN public.centers lco ON lco.id = lo.center_id
@@ -578,6 +650,7 @@ SELECT
         'id', l.id,
         'entry_id', l.entry_id,
         'weighment_id', l.weighment_id,
+        'new_weighment_id', l.new_weighment_id,
         'action', l.action,
         'entry_type', l.entry_type,
         'old_vehicle_number', l.old_vehicle_number,
@@ -591,10 +664,10 @@ SELECT
       )
       ORDER BY l.created_at DESC, l.id DESC
     )
-    FROM public.manual_changelogs l
+    FROM public.manual_changes l
     JOIN public.users lu ON lu.id = l.actor_id
     WHERE l.entry_id = e.id
-  ), '[]'::jsonb) AS changelogs,
+  ), '[]'::jsonb) AS changes,
   e.created_at,
   e.updated_at,
   (
@@ -612,13 +685,15 @@ LEFT JOIN public.manual_entries li ON li.id = wo.in_entry_id
 LEFT JOIN public.centers lco ON lco.id = lo.center_id
 LEFT JOIN public.centers lci ON lci.id = li.center_id;
 
--- Changelog views: entry is the changed entry's full row (as its entries view returns it), which
--- embeds the entry's weighment, so the tables can show both without a second request. It is the
--- last column so that CREATE OR REPLACE VIEW can add it in place, and the entry views come first
--- because the changelog views read them.
+-- Changes views: entry is the changed entry's full row (as its entries view returns it), which
+-- embeds the entry's current weighment. weighment and new_weighment are the full weighments view
+-- rows of the weighment the entry was in before the change and the one it is in after (NULL when
+-- there is none), so the Changes page can open either without a second request. New columns go
+-- last so that CREATE OR REPLACE VIEW can add them in place, and the entry and weighment views
+-- come first because the changes views read them.
 
--- Security invoker view exposing automatic changelogs with center and actor details
-CREATE OR REPLACE VIEW automatic_changelogs_view WITH (security_invoker = true) AS
+-- Security invoker view exposing automatic changes with center and actor details
+CREATE OR REPLACE VIEW automatic_changes_view WITH (security_invoker = true) AS
 SELECT
   l.id,
   c.factory_id,
@@ -641,14 +716,25 @@ SELECT
     SELECT to_jsonb(ev)
     FROM public.automatic_entries_view ev
     WHERE ev.id = l.entry_id
-  ) AS entry
-FROM public.automatic_changelogs l
+  ) AS entry,
+  l.new_weighment_id,
+  (
+    SELECT to_jsonb(wv)
+    FROM public.automatic_weighments_view wv
+    WHERE wv.id = l.weighment_id
+  ) AS weighment,
+  (
+    SELECT to_jsonb(wv)
+    FROM public.automatic_weighments_view wv
+    WHERE wv.id = l.new_weighment_id
+  ) AS new_weighment
+FROM public.automatic_changes l
 JOIN public.automatic_entries e ON e.id = l.entry_id
 JOIN public.centers c ON c.id = e.center_id
 JOIN public.users u ON u.id = l.actor_id;
 
--- Security invoker view exposing manual changelogs with center and actor details
-CREATE OR REPLACE VIEW manual_changelogs_view WITH (security_invoker = true) AS
+-- Security invoker view exposing manual changes with center and actor details
+CREATE OR REPLACE VIEW manual_changes_view WITH (security_invoker = true) AS
 SELECT
   l.id,
   c.factory_id,
@@ -671,14 +757,25 @@ SELECT
     SELECT to_jsonb(ev)
     FROM public.manual_entries_view ev
     WHERE ev.id = l.entry_id
-  ) AS entry
-FROM public.manual_changelogs l
+  ) AS entry,
+  l.new_weighment_id,
+  (
+    SELECT to_jsonb(wv)
+    FROM public.manual_weighments_view wv
+    WHERE wv.id = l.weighment_id
+  ) AS weighment,
+  (
+    SELECT to_jsonb(wv)
+    FROM public.manual_weighments_view wv
+    WHERE wv.id = l.new_weighment_id
+  ) AS new_weighment
+FROM public.manual_changes l
 JOIN public.manual_entries e ON e.id = l.entry_id
 JOIN public.centers c ON c.id = e.center_id
 JOIN public.users u ON u.id = l.actor_id;
 
 -- Users with is_linked: true when another record references the user through an ON DELETE
--- RESTRICT key (a manual entry they created, a changelog they wrote, or a support request), so
+-- RESTRICT key (a manual entry they created, a change they made, or a support request), so
 -- the account can't be deleted. The users table reads this so it can explain that up front
 -- instead of sending a delete the database refuses.
 CREATE OR REPLACE VIEW users_view WITH (security_invoker = true) AS
@@ -692,8 +789,8 @@ SELECT
   u.updated_at,
   (
     EXISTS (SELECT 1 FROM public.manual_entries e WHERE e.creator_id = u.id)
-    OR EXISTS (SELECT 1 FROM public.automatic_changelogs l WHERE l.actor_id = u.id)
-    OR EXISTS (SELECT 1 FROM public.manual_changelogs l WHERE l.actor_id = u.id)
+    OR EXISTS (SELECT 1 FROM public.automatic_changes l WHERE l.actor_id = u.id)
+    OR EXISTS (SELECT 1 FROM public.manual_changes l WHERE l.actor_id = u.id)
     OR EXISTS (SELECT 1 FROM public.support_requests s WHERE s.created_by = u.id)
   ) AS is_linked
 FROM public.users u;
@@ -881,8 +978,8 @@ BEGIN
   PERFORM reset_table_sequence('manual_entries');
   PERFORM reset_table_sequence('automatic_weighments');
   PERFORM reset_table_sequence('manual_weighments');
-  PERFORM reset_table_sequence('automatic_changelogs');
-  PERFORM reset_table_sequence('manual_changelogs');
+  PERFORM reset_table_sequence('automatic_changes');
+  PERFORM reset_table_sequence('manual_changes');
 END;
 $$;
 
@@ -981,6 +1078,10 @@ BEGIN
     RAISE EXCEPTION 'Weighment not found';
   END IF;
 
+  IF v_weighment.type = 'split'::weighment_type THEN
+    RAISE EXCEPTION 'Weighment was split by a plate correction';
+  END IF;
+
   IF NOT (v_weighment.in_vehicle_number = ANY (v_locked_plates)
           AND v_weighment.out_vehicle_number = ANY (v_locked_plates)) THEN
     RAISE EXCEPTION 'Record was changed by another request; retry';
@@ -1010,9 +1111,9 @@ BEGIN
     RAISE EXCEPTION 'Plate is unchanged';
   END IF;
 
-  INSERT INTO public.automatic_changelogs
-    (entry_id, weighment_id, action, entry_type, old_vehicle_number, new_vehicle_number, reason, actor_id)
-  SELECT e.id, p_weighment_id, 'plate_correction', e.type, e.vehicle_number, p_vehicle_number, p_reason, p_actor_id
+  INSERT INTO public.automatic_changes
+    (entry_id, weighment_id, new_weighment_id, action, entry_type, old_vehicle_number, new_vehicle_number, reason, actor_id)
+  SELECT e.id, p_weighment_id, p_weighment_id, 'plate_correction', e.type, e.vehicle_number, p_vehicle_number, p_reason, p_actor_id
   FROM public.automatic_entries e
   WHERE e.id IN (v_weighment.in_entry_id, v_weighment.out_entry_id)
     AND e.vehicle_number <> p_vehicle_number;
@@ -1027,9 +1128,17 @@ BEGIN
 END;
 $$;
 
--- Correct the plate on a single automatic entry. If it was linked, its weighment is
--- deleted and both entries are re-matched by plate (backward first, then forward) among
--- unlinked, non-void entries in the same factory. Returns the weighments created.
+-- Correct the plate on a single automatic entry. If it was linked, its weighment is marked
+-- 'split' (kept, never deleted) and both entries are re-matched by plate (backward first, then
+-- forward) among unlinked, non-void entries in the same factory. "Linked" always means in a
+-- weighment that isn't split, read through active_in_entry_id / active_out_entry_id. Returns the
+-- weighments created.
+-- The corrected entry gets a 'plate_correction' row and, if it was linked, its former partner a
+-- 'split' row; both carry the split weighment as weighment_id and the weighment the re-match put
+-- each in (or NULL) as new_weighment_id. They are written after the re-match, so the table stays
+-- insert-only. A candidate the re-match pulls in gets no row of its own (the new weighment's
+-- history shows it through new_weighment_id); re-forming the same pair still splits the old
+-- weighment and forms a new one.
 CREATE OR REPLACE FUNCTION correct_automatic_entry_plate(
   p_entry_id int,
   p_factory_id int,
@@ -1072,7 +1181,7 @@ BEGIN
      OR e.id IN (
        SELECT CASE WHEN w.in_entry_id = p_entry_id THEN w.out_entry_id ELSE w.in_entry_id END
        FROM public.automatic_weighments w
-       WHERE w.in_entry_id = p_entry_id OR w.out_entry_id = p_entry_id
+       WHERE (w.active_in_entry_id = p_entry_id OR w.active_out_entry_id = p_entry_id)
      );
   PERFORM lock_automatic_plates(p_factory_id, v_locked_plates);
 
@@ -1106,12 +1215,19 @@ BEGIN
     RAISE EXCEPTION 'Plate is unchanged';
   END IF;
 
-  SELECT w.id, w.in_entry_id, w.out_entry_id, pe.vehicle_number AS partner_vehicle_number
+  -- The partner's type is read before the reset below, for its 'split' row
+  SELECT
+    w.id,
+    w.in_entry_id,
+    w.out_entry_id,
+    pe.id AS partner_id,
+    pe.type AS partner_type,
+    pe.vehicle_number AS partner_vehicle_number
   INTO v_weighment
   FROM public.automatic_weighments w
   JOIN public.automatic_entries pe
     ON pe.id = CASE WHEN w.in_entry_id = p_entry_id THEN w.out_entry_id ELSE w.in_entry_id END
-  WHERE w.in_entry_id = p_entry_id OR w.out_entry_id = p_entry_id
+  WHERE (w.active_in_entry_id = p_entry_id OR w.active_out_entry_id = p_entry_id)
   FOR UPDATE OF w, pe;
 
   IF v_weighment.id IS NOT NULL
@@ -1119,23 +1235,18 @@ BEGIN
     RAISE EXCEPTION 'Record was changed by another request; retry';
   END IF;
 
-  -- v_weighment.id stays NULL when the entry is unlinked
-  INSERT INTO public.automatic_changelogs
-    (entry_id, weighment_id, action, entry_type, old_vehicle_number, new_vehicle_number, reason, actor_id)
-  VALUES
-    (p_entry_id, v_weighment.id, 'plate_correction', v_entry.type, v_entry.vehicle_number, p_vehicle_number, p_reason, p_actor_id);
-
   IF v_weighment.id IS NOT NULL THEN
-    DELETE FROM public.automatic_weighments WHERE id = v_weighment.id;
+    -- Only type changes, so trg_automatic_weighments_auto_populate (which fires on the entry
+    -- columns) leaves the split weighment's figures as they were.
+    UPDATE public.automatic_weighments
+    SET type = 'split'::weighment_type
+    WHERE id = v_weighment.id;
 
     UPDATE public.automatic_entries
     SET type = 'in'::entry_type
     WHERE id IN (v_weighment.in_entry_id, v_weighment.out_entry_id);
 
-    v_rematch_ids := v_rematch_ids || CASE
-      WHEN v_weighment.in_entry_id = p_entry_id THEN v_weighment.out_entry_id
-      ELSE v_weighment.in_entry_id
-    END;
+    v_rematch_ids := v_rematch_ids || v_weighment.partner_id;
   END IF;
 
   UPDATE public.automatic_entries
@@ -1146,7 +1257,7 @@ BEGIN
     -- Already re-paired (the edited entry matched its former partner)
     CONTINUE WHEN EXISTS (
       SELECT 1 FROM public.automatic_weighments w
-      WHERE w.in_entry_id = v_id OR w.out_entry_id = v_id
+      WHERE (w.active_in_entry_id = v_id OR w.active_out_entry_id = v_id)
     );
 
     SELECT e.vehicle_number INTO v_plate FROM public.automatic_entries e WHERE e.id = v_id;
@@ -1161,7 +1272,7 @@ BEGIN
       AND e.id < v_id
       AND NOT EXISTS (
         SELECT 1 FROM public.automatic_weighments w
-        WHERE w.in_entry_id = e.id OR w.out_entry_id = e.id
+        WHERE (w.active_in_entry_id = e.id OR w.active_out_entry_id = e.id)
       )
     ORDER BY e.id DESC
     LIMIT 1;
@@ -1177,7 +1288,7 @@ BEGIN
         AND e.id > v_id
         AND NOT EXISTS (
           SELECT 1 FROM public.automatic_weighments w
-          WHERE w.in_entry_id = e.id OR w.out_entry_id = e.id
+          WHERE (w.active_in_entry_id = e.id OR w.active_out_entry_id = e.id)
         )
       ORDER BY e.id ASC
       LIMIT 1;
@@ -1191,6 +1302,31 @@ BEGIN
       v_created_ids := v_created_ids || v_weighment_id;
     END IF;
   END LOOP;
+
+  -- v_weighment.id stays NULL when the entry was unlinked; new_weighment_id is the weighment each
+  -- entry is in now, after the re-match
+  INSERT INTO public.automatic_changes
+    (entry_id, weighment_id, new_weighment_id, action, entry_type, old_vehicle_number, new_vehicle_number, reason, actor_id)
+  SELECT
+    x.entry_id,
+    v_weighment.id,
+    (
+      SELECT w.id FROM public.automatic_weighments w
+      WHERE (w.active_in_entry_id = x.entry_id OR w.active_out_entry_id = x.entry_id)
+    ),
+    x.action,
+    x.entry_type,
+    x.old_vehicle_number,
+    x.new_vehicle_number,
+    p_reason,
+    p_actor_id
+  FROM (
+    VALUES
+      (p_entry_id, 'plate_correction'::change_action, v_entry.type, v_entry.vehicle_number, p_vehicle_number, 1),
+      (v_weighment.partner_id, 'split'::change_action, v_weighment.partner_type, NULL::text, NULL::text, 2)
+  ) AS x(entry_id, action, entry_type, old_vehicle_number, new_vehicle_number, ord)
+  WHERE x.entry_id IS NOT NULL
+  ORDER BY x.ord;
 
   RETURN jsonb_build_object('weighment_ids', to_jsonb(v_created_ids));
 END;
@@ -1296,7 +1432,7 @@ BEGIN
   IF EXISTS (
     SELECT 1
     FROM public.automatic_weighments w
-    WHERE w.in_entry_id = p_entry_id OR w.out_entry_id = p_entry_id
+    WHERE (w.active_in_entry_id = p_entry_id OR w.active_out_entry_id = p_entry_id)
   ) THEN
     RAISE EXCEPTION 'Entry is linked to a weighment and cannot be voided directly';
   END IF;
@@ -1305,7 +1441,7 @@ BEGIN
   SET type = 'void'::entry_type, updated_at = now()
   WHERE id = p_entry_id;
 
-  INSERT INTO public.automatic_changelogs (entry_id, action, entry_type, reason, actor_id)
+  INSERT INTO public.automatic_changes (entry_id, action, entry_type, reason, actor_id)
   VALUES (p_entry_id, 'void', v_entry.type, p_reason, p_actor_id);
 END;
 $$;
@@ -1363,7 +1499,7 @@ BEGIN
   SET type = 'void'::entry_type
   WHERE id = p_entry_id;
 
-  INSERT INTO public.manual_changelogs (entry_id, action, entry_type, reason, actor_id)
+  INSERT INTO public.manual_changes (entry_id, action, entry_type, reason, actor_id)
   VALUES (p_entry_id, 'void', v_entry.type, p_reason, p_actor_id);
 END;
 $$;
@@ -1413,6 +1549,10 @@ BEGIN
     RAISE EXCEPTION 'Weighment not found';
   END IF;
 
+  IF v_weighment.type = 'split'::weighment_type THEN
+    RAISE EXCEPTION 'Weighment was split by a plate correction';
+  END IF;
+
   IF NOT (v_weighment.in_vehicle_number = ANY (v_plates)
           AND v_weighment.out_vehicle_number = ANY (v_plates)) THEN
     RAISE EXCEPTION 'Record was changed by another request; retry';
@@ -1427,8 +1567,8 @@ BEGIN
   WHERE id = p_weighment_id;
 
   -- Log before the update so entry_type records each entry's type before the void
-  INSERT INTO public.automatic_changelogs (entry_id, weighment_id, action, entry_type, reason, actor_id)
-  SELECT e.id, p_weighment_id, 'void', e.type, p_reason, p_actor_id
+  INSERT INTO public.automatic_changes (entry_id, weighment_id, new_weighment_id, action, entry_type, reason, actor_id)
+  SELECT e.id, p_weighment_id, p_weighment_id, 'void', e.type, p_reason, p_actor_id
   FROM public.automatic_entries e
   WHERE e.id IN (v_weighment.in_entry_id, v_weighment.out_entry_id);
 
@@ -1497,8 +1637,8 @@ BEGIN
   WHERE id = p_weighment_id;
 
   -- Log before the update so entry_type records each entry's type before the void
-  INSERT INTO public.manual_changelogs (entry_id, weighment_id, action, entry_type, reason, actor_id)
-  SELECT e.id, p_weighment_id, 'void', e.type, p_reason, p_actor_id
+  INSERT INTO public.manual_changes (entry_id, weighment_id, new_weighment_id, action, entry_type, reason, actor_id)
+  SELECT e.id, p_weighment_id, p_weighment_id, 'void', e.type, p_reason, p_actor_id
   FROM public.manual_entries e
   WHERE e.id IN (v_weighment.in_entry_id, v_weighment.out_entry_id);
 
@@ -1536,7 +1676,7 @@ BEGIN
   INTO v_existing
   FROM public.automatic_entries e
   LEFT JOIN public.automatic_weighments w
-    ON w.in_entry_id = e.id OR w.out_entry_id = e.id
+    ON w.active_in_entry_id = e.id OR w.active_out_entry_id = e.id
   WHERE e.idempotency_key = p_idempotency_key;
 
   IF FOUND THEN
@@ -1571,7 +1711,7 @@ BEGIN
   INTO v_existing
   FROM public.automatic_entries e
   LEFT JOIN public.automatic_weighments w
-    ON w.in_entry_id = e.id OR w.out_entry_id = e.id
+    ON w.active_in_entry_id = e.id OR w.active_out_entry_id = e.id
   WHERE e.idempotency_key = p_idempotency_key;
 
   IF FOUND THEN
@@ -1612,7 +1752,7 @@ BEGIN
   v_is_out := v_candidate_id IS NOT NULL AND NOT EXISTS (
     SELECT 1
     FROM public.automatic_weighments w
-    WHERE w.in_entry_id = v_candidate_id OR w.out_entry_id = v_candidate_id
+    WHERE (w.active_in_entry_id = v_candidate_id OR w.active_out_entry_id = v_candidate_id)
   );
 
   INSERT INTO public.automatic_entries (center_id, vehicle_number, weight, images, idempotency_key, type)
@@ -1930,8 +2070,8 @@ ALTER TABLE public.automatic_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.manual_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.automatic_weighments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.manual_weighments ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.automatic_changelogs ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.manual_changelogs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.automatic_changes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.manual_changes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.schema_migrations ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated;

@@ -77,6 +77,7 @@ const change = {
   id: 1,
   entry_id: 901,
   weighment_id: 412,
+  new_weighment_id: 412,
   action: "plate_correction" as const,
   entry_type: "in" as const,
   old_vehicle_number: "OD02AB1284",
@@ -110,7 +111,7 @@ const automaticWeighment: AutomaticWeighment = {
   in_images: ["https://img/in.jpg"],
   out_images: ["https://img/out.jpg"],
   images: ["https://img/in.jpg", "https://img/out.jpg"],
-  changelogs: [change],
+  changes: [change],
   created_at: "2026-12-14T05:40:51+00:00",
   updated_at: "2026-12-14T06:01:00+00:00",
   in_entry_created_at: "2026-12-14T04:12:09+00:00",
@@ -153,7 +154,7 @@ const automaticEntry: AutomaticEntry = {
   linked_entry_center_id: 3,
   linked_entry_center_name: "North Gate",
   images: ["https://img/out.jpg"],
-  changelogs: [],
+  changes: [],
   created_at: "2026-12-14T05:40:51+00:00",
   updated_at: "2026-12-14T05:40:51+00:00",
   weighment: automaticWeighment,
@@ -214,11 +215,12 @@ test("a weighment is nested by side and drops internal fields", () => {
   const record = toPublicWeighment(automaticWeighment, "automatic");
   expect(record).toEqual({
     ...weighmentBody,
-    changelogs: [
+    changes: [
       {
         action: "plate_correction",
         entry_id: 901,
         weighment_id: 412,
+        new_weighment_id: 412,
         entry_type: "in",
         old_vehicle_number: "OD02AB1284",
         new_vehicle_number: "OD02AB1234",
@@ -229,6 +231,50 @@ test("a weighment is nested by side and drops internal fields", () => {
     ],
     created_at: "2026-12-14T05:40:51+00:00",
     updated_at: "2026-12-14T06:01:00+00:00",
+  });
+  expect(JSON.stringify(record)).not.toMatch(HIDDEN_KEYS);
+});
+
+test("a split weighment keeps its type and its changes say where each entry went", () => {
+  const record = toPublicWeighment(
+    {
+      ...automaticWeighment,
+      type: "split",
+      vehicle_number: "OD02AB1284",
+      changes: [
+        {
+          ...change,
+          weighment_id: 412,
+          new_weighment_id: 430,
+          old_vehicle_number: "OD02AB1234",
+          new_vehicle_number: "OD02AB9999",
+        },
+        {
+          ...change,
+          id: 2,
+          entry_id: 917,
+          action: "split",
+          entry_type: "out",
+          weighment_id: 412,
+          new_weighment_id: null,
+          old_vehicle_number: null,
+          new_vehicle_number: null,
+        },
+      ],
+    },
+    "automatic",
+  );
+  expect(record.type).toBe("split");
+  expect(record.vehicle_number).toBe("OD02AB1284");
+  expect(record.changes.map((c) => [c.action, c.weighment_id, c.new_weighment_id])).toEqual([
+    ["plate_correction", 412, 430],
+    ["split", 412, null],
+  ]);
+  expect(record.changes[1]).toMatchObject({
+    entry_id: 917,
+    entry_type: "out",
+    old_vehicle_number: null,
+    new_vehicle_number: null,
   });
   expect(JSON.stringify(record)).not.toMatch(HIDDEN_KEYS);
 });
@@ -256,7 +302,7 @@ test("an entry carries its weighment in the same shape as the weighments list, w
       created_at: "2026-12-14T05:40:51+00:00",
       updated_at: "2026-12-14T06:01:00+00:00",
     },
-    changelogs: [],
+    changes: [],
     created_at: "2026-12-14T05:40:51+00:00",
     updated_at: "2026-12-14T05:40:51+00:00",
   });
@@ -445,7 +491,12 @@ test("a page past the end is empty and still gives the total", async () => {
 
 test("the proxy lets factory GETs under /api/v1 through to the route, which checks the key", async () => {
   const { isFactoryApi } = await import("../lib/proxy/routes.ts");
-  for (const path of ["weighments/automatic", "weighments/manual", "entries/automatic", "entries/manual"]) {
+  for (const path of [
+    "weighments/automatic",
+    "weighments/manual",
+    "entries/automatic",
+    "entries/manual",
+  ]) {
     expect(isFactoryApi(new NextRequest(`http://localhost/api/v1/${path}`))).toBe(true);
   }
   expect(

@@ -10,7 +10,7 @@ import { seedUsers } from "./users.ts";
 import { seedCenters } from "./centers.ts";
 import { seedEntries } from "./entries.ts";
 import { seedWeighments } from "./weighments.ts";
-import { seedChangelogs } from "./changelogs.ts";
+import { seedChanges } from "./changes.ts";
 import type { SeedContext } from "./types.ts";
 
 async function main() {
@@ -52,8 +52,8 @@ async function main() {
   // 5. Weighments Pairs (Trigger-driven gross/tare/type computation)
   const weighments = await seedWeighments({ automatic, manual });
 
-  // 6. Changelogs (voids & plate corrections on a few of the records above)
-  await seedChangelogs({ ctx, entries: { automatic, manual }, weighments });
+  // 6. Changes (voids & plate corrections on a few of the records above)
+  await seedChanges({ ctx, entries: { automatic, manual }, weighments });
 
   console.log("\n=================================================");
   console.log("🎉 Test database seeding complete with zero errors!");

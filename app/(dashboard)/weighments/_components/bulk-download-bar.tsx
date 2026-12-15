@@ -3,22 +3,22 @@
 import { DataTableBulkActionsBar } from "@/components/data-table";
 import { Button } from "@/components/ui/button";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Loading03Icon, PrinterIcon } from "@hugeicons/core-free-icons";
-import type { Weighment } from "@/lib/schemas/weighments";
+import { Download01Icon, Loading03Icon } from "@hugeicons/core-free-icons";
+import { isRetiredRecordType, type Weighment } from "@/lib/schemas/weighments";
 
-/** Shown while weighments are selected: prints the slips of the ones that aren't void. */
-export function BulkPrintBar({
+/** Shown while weighments are selected: downloads the slips of the ones that aren't void or split. */
+export function BulkDownloadBar({
   selectedRows,
   onClearSelection,
-  onPrint,
-  isPrinting,
+  onDownload,
+  isDownloading,
 }: {
   selectedRows: Weighment[];
   onClearSelection: () => void;
-  onPrint: (printable: Weighment[]) => void;
-  isPrinting: boolean;
+  onDownload: (downloadable: Weighment[]) => void;
+  isDownloading: boolean;
 }) {
-  const printable = selectedRows.filter((w) => w.type !== "void");
+  const downloadable = selectedRows.filter((w) => !isRetiredRecordType(w.type));
 
   return (
     <DataTableBulkActionsBar
@@ -29,16 +29,20 @@ export function BulkPrintBar({
       <Button
         variant="outline"
         size="xs"
-        disabled={isPrinting || printable.length === 0}
-        onClick={() => onPrint(printable)}
-        title={printable.length === 0 ? "Voided weighments cannot be printed" : undefined}
+        disabled={isDownloading || downloadable.length === 0}
+        onClick={() => onDownload(downloadable)}
+        title={
+          downloadable.length === 0
+            ? "Slips can't be downloaded for void or split weighments"
+            : undefined
+        }
         className="h-6 gap-1.5 text-2xs"
       >
         <HugeiconsIcon
-          icon={isPrinting ? Loading03Icon : PrinterIcon}
-          className={isPrinting ? "size-3.5 animate-spin" : "size-3.5"}
+          icon={isDownloading ? Loading03Icon : Download01Icon}
+          className={isDownloading ? "size-3.5 animate-spin" : "size-3.5"}
         />
-        <span>Print PDF</span>
+        <span>Download PDF</span>
       </Button>
     </DataTableBulkActionsBar>
   );

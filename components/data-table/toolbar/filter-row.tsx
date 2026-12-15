@@ -25,11 +25,12 @@ export function DataTableFilterRow<TData extends RowData>({
 }: {
   instance: UseDataTableReturn<TData>;
   filterConfigs: DataTableFilterConfig[];
-  /** Saved filters and their options are known; until then the row is held back, hidden. */
+  /** The filters' options have arrived; until then the row is held back, hidden. */
   filtersReady: boolean;
   className?: string;
 }) {
   const {
+    table,
     dateRange,
     setDateRange,
     tableState,
@@ -44,9 +45,9 @@ export function DataTableFilterRow<TData extends RowData>({
   } = instance;
   const filters = tableState.filters;
 
-  // A saved choice can name a user or center that has since been removed. Drop the ids that the
-  // lists no longer hold, again whenever a re-fetch changes them, so the filter and its rows agree. A removed user or center
-  // has no rows, so the page stays where it was.
+  // A saved choice can name a user or center that has since been removed. Drop the ids the lists
+  // no longer hold, again whenever a re-fetch changes them, so the filter and its rows agree. A
+  // removed user or center has no rows, so the page stays where it was.
   useEffect(() => {
     if (!filtersReady) return;
     for (const config of filterConfigs) {
@@ -58,7 +59,7 @@ export function DataTableFilterRow<TData extends RowData>({
 
   return (
     <div className={className}>
-      {/* Until saved filters and their options are known, the row keeps its real size but
+      {/* Until the filters' options are known, the row keeps its real size but
       stays hidden, so a saved choice never flashes as "All ..." and nothing below shifts.
       The table's own spinner is the only one on screen meanwhile. */}
       <div
@@ -79,11 +80,17 @@ export function DataTableFilterRow<TData extends RowData>({
           ))}
         </div>
 
-        {hasActiveFilters && <DataTableClearButton label="Clear filters" onClick={resetAllFilters} />}
+        {hasActiveFilters && (
+          <DataTableClearButton label="Clear filters" onClick={resetAllFilters} />
+        )}
 
         {hasActiveSorts && (
           <DataTableCriteriaBar
             sorting={sorting}
+            getColumnMeta={(columnId) => {
+              const meta = table.getAllFlatColumnsById()[columnId]?.columnDef.meta;
+              return { title: meta?.title ?? columnId.replace(/_/g, " "), icon: meta?.icon };
+            }}
             onSortingChange={setSorting}
             onRemoveSort={removeSort}
             onResetSorts={resetSorting}

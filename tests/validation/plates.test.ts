@@ -51,7 +51,6 @@ test("Vehicle number normalization and validation", () => {
 });
 
 test("correctPlateSchema normalizes and enforces 8-11 characters", () => {
-  // correctPlateSchema: normalizes + enforces 8-11 length
   assert.equal(correctPlateSchema.parse("  mh-12 ab 1028 "), "MH12AB1028");
   assert.ok(!correctPlateSchema.safeParse("DL1A123").success); // 7 chars (< 8)
   assert.ok(!correctPlateSchema.safeParse(NO_PLATE_DETECTED).success);

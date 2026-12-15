@@ -106,7 +106,7 @@ export function UsersDataTable() {
 
       {userToEdit && (
         <EditUserDialog
-          open={Boolean(userToEdit)}
+          open
           onOpenChange={(open) => {
             if (!open) setUserToEdit(null);
           }}

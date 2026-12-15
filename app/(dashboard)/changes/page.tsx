@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
-import { ChangelogView } from "./_components/changelog-view";
+import { ChangesView } from "./_components/changes-view";
 
 // BootingScreen renders pages only in the browser, once saved table state has loaded, so the
 // server has nothing to validate for instant navigation here.
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Changelog",
+  title: "Changes",
   description: "Voids and plate corrections on entries and weighments, with reasons.",
 };
 
-export default function ChangelogPage() {
-  return <ChangelogView />;
+export default function ChangesPage() {
+  return <ChangesView />;
 }

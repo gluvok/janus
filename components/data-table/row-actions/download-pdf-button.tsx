@@ -1,16 +1,16 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Loading03Icon, PrinterIcon } from "@hugeicons/core-free-icons";
+import { Download01Icon, Loading03Icon } from "@hugeicons/core-free-icons";
 
-/** The details dialog's Print PDF button; when printing is unavailable it reads as muted. */
-export function PrintPdfButton({
+/** The details dialog's Download PDF button; when downloading is unavailable it reads as muted. */
+export function DownloadPdfButton({
   onClick,
-  isPrinting,
+  isDownloading,
   unavailable,
 }: {
   onClick: () => void;
-  isPrinting: boolean;
+  isDownloading: boolean;
   unavailable: boolean;
 }) {
   return (
@@ -19,16 +19,16 @@ export function PrintPdfButton({
       variant="outline"
       size="sm"
       onClick={onClick}
-      disabled={isPrinting}
+      disabled={isDownloading}
       aria-disabled={unavailable || undefined}
       className={cn("h-8 gap-1.5 text-xs", unavailable && "text-muted-foreground")}
     >
       <HugeiconsIcon
-        icon={isPrinting ? Loading03Icon : PrinterIcon}
-        className={cn("size-3.5", !unavailable && "text-primary", isPrinting && "animate-spin")}
+        icon={isDownloading ? Loading03Icon : Download01Icon}
+        className={cn("size-3.5", !unavailable && "text-primary", isDownloading && "animate-spin")}
         data-icon="inline-start"
       />
-      <span>{isPrinting ? "Preparing…" : "Print PDF"}</span>
+      <span>{isDownloading ? "Preparing…" : "Download PDF"}</span>
     </Button>
   );
 }

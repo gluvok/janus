@@ -82,7 +82,7 @@ export function EntriesDataTable({ mode }: { mode: EntityMode }) {
     onCorrectPlate: canEditPlate ? dialogs.onCorrectPlate : undefined,
     canVoid,
     onVoid: dialogs.onVoid,
-    onViewChangelog: dialogs.onViewChangelog,
+    onViewChanges: dialogs.onViewChanges,
     onViewWeighment: (weighment) => {
       setLinkedWeighment(weighment);
       setIsLinkedWeighmentOpen(true);

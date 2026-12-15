@@ -32,8 +32,9 @@ export async function createSession(userId: number): Promise<{ token: string; ex
   });
 
   if (error) {
-    console.error("[createSession] Failed to create session:", error);
-    throw new AuthError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
+    throw new AuthError("[createSession] Insert failed", StatusCodes.INTERNAL_SERVER_ERROR, {
+      cause: error,
+    });
   }
 
   return { token, expiresAt };

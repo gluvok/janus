@@ -6,7 +6,7 @@ import { CHANGE_REASON_MAX_LENGTH } from "@/lib/validation/helpers";
 import { CharacterCount } from "./character-count";
 import { FormField } from "./form-field";
 
-/** The reason a change is made (a void, a plate correction), saved to the changelog. */
+/** The reason a change is made (a void, a plate correction), recorded in Changes. */
 export function ReasonField<T extends FieldValues, N extends FieldPath<T>>({
   control,
   name,
@@ -25,7 +25,7 @@ export function ReasonField<T extends FieldValues, N extends FieldPath<T>>({
       label="Reason"
       description={
         <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
-          <span>Saved to the changelog with your name.</span>
+          <span>Recorded in Changes with your name.</span>
           <CharacterCount control={control} name={name} max={CHANGE_REASON_MAX_LENGTH} />
         </span>
       }

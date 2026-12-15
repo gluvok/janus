@@ -9,6 +9,7 @@ import {
   FormRequiredNotice,
   FormRootError,
   setFormServerError,
+  SubmitButton,
 } from "@/components/forms";
 import { FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -21,7 +22,6 @@ import {
   type CreateFactoryInput,
   type CreatedFactory,
 } from "@/lib/schemas/onboarding";
-import { SubmitButton } from "@/components/forms";
 import { addFactoryToCache } from "./use-admin-factories";
 
 export function CreateFactoryStep({

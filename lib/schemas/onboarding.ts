@@ -2,14 +2,14 @@ import * as z from "zod";
 
 export const MAX_CENTERS_PER_FACTORY = 50;
 
-/**
- * The name is capped at 37 characters so that "Center 50 of <name>" and "Admin <name>" both
- * fit the 50-character limit on center and user names.
- */
 export const adminPasswordSchema = z.strictObject({
   password: z.string().min(1, { error: "Enter the admin password." }),
 });
 
+/**
+ * The name is capped at 37 characters so that "Center 50 of <name>" and "Admin <name>" both
+ * fit the 50-character limit on center and user names.
+ */
 export const createFactorySchema = z.strictObject({
   name: z
     .string()
@@ -39,6 +39,8 @@ export type AddCentersInput = z.infer<typeof addCentersSchema>;
 
 export interface CreatedFactory {
   factory: { id: number; name: string };
+  /** The factory's own key for /api/v1, shown once. */
+  api_key: string;
   admin: { username: string; password: string };
   centers: { name: string; api_key: string }[];
 }
@@ -55,13 +57,17 @@ export interface AddedCenters {
   centers: { name: string; api_key: string }[];
 }
 
-/** "Acme Sugar" → acme_sugar_admin. The password is random and made by the server. */
-export function adminUsername(factoryName: string): string {
-  const slug = factoryName
+/** "Acme Sugar" → acme_sugar. */
+export function factorySlug(factoryName: string): string {
+  return factoryName
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "");
-  return `${slug}_admin`;
+}
+
+/** "Acme Sugar" → acme_sugar_admin. The password is random and made by the server. */
+export function adminUsername(factoryName: string): string {
+  return `${factorySlug(factoryName)}_admin`;
 }
 
 /** The database limit on center names (chk_centers_name). */

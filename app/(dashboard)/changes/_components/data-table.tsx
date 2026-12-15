@@ -15,14 +15,15 @@ import {
   CircleMinusIcon,
   Edit01Icon,
   Layers01Icon,
+  Unlink02Icon,
   UserEdit01Icon,
 } from "@hugeicons/core-free-icons";
 import { appIcons } from "@/lib/icons";
 import { useFilterOptions } from "@/hooks/use-filter-options";
 import { formatCenterOptions, formatUserOptions } from "@/lib/table/filter-helpers";
 import type { EntityMode } from "@/stores/use-mode-store";
-import { changelogColumns } from "./columns";
-import type { Changelog } from "@/lib/schemas/changelog";
+import { changesColumns } from "./columns";
+import type { Changes } from "@/lib/schemas/changes";
 
 const ACTION_OPTIONS: FacetedFilterOption[] = [
   { label: "All actions", value: "all", icon: Layers01Icon },
@@ -30,24 +31,32 @@ const ACTION_OPTIONS: FacetedFilterOption[] = [
   { label: "Plate correction", value: "plate_correction", icon: Edit01Icon },
 ];
 
+/** Only automatic weighments are split, by a plate correction on one of their entries. */
+const SPLIT_OPTION: FacetedFilterOption = { label: "Split", value: "split", icon: Unlink02Icon };
+
 const ENTRY_TYPE_OPTIONS: FacetedFilterOption[] = [
   { label: "All entry types", value: "all", icon: Layers01Icon },
   { label: "In", value: "in", icon: ArrowDownRight01Icon },
   { label: "Out", value: "out", icon: ArrowUpRight01Icon },
 ];
 
-export function ChangelogDataTable({ mode }: { mode: EntityMode }) {
+export function ChangesDataTable({ mode }: { mode: EntityMode }) {
   // Changes are made by users in both modes, so the user list is always needed.
   const filterOptions = useFilterOptions({ includeUsers: true });
 
-  const dataTable = useDataTable<Changelog>({
-    tableId: `${mode}_changelogs`,
-    columns: changelogColumns,
-    fetchData: endpointFetcher(`/api/changelogs/${mode}`),
+  const dataTable = useDataTable<Changes>({
+    tableId: `${mode}_changes`,
+    columns: changesColumns,
+    fetchData: endpointFetcher(`/api/changes/${mode}`),
   });
 
   const filterConfigs: DataTableFilterConfig[] = [
-    { key: "action", title: "Action", options: ACTION_OPTIONS, categoryIcon: appIcons.changelog },
+    {
+      key: "action",
+      title: "Action",
+      options: mode === "automatic" ? [...ACTION_OPTIONS, SPLIT_OPTION] : ACTION_OPTIONS,
+      categoryIcon: appIcons.changes,
+    },
     {
       key: "entry_type",
       title: "Entry Type",
@@ -71,10 +80,10 @@ export function ChangelogDataTable({ mode }: { mode: EntityMode }) {
   return (
     <DataTableLayout
       instance={dataTable}
-      searchPlaceholder={`Search ${mode} changelog...`}
+      searchPlaceholder={`Search ${mode} changes...`}
       filterConfigs={filterConfigs}
       filtersLoading={filterOptions.loading}
-      getRowClassName={(log) => (log.action === "void" ? VOID_ROW_CLASS : undefined)}
+      getRowClassName={(log) => (log.action === "plate_correction" ? undefined : VOID_ROW_CLASS)}
     />
   );
 }

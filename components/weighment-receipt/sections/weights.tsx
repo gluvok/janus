@@ -7,6 +7,7 @@ import {
 import { appIcons, type AppIcon } from "@/lib/icons";
 import { ReceiptIcon, ReceiptSection } from "./section";
 import { formatNumber } from "@/lib/utils";
+import type { EntryType } from "@/lib/schemas/entries";
 
 interface WeightMetricCardProps {
   label: string;
@@ -81,13 +82,7 @@ export function WeighmentReceiptWeights({ weighment }: { weighment: CommonWeight
   );
 }
 
-export function EntryReceiptWeight({
-  weight,
-  type,
-}: {
-  weight: number;
-  type: "in" | "out" | "void";
-}) {
+export function EntryReceiptWeight({ weight, type }: { weight: number; type: EntryType }) {
   // Same In/Out colours as the app: matcha for in, terracotta for out.
   const accentHex = type === "out" ? "#9c4a2d" : "#4a6741";
   const accent = type === "out" ? "text-[#9c4a2d]" : "text-[#4a6741]";
@@ -101,7 +96,7 @@ export function EntryReceiptWeight({
           </span>
           <div className="flex items-baseline gap-1.5">
             <span className={`font-mono text-2xl font-black tabular-nums tracking-tight ${accent}`}>
-              {formatNumber(Number(weight))}
+              {formatNumber(weight)}
             </span>
             <span className={`text-xs font-bold ${accent}`}>kg</span>
           </div>

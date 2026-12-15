@@ -1,17 +1,17 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { DeleteObjectsCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { removeEntryImages, uploadEntryImages } from "@/lib/api/entry-images";
-import { r2 } from "@/lib/api/r2";
+
+const send = vi.hoisted(() => vi.fn());
 
 // The route helpers this module shares import the Supabase client; nothing here uses it.
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 vi.mock("@/lib/api/r2", () => ({
-  r2: { send: vi.fn() },
+  r2: { send },
   R2_BUCKET: "mesto-photos",
   R2_PUBLIC_URL: "https://photos.example.com",
 }));
 
-const send = vi.mocked(r2.send) as unknown as ReturnType<typeof vi.fn>;
 const PUBLIC_URL = "https://photos.example.com";
 
 const jpeg = (name = "a.jpg") =>

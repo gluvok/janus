@@ -37,7 +37,7 @@ export async function deleteUserAccounts(targetIds: number[], factoryId: number)
   if (deleteErr) {
     if (deleteErr.code === PG_FOREIGN_KEY_VIOLATION) {
       throw new ServiceError(
-        "Cannot delete user account(s) that have created manual entries, changelog records or support requests.",
+        "Cannot delete user account(s) that have created manual entries, change records or support requests.",
         StatusCodes.CONFLICT,
       );
     }

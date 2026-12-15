@@ -34,7 +34,7 @@ export function getUserDeleteBlockedReason(
     return "Administrator accounts can't be deleted by another administrator.";
   }
   if (target.is_linked) {
-    return `${target.name} has created manual entries, changelog records or support requests, so the account is kept to preserve that history.`;
+    return `${target.name} has created manual entries, change records or support requests, so the account is kept to preserve that history.`;
   }
   return null;
 }

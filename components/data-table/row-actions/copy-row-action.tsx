@@ -1,10 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { PrinterIcon } from "@hugeicons/core-free-icons";
+import { Download01Icon } from "@hugeicons/core-free-icons";
 import { UnavailableActionDialog } from "@/components/dialogs/unavailable-action-dialog";
 import { RowActionsMenu } from "./actions-menu";
-import { ChangelogMenuItem, EditMenuItem, PrintMenuItem, VoidMenuItem } from "./menu-items";
+import { ChangesMenuItem, EditMenuItem, DownloadPdfMenuItem, VoidMenuItem } from "./menu-items";
 
 export interface CopyRowActionProps {
   detailsTitle: string;
@@ -19,7 +19,7 @@ export interface CopyRowActionProps {
   onVoid?: () => void;
   voidLabel?: string;
   voidDisabled?: boolean;
-  onViewChangelog?: () => void;
+  onViewChanges?: () => void;
 }
 
 export function CopyRowAction({
@@ -35,16 +35,16 @@ export function CopyRowAction({
   onVoid,
   voidLabel = "Mark as Void",
   voidDisabled = false,
-  onViewChangelog,
+  onViewChanges,
 }: CopyRowActionProps) {
-  const [printInfoOpen, setPrintInfoOpen] = React.useState(false);
+  const [downloadInfoOpen, setDownloadInfoOpen] = React.useState(false);
 
   // Unavailable actions stay clickable (they explain why) but sit below a separator.
-  const printItem = onDownloadPdf && (
-    <PrintMenuItem
-      key="print"
-      onClick={disableDownloadPdf ? () => setPrintInfoOpen(true) : onDownloadPdf}
-      isPrinting={isDownloadingPdf}
+  const downloadItem = onDownloadPdf && (
+    <DownloadPdfMenuItem
+      key="download"
+      onClick={disableDownloadPdf ? () => setDownloadInfoOpen(true) : onDownloadPdf}
+      isDownloading={isDownloadingPdf}
       unavailable={disableDownloadPdf}
     />
   );
@@ -54,13 +54,13 @@ export function CopyRowAction({
   const voidItem = onVoid && (
     <VoidMenuItem key="void" onClick={onVoid} label={voidLabel} unavailable={voidDisabled} />
   );
-  const changelogItem = onViewChangelog && (
-    <ChangelogMenuItem key="changelog" onClick={onViewChangelog} />
+  const changesItem = onViewChanges && (
+    <ChangesMenuItem key="changes" onClick={onViewChanges} />
   );
 
   const items = [
-    { node: printItem, unavailable: disableDownloadPdf },
-    { node: changelogItem, unavailable: false },
+    { node: downloadItem, unavailable: disableDownloadPdf },
+    { node: changesItem, unavailable: false },
     { node: editItem, unavailable: disableEdit },
     { node: voidItem, unavailable: voidDisabled },
   ].filter((item) => Boolean(item.node));
@@ -79,11 +79,11 @@ export function CopyRowAction({
       </RowActionsMenu>
 
       <UnavailableActionDialog
-        open={printInfoOpen}
-        onOpenChange={setPrintInfoOpen}
-        icon={PrinterIcon}
-        title="Printing Unavailable"
-        description={`${detailsTitle} is marked as void. Slips can only be printed for records that are not void.`}
+        open={downloadInfoOpen}
+        onOpenChange={setDownloadInfoOpen}
+        icon={Download01Icon}
+        title="Download Unavailable"
+        description={`${detailsTitle} is marked as void. Slips can only be downloaded for records that are not void.`}
       />
     </>
   );

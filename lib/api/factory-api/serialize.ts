@@ -1,5 +1,5 @@
 import "server-only";
-import type { RecordChange } from "@/lib/schemas/changelog/record-change";
+import type { RecordChange } from "@/lib/schemas/changes/record-change";
 import { isManualEntry, type Entry } from "@/lib/schemas/entries";
 import { isManualWeighment, type Weighment } from "@/lib/schemas/weighments";
 import type { UserRole } from "@/lib/schemas/users";
@@ -29,8 +29,14 @@ interface Reading {
 export interface PublicChange {
   action: RecordChange["action"];
   entry_id: number;
-  /** A plate correction can re-pair a weighment under a new id: this is the one it had. */
+  /** The weighment the entry was in before the change; null when it was unpaired. */
   weighment_id: number | null;
+  /**
+   * The weighment the entry is in after the change; null when it is unpaired. Equals
+   * weighment_id for a weighment-level change. A plate correction on a paired entry marks its
+   * old weighment split (type "split") and may pair the entry into a new one.
+   */
+  new_weighment_id: number | null;
   entry_type: RecordChange["entry_type"];
   old_vehicle_number: string | null;
   new_vehicle_number: string | null;
@@ -41,7 +47,7 @@ export interface PublicChange {
 
 interface Timestamps {
   created_at: string;
-  /** The last time staff changed the record (a plate correction or a void). */
+  /** The last time staff changed the record (a plate correction, a void or a split). */
   updated_at: string;
 }
 
@@ -58,7 +64,7 @@ interface PublicWeighmentBody {
 }
 
 export interface PublicWeighment extends PublicWeighmentBody, Timestamps {
-  changelogs: PublicChange[];
+  changes: PublicChange[];
 }
 
 export interface PublicEntry extends Timestamps {
@@ -72,7 +78,7 @@ export interface PublicEntry extends Timestamps {
   entered_by: Person | null;
   /** The weighment pairing this entry, null when unpaired; its history is in the weighments list. */
   weighment: (PublicWeighmentBody & Timestamps) | null;
-  changelogs: PublicChange[];
+  changes: PublicChange[];
 }
 
 function toPublicChange(change: RecordChange): PublicChange {
@@ -80,6 +86,7 @@ function toPublicChange(change: RecordChange): PublicChange {
     action: change.action,
     entry_id: change.entry_id,
     weighment_id: change.weighment_id,
+    new_weighment_id: change.new_weighment_id,
     entry_type: change.entry_type,
     old_vehicle_number: change.old_vehicle_number,
     new_vehicle_number: change.new_vehicle_number,
@@ -126,7 +133,7 @@ function toWeighmentBody(row: Weighment, mode: Mode): PublicWeighmentBody {
 export function toPublicWeighment(row: Weighment, mode: Mode): PublicWeighment {
   return {
     ...toWeighmentBody(row, mode),
-    changelogs: row.changelogs.map(toPublicChange),
+    changes: row.changes.map(toPublicChange),
     ...timestamps(row),
   };
 }
@@ -145,7 +152,7 @@ export function toPublicEntry(row: Entry, mode: Mode): PublicEntry {
       ...toWeighmentBody(row.weighment, mode),
       ...timestamps(row.weighment),
     },
-    changelogs: row.changelogs.map(toPublicChange),
+    changes: row.changes.map(toPublicChange),
     ...timestamps(row),
   };
 }

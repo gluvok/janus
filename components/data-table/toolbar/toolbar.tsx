@@ -34,9 +34,9 @@ export function DataTableToolbar<TData extends RowData>({
   filterConfigs = [],
   filtersLoading = false,
 }: DataTableToolbarProps<TData>) {
-  const { table, search, setSearch, loading, isRefreshing, hasHydrated, refresh } = instance;
+  const { table, search, setSearch, loading, isRefreshing, refresh } = instance;
 
-  const filtersReady = hasHydrated && !filtersLoading;
+  const filtersReady = !filtersLoading;
 
   return (
     // A container, so the row lays out by the room the table really has: beside the sidebar a

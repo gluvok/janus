@@ -40,7 +40,7 @@ A centralized operational platform and automation management system for weighbri
         ELSE 'unassigned'::complete_weighment_type
     END
     ```
-- **Automatic/Manual Switch**: Home, Weighments, Entries and Changelog share one URL each; a toggle group in the header picks the mode, remembered per page in the browser. On Home, the Entries and Weighments charts show only the chosen mode (from the per-mode numbers `get_dashboard_stats` already returns).
+- **Automatic/Manual Switch**: Home, Weighments, Entries and Changes share one URL each; a toggle group in the header picks the mode, remembered per page in the browser. On Home, the Entries and Weighments charts show only the chosen mode (from the per-mode numbers `get_dashboard_stats` already returns).
 - **Mode-Specific Layout**: Automatic weighments omit the Operator column and show In/Out ANPR camera badges. Manual weighments include the Operator column (`creator`). The table defaults to `updated_at DESC`.
 
 ### Advanced Multi-Column Search
@@ -92,8 +92,8 @@ Search queries across data tables dynamically evaluate type-aware multi-column m
 | `GET`    | `/api/weighments/manual`           | List manual weighments with creator relations.                                                             |
 | `POST`   | `/api/weighments/manual`           | Record a manual weighment with photos (multipart).                                                         |
 | `POST`   | `/api/weighments/manual/void`      | Void a manual weighment.                                                                                   |
-| `GET`    | `/api/changelogs/automatic`        | Change history of automatic entries and weighments.                                                        |
-| `GET`    | `/api/changelogs/manual`           | Change history of manual entries and weighments.                                                           |
+| `GET`    | `/api/changes/automatic`        | Change history of automatic entries and weighments.                                                        |
+| `GET`    | `/api/changes/manual`           | Change history of manual entries and weighments.                                                           |
 | `GET`    | `/api/users`                       | List staff users (Admin, Manager, Operator) for current factory.                                           |
 | `POST`   | `/api/users`                       | Create staff user accounts linked to current factory.                                                      |
 | `PATCH`  | `/api/users`                       | Update staff user accounts.                                                                                |

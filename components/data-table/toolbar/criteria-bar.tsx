@@ -23,20 +23,13 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Sorting05Icon } from "@hugeicons/core-free-icons";
 import { SortableSortChip, SortChipOverlay } from "./sortable-sort-chip";
-import { DEFAULT_COLUMN_METADATA, type ColumnMetaConfig } from "../columns/column-metadata";
+import type { AppIcon } from "@/lib/icons";
 import { DataTableClearButton } from "./clear-button";
-
-function getColumnMetadata(columnId: string): ColumnMetaConfig {
-  return (
-    DEFAULT_COLUMN_METADATA[columnId] ?? {
-      label: columnId.replace(/_/g, " "),
-      icon: undefined,
-    }
-  );
-}
 
 interface DataTableCriteriaBarProps {
   sorting: SortingState;
+  /** The title and icon of a sorted column, as its header shows them. */
+  getColumnMeta: (columnId: string) => { title: string; icon?: AppIcon };
   onSortingChange: (updater: Updater<SortingState>) => void;
   onRemoveSort: (columnId: string) => void;
   onResetSorts: () => void;
@@ -44,6 +37,7 @@ interface DataTableCriteriaBarProps {
 
 export function DataTableCriteriaBar({
   sorting,
+  getColumnMeta,
   onSortingChange,
   onRemoveSort,
   onResetSorts,
@@ -85,6 +79,7 @@ export function DataTableCriteriaBar({
 
   const activeSortIndex = sorting.findIndex((s) => s.id === activeSortId);
   const activeSortRule = sorting[activeSortIndex] ?? null;
+  const activeMeta = activeSortRule && getColumnMeta(activeSortRule.id);
 
   return (
     <div className="flex flex-col gap-1 min-w-0">
@@ -105,13 +100,13 @@ export function DataTableCriteriaBar({
             strategy={horizontalListSortingStrategy}
           >
             {sorting.map((sortRule, index) => {
-              const meta = getColumnMetadata(sortRule.id);
+              const meta = getColumnMeta(sortRule.id);
               return (
                 <SortableSortChip
                   key={sortRule.id}
                   sortRule={sortRule}
                   index={index}
-                  colTitle={meta.label}
+                  colTitle={meta.title}
                   colIcon={meta.icon}
                   isDraggable={sorting.length > 1}
                   onRemove={onRemoveSort}
@@ -123,19 +118,14 @@ export function DataTableCriteriaBar({
           <DataTableClearButton label="Clear sorts" onClick={onResetSorts} />
 
           <DragOverlay>
-            {activeSortRule && activeSortIndex !== -1
-              ? (() => {
-                  const activeMeta = getColumnMetadata(activeSortRule.id);
-                  return (
-                    <SortChipOverlay
-                      sortRule={activeSortRule}
-                      index={activeSortIndex}
-                      colTitle={activeMeta.label}
-                      colIcon={activeMeta.icon}
-                    />
-                  );
-                })()
-              : null}
+            {activeSortRule && activeMeta ? (
+              <SortChipOverlay
+                sortRule={activeSortRule}
+                index={activeSortIndex}
+                colTitle={activeMeta.title}
+                colIcon={activeMeta.icon}
+              />
+            ) : null}
           </DragOverlay>
         </div>
       </DndContext>

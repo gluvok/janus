@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { ChangelogDialog } from "@/components/changelog/changelog-dialog";
+import { ChangesDialog } from "@/components/changes/changes-dialog";
 import { PlateEditUnavailableDialog } from "@/components/records/plate/plate-edit-unavailable-dialog";
 import { VoidRecordDialog } from "@/components/records/void/void-record-dialog";
 import { VoidUnavailableDialog } from "@/components/records/void/void-unavailable-dialog";
@@ -16,7 +16,7 @@ const PhotosDialog = dynamic(() =>
 
 const ENDPOINTS = { entry: "entries", weighment: "weighments" } as const;
 
-/** The photos, void, changelog and "unavailable" dialogs of an entries or weighments table. */
+/** The photos, void, changes and "unavailable" dialogs of an entries or weighments table. */
 export function RecordTableDialogs<TRecord extends RecordBase>({
   dialogs,
   mode,
@@ -62,11 +62,11 @@ export function RecordTableDialogs<TRecord extends RecordBase>({
         onSuccess={onChanged}
       />
 
-      <DialogBoundary open={dialogs.isChangelogOpen} onOpenChange={dialogs.setIsChangelogOpen}>
-        <ChangelogDialog
-          open={dialogs.isChangelogOpen}
-          record={dialogs.changelogRecord}
-          onClose={() => dialogs.setIsChangelogOpen(false)}
+      <DialogBoundary open={dialogs.isChangesOpen} onOpenChange={dialogs.setIsChangesOpen}>
+        <ChangesDialog
+          open={dialogs.isChangesOpen}
+          record={dialogs.changesRecord}
+          onClose={() => dialogs.setIsChangesOpen(false)}
         />
       </DialogBoundary>
 

@@ -1,6 +1,9 @@
 import "server-only";
 import * as z from "zod";
 
+/** PostgREST's "Requested range not satisfiable": the offset is past the last row. */
+export const PAGE_PAST_END = "PGRST103";
+
 export interface PaginationParams {
   page: number;
   pageSize: number;

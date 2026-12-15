@@ -1,2 +1,2 @@
 export * from "./record-change.ts";
-export * from "./changelog.ts";
+export * from "./changes.ts";

@@ -9,28 +9,9 @@ import {
   factorySchema,
   updateFactorySchema,
 } from "../../lib/schemas/factory.ts";
-import { NO_PLATE_DETECTED } from "../../lib/schemas/entries/index.ts";
 
 test("Schema constraint invariants", () => {
-  function validateReceiptImagesPerRow(val: number): boolean {
-    return Number.isInteger(val) && val >= 1 && val <= 2;
-  }
-
-  assert.ok(validateReceiptImagesPerRow(1));
-  assert.ok(validateReceiptImagesPerRow(2));
-  assert.ok(!validateReceiptImagesPerRow(0));
-  assert.ok(!validateReceiptImagesPerRow(3));
-  assert.ok(!validateReceiptImagesPerRow(2.5));
-
-  // factories.api_key_hash and centers.api_key_hash share this check.
-  function validateApiKeyHash(hash: string): boolean {
-    return /^[a-f0-9]{64}$/.test(hash);
-  }
-
   const sampleDeviceKey = crypto.randomBytes(32).toString("hex");
-  assert.ok(validateApiKeyHash(crypto.createHash("sha256").update(sampleDeviceKey).digest("hex")));
-  assert.ok(!validateApiKeyHash("0123456789abcdef0123456789abcdef"));
-
   assert.ok(apiKeySchema.safeParse(sampleDeviceKey).success);
   assert.equal(apiKeySchema.parse(`  ${sampleDeviceKey}  `), sampleDeviceKey);
   assert.ok(!apiKeySchema.safeParse(sampleDeviceKey.toUpperCase().replace(/^./, "A")).success);
@@ -76,55 +57,4 @@ test("Schema constraint invariants", () => {
   assert.ok(usernameSchema.safeParse("a".repeat(50)).success);
   assert.ok(!usernameSchema.safeParse("ab").success);
   assert.ok(!usernameSchema.safeParse("a".repeat(51)).success);
-
-  function validateManualEntryVehicle(plate: string): boolean {
-    return typeof plate === "string" && plate.trim().length >= 8 && plate.trim().length <= 11;
-  }
-
-  function validateAutomaticEntryVehicle(plate: string): boolean {
-    return plate === NO_PLATE_DETECTED || validateManualEntryVehicle(plate);
-  }
-
-  assert.ok(validateManualEntryVehicle("MH12AB1234")); // 10
-  assert.ok(validateManualEntryVehicle("DL1A1234")); // 8
-  assert.ok(validateManualEntryVehicle("HR26DQ5551A")); // 11
-  assert.ok(!validateManualEntryVehicle("MH123")); // 5 < 8
-  assert.ok(!validateManualEntryVehicle("MH12AB123456")); // 12 > 11
-  assert.ok(!validateManualEntryVehicle(NO_PLATE_DETECTED));
-  assert.ok(validateAutomaticEntryVehicle("MH12AB1234"));
-  assert.ok(validateAutomaticEntryVehicle(NO_PLATE_DETECTED));
-  assert.ok(!validateAutomaticEntryVehicle("MH123"));
-  assert.ok(!validateAutomaticEntryVehicle("MH12AB123456"));
-
-  function validateEntryWeight(weight: number): boolean {
-    return typeof weight === "number" && weight > 0;
-  }
-
-  assert.ok(validateEntryWeight(25000));
-  assert.ok(!validateEntryWeight(0));
-  assert.ok(!validateEntryWeight(-500));
-
-  function validateWeighmentDistinctEntries(inId: number, outId: number): boolean {
-    return inId !== outId;
-  }
-
-  assert.ok(validateWeighmentDistinctEntries(1, 2));
-  assert.ok(!validateWeighmentDistinctEntries(5, 5));
-
-  function validateWeighmentWeights(gross: number, tare: number): boolean {
-    return gross > 0 && tare >= 0 && gross >= tare;
-  }
-
-  assert.ok(validateWeighmentWeights(38000, 14000));
-  assert.ok(validateWeighmentWeights(15000, 15000));
-  assert.ok(!validateWeighmentWeights(14000, 38000)); // gross must be >= tare
-  assert.ok(!validateWeighmentWeights(0, 0)); // gross must be > 0
-
-  function validateRequiredCreatorId(creatorId: unknown): boolean {
-    return typeof creatorId === "number" && Number.isInteger(creatorId) && creatorId > 0;
-  }
-
-  assert.ok(validateRequiredCreatorId(1));
-  assert.ok(!validateRequiredCreatorId(null));
-  assert.ok(!validateRequiredCreatorId(0));
 });

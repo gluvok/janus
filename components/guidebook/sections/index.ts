@@ -3,7 +3,7 @@ import { findingSection } from "./finding";
 import { manualSection } from "./manual";
 import { plateSection } from "./plate";
 import { voidSection } from "./void";
-import { changelogSection } from "./changelog";
+import { changesSection } from "./changes";
 import { slipsSection } from "./slips";
 import { rolesSection } from "./roles";
 import type { GuidebookSection } from "./types";
@@ -17,7 +17,7 @@ export const SECTIONS: GuidebookSection[] = [
   manualSection,
   plateSection,
   voidSection,
-  changelogSection,
+  changesSection,
   slipsSection,
   rolesSection,
 ];

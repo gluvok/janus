@@ -3,13 +3,12 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { SquareUnlock02Icon } from "@hugeicons/core-free-icons";
-import { FormField, FormRootError, setFormServerError } from "@/components/forms";
+import { FormField, FormRootError, setFormServerError, SubmitButton } from "@/components/forms";
 import { PasswordInput } from "@/components/ui/password-input";
 import { toast } from "@/components/ui/toast";
 import { ADMIN_PANEL_PATH } from "@/lib/auth/admin-panel-path";
 import { http } from "@/lib/http";
 import { adminPasswordSchema } from "@/lib/schemas/onboarding";
-import { SubmitButton } from "@/components/forms";
 
 export function PasswordStep({ onUnlock }: { onUnlock: (password: string) => void }) {
   const {

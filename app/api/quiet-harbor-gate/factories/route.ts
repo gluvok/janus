@@ -43,7 +43,8 @@ export const GET = handleAdminApiRoute(async () => {
 
 /**
  * Onboards a factory: the factory, its first admin user and its centers. Only the SHA-256
- * digest of each center API key is stored, so the raw keys in this response can't be read again.
+ * digest of each API key (the factory's and each center's) is stored, so the raw keys in this
+ * response can't be read again.
  */
 export const POST = handleAdminApiRoute(async (request: Request) => {
   const { name, centers: centerCount } = await parseJson(request, createFactorySchema);
@@ -53,6 +54,8 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
     password: crypto.randomBytes(12).toString("base64url"),
   };
 
+  // The factory's own systems send this key to /api/v1.
+  const apiKey = newApiKey();
   const centers = centerNames(name, centerCount).map((centerName) => ({
     name: centerName,
     api_key: newApiKey(),
@@ -62,8 +65,7 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
   // transaction, so a failure leaves nothing half-made.
   const { data: factory, error } = await supabase.rpc("create_factory", {
     p_name: name,
-    // The column is required and unique, but no route authenticates with a factory key.
-    p_api_key_hash: sha256Hex(newApiKey()),
+    p_api_key_hash: sha256Hex(apiKey),
     p_admin_username: admin.username,
     p_admin_name: `Admin ${name}`,
     p_admin_password_hash: await argon2.hash(admin.password),
@@ -85,6 +87,7 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
 
   const data: CreatedFactory = {
     factory,
+    api_key: apiKey,
     admin,
     centers,
   };

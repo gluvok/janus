@@ -1,6 +1,7 @@
 import { expect, test, vi } from "vitest";
 import {
   batchReceiptFileName,
+  parsePrintableRecord,
   receiptFileName,
 } from "../components/weighment-receipt/pdf/print-job.ts";
 
@@ -36,4 +37,17 @@ test("a batch names its id range and count, and a batch of one is named like a s
     "weighments-412-to-430-3-slips-2026-12-15T10-48.pdf",
   );
   expect(batchReceiptFileName([records[1]], at)).toBe("weighment-412-B2-2026-12-15T10-48.pdf");
+});
+
+test("slips can't be downloaded for void or split weighments", () => {
+  const parse = (raw: unknown) => raw as { type: string };
+  expect(parsePrintableRecord({ type: "inbound" }, parse, "Weighment", 1)).toEqual({
+    type: "inbound",
+  });
+  expect(() => parsePrintableRecord({ type: "split" }, parse, "Weighment", 2)).toThrow(
+    "Cannot download the slip for split weighment #2.",
+  );
+  expect(() => parsePrintableRecord({ type: "void" }, parse, "Weighment", 3)).toThrow(
+    "Cannot download the slip for voided weighment #3.",
+  );
 });

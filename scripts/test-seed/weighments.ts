@@ -3,13 +3,14 @@
  */
 
 import { supabase } from "../supabase.ts";
+import type { WeighmentType } from "../../lib/schemas/weighments/schemas.ts";
 import type { EntryGroup, SeededAutomaticEntry, SeededManualEntry } from "./entries.ts";
 
 export interface SeededWeighmentRow {
   id: number;
   in_entry_id: number;
   out_entry_id: number;
-  type: "inbound" | "outbound" | "void";
+  type: WeighmentType;
 }
 
 async function insertWeighmentBatch(

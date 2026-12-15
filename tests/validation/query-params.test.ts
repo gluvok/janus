@@ -5,7 +5,6 @@ import { sanitizePostgrestSearch } from "../../lib/api/query/search.ts";
 import { sanitizeRedirectPath } from "../../lib/redirect.ts";
 
 test("paginationQuerySchema", () => {
-  // paginationQuerySchema
   assert.deepEqual(paginationQuerySchema.parse({ page: "invalid", page_size: "999" }), {
     page: 1,
     page_size: 15,

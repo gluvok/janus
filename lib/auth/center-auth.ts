@@ -28,8 +28,9 @@ export async function authenticateCenter(req: Request): Promise<AuthenticatedCen
     .maybeSingle();
 
   if (error) {
-    console.error("[authenticateCenter] Lookup failed:", error);
-    throw new AuthError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
+    throw new AuthError("[authenticateCenter] Lookup failed", StatusCodes.INTERNAL_SERVER_ERROR, {
+      cause: error,
+    });
   }
   if (!data) {
     throw new AuthError("Unauthorized", StatusCodes.UNAUTHORIZED);

@@ -146,7 +146,6 @@ export interface PhotoTarget {
   entryIndex: number;
   direction: "in" | "out";
   photoIndex: number;
-  plate: string;
 }
 
 export function buildStoragePath({
@@ -244,22 +243,17 @@ export async function uploadAndVerifyPhotos(targets: PhotoTarget[]): Promise<Map
       const storagePath = buildStoragePath(target);
       const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/mesto/${storagePath}`;
       const asset = COMMONS_PHOTOS[globalIndex % COMMONS_PHOTOS.length];
+      const fallbackUrl = `${asset.url}?transit=${target.factoryId}_${target.entryIndex}_${target.direction}_${target.photoIndex}`;
 
       if (rlsBlocked || offline) {
-        urlMap.set(
-          storagePath,
-          `${asset.url}?transit=${target.factoryId}_${target.entryIndex}_${target.direction}_${target.photoIndex}`,
-        );
+        urlMap.set(storagePath, fallbackUrl);
         return;
       }
 
       // 1. Obtain base photo buffer
       const buffer = await getBaseImageBuffer(globalIndex);
       if (!buffer) {
-        urlMap.set(
-          storagePath,
-          `${asset.url}?transit=${target.factoryId}_${target.entryIndex}_${target.direction}_${target.photoIndex}`,
-        );
+        urlMap.set(storagePath, fallbackUrl);
         return;
       }
 
@@ -277,16 +271,14 @@ export async function uploadAndVerifyPhotos(targets: PhotoTarget[]): Promise<Map
           ) {
             rlsBlocked = true;
           }
-          urlMap.set(
-            storagePath,
-            `${asset.url}?transit=${target.factoryId}_${target.entryIndex}_${target.direction}_${target.photoIndex}`,
-          );
+          urlMap.set(storagePath, fallbackUrl);
           return;
         }
 
         uploadSuccessCount++;
+        urlMap.set(storagePath, publicUrl);
 
-        // 3. Verify public URL returns HTTP 200 OK
+        // 3. Verify public URL returns HTTP 200 OK; this only feeds the count and the warning.
         try {
           const verifyRes = await fetch(publicUrl, {
             method: "HEAD",
@@ -295,20 +287,15 @@ export async function uploadAndVerifyPhotos(targets: PhotoTarget[]): Promise<Map
 
           if (verifyRes.ok) {
             verified200Count++;
-            urlMap.set(storagePath, publicUrl);
           } else {
             console.warn(`  ⚠️ Public URL returned ${verifyRes.status}: ${publicUrl}`);
-            urlMap.set(storagePath, publicUrl);
           }
         } catch {
-          urlMap.set(storagePath, publicUrl);
+          // An unreachable HEAD check leaves the uploaded URL in place.
         }
       } catch {
         offline = true;
-        urlMap.set(
-          storagePath,
-          `${asset.url}?transit=${target.factoryId}_${target.entryIndex}_${target.direction}_${target.photoIndex}`,
-        );
+        urlMap.set(storagePath, fallbackUrl);
       }
     });
 

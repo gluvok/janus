@@ -1,6 +1,6 @@
 /**
- * Voids and plate corrections made through the same database functions the app
- * calls, so every seeded changelog row matches the state of the record it describes.
+ * Voids, plate corrections and a split made through the same database functions the app
+ * calls, so every seeded change row matches the state of the record it describes.
  */
 
 import { supabase } from "../supabase.ts";
@@ -19,19 +19,22 @@ function forFactory<T extends { id: number; center_id: number }>(
   centerIds: number[],
   group: EntryGroup<T>,
   weighments: SeededWeighmentRow[],
-): { weighmentIds: number[]; standaloneIds: number[] } {
+): { weighmentIds: number[]; pairedInEntryIds: number[]; standaloneIds: number[] } {
   const inCenters = (entry: T) => centerIds.includes(entry.center_id);
   const inEntryIds = new Set(group.pairedInEntries.filter(inCenters).map((entry) => entry.id));
+  // Pairs seeded with equal weights are created void, and a void or split record can't be
+  // changed.
+  const live = weighments.filter(
+    (w) => inEntryIds.has(w.in_entry_id) && w.type !== "void" && w.type !== "split",
+  );
   return {
-    // Pairs seeded with equal weights are created void, and a void record can't be changed.
-    weighmentIds: weighments
-      .filter((w) => inEntryIds.has(w.in_entry_id) && w.type !== "void")
-      .map((w) => w.id),
+    weighmentIds: live.map((w) => w.id),
+    pairedInEntryIds: live.map((w) => w.in_entry_id),
     standaloneIds: group.standaloneEntries.filter(inCenters).map((entry) => entry.id),
   };
 }
 
-export async function seedChangelogs({
+export async function seedChanges({
   ctx,
   entries,
   weighments,
@@ -43,7 +46,7 @@ export async function seedChangelogs({
   };
   weighments: { automatic: SeededWeighmentRow[]; manual: SeededWeighmentRow[] };
 }): Promise<void> {
-  console.log("\n📝 [6/6] Seeding Changelogs (voids & plate corrections via the app's RPCs)...");
+  console.log("\n📝 [6/6] Seeding Changes (voids & plate corrections via the app's RPCs)...");
 
   const factories = [
     {
@@ -107,6 +110,19 @@ export async function seedChangelogs({
           p_reason: "Plate was covered in mud, read from the photo",
         },
       },
+      // Correcting a paired entry marks its weighment split: the entry gets a plate correction
+      // row and its former partner a split row. The plate is unique, so neither re-pairs.
+      {
+        rpc: "correct_automatic_entry_plate",
+        args: {
+          ...base,
+          p_entry_id: auto.pairedInEntryIds[2],
+          p_vehicle_number: `MH12ZY${String(auto.pairedInEntryIds[2]).padStart(4, "0")}`,
+          p_role: "manager",
+          p_actor_id: factory.manager,
+          p_reason: "Plate read from the wrong vehicle in the queue",
+        },
+      },
       {
         rpc: "void_automatic_weighment",
         args: {
@@ -150,15 +166,15 @@ export async function seedChangelogs({
   for (const step of steps) {
     const { error } = await supabase.rpc(step.rpc, step.args);
     if (error) {
-      throw new Error(`Failed to seed a changelog via ${step.rpc}: ${error.message}`);
+      throw new Error(`Failed to seed a change via ${step.rpc}: ${error.message}`);
     }
   }
 
   const [{ count: autoCount }, { count: manualCount }] = await Promise.all([
-    supabase.from("automatic_changelogs").select("id", { count: "exact", head: true }),
-    supabase.from("manual_changelogs").select("id", { count: "exact", head: true }),
+    supabase.from("automatic_changes").select("id", { count: "exact", head: true }),
+    supabase.from("manual_changes").select("id", { count: "exact", head: true }),
   ]);
   console.log(
-    `  ✓ Seeded ${autoCount ?? 0} automatic_changelogs and ${manualCount ?? 0} manual_changelogs.`,
+    `  ✓ Seeded ${autoCount ?? 0} automatic_changes and ${manualCount ?? 0} manual_changes.`,
   );
 }

@@ -79,7 +79,7 @@ export const correctPlateSchema = vehicleNumberSchema.refine(
 export const CHANGE_REASON_MIN_LENGTH = 5;
 export const CHANGE_REASON_MAX_LENGTH = 500;
 
-/** Mandatory reason for voiding a record or correcting a plate; stored in the changelog. */
+/** Mandatory reason for voiding a record or correcting a plate; recorded in Changes. */
 export const changeReasonSchema = z
   .string({ error: "Reason is required." })
   .trim()

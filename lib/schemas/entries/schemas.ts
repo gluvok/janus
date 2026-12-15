@@ -5,7 +5,7 @@ import {
   manualWeighmentSchema,
   weighmentTypeSchema,
 } from "../weighments/schemas.ts";
-import { recordChangeSchema } from "../changelog/record-change.ts";
+import { recordChangeSchema } from "../changes/record-change.ts";
 import { MAX_WEIGHT } from "../../validation/weights.ts";
 
 export const NO_PLATE_DETECTED = "NO_PLATE_DETECTED" as const;
@@ -34,7 +34,7 @@ const baseEntryFields = {
   linked_entry_center_id: z.int32().positive().nullable(),
   linked_entry_center_name: z.string().nullable(),
   images: z.array(z.string()),
-  changelogs: z.array(recordChangeSchema),
+  changes: z.array(recordChangeSchema),
   created_at: z.string(),
   updated_at: z.string(),
 };

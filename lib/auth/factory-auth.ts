@@ -31,8 +31,9 @@ export async function authenticateFactory(req: Request): Promise<AuthenticatedFa
     .maybeSingle();
 
   if (error) {
-    console.error("[authenticateFactory] Lookup failed:", error);
-    throw new AuthError("Internal Server Error", StatusCodes.INTERNAL_SERVER_ERROR);
+    throw new AuthError("[authenticateFactory] Lookup failed", StatusCodes.INTERNAL_SERVER_ERROR, {
+      cause: error,
+    });
   }
   if (!data) {
     throw new AuthError("The API key is not valid.", StatusCodes.UNAUTHORIZED);

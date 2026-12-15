@@ -9,7 +9,6 @@ import type { AppIcon } from "@/lib/icons";
 import type { AddedCenters, CreatedFactory } from "@/lib/schemas/onboarding";
 import { cn } from "@/lib/utils";
 import { AddCentersStep } from "./add-centers-step";
-import { AddedCentersStep } from "./added-centers-step";
 import { CreateFactoryStep } from "./create-factory-step";
 import { CreatedStep } from "./created-step";
 import { PasswordStep } from "./password-step";
@@ -54,9 +53,17 @@ export function AdminPanel({ className, ...props }: React.ComponentProps<"div">)
   if (password === null) {
     step = <PasswordStep onUnlock={setPassword} />;
   } else if (created) {
-    step = <CreatedStep created={created} onReset={() => setCreated(null)} />;
+    step = (
+      <CreatedStep
+        result={created}
+        resetLabel="Create another factory"
+        onReset={() => setCreated(null)}
+      />
+    );
   } else if (added) {
-    step = <AddedCentersStep added={added} onReset={() => setAdded(null)} />;
+    step = (
+      <CreatedStep result={added} resetLabel="Add more centers" onReset={() => setAdded(null)} />
+    );
   } else {
     step = (
       <div className="flex flex-col gap-4">

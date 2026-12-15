@@ -77,9 +77,6 @@ export const accountPasswordFailureLimiter = limiter(
   FIFTEEN_MINUTES,
 );
 
-/** Printed slips uploaded to R2: one per Print PDF click. */
-export const slipUploadLimiter = limiter("slip_upload", 10, MINUTE);
-
 /** Support messages. */
 export const supportLimiter = limiter("support", 5, 60 * MINUTE);
 
@@ -90,8 +87,8 @@ export const tableReadLimiters = {
   entriesManual: tableRead("entries_manual"),
   weighmentsAutomatic: tableRead("weighments_automatic"),
   weighmentsManual: tableRead("weighments_manual"),
-  changelogsAutomatic: tableRead("changelogs_automatic"),
-  changelogsManual: tableRead("changelogs_manual"),
+  changesAutomatic: tableRead("changes_automatic"),
+  changesManual: tableRead("changes_manual"),
   centers: tableRead("centers"),
   users: tableRead("users"),
 };

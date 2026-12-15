@@ -10,12 +10,16 @@ export const voidSection: GuidebookSection = {
     <Steps>
       <li>
         A void record stays in the tables but no longer counts on the home page and its slip
-        can&apos;t be printed.
+        can&apos;t be downloaded.
       </li>
       <li>Admins and managers can void. Operators cannot.</li>
       <li>
         An entry that belongs to a weighment can&apos;t be voided on its own. Void the weighment
         instead, which voids both of its entries.
+      </li>
+      <li>
+        A split weighment can&apos;t be voided. Void its entries, or the weighments they are in now,
+        instead.
       </li>
       <li>Voiding is permanent, and a reason is required.</li>
     </Steps>

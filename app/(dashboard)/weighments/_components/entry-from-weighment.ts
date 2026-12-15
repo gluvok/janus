@@ -3,7 +3,9 @@ import { isManualWeighment, type Weighment } from "@/lib/schemas/weighments";
 
 /**
  * One of a weighment's two entries, rebuilt from the weighment row as the entries views would
- * return it, so its details can be shown without a second request.
+ * return it, so its details can be shown without a second request. For a split weighment this is
+ * the entry as the weighment held it, not its current pairing: the entries view never shows a
+ * split weighment, and the entry's details say so.
  */
 export function entryFromWeighment(
   weighment: Weighment,
@@ -33,7 +35,7 @@ export function entryFromWeighment(
     linked_entry_center_id: isIn ? weighment.out_center_id : weighment.in_center_id,
     linked_entry_center_name: isIn ? weighment.out_center_name : weighment.in_center_name,
     images: isIn ? weighment.in_images : weighment.out_images,
-    changelogs: weighment.changelogs.filter((change) => change.entry_id === id),
+    changes: weighment.changes.filter((change) => change.entry_id === id),
     created_at: isIn ? weighment.in_time : weighment.out_time,
     updated_at: isIn ? weighment.in_entry_updated_at : weighment.out_entry_updated_at,
   };

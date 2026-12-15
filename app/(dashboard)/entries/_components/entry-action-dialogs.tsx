@@ -74,9 +74,9 @@ export function CorrectEntryPlateDialog({
             >
               Only Entry <span className="font-mono font-semibold">#{entry.id}</span>&apos;s plate
               changes. Weighment{" "}
-              <span className="font-mono font-semibold">#{entry.weighment_id}</span> will be removed
-              and both entries re-matched by plate. If both plates are wrong, correct the weighment
-              instead.
+              <span className="font-mono font-semibold">#{entry.weighment_id}</span> will be marked
+              split and kept as a record, and both entries re-matched by plate. If both plates are
+              wrong, correct the weighment instead.
             </Callout>
           )}
         </div>

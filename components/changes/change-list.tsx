@@ -1,14 +1,19 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Clock01Icon, Message01Icon } from "@hugeicons/core-free-icons";
-import { ChangelogActionBadge } from "@/components/badges/changelog-action-badge";
+import { ChangeActionBadge } from "@/components/badges/change-action-badge";
 import { EntryTypeBadge } from "@/components/badges/weighment-type-badge";
-import type { RecordChange } from "@/lib/schemas/changelog";
+import type { RecordChange } from "@/lib/schemas/changes";
 import { formatDateTime } from "@/lib/utils";
-import { ChangelogActor } from "./changelog-actor";
-import { ChangelogPlate } from "./changelog-plate";
+import { ChangeActor } from "./change-actor";
+import { ChangePlate } from "./change-plate";
+import { ChangeWeighments } from "./change-weighments";
 
-/** The voids and plate corrections recorded for one entry or weighment, in the order given. */
-export function ChangelogList({ changes }: { changes: RecordChange[] }) {
+/**
+ * The voids, plate corrections and splits recorded for one entry or weighment, in the order
+ * given. A split row is the partner of a corrected entry: it has no plates, only the weighment it
+ * left.
+ */
+export function ChangeList({ changes }: { changes: RecordChange[] }) {
   return (
     <ol className="flex flex-col gap-2">
       {changes.map((change) => (
@@ -18,7 +23,7 @@ export function ChangelogList({ changes }: { changes: RecordChange[] }) {
         >
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <ChangelogActionBadge action={change.action} />
+              <ChangeActionBadge action={change.action} />
               <span className="font-mono text-2xs text-muted-foreground">
                 Entry #{change.entry_id}
               </span>
@@ -29,7 +34,13 @@ export function ChangelogList({ changes }: { changes: RecordChange[] }) {
               {formatDateTime(change.created_at)}
             </span>
           </div>
-          <ChangelogPlate change={change} />
+          {change.action === "split" && (
+            <p className="text-2xs text-muted-foreground">
+              Split by a plate correction on this entry&apos;s partner.
+            </p>
+          )}
+          <ChangePlate change={change} />
+          <ChangeWeighments change={change} />
           <p className="flex items-start gap-1.5 text-foreground">
             <HugeiconsIcon
               icon={Message01Icon}
@@ -37,7 +48,7 @@ export function ChangelogList({ changes }: { changes: RecordChange[] }) {
             />
             <span className="min-w-0 wrap-break-word">{change.reason}</span>
           </p>
-          <ChangelogActor
+          <ChangeActor
             id={change.actor_id}
             name={change.actor_name}
             username={change.actor_username}

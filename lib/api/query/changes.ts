@@ -2,11 +2,11 @@ import "server-only";
 import type { NextResponse } from "next/server";
 import { executePaginatedEntityQuery } from "./entity-query";
 import {
-  CHANGELOG_ACTIONS,
-  CHANGELOG_ENTRY_TYPES,
-  CHANGELOG_SELECT_PROJECTION,
-  type Changelog,
-} from "@/lib/schemas/changelog";
+  CHANGE_ACTIONS,
+  CHANGE_ENTRY_TYPES,
+  CHANGE_SELECT_PROJECTION,
+  type Changes,
+} from "@/lib/schemas/changes";
 import { USER_ROLES } from "@/lib/schemas/users";
 import type { OperationalMode } from "@/lib/rbac";
 
@@ -14,6 +14,7 @@ const ALLOWED_SORT_COLUMNS = [
   "id",
   "entry_id",
   "weighment_id",
+  "new_weighment_id",
   "action",
   "entry_type",
   "old_vehicle_number",
@@ -28,16 +29,16 @@ const ALLOWED_SORT_COLUMNS = [
   "created_at",
 ] as const;
 
-export function executeChangelogsQuery(
+export function executeChangesQuery(
   request: Request,
   factoryId: number,
   mode: OperationalMode,
 ): Promise<NextResponse> {
-  return executePaginatedEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], Changelog>({
+  return executePaginatedEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], Changes>({
     request,
     factoryId,
-    table: `${mode}_changelogs_view`,
-    select: CHANGELOG_SELECT_PROJECTION,
+    table: `${mode}_changes_view`,
+    select: CHANGE_SELECT_PROJECTION,
     allowedSortColumns: ALLOWED_SORT_COLUMNS,
     defaultSort: { col: "created_at", ascending: false },
     searchColumns: ["old_vehicle_number", "new_vehicle_number", "vehicle_number", "reason"],
@@ -45,16 +46,23 @@ export function executeChangelogsQuery(
       { idColumn: "center_id", source: "centers" },
       { idColumn: "actor_id", source: "users" },
     ],
-    integerColumns: ["id", "entry_id", "weighment_id"],
+    integerColumns: ["id", "entry_id", "weighment_id", "new_weighment_id"],
     enumColumns: [
-      { column: "action", values: CHANGELOG_ACTIONS },
-      { column: "entry_type", values: CHANGELOG_ENTRY_TYPES },
+      { column: "action", values: CHANGE_ACTIONS },
+      { column: "entry_type", values: CHANGE_ENTRY_TYPES },
       { column: "actor_role", values: USER_ROLES },
     ],
-    integerFilterColumns: ["id", "entry_id", "weighment_id", "center_id", "actor_id"],
+    integerFilterColumns: [
+      "id",
+      "entry_id",
+      "weighment_id",
+      "new_weighment_id",
+      "center_id",
+      "actor_id",
+    ],
     enumFilterColumns: [
-      { column: "action", values: CHANGELOG_ACTIONS },
-      { column: "entry_type", values: CHANGELOG_ENTRY_TYPES },
+      { column: "action", values: CHANGE_ACTIONS },
+      { column: "entry_type", values: CHANGE_ENTRY_TYPES },
     ],
   });
 }

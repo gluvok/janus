@@ -1,12 +1,12 @@
 import type { PhotosPayload } from "@/components/photos/types";
-import type { RecordChange } from "@/lib/schemas/changelog";
+import type { RecordChange } from "@/lib/schemas/changes";
 
 /** What the entries and weighments tables have in common. */
 export interface RecordBase {
   id: number;
   type: string;
   vehicle_number: string;
-  changelogs: RecordChange[];
+  changes: RecordChange[];
 }
 
 /** The `meta` the entries and weighments tables pass to their columns. */
@@ -19,5 +19,5 @@ export interface RecordTableMeta<TRecord> {
   onCorrectPlate?: (record: TRecord) => void;
   canVoid: boolean;
   onVoid: (record: TRecord) => void;
-  onViewChangelog: (record: TRecord) => void;
+  onViewChanges: (record: TRecord) => void;
 }

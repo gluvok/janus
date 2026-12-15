@@ -101,10 +101,10 @@ export async function seedEntries(ctx: SeedContext): Promise<SeededEntriesResult
   const specs: BaseEntrySpec[] = [];
   let globalEntryIndex = 0;
 
-  const nextPhotos = (factoryId: number, direction: "in" | "out", plate: string): string[] => {
+  const nextPhotos = (factoryId: number, direction: "in" | "out"): string[] => {
     const idx = globalEntryIndex++;
     return Array.from({ length: 2 }, (_, p) =>
-      registerPhoto({ factoryId, entryIndex: idx, direction, photoIndex: p, plate }),
+      registerPhoto({ factoryId, entryIndex: idx, direction, photoIndex: p }),
     );
   };
 
@@ -139,7 +139,7 @@ export async function seedEntries(ctx: SeedContext): Promise<SeededEntriesResult
         creator_id: opts.inCreatorId,
         vehicle_number: plate,
         weight: inWeight,
-        photoPaths: nextPhotos(opts.factoryId, "in", plate),
+        photoPaths: nextPhotos(opts.factoryId, "in"),
         idempotency_key: opts.kind === "automatic" ? uuidv7At(inTime) : undefined,
         created_at: inTime,
         updated_at: inTime,
@@ -152,7 +152,7 @@ export async function seedEntries(ctx: SeedContext): Promise<SeededEntriesResult
         creator_id: opts.outCreatorId,
         vehicle_number: plate,
         weight: outWeight,
-        photoPaths: nextPhotos(opts.factoryId, "out", plate),
+        photoPaths: nextPhotos(opts.factoryId, "out"),
         idempotency_key: opts.kind === "automatic" ? uuidv7At(outTime) : undefined,
         created_at: outTime,
         updated_at: outTime,
@@ -172,7 +172,7 @@ export async function seedEntries(ctx: SeedContext): Promise<SeededEntriesResult
         creator_id: opts.inCreatorId,
         vehicle_number: plate,
         weight,
-        photoPaths: nextPhotos(opts.factoryId, "in", plate),
+        photoPaths: nextPhotos(opts.factoryId, "in"),
         idempotency_key: opts.kind === "automatic" ? uuidv7At(time) : undefined,
         created_at: time,
         updated_at: time,

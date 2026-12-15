@@ -105,7 +105,7 @@ export function BatchUsersDeleteDialog({
     toast.add({
       type: "success",
       title: "Users deleted",
-      description: `Successfully deleted ${count} accounts.`,
+      description: `Successfully deleted ${count} ${count === 1 ? "account" : "accounts"}.`,
     });
 
     onSuccess();

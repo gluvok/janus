@@ -13,15 +13,10 @@ if (envFile) process.loadEnvFile(envFile);
 
 const envSchema = z.object({
   SUPABASE_URL: z.url({ error: "SUPABASE_URL must be a valid URL" }),
-  SUPABASE_KEY: z.string().min(1, {
-    error: "SUPABASE_SECRET_KEY, SUPABASE_SERVICE_ROLE_KEY or SUPABASE_PUBLISHABLE_KEY is required",
-  }),
+  SUPABASE_SECRET_KEY: z.string().min(1, { error: "SUPABASE_SECRET_KEY is required" }),
 });
 
-const parsedEnv = envSchema.safeParse({
-  SUPABASE_URL: process.env.SUPABASE_URL,
-  SUPABASE_KEY: process.env.SUPABASE_SECRET_KEY,
-});
+const parsedEnv = envSchema.safeParse(process.env);
 
 if (!parsedEnv.success) {
   console.error("❌ Environment configuration error:");
@@ -29,5 +24,8 @@ if (!parsedEnv.success) {
   process.exit(1);
 }
 
-export const supabase = createClient(parsedEnv.data.SUPABASE_URL, parsedEnv.data.SUPABASE_KEY);
+export const supabase = createClient(
+  parsedEnv.data.SUPABASE_URL,
+  parsedEnv.data.SUPABASE_SECRET_KEY,
+);
 export const SUPABASE_URL = parsedEnv.data.SUPABASE_URL;

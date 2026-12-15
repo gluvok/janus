@@ -84,19 +84,29 @@ test("agreed limits", () => {
     [rateLimits.anonymousLimiter, 30, MIN, 0],
     [rateLimits.loginFailureLimiter, 5, 15 * MIN, 15 * MIN],
     [rateLimits.loginAttemptLimiter, 30, 15 * MIN, 0],
+    [rateLimits.logoutLimiter, 30, 15 * MIN, 0],
+    [rateLimits.factoryApiLimiter, 60, MIN, 0],
+    [rateLimits.factoryKeyFailureLimiter, 10, 15 * MIN, 15 * MIN],
+    [rateLimits.adminPanelLimiter, 5, MIN, 0],
+    [rateLimits.adminPasswordFailureLimiter, 5, 15 * MIN, 15 * MIN],
+    [rateLimits.healthCheckLimiter, 6, MIN, 0],
     ...Object.values(rateLimits.tableReadLimiters).map(
       (l): [RateLimiter, number, number, number] => [l, 30, MIN, 0],
     ),
   ];
-  const prefixes = new Set<string>();
   for (const [{ memory: l }, points, duration, blockDuration] of expected) {
     assert.equal(l.points, points, l.keyPrefix);
     assert.equal(l.duration, duration, l.keyPrefix);
     assert.equal(l.blockDuration, blockDuration, l.keyPrefix);
-    // Limiters share one process, so each needs its own key space.
-    assert.ok(!prefixes.has(l.keyPrefix), `duplicate prefix ${l.keyPrefix}`);
-    prefixes.add(l.keyPrefix);
   }
+  // Every exported limiter is pinned above, and limiters share one process, so each needs
+  // its own key space.
+  const all = Object.values(rateLimits).flatMap((v): RateLimiter[] =>
+    typeof v !== "object" ? [] : "memory" in v ? [v] : Object.values(v),
+  );
+  assert.equal(all.length, expected.length);
+  const prefixes = all.map((l) => l.memory.keyPrefix);
+  assert.equal(new Set(prefixes).size, prefixes.length, `duplicate prefix in ${prefixes}`);
   assert.equal(Object.keys(rateLimits.tableReadLimiters).length, 8);
 });
 

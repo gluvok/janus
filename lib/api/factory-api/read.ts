@@ -7,12 +7,8 @@ import { ENTRY_TYPES, type Entry } from "@/lib/schemas/entries";
 import { WEIGHMENT_TYPES, type Weighment } from "@/lib/schemas/weighments";
 import { ServiceError } from "../errors";
 import { parseInput } from "../request";
-import {
-  applyCommaSeparatedEnumFilter,
-  applyCommaSeparatedIdFilter,
-  type TableQuery,
-} from "../query/filters";
-import { formatPaginatedResponse } from "../query/pagination";
+import type { TableQuery } from "../query/filters";
+import { formatPaginatedResponse, PAGE_PAST_END } from "../query/pagination";
 import { sanitizePostgrestSearch } from "../query/search";
 import { toPublicEntry, toPublicWeighment, type Mode } from "./serialize";
 
@@ -20,9 +16,6 @@ export const DEFAULT_PAGE_SIZE = 50;
 export const MAX_PAGE_SIZE = 100;
 /** The most ids one id filter takes, keeping the query PostgREST receives a sane length. */
 export const MAX_IDS = 100;
-
-/** PostgREST's "Requested range not satisfiable": the page is past the last row. */
-const PAGE_PAST_END = "PGRST103";
 
 /** One v1 list: the view it reads per mode and the filters it takes. */
 export interface RecordList<TRow> {
@@ -69,7 +62,10 @@ const wholeNumber = (message: string, max: number) =>
     .number({ error: message })
     .pipe(z.int({ error: message }).min(1, { error: message }).max(max, { error: message }));
 
-function paramsSchema(list: RecordList<never>) {
+/** What the query helpers read of a list: everything but `toPublic`, which ties it to its row. */
+type ListFilters = Omit<RecordList<unknown>, "toPublic">;
+
+function paramsSchema(list: ListFilters) {
   const shape: Record<string, z.ZodType> = {
     sort: z.enum(["asc", "desc"], { error: "sort must be asc or desc." }).default("desc"),
     from: isoDate("from").optional(),
@@ -150,7 +146,7 @@ function dayAfter(date: string): string {
 }
 
 function filteredQuery(
-  list: RecordList<never>,
+  list: ListFilters,
   mode: Mode,
   params: Params,
   factoryId: number,
@@ -174,12 +170,10 @@ function filteredQuery(
   query = isDateOnly(to) ? query.lt("created_at", dayAfter(to)) : query.lte("created_at", to);
 
   if (params.vehicle_number) query = query.ilike("vehicle_number", `%${params.vehicle_number}%`);
-  if (params.type) {
-    query = applyCommaSeparatedEnumFilter(query, params.type.join(","), "type", list.types);
-  }
+  if (params.type) query = query.in("type", params.type);
   for (const name of list.idFilters) {
     const ids = params[name] as number[] | undefined;
-    if (ids) query = applyCommaSeparatedIdFilter(query, ids.join(","), name);
+    if (ids) query = query.in(name, ids);
   }
   return query;
 }
@@ -195,8 +189,7 @@ export async function readRecords<TRow>(
   mode: Mode,
 ): Promise<NextResponse> {
   const raw = singleValuedParams(new URL(request.url).searchParams);
-  const generic = list as unknown as RecordList<never>;
-  const params = parseInput(paramsSchema(generic), raw) as Params;
+  const params = parseInput(paramsSchema(list), raw) as Params;
   const now = new Date().toISOString();
   const pagination = {
     page: params.page,
@@ -205,7 +198,7 @@ export async function readRecords<TRow>(
   };
   const ascending = params.sort === "asc";
 
-  const { data, count, error } = await filteredQuery(generic, mode, params, factoryId, now)
+  const { data, count, error } = await filteredQuery(list, mode, params, factoryId, now)
     .order("created_at", { ascending })
     // Rows created at the same moment would otherwise come back in any order across pages.
     .order("id", { ascending })
@@ -213,7 +206,7 @@ export async function readRecords<TRow>(
 
   if (error?.code === PAGE_PAST_END) {
     // The page is past the last row: an empty page, with the real total.
-    const total = await filteredQuery(generic, mode, params, factoryId, now, true);
+    const total = await filteredQuery(list, mode, params, factoryId, now, true);
     if (total.error) throw new Error(`[readRecords] ${total.error.message}`);
     return NextResponse.json(formatPaginatedResponse([], total.count ?? 0, pagination));
   }

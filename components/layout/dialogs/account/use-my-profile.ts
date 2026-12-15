@@ -14,7 +14,6 @@ export function useMyProfile(enabled = true) {
       const res = await http.get<{ data: { user: User; factory: Factory } }>("/api/users/me", {
         signal,
       });
-      // The stores are what the rest of the app reads.
       userStore.getState().setUser(res.data.data.user);
       factoryStore.getState().setFactory(res.data.data.factory);
       return res.data.data;

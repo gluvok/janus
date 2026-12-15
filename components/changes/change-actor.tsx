@@ -4,8 +4,8 @@ import { IdName } from "@/components/record-details";
 import { RoleBadge } from "@/components/badges/role-badge";
 import type { UserRole } from "@/lib/schemas/users";
 
-export /** Who made a change: id and name, then username and role. */
-function ChangelogActor({
+/** Who made a change: id and name, then username and role. */
+export function ChangeActor({
   id,
   name,
   username,

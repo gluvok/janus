@@ -1,3 +1,6 @@
+import type { EntryType } from "../schemas/entries/schemas.ts";
+import { isRetiredRecordType, type WeighmentType } from "../schemas/weighments/schemas.ts";
+
 export function hasTimestampBeenEdited(createdAt?: string, updatedAt?: string): boolean {
   if (!createdAt || !updatedAt) return false;
   return Date.parse(createdAt) !== Date.parse(updatedAt);
@@ -30,15 +33,16 @@ export function isWeighmentChanged(weighment: WeighmentTimestamps): boolean {
 }
 
 /** True when an automatic entry's plate was corrected; a void changes it too but is not one. */
-export function isAutomaticEntryEdited(
-  entry: EntryTimestamps & { type: "in" | "out" | "void" },
-): boolean {
+export function isAutomaticEntryEdited(entry: EntryTimestamps & { type: EntryType }): boolean {
   return entry.type !== "void" && isEntryChanged(entry);
 }
 
-/** True when an automatic weighment, or either of its entries, had its plate corrected. */
+/**
+ * True when an automatic weighment, or either of its entries, had its plate corrected. A void or
+ * split weighment changes too, but its own badge says so.
+ */
 export function isAutomaticWeighmentEdited(
-  weighment: WeighmentTimestamps & { type: "inbound" | "outbound" | "void" },
+  weighment: WeighmentTimestamps & { type: WeighmentType },
 ): boolean {
-  return weighment.type !== "void" && isWeighmentChanged(weighment);
+  return !isRetiredRecordType(weighment.type) && isWeighmentChanged(weighment);
 }

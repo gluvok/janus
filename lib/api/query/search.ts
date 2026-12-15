@@ -68,7 +68,6 @@ export function applySearch(
     if (ids.length > 0) conditions.push(`${col}.in.(${ids.join(",")})`);
   }
 
-  // Integer columns with EQ (raw digits bounded to PostgreSQL int4)
   const parsedInt = /^\d+$/.test(rawSearch) ? Number(rawSearch) : NaN;
   const isValidInt4 = Number.isInteger(parsedInt) && parsedInt >= 0 && parsedInt <= MAX_INT4;
   if (integerColumns.length > 0 && isValidInt4) {
@@ -77,7 +76,6 @@ export function applySearch(
     }
   }
 
-  // Numeric columns with EQ (strict decimal number only)
   if (numericColumns.length > 0 && /^-?\d+(\.\d+)?$/.test(rawSearch)) {
     const num = Number(rawSearch);
     if (Number.isFinite(num)) {
@@ -87,7 +85,6 @@ export function applySearch(
     }
   }
 
-  // Enum columns with IN (case-insensitive substring match against enum values)
   if (enumColumns.length > 0) {
     const lowerSearch = rawSearch.toLowerCase();
     for (const { column, values } of enumColumns) {

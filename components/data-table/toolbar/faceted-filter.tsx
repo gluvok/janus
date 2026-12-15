@@ -115,11 +115,7 @@ export function DataTableFacetedFilter({
             aria-label={title}
             placeholder={placeholderText}
             size={
-              selectedOptions.length === 0
-                ? Math.max(placeholderText.length, 1)
-                : isActive
-                  ? Math.max(placeholderText.length, 1)
-                  : 1
+              selectedOptions.length === 0 || isActive ? Math.max(placeholderText.length, 1) : 1
             }
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}

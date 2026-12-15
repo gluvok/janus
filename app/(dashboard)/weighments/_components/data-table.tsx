@@ -13,6 +13,7 @@ import {
   canCorrectPlate,
   isWeighmentChanged,
   evaluateWeighmentPlateEdit,
+  getWeighmentVoidUnavailableReason,
   hasRoleAccess,
   RBAC_MATRIX,
 } from "@/lib/rbac";
@@ -20,7 +21,7 @@ import type { Weighment } from "@/lib/schemas/weighments";
 import { formatCenterOptions } from "@/lib/table/filter-helpers";
 import type { EntityMode } from "@/stores/use-mode-store";
 import { useUserStore } from "@/stores/use-user-store";
-import { BulkPrintBar } from "./bulk-print-bar";
+import { BulkDownloadBar } from "./bulk-download-bar";
 import { getWeighmentColumns, type WeighmentsTableMeta } from "./columns";
 import { weighmentFilterConfigs } from "./filter-configs";
 import { CorrectPlateDialog } from "./weighment-action-dialogs";
@@ -32,7 +33,7 @@ const AddManualWeighmentDialog = dynamic(() =>
 export function WeighmentsDataTable({ mode }: { mode: EntityMode }) {
   const filterOptions = useFilterOptions({ includeUsers: mode === "manual" });
 
-  const { downloadReceipt, downloadingId, downloadBatchReceipts, isBatchPrinting } =
+  const { downloadReceipt, downloadingId, downloadBatchReceipts, isBatchDownloading } =
     useWeighmentPdfDownload();
   const currentUser = useUserStore((s) => s.user);
   const canEditPlate = canCorrectPlate(currentUser?.role, "weighments", mode);
@@ -60,8 +61,8 @@ export function WeighmentsDataTable({ mode }: { mode: EntityMode }) {
   const dialogs = useRecordTableDialogs<Weighment>({
     kind: "weighment",
     getVoidBlock: (weighment) => {
-      if (weighment.type === "void") return { reason: "already-void" };
-      return canVoid ? null : { reason: "permission" };
+      const reason = getWeighmentVoidUnavailableReason(weighment.type, canVoid);
+      return reason ? { reason } : null;
     },
     evaluatePlateEdit,
   });
@@ -74,7 +75,7 @@ export function WeighmentsDataTable({ mode }: { mode: EntityMode }) {
     onCorrectPlate: canEditPlate ? dialogs.onCorrectPlate : undefined,
     canVoid,
     onVoid: dialogs.onVoid,
-    onViewChangelog: dialogs.onViewChangelog,
+    onViewChanges: dialogs.onViewChanges,
   };
 
   const dataTable = useDataTable<Weighment>({
@@ -105,11 +106,11 @@ export function WeighmentsDataTable({ mode }: { mode: EntityMode }) {
         ) : undefined
       }
       bulkActions={
-        <BulkPrintBar
+        <BulkDownloadBar
           selectedRows={dataTable.selectedRows}
           onClearSelection={() => dataTable.setRowSelection({})}
-          onPrint={(printable) => downloadBatchReceipts(printable, mode)}
-          isPrinting={isBatchPrinting}
+          onDownload={(downloadable) => downloadBatchReceipts(downloadable, mode)}
+          isDownloading={isBatchDownloading}
         />
       }
     >

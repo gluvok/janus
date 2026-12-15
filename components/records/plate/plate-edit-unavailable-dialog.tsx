@@ -20,6 +20,11 @@ const PLATE_UNAVAILABLE_COPY: Record<
     getDescription: (recordLabel) =>
       `${recordLabel} is marked as void. Nobody—including administrators—can update an entry or weighment that has been marked as void.`,
   },
+  split: {
+    title: "Cannot Edit Split Weighment",
+    getDescription: (recordLabel) =>
+      `${recordLabel} was split by a plate correction on one of its entries and is kept only as a record. Correct the plate on an entry, or on the weighment it is in now, instead.`,
+  },
   "already-edited": {
     title: "Plate Already Edited",
     getDescription: (recordLabel) =>

@@ -12,7 +12,7 @@ export function DetailsHeadline({
 }: {
   children: React.ReactNode;
   badge?: React.ReactNode;
-  /** Pinned on the right of the headline, e.g. a Print PDF button; the badge wraps first. */
+  /** Pinned on the right of the headline, e.g. a Download PDF button; the badge wraps first. */
   action?: React.ReactNode;
   mono?: boolean;
 }) {

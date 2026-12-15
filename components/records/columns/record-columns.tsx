@@ -10,6 +10,7 @@ import {
 import type { PhotosPayload } from "@/components/photos/types";
 import { Image01Icon } from "@hugeicons/core-free-icons";
 import type { AppIcon } from "@/lib/icons";
+import { isRetiredRecordType } from "@/lib/schemas/weighments";
 import type { RecordBase, RecordTableMeta } from "../table/types";
 import { PhotoCountCell } from "./cells";
 
@@ -19,7 +20,7 @@ export interface RecordDetailsConfig<TRecord> {
   /** Names the record in titles, e.g. "Entry #12". */
   label: "Entry" | "Weighment";
   icon: AppIcon;
-  renderDetails: (record: TRecord, printAction?: ReactNode) => ReactNode;
+  renderDetails: (record: TRecord, downloadAction?: ReactNode) => ReactNode;
 }
 
 function metaOf<TRecord extends RowData>(table: Table<DataTableFeatures, TRecord>) {
@@ -35,10 +36,10 @@ function recordDetailsProps<TRecord extends RecordBase>(
   return {
     title: `${label} #${record.id}`,
     icon,
-    renderDetails: (printAction?: ReactNode) => renderDetails(record, printAction),
-    onPrint: () => meta.onDownloadPdf(record),
-    isPrinting: meta.isDownloadingPdf(record.id),
-    printUnavailable: record.type === "void",
+    renderDetails: (downloadAction?: ReactNode) => renderDetails(record, downloadAction),
+    onDownload: () => meta.onDownloadPdf(record),
+    isDownloading: meta.isDownloadingPdf(record.id),
+    downloadUnavailable: isRetiredRecordType(record.type),
   };
 }
 
@@ -75,7 +76,7 @@ export function createPhotosColumn<TRecord extends RowData>(
   });
 }
 
-/** Details, copy, print, changelog, plate correction and void for an entry or weighment. */
+/** Details, copy, download, changes, plate correction and void for an entry or weighment. */
 export function createRecordActionsColumn<TRecord extends RecordBase>(
   helper: Helper<TRecord>,
   config: RecordDetailsConfig<TRecord> & {
@@ -87,7 +88,7 @@ export function createRecordActionsColumn<TRecord extends RecordBase>(
     const meta = metaOf(table);
     const record = row.original;
     const { onCorrectPlate } = meta;
-    const isVoided = record.type === "void";
+    const isRetired = isRetiredRecordType(record.type);
     const details = recordDetailsProps(record, meta, config);
 
     return {
@@ -96,17 +97,16 @@ export function createRecordActionsColumn<TRecord extends RecordBase>(
       renderDetails: details.renderDetails,
       copyText: record.vehicle_number,
       copyLabel: "Copy Vehicle No.",
-      onDownloadPdf: () => meta.onDownloadPdf(record),
-      isDownloadingPdf: meta.isDownloadingPdf(record.id),
-      disableDownloadPdf: isVoided,
+      onDownloadPdf: details.onDownload,
+      isDownloadingPdf: details.isDownloading,
+      disableDownloadPdf: details.downloadUnavailable,
       onEdit: onCorrectPlate && (() => onCorrectPlate(record)),
       editLabel: "Correct Plate",
       disableEdit: meta.canCorrectPlate ? !meta.canCorrectPlate(record) : false,
       onVoid: () => meta.onVoid(record),
       voidLabel: "Mark as Void",
-      voidDisabled: !meta.canVoid || isVoided || (config.isLinked?.(record) ?? false),
-      onViewChangelog:
-        record.changelogs.length > 0 ? () => meta.onViewChangelog(record) : undefined,
+      voidDisabled: !meta.canVoid || isRetired || (config.isLinked?.(record) ?? false),
+      onViewChanges: record.changes.length > 0 ? () => meta.onViewChanges(record) : undefined,
     };
   });
 }

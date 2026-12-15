@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import type { AppIcon } from "@/lib/icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ViewIcon } from "@hugeicons/core-free-icons";
-import { PrintPdfButton } from "./print-pdf-button";
+import { DownloadPdfButton } from "./download-pdf-button";
 
 export interface RowDetailsButtonProps {
   /** Short record name, e.g. "Weighment #26". */
@@ -24,14 +24,14 @@ export interface RowDetailsButtonProps {
   icon?: AppIcon;
   /**
    * Renders the record's details view; only called while the dialog is open. Receives the
-   * Print PDF button (when printing applies) to place beside the record's headline.
+   * Download PDF button (when downloading applies) to place beside the record's headline.
    */
-  renderDetails: (printAction?: React.ReactNode) => React.ReactNode;
-  /** When set, a Print PDF button is passed to `renderDetails`. */
-  onPrint?: () => void;
-  isPrinting?: boolean;
-  /** Printing is not allowed for this record (e.g. it is void). */
-  printUnavailable?: boolean;
+  renderDetails: (downloadAction?: React.ReactNode) => React.ReactNode;
+  /** When set, a Download PDF button is passed to `renderDetails`. */
+  onDownload?: () => void;
+  isDownloading?: boolean;
+  /** Downloading the slip is not allowed for this record (e.g. it is void). */
+  downloadUnavailable?: boolean;
 }
 
 /** Eye button that opens a read-only details dialog for the row. */
@@ -94,17 +94,17 @@ export function RowDetailsDialog({
   icon,
   compact = false,
   renderDetails,
-  onPrint,
-  isPrinting = false,
-  printUnavailable = false,
+  onDownload,
+  isDownloading = false,
+  downloadUnavailable = false,
 }: RowDetailsButtonProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const [showPrintNote, setShowPrintNote] = React.useState(false);
+  const [showDownloadNote, setShowDownloadNote] = React.useState(false);
   const [wasOpen, setWasOpen] = React.useState(open);
   const titleRef = React.useRef<HTMLHeadingElement>(null);
 
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (open) setShowPrintNote(false);
+    if (open) setShowDownloadNote(false);
   }
 
   return (
@@ -124,18 +124,18 @@ export function RowDetailsDialog({
           </DialogTitle>
           <DialogDescription className="sr-only">Details for {title}.</DialogDescription>
         </DialogHeader>
-        {showPrintNote && (
+        {showDownloadNote && (
           <p className="rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-2xs text-muted-foreground">
-            {title} is marked as void, so its slip can&apos;t be printed.
+            {title} is marked as void, so its slip can&apos;t be downloaded.
           </p>
         )}
         {open &&
           renderDetails(
-            onPrint ? (
-              <PrintPdfButton
-                onClick={printUnavailable ? () => setShowPrintNote(true) : onPrint}
-                isPrinting={isPrinting}
-                unavailable={printUnavailable}
+            onDownload ? (
+              <DownloadPdfButton
+                onClick={downloadUnavailable ? () => setShowDownloadNote(true) : onDownload}
+                isDownloading={isDownloading}
+                unavailable={downloadUnavailable}
               />
             ) : undefined,
           )}

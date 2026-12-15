@@ -7,11 +7,12 @@ import {
   getUserDeleteBlockedReason,
   evaluateEntryPlateEdit,
   evaluateWeighmentPlateEdit,
+  getWeighmentVoidUnavailableReason,
   hasRoleAccess,
+  isAutomaticWeighmentEdited,
 } from "../lib/rbac/index.ts";
+import { isRetiredRecordType } from "../lib/schemas/weighments/index.ts";
 
-// 7. RBAC MATRIX & PLATE CORRECTION POLICY INVARIANTS
-// ------------------------------------------------------------------------------
 test("Centralized RBAC Matrix & Plate Editing Rules", () => {
   // Every role can create manual records; other writes are gated
   for (const role of ["admin", "manager", "operator"] as const) {
@@ -205,4 +206,39 @@ test("Centralized RBAC Matrix & Plate Editing Rules", () => {
       { allowed: false, reason: "unsupported-mode" },
     );
   }
+
+  // A split weighment is kept only as a record: no one can correct its plate or void it
+  for (const role of ["admin", "manager", "operator"] as const) {
+    assert.deepEqual(
+      evaluateWeighmentPlateEdit({
+        role,
+        mode: "automatic",
+        type: "split",
+        createdAt: t0,
+        updatedAt: t0,
+      }),
+      { allowed: false, reason: "split" },
+    );
+  }
+});
+
+test("Split weighments are retired like void ones", () => {
+  assert.equal(getWeighmentVoidUnavailableReason("split", true), "split");
+  assert.equal(getWeighmentVoidUnavailableReason("split", false), "split");
+  assert.equal(getWeighmentVoidUnavailableReason("void", true), "already-void");
+  assert.equal(getWeighmentVoidUnavailableReason("inbound", false), "permission");
+  assert.equal(getWeighmentVoidUnavailableReason("outbound", true), null);
+
+  // Slips can't be downloaded for retired records
+  assert.ok(isRetiredRecordType("split"));
+  assert.ok(isRetiredRecordType("void"));
+  assert.ok(!isRetiredRecordType("inbound"));
+  assert.ok(!isRetiredRecordType("in"));
+
+  // A split weighment's own badge says it changed, so it isn't flagged as plate-edited
+  const t0 = "2026-11-30T10:00:00.000Z";
+  const t1 = "2026-11-30T11:00:00.000Z";
+  const changed = { created_at: t0, updated_at: t1 };
+  assert.ok(!isAutomaticWeighmentEdited({ ...changed, type: "split" }));
+  assert.ok(isAutomaticWeighmentEdited({ ...changed, type: "inbound" }));
 });

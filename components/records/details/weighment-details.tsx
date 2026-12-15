@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 import { Camera01Icon } from "@hugeicons/core-free-icons";
 import { WeighmentTypeBadge } from "@/components/badges/weighment-type-badge";
-import { ChangelogList } from "@/components/changelog/changelog-list";
+import { ChangeList } from "@/components/changes/change-list";
 import {
   DetailsHeadline,
   DetailsSectionTitle,
   DetailsTimestamps,
   PlateEditedNote,
+  WeighmentSplitNote,
   WeighmentWeights,
 } from "@/components/record-details";
 import { PhotoStrip } from "@/components/photos/photo-strip";
@@ -19,11 +20,11 @@ import { ReadingCard } from "./reading-card";
 export function WeighmentDetails({
   weighment,
   mode,
-  printAction,
+  downloadAction,
 }: {
   weighment: Weighment;
   mode: EntityMode;
-  printAction?: ReactNode;
+  downloadAction?: ReactNode;
 }) {
   const isManual = isManualWeighment(weighment);
 
@@ -32,11 +33,12 @@ export function WeighmentDetails({
       <DetailsHeadline
         mono
         badge={<WeighmentTypeBadge type={weighment.type} />}
-        action={printAction}
+        action={downloadAction}
       >
         {weighment.vehicle_number}
       </DetailsHeadline>
 
+      {weighment.type === "split" && <WeighmentSplitNote />}
       {mode === "automatic" && isAutomaticWeighmentEdited(weighment) && <PlateEditedNote />}
 
       <WeighmentWeights weighment={weighment} />
@@ -76,10 +78,10 @@ export function WeighmentDetails({
         />
       </div>
 
-      {weighment.changelogs.length > 0 && (
+      {weighment.changes.length > 0 && (
         <div className="flex flex-col gap-2">
-          <DetailsSectionTitle icon={appIcons.changelog}>Changelog</DetailsSectionTitle>
-          <ChangelogList changes={weighment.changelogs} />
+          <DetailsSectionTitle icon={appIcons.changes}>Changes</DetailsSectionTitle>
+          <ChangeList changes={weighment.changes} />
         </div>
       )}
 

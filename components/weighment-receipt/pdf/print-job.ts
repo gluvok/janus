@@ -3,6 +3,7 @@ import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/utils";
 import { factoryStore } from "@/stores/use-factory-store";
 import type { Factory } from "@/lib/schemas/factory";
+import { isRetiredRecordType } from "@/lib/schemas/weighments";
 
 export interface ReceiptRecordIdentity {
   id: number;
@@ -63,8 +64,10 @@ export function parsePrintableRecord<T extends { type: string }>(
   id: number,
 ): T {
   const verified = parseRecord(rawRecord);
-  if (verified.type === "void") {
-    throw new Error(`Cannot print receipt for voided ${entityLabel.toLowerCase()} #${id}.`);
+  if (isRetiredRecordType(verified.type)) {
+    throw new Error(
+      `Cannot download the slip for ${verified.type === "split" ? "split" : "voided"} ${entityLabel.toLowerCase()} #${id}.`,
+    );
   }
   return verified;
 }
@@ -83,18 +86,16 @@ export async function runPdfPrintJob({
   preparingDescription,
   readyDescription,
   errorFallback,
-  tab,
   render,
 }: {
   preparingDescription: string;
   readyDescription: string;
   errorFallback: string;
-  tab: Window | null;
   render: () => Promise<void>;
 }): Promise<void> {
   toast.add({
     type: "info",
-    title: "Preparing Receipt for Print",
+    title: "Preparing Slip",
     description: preparingDescription,
   });
 
@@ -102,14 +103,13 @@ export async function runPdfPrintJob({
     await render();
     toast.add({
       type: "success",
-      title: "Slip Opened",
+      title: "Slip Downloaded",
       description: readyDescription,
     });
   } catch (err) {
-    tab?.close();
     toast.add({
       type: "error",
-      title: "Print Failed",
+      title: "Download Failed",
       description: getErrorMessage(err, errorFallback),
     });
   }

@@ -4,7 +4,6 @@ import { updateCenterSchema } from "../../lib/schemas/centers.ts";
 import { factoryFormSchema, updateFactorySchema } from "../../lib/schemas/factory.ts";
 
 test("updateCenterSchema and updateFactorySchema", () => {
-  // updateCenterSchema & updateFactorySchema
   assert.deepEqual(updateCenterSchema.parse({ id: 3, name: "  North Gate  " }), {
     id: 3,
     name: "North Gate",

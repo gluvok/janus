@@ -7,7 +7,12 @@ import {
   applyDateRange,
   type TableQuery,
 } from "./filters";
-import { formatPaginatedResponse, parsePagination, type PaginatedResult } from "./pagination";
+import {
+  formatPaginatedResponse,
+  PAGE_PAST_END,
+  parsePagination,
+  type PaginatedResult,
+} from "./pagination";
 import { resolveRelationIds } from "./relation-search";
 import { applySearch, type EnumColumnConfig, type RelationIds, type SearchColumns } from "./search";
 import { applySorting, applySortingAndPagination, parseSorting, type SortRule } from "./sorting";
@@ -16,10 +21,7 @@ import { applySorting, applySortingAndPagination, parseSorting, type SortRule } 
 type TenantTable =
   | "centers"
   | "users_view"
-  | `${"automatic" | "manual"}_${"entries" | "weighments" | "changelogs"}_view`;
-
-/** PostgREST's "Requested range not satisfiable": the offset is past the last row. */
-const PAGE_PAST_END = "PGRST103";
+  | `${"automatic" | "manual"}_${"entries" | "weighments" | "changes"}_view`;
 
 interface BaseEntityQueryConfig extends SearchColumns {
   table: TenantTable;

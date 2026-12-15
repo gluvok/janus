@@ -1,4 +1,6 @@
 import type { UserRole } from "../schemas/users.ts";
+import type { EntryType } from "../schemas/entries/schemas.ts";
+import type { WeighmentType } from "../schemas/weighments/schemas.ts";
 import { getPlateEditPolicy, type OperationalMode, type PlateEditPolicy } from "./matrix.ts";
 import { hasTimestampBeenEdited, isWeighmentChanged } from "./record-changes.ts";
 
@@ -6,6 +8,7 @@ export type PlateEditUnavailableReason =
   | "unsupported-mode"
   | "permission"
   | "voided"
+  | "split"
   | "already-edited";
 
 export type PlateEditEvaluation =
@@ -15,7 +18,7 @@ export type PlateEditEvaluation =
 export function evaluateWeighmentPlateEdit(input: {
   role: UserRole | null | undefined;
   mode: OperationalMode;
-  type: "inbound" | "outbound" | "void";
+  type: WeighmentType;
   createdAt: string;
   updatedAt: string;
   inEntryCreatedAt?: string;
@@ -34,6 +37,11 @@ export function evaluateWeighmentPlateEdit(input: {
 
   if (input.type === "void") {
     return { allowed: false, reason: "voided" };
+  }
+
+  // correct_automatic_weighment_plate refuses a weighment that a plate correction split.
+  if (input.type === "split") {
+    return { allowed: false, reason: "split" };
   }
 
   const hasBeenEdited = isWeighmentChanged({
@@ -55,8 +63,8 @@ export function evaluateWeighmentPlateEdit(input: {
 export function evaluateEntryPlateEdit(input: {
   role: UserRole | null | undefined;
   mode: OperationalMode;
-  type: "in" | "out" | "void";
-  weighmentType?: "inbound" | "outbound" | "void" | null;
+  type: EntryType;
+  weighmentType?: WeighmentType | null;
   createdAt: string;
   updatedAt: string;
 }): PlateEditEvaluation {

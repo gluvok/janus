@@ -8,14 +8,27 @@
 -- The manual view's in_entry_updated_at and out_entry_updated_at were added later, so they come
 -- after the weights.
 
--- Security invoker view joining paired automatic weighments with in/out entries & centers
+-- Security invoker view joining paired automatic weighments with in/out entries & centers.
+-- A split weighment's vehicle_number is the plate it had when it was split (the old plate of the
+-- plate correction that split it), not its entries' current plates.
 CREATE OR REPLACE VIEW automatic_weighments_view WITH (security_invoker = true) AS
 SELECT
   w.id,
   ic.factory_id,
   w.in_entry_id,
   w.out_entry_id,
-  ie.vehicle_number,
+  CASE
+    WHEN w.type = 'split'::weighment_type THEN (
+      SELECT l.old_vehicle_number
+      FROM public.automatic_changes l
+      WHERE l.weighment_id = w.id
+        AND l.action = 'plate_correction'::change_action
+        AND l.new_weighment_id IS DISTINCT FROM w.id
+      ORDER BY l.id DESC
+      LIMIT 1
+    )
+    ELSE ie.vehicle_number
+  END AS vehicle_number,
   w.gross,
   w.tare,
   w.net,
@@ -39,6 +52,7 @@ SELECT
         'id', l.id,
         'entry_id', l.entry_id,
         'weighment_id', l.weighment_id,
+        'new_weighment_id', l.new_weighment_id,
         'action', l.action,
         'entry_type', l.entry_type,
         'old_vehicle_number', l.old_vehicle_number,
@@ -52,10 +66,15 @@ SELECT
       )
       ORDER BY l.created_at DESC, l.id DESC
     )
-    FROM public.automatic_changelogs l
+    FROM public.automatic_changes l
     JOIN public.users lu ON lu.id = l.actor_id
-    WHERE l.entry_id IN (w.in_entry_id, w.out_entry_id)
-  ), '[]'::jsonb) AS changelogs,
+    WHERE l.weighment_id = w.id
+       OR l.new_weighment_id = w.id
+       OR (l.entry_id IN (w.in_entry_id, w.out_entry_id)
+           AND l.weighment_id IS NULL
+           AND l.new_weighment_id IS NULL
+           AND l.created_at <= w.created_at)
+  ), '[]'::jsonb) AS changes,
   w.created_at,
   w.updated_at,
   ie.weight AS in_weight,
@@ -101,6 +120,7 @@ SELECT
         'id', l.id,
         'entry_id', l.entry_id,
         'weighment_id', l.weighment_id,
+        'new_weighment_id', l.new_weighment_id,
         'action', l.action,
         'entry_type', l.entry_type,
         'old_vehicle_number', l.old_vehicle_number,
@@ -114,10 +134,15 @@ SELECT
       )
       ORDER BY l.created_at DESC, l.id DESC
     )
-    FROM public.manual_changelogs l
+    FROM public.manual_changes l
     JOIN public.users lu ON lu.id = l.actor_id
-    WHERE l.entry_id IN (w.in_entry_id, w.out_entry_id)
-  ), '[]'::jsonb) AS changelogs,
+    WHERE l.weighment_id = w.id
+       OR l.new_weighment_id = w.id
+       OR (l.entry_id IN (w.in_entry_id, w.out_entry_id)
+           AND l.weighment_id IS NULL
+           AND l.new_weighment_id IS NULL
+           AND l.created_at <= w.created_at)
+  ), '[]'::jsonb) AS changes,
   w.created_at,
   w.updated_at,
   ie.weight AS in_weight,
@@ -135,8 +160,14 @@ JOIN public.users ou ON ou.id = oe.creator_id;
 -- Entry views: an entry is either the in entry (wi) or the out entry (wo) of its weighment, and
 -- lo/li are the partner entry in each case. Every LEFT JOIN is a plain equality on a unique key,
 -- so the planner drops the ones a query doesn't read (notably the row count behind each page).
--- changelogs is the record's own history, newest first, so the tables know which rows have one
--- without a second request. A weighment's history is that of the two entries it pairs.
+-- changes is the record's own history, newest first, so the tables know which rows have one
+-- without a second request. A weighment's history is every change whose weighment_id or
+-- new_weighment_id is the weighment (so a split weighment keeps the correction that split it, and
+-- a weighment formed by a re-match shows the correction that formed it), plus the changes made to
+-- its entries before they were paired (rows with neither id, up to the weighment's creation).
+-- The automatic view joins on active_in_entry_id / active_out_entry_id, which are NULL on a split
+-- weighment, so an entry still has one row, for the weighment it is in now, and the joins stay
+-- on unique keys. Manual weighments are never split, so the manual view joins the entry ids.
 -- weighment is the entry's full weighment row (as its weighments view returns it), so the tables
 -- can show the weighment without a second request. It is the last column so that
 -- CREATE OR REPLACE VIEW can add it in place, and the weighment views come first because the
@@ -170,6 +201,7 @@ SELECT
         'id', l.id,
         'entry_id', l.entry_id,
         'weighment_id', l.weighment_id,
+        'new_weighment_id', l.new_weighment_id,
         'action', l.action,
         'entry_type', l.entry_type,
         'old_vehicle_number', l.old_vehicle_number,
@@ -183,10 +215,10 @@ SELECT
       )
       ORDER BY l.created_at DESC, l.id DESC
     )
-    FROM public.automatic_changelogs l
+    FROM public.automatic_changes l
     JOIN public.users lu ON lu.id = l.actor_id
     WHERE l.entry_id = e.id
-  ), '[]'::jsonb) AS changelogs,
+  ), '[]'::jsonb) AS changes,
   e.created_at,
   e.updated_at,
   (
@@ -196,8 +228,8 @@ SELECT
   ) AS weighment
 FROM public.automatic_entries e
 JOIN public.centers c ON c.id = e.center_id
-LEFT JOIN public.automatic_weighments wi ON wi.in_entry_id = e.id
-LEFT JOIN public.automatic_weighments wo ON wo.out_entry_id = e.id
+LEFT JOIN public.automatic_weighments wi ON wi.active_in_entry_id = e.id
+LEFT JOIN public.automatic_weighments wo ON wo.active_out_entry_id = e.id
 LEFT JOIN public.automatic_entries lo ON lo.id = wi.out_entry_id
 LEFT JOIN public.automatic_entries li ON li.id = wo.in_entry_id
 LEFT JOIN public.centers lco ON lco.id = lo.center_id
@@ -235,6 +267,7 @@ SELECT
         'id', l.id,
         'entry_id', l.entry_id,
         'weighment_id', l.weighment_id,
+        'new_weighment_id', l.new_weighment_id,
         'action', l.action,
         'entry_type', l.entry_type,
         'old_vehicle_number', l.old_vehicle_number,
@@ -248,10 +281,10 @@ SELECT
       )
       ORDER BY l.created_at DESC, l.id DESC
     )
-    FROM public.manual_changelogs l
+    FROM public.manual_changes l
     JOIN public.users lu ON lu.id = l.actor_id
     WHERE l.entry_id = e.id
-  ), '[]'::jsonb) AS changelogs,
+  ), '[]'::jsonb) AS changes,
   e.created_at,
   e.updated_at,
   (
@@ -269,13 +302,15 @@ LEFT JOIN public.manual_entries li ON li.id = wo.in_entry_id
 LEFT JOIN public.centers lco ON lco.id = lo.center_id
 LEFT JOIN public.centers lci ON lci.id = li.center_id;
 
--- Changelog views: entry is the changed entry's full row (as its entries view returns it), which
--- embeds the entry's weighment, so the tables can show both without a second request. It is the
--- last column so that CREATE OR REPLACE VIEW can add it in place, and the entry views come first
--- because the changelog views read them.
+-- Changes views: entry is the changed entry's full row (as its entries view returns it), which
+-- embeds the entry's current weighment. weighment and new_weighment are the full weighments view
+-- rows of the weighment the entry was in before the change and the one it is in after (NULL when
+-- there is none), so the Changes page can open either without a second request. New columns go
+-- last so that CREATE OR REPLACE VIEW can add them in place, and the entry and weighment views
+-- come first because the changes views read them.
 
--- Security invoker view exposing automatic changelogs with center and actor details
-CREATE OR REPLACE VIEW automatic_changelogs_view WITH (security_invoker = true) AS
+-- Security invoker view exposing automatic changes with center and actor details
+CREATE OR REPLACE VIEW automatic_changes_view WITH (security_invoker = true) AS
 SELECT
   l.id,
   c.factory_id,
@@ -298,14 +333,25 @@ SELECT
     SELECT to_jsonb(ev)
     FROM public.automatic_entries_view ev
     WHERE ev.id = l.entry_id
-  ) AS entry
-FROM public.automatic_changelogs l
+  ) AS entry,
+  l.new_weighment_id,
+  (
+    SELECT to_jsonb(wv)
+    FROM public.automatic_weighments_view wv
+    WHERE wv.id = l.weighment_id
+  ) AS weighment,
+  (
+    SELECT to_jsonb(wv)
+    FROM public.automatic_weighments_view wv
+    WHERE wv.id = l.new_weighment_id
+  ) AS new_weighment
+FROM public.automatic_changes l
 JOIN public.automatic_entries e ON e.id = l.entry_id
 JOIN public.centers c ON c.id = e.center_id
 JOIN public.users u ON u.id = l.actor_id;
 
--- Security invoker view exposing manual changelogs with center and actor details
-CREATE OR REPLACE VIEW manual_changelogs_view WITH (security_invoker = true) AS
+-- Security invoker view exposing manual changes with center and actor details
+CREATE OR REPLACE VIEW manual_changes_view WITH (security_invoker = true) AS
 SELECT
   l.id,
   c.factory_id,
@@ -328,14 +374,25 @@ SELECT
     SELECT to_jsonb(ev)
     FROM public.manual_entries_view ev
     WHERE ev.id = l.entry_id
-  ) AS entry
-FROM public.manual_changelogs l
+  ) AS entry,
+  l.new_weighment_id,
+  (
+    SELECT to_jsonb(wv)
+    FROM public.manual_weighments_view wv
+    WHERE wv.id = l.weighment_id
+  ) AS weighment,
+  (
+    SELECT to_jsonb(wv)
+    FROM public.manual_weighments_view wv
+    WHERE wv.id = l.new_weighment_id
+  ) AS new_weighment
+FROM public.manual_changes l
 JOIN public.manual_entries e ON e.id = l.entry_id
 JOIN public.centers c ON c.id = e.center_id
 JOIN public.users u ON u.id = l.actor_id;
 
 -- Users with is_linked: true when another record references the user through an ON DELETE
--- RESTRICT key (a manual entry they created, a changelog they wrote, or a support request), so
+-- RESTRICT key (a manual entry they created, a change they made, or a support request), so
 -- the account can't be deleted. The users table reads this so it can explain that up front
 -- instead of sending a delete the database refuses.
 CREATE OR REPLACE VIEW users_view WITH (security_invoker = true) AS
@@ -349,8 +406,8 @@ SELECT
   u.updated_at,
   (
     EXISTS (SELECT 1 FROM public.manual_entries e WHERE e.creator_id = u.id)
-    OR EXISTS (SELECT 1 FROM public.automatic_changelogs l WHERE l.actor_id = u.id)
-    OR EXISTS (SELECT 1 FROM public.manual_changelogs l WHERE l.actor_id = u.id)
+    OR EXISTS (SELECT 1 FROM public.automatic_changes l WHERE l.actor_id = u.id)
+    OR EXISTS (SELECT 1 FROM public.manual_changes l WHERE l.actor_id = u.id)
     OR EXISTS (SELECT 1 FROM public.support_requests s WHERE s.created_by = u.id)
   ) AS is_linked
 FROM public.users u;

@@ -14,8 +14,8 @@ export function imagesErrorMessage(
   return Array.isArray(error) ? error.find((photo) => photo?.message)?.message : undefined;
 }
 
-export /** One message for everything a drop left out: unsupported files by name, then the limit. */
-function describeRejections(rejections: FileRejection[]): string {
+/** One message for everything a drop left out: unsupported files by name, then the limit. */
+export function describeRejections(rejections: FileRejection[]): string {
   const unsupported = rejections
     .filter(({ errors }) => errors.some((e) => e.code === ErrorCode.FileInvalidType))
     .map(({ file }) => file.name);
@@ -29,8 +29,8 @@ function describeRejections(rejections: FileRejection[]): string {
   return messages.join(" ");
 }
 
-export /** One photo at a time: compressing several at once can exhaust memory on a phone. */
-async function compressAll(files: File[]): Promise<File[]> {
+/** One photo at a time: compressing several at once can exhaust memory on a phone. */
+export async function compressAll(files: File[]): Promise<File[]> {
   const compressed: File[] = [];
   for (const file of files) {
     compressed.push(await compressImage(file));

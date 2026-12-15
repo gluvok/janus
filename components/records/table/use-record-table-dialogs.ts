@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ChangelogRecord } from "@/components/changelog/changelog-dialog";
+import type { ChangesRecord } from "@/components/changes/changes-dialog";
 import type { PhotosPayload } from "@/components/photos/types";
 import type { VoidUnavailableReason } from "@/components/records/void/void-unavailable-dialog";
 import type { PlateEditEvaluation, PlateEditUnavailableReason } from "@/lib/rbac";
@@ -32,7 +32,7 @@ const CLOSED_PHOTOS: PhotosPayload & { open: boolean } = {
 
 /**
  * State and row actions for the dialogs the entries and weighments tables share: photos,
- * void (or why it's unavailable), plate correction (or why it's unavailable) and changelog.
+ * void (or why it's unavailable), plate correction (or why it's unavailable) and changes.
  */
 export function useRecordTableDialogs<TRecord extends RecordBase>({
   kind,
@@ -50,15 +50,15 @@ export function useRecordTableDialogs<TRecord extends RecordBase>({
   const [voidRecord, setVoidRecord] = useState<TRecord | null>(null);
   const [isVoidOpen, setIsVoidOpen] = useState(false);
   const [voidBlocked, setVoidBlocked] = useState<
-    UnavailableState<VoidUnavailableReason> & { weighmentId?: number | null }
+    UnavailableState<VoidUnavailableReason> & Pick<VoidBlock, "weighmentId">
   >({ open: false, reason: "permission", recordLabel: "" });
   const [plateBlocked, setPlateBlocked] = useState<UnavailableState<PlateEditUnavailableReason>>({
     open: false,
     reason: "permission",
     recordLabel: "",
   });
-  const [changelogRecord, setChangelogRecord] = useState<ChangelogRecord | null>(null);
-  const [isChangelogOpen, setIsChangelogOpen] = useState(false);
+  const [changesRecord, setChangesRecord] = useState<ChangesRecord | null>(null);
+  const [isChangesOpen, setIsChangesOpen] = useState(false);
   // Kept after closing, like voidRecord, so the dialog's text doesn't blank during its exit animation.
   const [correctPlateRecord, setCorrectPlateRecord] = useState<TRecord | null>(null);
   const [isCorrectPlateOpen, setIsCorrectPlateOpen] = useState(false);
@@ -74,9 +74,9 @@ export function useRecordTableDialogs<TRecord extends RecordBase>({
     setVoidBlocked,
     plateBlocked,
     setPlateBlocked,
-    changelogRecord,
-    isChangelogOpen,
-    setIsChangelogOpen,
+    changesRecord,
+    isChangesOpen,
+    setIsChangesOpen,
     correctPlateRecord,
     isCorrectPlateOpen,
     setIsCorrectPlateOpen,
@@ -99,9 +99,9 @@ export function useRecordTableDialogs<TRecord extends RecordBase>({
       setCorrectPlateRecord(record);
       setIsCorrectPlateOpen(true);
     },
-    onViewChangelog: (record: TRecord) => {
-      setChangelogRecord({ kind, id: record.id, changes: record.changelogs });
-      setIsChangelogOpen(true);
+    onViewChanges: (record: TRecord) => {
+      setChangesRecord({ kind, id: record.id, changes: record.changes });
+      setIsChangesOpen(true);
     },
   };
 }

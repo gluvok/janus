@@ -1,9 +1,9 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
-import type { RecordChange } from "@/lib/schemas/changelog";
+import type { RecordChange } from "@/lib/schemas/changes";
 
 /** "OLD → NEW" for a plate correction; nothing for a void, which leaves the plate alone. */
-export function ChangelogPlate({
+export function ChangePlate({
   change,
 }: {
   change: Pick<RecordChange, "old_vehicle_number" | "new_vehicle_number">;

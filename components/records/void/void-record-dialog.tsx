@@ -32,7 +32,7 @@ interface VoidRecordDialogProps {
   onSuccess: () => void;
 }
 
-/** Confirms a void and collects the mandatory reason that is written to the changelog. */
+/** Confirms a void and collects the mandatory reason that is recorded in Changes. */
 export function VoidRecordDialog({ open, onOpenChange, ...formProps }: VoidRecordDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

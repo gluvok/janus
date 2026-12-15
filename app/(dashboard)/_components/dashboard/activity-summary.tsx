@@ -59,14 +59,9 @@ export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         {heading}
         <div className="flex w-full items-center justify-between gap-3 sm:ml-auto sm:w-auto">
-          <div className="flex flex-col gap-1">
-            <h2
-              id="activity-heading"
-              className="font-heading text-sm font-semibold text-foreground"
-            >
-              {describeRange(range)}
-            </h2>
-          </div>
+          <h2 id="activity-heading" className="font-heading text-sm font-semibold text-foreground">
+            {describeRange(range)}
+          </h2>
           <div className="flex min-w-0 items-center gap-2">
             <DatePickerWithRange
               date={range}

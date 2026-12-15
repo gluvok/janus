@@ -16,8 +16,8 @@ END;
 $$;
 
 DROP VIEW IF EXISTS public.users_view CASCADE;
-DROP VIEW IF EXISTS public.manual_changelogs_view CASCADE;
-DROP VIEW IF EXISTS public.automatic_changelogs_view CASCADE;
+DROP VIEW IF EXISTS public.manual_changes_view CASCADE;
+DROP VIEW IF EXISTS public.automatic_changes_view CASCADE;
 DROP VIEW IF EXISTS public.manual_weighments_view CASCADE;
 DROP VIEW IF EXISTS public.automatic_weighments_view CASCADE;
 DROP VIEW IF EXISTS public.manual_entries_view CASCADE;
@@ -25,8 +25,8 @@ DROP VIEW IF EXISTS public.automatic_entries_view CASCADE;
 DROP VIEW IF EXISTS public.weighments_view CASCADE;
 DROP VIEW IF EXISTS public.entries_view CASCADE;
 
-DROP TABLE IF EXISTS public.manual_changelogs CASCADE;
-DROP TABLE IF EXISTS public.automatic_changelogs CASCADE;
+DROP TABLE IF EXISTS public.manual_changes CASCADE;
+DROP TABLE IF EXISTS public.automatic_changes CASCADE;
 DROP TABLE IF EXISTS public.manual_weighments CASCADE;
 DROP TABLE IF EXISTS public.automatic_weighments CASCADE;
 DROP TABLE IF EXISTS public.manual_entries CASCADE;
@@ -68,7 +68,7 @@ DROP FUNCTION IF EXISTS public.trigger_weighments_auto_populate() CASCADE;
 DROP FUNCTION IF EXISTS public.reset_all_sequences() CASCADE;
 DROP FUNCTION IF EXISTS public.reset_table_sequence(text) CASCADE;
 
-DROP TYPE IF EXISTS public.changelog_action CASCADE;
+DROP TYPE IF EXISTS public.change_action CASCADE;
 DROP TYPE IF EXISTS public.entry_type CASCADE;
 DROP TYPE IF EXISTS public.weighment_type CASCADE;
 DROP TYPE IF EXISTS public.role_enum CASCADE;

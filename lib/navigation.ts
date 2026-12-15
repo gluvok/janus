@@ -21,9 +21,9 @@ export const operationsNavItems: NavItem[] = [
 
 export const auditNavItems: NavItem[] = [
   {
-    title: "Changelog",
-    url: "/changelog",
-    icon: appIcons.changelog,
+    title: "Changes",
+    url: "/changes",
+    icon: appIcons.changes,
   },
 ];
 
@@ -65,15 +65,10 @@ const allNavItems: NavItem[] = [
   ...systemNavItems,
 ];
 
-const routeTitleMap: Record<string, string> = allNavItems.reduce(
-  (acc, item) => {
-    acc[item.url] = item.title;
-    return acc;
-  },
-  {
-    "/": "Home",
-  } as Record<string, string>,
-);
+const routeTitleMap: Record<string, string> = Object.fromEntries([
+  ["/", "Home"],
+  ...allNavItems.map((item) => [item.url, item.title] as const),
+]);
 
 export function getRouteTitle(pathname: string | null | undefined): string {
   if (!pathname) return "Home";

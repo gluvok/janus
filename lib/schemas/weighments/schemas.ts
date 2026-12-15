@@ -1,11 +1,21 @@
 import * as z from "zod";
 import { userRoleEnum } from "../users.ts";
-import { recordChangeSchema } from "../changelog/record-change.ts";
+import { recordChangeSchema } from "../changes/record-change.ts";
 import { MAX_WEIGHT } from "../../validation/weights.ts";
 
-export const WEIGHMENT_TYPES = ["inbound", "outbound", "void"] as const;
+/** A split weighment was broken up by a plate correction on one of its entries; it is kept, not deleted. */
+export const WEIGHMENT_TYPES = ["inbound", "outbound", "void", "split"] as const;
 export type WeighmentType = (typeof WEIGHMENT_TYPES)[number];
 export const weighmentTypeSchema = z.enum(WEIGHMENT_TYPES);
+
+/**
+ * Void entries and void or split weighments are retired: they can't be voided, corrected or
+ * downloaded again, and the database refuses both actions on them. Takes an entry or weighment
+ * type; only weighments can be split.
+ */
+export function isRetiredRecordType(type: string | null | undefined): boolean {
+  return type === "void" || type === "split";
+}
 
 const baseWeighmentFields = {
   id: z.int32().positive(),
@@ -29,7 +39,7 @@ const baseWeighmentFields = {
   in_images: z.array(z.string()),
   out_images: z.array(z.string()),
   images: z.array(z.string()),
-  changelogs: z.array(recordChangeSchema),
+  changes: z.array(recordChangeSchema),
   created_at: z.string(),
   updated_at: z.string(),
 };

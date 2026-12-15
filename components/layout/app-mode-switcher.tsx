@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { CpuIcon, UserEdit01Icon } from "@hugeicons/core-free-icons";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { getRouteTitle } from "@/lib/navigation";
 import { type EntityMode, useModeStore } from "@/stores/use-mode-store";
 import { parseModeRoute } from "./app-breadcrumb";
 
@@ -45,7 +46,7 @@ export function AppModeSwitcher() {
       spacing={0}
       value={[currentMode]}
       onValueChange={handleModeChange}
-      aria-label={`${modeRoute.title} mode`}
+      aria-label={`${getRouteTitle(pathname)} mode`}
     >
       {MODE_OPTIONS.map((option) => (
         <ToggleGroupItem

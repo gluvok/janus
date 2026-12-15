@@ -11,7 +11,6 @@ import {
 } from "../../lib/schemas/users.ts";
 
 test("Login, account and user schemas", () => {
-  // loginSchema & updateMeSchema & user schemas
   assert.deepEqual(loginSchema.parse({ username: "  Admin_1 ", password: "secret123" }), {
     username: "admin_1",
     password: "secret123",
@@ -54,7 +53,6 @@ test("Login, account and user schemas", () => {
 });
 
 test("Password trimming and max-length consistency", () => {
-  // Password trimming and max-length consistency
   assert.deepEqual(loginSchema.parse({ username: "admin1", password: "  secret123  " }), {
     username: "admin1",
     password: "secret123",

@@ -14,19 +14,20 @@ export const plateSection: GuidebookSection = {
       </li>
       <li>
         Correcting an <Term>entry</Term> changes that entry alone. If it was paired, its weighment
-        is removed and both entries are matched again by their plates.
+        is marked <Term>Split</Term> and kept as a record, and both entries are matched again by
+        their plates.
       </li>
       <li>
         Correcting a <Term>weighment</Term> changes the plate on both of its entries.
       </li>
       <li>
-        A reason is required and is saved to the changelog. Corrected rows are tinted in the tables.
+        A reason is required and is recorded in Changes. Corrected rows are tinted in the tables.
       </li>
       <li>
         Managers and operators can correct a record once. After that, only an admin can change it
         again.
       </li>
-      <li>A void record can&apos;t be corrected.</li>
+      <li>A void or split record can&apos;t be corrected.</li>
     </Steps>
   ),
 };

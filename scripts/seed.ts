@@ -34,6 +34,19 @@ const cliOptionsSchema = z.strictObject({
         .map((s) => s.trim())
         .filter(Boolean),
     )
+    // Checked here because the centers are inserted after the factory and admin.
+    .pipe(
+      z
+        .array(
+          z
+            .string()
+            .min(3, { error: "Center names must be at least 3 characters" })
+            .max(50, { error: "Center names must be at most 50 characters" }),
+        )
+        .refine((names) => new Set(names).size === names.length, {
+          error: "Center names must be unique",
+        }),
+    )
     .optional(),
   // The login form's own rule (trimmed, 6 to 128 characters), so the seeded admin can sign in.
   admin_password: passwordSchema.default("admin123"),

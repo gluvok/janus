@@ -60,7 +60,8 @@ test("the factory, its admin and its centers are created in one database call", 
       api_key_hash: sha256Hex(c.api_key),
     })),
   });
-  expect(args.p_api_key_hash).toMatch(/^[a-f0-9]{64}$/);
+  // The factory's own key is returned once too, so its systems can call /api/v1.
+  expect(args.p_api_key_hash).toBe(sha256Hex(data.api_key));
 });
 
 test("a taken admin username is a 409", async () => {
