@@ -17,6 +17,7 @@ const AUTH_ALLOWED = new Set(["/api/auth/get-session"]);
 // Vite serves source modules through the Worker in dev; built assets never reach it in production.
 const DEV_SOURCE_PREFIXES = ["/@", "/src/", "/pages/", "/node_modules/", "/.void/"];
 
+/** Takes the raw pathname: only the exact, canonical form of an entry is public. */
 export function isPublicPath(method: string, path: string): boolean {
   return (
     path === "/login" ||

@@ -286,6 +286,33 @@ test("public paths pass signed out without spending the anonymous limit", async 
   expect(mocks.enforceRateLimit).not.toHaveBeenCalled();
 });
 
+// The router is case-sensitive and keeps %2F, so it sees a different path than the normalised
+// one: only the exact public path may skip the session check.
+test("a non-canonical variant of a public path is not public", async () => {
+  signedOut();
+  for (const path of ["/API/ENTRIES/AUTOMATIC", "/api/entries/automatic%2F"]) {
+    mocks.enforceRateLimit.mockClear();
+    const { response, passed } = await run(path, { method: "POST" });
+    expect(passed, path).toBe(false);
+    expect(response?.status, path).toBe(401);
+    expect(mocks.enforceRateLimit, path).toHaveBeenCalledExactlyOnceWith(
+      "anonymous",
+      `10.1.0.${ip}`,
+    );
+  }
+
+  mocks.enforceRateLimit.mockClear();
+  const login = await run("/LOGIN");
+  expect(login.passed).toBe(false);
+  expect(login.response?.status).toBe(302);
+  expect(mocks.enforceRateLimit).toHaveBeenCalledOnce();
+
+  mocks.enforceRateLimit.mockClear();
+  expect((await run("/api/entries/automatic", { method: "POST" })).passed).toBe(true);
+  expect((await run("/login")).passed).toBe(true);
+  expect(mocks.enforceRateLimit).not.toHaveBeenCalled();
+});
+
 test("a signed-in request passes with only the shared user fields", async () => {
   signedIn();
   const { passed, shared } = await run("/entries");

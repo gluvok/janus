@@ -48,7 +48,9 @@ export default defineMiddleware(async (c, next) => {
     if (path !== "/login") return next();
     return c.redirect(sanitizeRedirectPath(url.searchParams.get("next")), 302);
   }
-  if (isPublicPath(c.req.method, path)) return next();
+  // Public entries match the raw path exactly: the router is case-sensitive and keeps %2F, so a
+  // non-canonical variant could reach a different route than the one listed.
+  if (isPublicPath(c.req.method, url.pathname)) return next();
 
   // Signed-out traffic is counted per address, so nobody can hammer the session lookup.
   const limited = await enforceRateLimit("anonymous", clientIp(request));
