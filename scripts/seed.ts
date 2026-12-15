@@ -11,7 +11,7 @@ import crypto from "node:crypto";
 import * as z from "zod";
 import { sha256Hex } from "./crypto.ts";
 import { Raw, type Target, insertSql, queryJson, runSql } from "./sql.ts";
-import { checkPassword, staffRows } from "./users.ts";
+import { checkPassword, sqlRows, staffRows } from "./users.ts";
 
 const cliOptionsSchema = z.strictObject({
   factory: z.string().trim().min(1).optional(),
@@ -35,7 +35,7 @@ const cliOptionsSchema = z.strictObject({
         .filter(Boolean),
     )
     .optional(),
-  // The login form's own rule (trimmed, 6 to 128 characters), so the seeded admin can sign in.
+  // The login form's own rule (6 to 128 characters, not trimmed), so the seeded admin can sign in.
   admin_password: z
     .string()
     .default("admin123")
@@ -173,15 +173,17 @@ async function main() {
   const factoryKeyHash = sha256Hex(crypto.randomBytes(32));
   const factoryId = new Raw(`(SELECT id FROM factories WHERE api_key_hash = '${factoryKeyHash}')`);
 
-  const staff = await staffRows([
-    {
-      username: adminUsername,
-      name: `Admin ${factoryName}`,
-      role: "admin",
-      factoryId,
-      password: args.admin_password,
-    },
-  ]);
+  const staff = sqlRows(
+    await staffRows([
+      {
+        username: adminUsername,
+        name: `Admin ${factoryName}`,
+        role: "admin",
+        factoryId,
+        password: args.admin_password,
+      },
+    ]),
+  );
 
   const centers = Array.from({ length: args.centers }, (_, i) => {
     const rawApiKey = crypto.randomBytes(32).toString("hex");
