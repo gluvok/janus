@@ -140,21 +140,35 @@ describe("rematchInsertSql + rematchTypeSyncSql", () => {
     expect(entries(db)).toEqual(before);
   });
 
-  it("skips void, linked and other-factory candidates", async () => {
+  it("skips nearer void, linked, other-plate and other-factory entries to reach the valid candidate", async () => {
     const db = seededDb();
+    const valid = entry(db, PLATE_A, 200);
     const linkedIn = entry(db, PLATE_A, 900);
     const linkedOut = entry(db, PLATE_A, 100, "out");
     db.exec(
       `INSERT INTO automatic_weighments (in_entry_id, out_entry_id, gross, tare, type)
        VALUES (${linkedIn}, ${linkedOut}, 900, 100, 'inbound')`,
     );
-    entry(db, PLATE_A, 300, "void");
-    entry(db, PLATE_A, 300, "in", 2);
+    const voided = entry(db, PLATE_A, 300, "void");
+    const otherPlate = entry(db, PLATE_B, 300);
+    const otherFactory = entry(db, PLATE_A, 300, "in", 2);
     const x = entry(db, PLATE_A, 500);
 
     await rematch(db, x);
 
-    expect(weighments(db)).toHaveLength(1);
+    expect(weighments(db)).toEqual([
+      { in_entry_id: linkedIn, out_entry_id: linkedOut, gross: 900, tare: 100, type: "inbound" },
+      { in_entry_id: valid, out_entry_id: x, gross: 500, tare: 200, type: "outbound" },
+    ]);
+    expect(entries(db)).toEqual([
+      { id: valid, type: "in" },
+      { id: linkedIn, type: "in" },
+      { id: linkedOut, type: "out" },
+      { id: voided, type: "void" },
+      { id: otherPlate, type: "in" },
+      { id: otherFactory, type: "in" },
+      { id: x, type: "out" },
+    ]);
   });
 
   it("does nothing for a void entry or one whose partners are all in another factory", async () => {
