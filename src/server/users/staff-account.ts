@@ -97,16 +97,35 @@ export async function staffRows<F = number>(
   };
 }
 
+/**
+ * A factory id not known yet, such as `(SELECT id FROM factories WHERE api_key_hash = ?)` for a
+ * factory inserted earlier in the same batch. `sql` uses only `?` placeholders, one per bind.
+ */
+export interface FactoryIdSubquery {
+  sql: string;
+  binds: Array<string | number>;
+}
+
+function factoryIdSql(factoryId: number | FactoryIdSubquery) {
+  if (typeof factoryId === "number") return { sql: "?", binds: [factoryId] };
+  const placeholders = factoryId.sql.split("?").length - 1;
+  if (placeholders !== factoryId.binds.length || /\?\d/.test(factoryId.sql)) {
+    throw new Error("Factory id subquery needs one plain ? placeholder per bind");
+  }
+  return factoryId;
+}
+
 /** One `user` and one credential `account` insert per staff member; run them in one batch. */
 export function insertStaffStatements(
   db: D1Database,
-  rows: Pick<StaffRows, "user" | "account">,
+  rows: Pick<StaffRows<number | FactoryIdSubquery>, "user" | "account">,
 ): D1PreparedStatement[] {
-  const users = rows.user.map((u) =>
-    db
+  const users = rows.user.map((u) => {
+    const factory = factoryIdSql(u.factoryId);
+    return db
       .prepare(
         `INSERT INTO "user" (id, name, email, emailVerified, createdAt, updatedAt, username, displayUsername, role, factoryId)
-         VALUES (?1, ?2, ?3, 0, ?4, ?5, ?6, ?7, ?8, ?9)`,
+         VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ${factory.sql})`,
       )
       .bind(
         u.id,
@@ -117,9 +136,9 @@ export function insertStaffStatements(
         u.username,
         u.displayUsername,
         u.role,
-        u.factoryId,
-      ),
-  );
+        ...factory.binds,
+      );
+  });
   const accounts = rows.account.map((a) =>
     db
       .prepare(
@@ -181,6 +200,8 @@ function binds(input: UserUpdate) {
  * target outside the factory, another admin, or the wrong mode changes no row in any table.
  * The `"user"` UPDATE runs last: the guard and the change checks all read the row as it was.
  * Sessions are deleted when the password is set, or the username or role really changes.
+ * A refused guard is a silent no-op (0 rows, no throw): wrap the batch with `runGuarded` and
+ * `userUpdateGuard(input)`, or check `meta.changes` of the last result.
  */
 export function userUpdateStatements(db: D1Database, input: UserUpdate): D1PreparedStatement[] {
   const guard = userUpdateGuard(input).sql;

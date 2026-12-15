@@ -136,6 +136,53 @@ describe("D1 writers", () => {
     ).toEqual({ providerId: "credential", accountId: id("Admin1b") });
   });
 
+  it("inserts a new factory and its admin in one batch, the admin's factoryId from a subquery", async () => {
+    sqlite.exec(
+      `INSERT INTO factories (name, api_key_hash) VALUES ('Older Factory', '${"b".repeat(64)}')`,
+    );
+    const keyHash = "a".repeat(64);
+    const created = await staffRows(
+      [
+        {
+          ...staff("onboard_admin", "admin", F1),
+          factoryId: { sql: "(SELECT id FROM factories WHERE api_key_hash = ?)", binds: [keyHash] },
+        },
+      ],
+      NOW,
+    );
+
+    await db.batch([
+      db
+        .prepare(`INSERT INTO factories (name, api_key_hash) VALUES (?1, ?2)`)
+        .bind("New Factory", keyHash),
+      ...insertStaffStatements(db, created),
+    ]);
+
+    const adminId = created.ids.get("onboard_admin") ?? "";
+    const factory = sqlite.prepare(`SELECT id FROM factories WHERE api_key_hash = ?`).get(keyHash);
+    expect(factory?.id).toBe(2);
+    expect(sqlite.prepare(`SELECT factoryId, role FROM "user" WHERE id = ?`).get(adminId)).toEqual({
+      factoryId: 2,
+      role: "admin",
+    });
+    expect(
+      sqlite.prepare(`SELECT count(*) AS n FROM account WHERE userId = ?`).get(adminId),
+    ).toEqual({ n: 1 });
+  });
+
+  it("refuses a factory subquery whose placeholders do not match its binds", async () => {
+    const created = await staffRows(
+      [
+        {
+          ...staff("bad", "admin", F1),
+          factoryId: { sql: "(SELECT id FROM factories WHERE api_key_hash = ?)", binds: [] },
+        },
+      ],
+      NOW,
+    );
+    expect(() => insertStaffStatements(db, created)).toThrow("placeholder");
+  });
+
   it("a role change by an admin deletes every session of the target and stamps ms updatedAt", async () => {
     const before = Date.now();
     await update({
