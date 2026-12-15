@@ -157,7 +157,7 @@ describe("rematchInsertSql + rematchTypeSyncSql", () => {
     expect(weighments(db)).toHaveLength(1);
   });
 
-  it("does nothing for an entry of another factory, a void entry or a linked entry", async () => {
+  it("does nothing for a void entry or one whose partners are all in another factory", async () => {
     const db = seededDb();
     const otherFactory = entry(db, PLATE_B, 500, "in", 2);
     entry(db, PLATE_B, 400, "in", 2);
@@ -170,6 +170,34 @@ describe("rematchInsertSql + rematchTypeSyncSql", () => {
 
     expect(weighments(db)).toEqual([]);
     expect(entries(db)).toEqual(before);
+  });
+
+  it("never pairs an entry of another factory with a same-plate entry of the bound factory", async () => {
+    const db = seededDb();
+    entry(db, PLATE_A, 400, "in", 1);
+    const x = entry(db, PLATE_A, 500, "in", 2);
+    const before = entries(db);
+
+    await rematch(db, x, 1);
+
+    expect(weighments(db)).toEqual([]);
+    expect(entries(db)).toEqual(before);
+  });
+
+  it("does nothing for an entry that is already linked", async () => {
+    const db = seededDb();
+    entry(db, PLATE_A, 100);
+    const x = entry(db, PLATE_A, 900, "in");
+    const later = entry(db, PLATE_A, 300, "out");
+    db.exec(
+      `INSERT INTO automatic_weighments (in_entry_id, out_entry_id, gross, tare, type)
+       VALUES (${x}, ${later}, 900, 300, 'inbound')`,
+    );
+    const before = { entries: entries(db), weighments: weighments(db) };
+
+    await rematch(db, x);
+
+    expect({ entries: entries(db), weighments: weighments(db) }).toEqual(before);
   });
 
   it("sync after an INSERT that matched nothing changes no row", async () => {
