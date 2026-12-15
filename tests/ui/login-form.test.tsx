@@ -106,12 +106,31 @@ describe("LoginForm failure", () => {
   });
 });
 
-describe("sanitizeRedirectPath invariant", () => {
-  it("always returns a single-slash path that is not the login page", () => {
+describe("sanitizeRedirectPath", () => {
+  it.each(["/login", "/login/", "/login#x", "/login?next=%2F", "/login/extra?x=1"])(
+    "maps the login page variant %s to /",
+    (next) => {
+      expect(sanitizeRedirectPath(next)).toBe("/");
+    },
+  );
+
+  it.each([
+    ["/entries?x=1", "/entries?x=1"],
+    ["/loginx", "/loginx"],
+    ["/entries#top", "/entries#top"],
+  ])("keeps the internal path %s", (next, target) => {
+    expect(sanitizeRedirectPath(next)).toBe(target);
+  });
+
+  it("always returns a single-slash path whose pathname is not the login page", () => {
     const candidate = fc.oneof(
       fc.string(),
       fc.string().map((s) => `/${s}`),
       fc.string().map((s) => `//${s}`),
+      fc.constantFrom("/login", "/login/", "/login#", "/login?"),
+      fc.string().map((s) => `/login/${s}`),
+      fc.string().map((s) => `/login#${s}`),
+      fc.string().map((s) => `/login?${s}`),
       fc.string().map((s) => `/login${s}`),
     );
     fc.assert(
@@ -119,7 +138,8 @@ describe("sanitizeRedirectPath invariant", () => {
         const target = sanitizeRedirectPath(next);
         expect(target.startsWith("/")).toBe(true);
         expect(target.startsWith("//")).toBe(false);
-        expect(target === "/login" || target.startsWith("/login?")).toBe(false);
+        const { pathname } = new URL(target, "http://localhost");
+        expect(pathname !== "/login" && !pathname.startsWith("/login/")).toBe(true);
       }),
     );
   });

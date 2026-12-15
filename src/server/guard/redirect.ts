@@ -18,11 +18,11 @@ export function sanitizeRedirectPath(nextPath: string | null | undefined): strin
     if (parsed.origin !== "http://localhost") {
       return "/";
     }
-    const safePath = `${parsed.pathname}${parsed.search}${parsed.hash}`;
-    if (safePath === "/login" || safePath.startsWith("/login?")) {
+    // Any form of the login page (trailing slash, sub-path, query or fragment) goes home instead.
+    if (parsed.pathname === "/login" || parsed.pathname.startsWith("/login/")) {
       return "/";
     }
-    return safePath;
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
   } catch {
     return "/";
   }
