@@ -1,6 +1,7 @@
 // Device ingest orchestrator for POST /api/entries/automatic. The route passes the raw Request
-// plus its bindings; this returns the Response. Order: auth, idempotency key, body-size guard,
-// multipart, form, whole-kg weight, photos, replay lookup, upload, D1 batch, respond.
+// plus its bindings; this returns the Response. Order: wrong-key block, auth, per-center limit,
+// idempotency key, body-size guard, multipart, form, whole-kg weight, photos, replay lookup,
+// upload, D1 batch, respond.
 import { authenticateCenter } from "@/device-ingest/center-auth";
 import { parseEntryForm } from "@/device-ingest/form";
 import { readPhotos } from "@/device-ingest/images";
@@ -16,14 +17,23 @@ import {
   uploadPhotos,
   type PhotoBucket,
 } from "@/device-ingest/photo-store";
+import type * as Enforce from "@/server/rate-limit/enforce";
 
 /** Largest accepted request body: 3 photos of 1 MB plus form fields and multipart overhead. */
 export const MAX_BODY_BYTES = 4_000_000;
+
+/** The rate-limit calls of src/server/rate-limit/enforce.ts; the route passes the module. */
+export type IngestLimiter = Pick<
+  typeof Enforce,
+  "clientIp" | "assertNotBlocked" | "recordFailure" | "enforceRateLimit"
+>;
 
 export interface IngestDeps {
   db: D1Database;
   storage: PhotoBucket;
   now?: () => number;
+  /** Absent: no rate limiting (tests that do not exercise it). */
+  limiter?: IngestLimiter;
 }
 
 const fail = (error: string, status: number) => Response.json({ error }, { status });
@@ -55,14 +65,17 @@ async function inStage<T>(stage: Stage, context: LogContext, work: () => Promise
 const tooLarge = () => fail("Request body too large.", 413);
 const notMultipart = () => fail("Expected multipart form data.", 400);
 
-/** Reads the body, or null once it passes MAX_BODY_BYTES (the stream is cancelled). */
-async function readCappedBody(body: ReadableStream<Uint8Array> | null): Promise<Blob | null> {
+/** Reads the body, or null once it passes `capBytes` (the stream is cancelled). */
+export async function readCappedBody(
+  body: ReadableStream<Uint8Array> | null,
+  capBytes: number,
+): Promise<Blob | null> {
   const chunks: Uint8Array[] = [];
   let total = 0;
   const reader = body?.getReader();
   for (let chunk = await reader?.read(); chunk && !chunk.done; chunk = await reader?.read()) {
     total += chunk.value.byteLength;
-    if (total > MAX_BODY_BYTES) {
+    if (total > capBytes) {
       await reader?.cancel();
       return null;
     }
@@ -76,30 +89,51 @@ async function readCappedBody(body: ReadableStream<Uint8Array> | null): Promise<
  * over the cap, is refused before reading. The body is always read through the byte-counting
  * reader, since a header can understate the real body.
  */
-async function readForm(request: Request): Promise<FormData | Response> {
+export async function readForm(request: Request, capBytes: number): Promise<FormData | Response> {
   const length = request.headers.get("content-length");
-  const lengthOk = length === null || (/^\d+$/.test(length) && Number(length) <= MAX_BODY_BYTES);
+  const lengthOk = length === null || (/^\d+$/.test(length) && Number(length) <= capBytes);
   if (!lengthOk) return tooLarge();
   const contentType = request.headers.get("content-type") ?? "";
   if (!contentType.startsWith("multipart/form-data")) return notMultipart();
 
-  const body = await readCappedBody(request.body);
+  const body = await readCappedBody(request.body, capBytes);
   if (body === null) return tooLarge();
   const source = new Response(body, { headers: { "content-type": contentType } });
   return source.formData().catch(notMultipart);
 }
 
-async function ingest(request: Request, deps: IngestDeps): Promise<Response> {
+type Center = NonNullable<Awaited<ReturnType<typeof authenticateCenter>>>;
+
+/**
+ * The center, or the 429/401 response. Order of the migration's handleDeviceApiRoute: a blocked
+ * address is refused before auth, only a wrong key (401) counts as a failure (a lookup error is a
+ * 500 and does not), then the center's own rate limit.
+ */
+async function authorize(request: Request, deps: IngestDeps): Promise<Center | Response> {
+  const limiter = deps.limiter;
+  const ip = limiter?.clientIp(request) ?? "";
+  const blocked = await limiter?.assertNotBlocked("device_key_fail", ip);
+  if (blocked) return blocked;
+
   const apiKey = request.headers.get("x-api-key") ?? undefined;
   const center = await inStage("auth", {}, () => authenticateCenter(deps.db, apiKey));
-  if (!center) return fail("Unauthorized", 401);
+  if (!center) {
+    await limiter?.recordFailure("device_key_fail", ip);
+    return fail("Unauthorized", 401);
+  }
+  return (await limiter?.enforceRateLimit("device", String(center.id))) ?? center;
+}
+
+async function ingest(request: Request, deps: IngestDeps): Promise<Response> {
+  const center = await authorize(request, deps);
+  if (center instanceof Response) return center;
 
   const key = idempotencyKeySchema.safeParse(request.headers.get("idempotency-key") ?? "");
   if (!key.success) return fail(key.error.issues[0]?.message ?? "Invalid Idempotency-Key.", 400);
   const idempotencyKey = key.data.toLowerCase();
   const context = { centerId: center.id, idempotencyKey };
 
-  const form = await readForm(request);
+  const form = await readForm(request, MAX_BODY_BYTES);
   if (form instanceof Response) return form;
   const parsed = parseEntryForm(form);
   if (!parsed.ok) return fail(parsed.error, 400);
