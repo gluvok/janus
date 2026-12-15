@@ -6,16 +6,17 @@
 import * as z from "zod";
 
 import { correctPlateSchema } from "../device-ingest/plate.ts";
+import { USER_ROLES, type UserRole, userRoleEnum } from "./users.ts";
 
 /** The SELECT list for a row schema, so the query and the parser can't drift apart. */
 export function selectColumns(schema: z.ZodObject): string {
   return Object.keys(schema.shape).join(", ");
 }
 
-/** Mirrors the `role` field in auth.ts; entries and changelogs embed the acting user's role. */
-export const RECORD_ROLES = ["admin", "manager", "operator"] as const;
-export type RecordRole = (typeof RECORD_ROLES)[number];
-export const recordRoleSchema = z.enum(RECORD_ROLES);
+/** The user roles (src/schemas/users.ts); entries and changelogs embed the acting user's role. */
+export const RECORD_ROLES = USER_ROLES;
+export type RecordRole = UserRole;
+export const recordRoleSchema = userRoleEnum;
 
 export const CHANGE_REASON_MIN_LENGTH = 5;
 export const CHANGE_REASON_MAX_LENGTH = 500;
