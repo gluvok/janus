@@ -1,23 +1,13 @@
-import { useEffect } from "react";
+import { useShared } from "@void/react";
 
-import { Dashboard } from "@/components/dashboard";
-import { LoginForm } from "@/components/login-form";
-import { useSession } from "@/stores/session";
-
+// ponytail: stub until U10 ports the dashboard page.
 export default function Home() {
-  const user = useSession((s) => s.user);
-
-  useEffect(() => {
-    void useSession.getState().check();
-  }, []);
-
-  if (user) return <Dashboard />;
+  const { user } = useShared();
 
   return (
-    <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
-      <div className="w-full max-w-sm">
-        <LoginForm />
-      </div>
+    <div className="p-6">
+      <h1 className="text-lg font-semibold">Home</h1>
+      <p className="text-sm text-muted-foreground">Signed in as {user?.name}</p>
     </div>
   );
 }
