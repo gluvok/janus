@@ -15,13 +15,21 @@ export function openDb() {
   return db;
 }
 
-/** Just enough of D1 (prepare, bind, first, all, batch); a batch is one transaction, as in D1. */
+/** Just enough of D1 (prepare, bind, first, all, run, batch); a batch is one transaction, as in D1. */
 export function asD1(db: DatabaseSync) {
   const bound = (sql: string, args: SQLInputValue[]) => ({
     sql,
     args,
     first: async () => db.prepare(sql).get(...args) ?? null,
     all: async () => ({ results: db.prepare(sql).all(...args) }),
+    run: async () => {
+      const { changes, lastInsertRowid } = db.prepare(sql).run(...args);
+      return {
+        success: true,
+        results: [],
+        meta: { changes: Number(changes), last_row_id: Number(lastInsertRowid) },
+      };
+    },
   });
   const fake = {
     prepare: (sql: string) => ({ bind: (...args: SQLInputValue[]) => bound(sql, args) }),
