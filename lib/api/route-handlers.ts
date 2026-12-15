@@ -1,12 +1,14 @@
 import "server-only";
-import type { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import {
   AuthError,
   authenticateCenter,
+  authenticateFactory,
   getAuthSession,
   isAdminPassword,
   type AuthenticatedCenter,
+  type AuthenticatedFactory,
 } from "@/lib/auth";
 import { hasRoleAccess } from "@/lib/rbac";
 import {
@@ -18,6 +20,7 @@ import {
   deviceKeyFailureLimiter,
   deviceLimiter,
   enforceRateLimit,
+  factoryKeyFailureLimiter,
   getClientIp,
   recordFailure,
 } from "@/lib/rate-limit";
@@ -69,21 +72,81 @@ export function handleDeviceApiRoute(
 ): (request: Request) => Promise<NextResponse> {
   return async (request: Request) => {
     try {
-      const ip = getClientIp(request);
-      await assertNotBlocked(deviceKeyFailureLimiter, ip);
-      const center = await authenticateCenter(request).catch(async (err: unknown) => {
-        // Only a wrong key counts: a failed lookup must not block every scale behind this address.
-        if (err instanceof AuthError && err.statusCode === StatusCodes.UNAUTHORIZED) {
-          await recordFailure(deviceKeyFailureLimiter, ip);
-        }
-        throw err;
-      });
+      const center = await authenticateByKey(request, authenticateCenter, deviceKeyFailureLimiter);
       await enforceRateLimit(deviceLimiter, center.id);
       return await handler(request, center);
     } catch (err: unknown) {
       return toErrorResponse(err);
     }
   };
+}
+
+/**
+ * Wrapper for a factory's own systems reading its records: authenticates the factory via its
+ * `x-api-key` header, limits each factory's request rate with `limiter`, blocks an address after
+ * repeated wrong keys, and uses the same error envelope as handleApiRoute. There is no
+ * same-origin check: the callers are servers, not browsers.
+ */
+export function handleFactoryApiRoute(
+  handler: (request: Request, factory: AuthenticatedFactory) => Promise<NextResponse>,
+  limiter: RateLimiter,
+): (request: Request) => Promise<NextResponse> {
+  return async (request: Request) => {
+    try {
+      const factory = await authenticateByKey(
+        request,
+        authenticateFactory,
+        factoryKeyFailureLimiter,
+      );
+      await enforceRateLimit(limiter, factory.id);
+      return withFactoryApiHeaders(await handler(request, factory));
+    } catch (err: unknown) {
+      return withFactoryApiHeaders(await withErrorCode(toErrorResponse(err)));
+    }
+  };
+}
+
+/** A machine-readable name for each error status, so callers needn't match on message text. */
+const ERROR_CODES: Partial<Record<number, string>> = {
+  [StatusCodes.BAD_REQUEST]: "invalid_parameter",
+  [StatusCodes.UNAUTHORIZED]: "unauthorized",
+  [StatusCodes.TOO_MANY_REQUESTS]: "rate_limited",
+  [StatusCodes.INTERNAL_SERVER_ERROR]: "internal_error",
+};
+
+/** Adds `code` to the usual `{ error }` body, keeping its status and headers. */
+async function withErrorCode(response: NextResponse): Promise<NextResponse> {
+  const body = (await response.json()) as { error: string };
+  return NextResponse.json(
+    { error: body.error, code: ERROR_CODES[response.status] ?? "error" },
+    { status: response.status, headers: response.headers },
+  );
+}
+
+/** Records differ per factory and change often: no cache may keep them. */
+function withFactoryApiHeaders(response: NextResponse): NextResponse {
+  response.headers.set("Cache-Control", "private, no-store");
+  if (response.status === StatusCodes.UNAUTHORIZED) {
+    response.headers.set("WWW-Authenticate", 'ApiKey header="x-api-key"');
+  }
+  return response;
+}
+
+/** Checks an `x-api-key` with `authenticate`, blocking the address after repeated wrong keys. */
+async function authenticateByKey<T>(
+  request: Request,
+  authenticate: (request: Request) => Promise<T>,
+  failureLimiter: RateLimiter,
+): Promise<T> {
+  const ip = getClientIp(request);
+  await assertNotBlocked(failureLimiter, ip);
+  return authenticate(request).catch(async (err: unknown) => {
+    // Only a wrong key counts: a failed lookup must not block every caller behind this address.
+    if (err instanceof AuthError && err.statusCode === StatusCodes.UNAUTHORIZED) {
+      await recordFailure(failureLimiter, ip);
+    }
+    throw err;
+  });
 }
 
 /**

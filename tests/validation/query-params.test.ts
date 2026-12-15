@@ -6,13 +6,13 @@ import { sanitizeRedirectPath } from "../../lib/redirect.ts";
 
 test("paginationQuerySchema", () => {
   // paginationQuerySchema
-  assert.deepEqual(paginationQuerySchema.parse({ page: "invalid", pageSize: "999" }), {
+  assert.deepEqual(paginationQuerySchema.parse({ page: "invalid", page_size: "999" }), {
     page: 1,
-    pageSize: 15,
+    page_size: 15,
   });
-  assert.deepEqual(paginationQuerySchema.parse({ page: "3", pageSize: "25" }), {
+  assert.deepEqual(paginationQuerySchema.parse({ page: "3", page_size: "25" }), {
     page: 3,
-    pageSize: 25,
+    page_size: 25,
   });
 });
 

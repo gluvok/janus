@@ -19,6 +19,13 @@ export function isDeviceApi(request: NextRequest): boolean {
   return request.method === "POST" && request.nextUrl.pathname === "/api/entries/automatic";
 }
 
+const FACTORY_API_PATHS = new Set(["/api/v1/weighments", "/api/v1/entries"]);
+
+// A factory's own systems read its records with the factory's x-api-key, checked in the route.
+export function isFactoryApi(request: NextRequest): boolean {
+  return request.method === "GET" && FACTORY_API_PATHS.has(request.nextUrl.pathname);
+}
+
 // The onboarding panel has no session; its routes check the panel password themselves.
 export function isAdminPanel(pathname: string): boolean {
   return pathname === ADMIN_PANEL_PATH || pathname.startsWith(`/api${ADMIN_PANEL_PATH}/`);

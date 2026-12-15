@@ -7,27 +7,28 @@ export interface PaginationParams {
   offset: number;
 }
 
+/** The JSON body of a paginated table read; keys are snake_case like the rest of the API. */
 export interface PaginatedResult<T> {
   data: T[];
-  totalCount: number;
+  total_count: number;
   page: number;
-  pageSize: number;
-  totalPages: number;
+  page_size: number;
+  total_pages: number;
 }
 
 export const paginationQuerySchema = z.object({
   page: z.coerce.number().int().min(1).catch(1),
-  pageSize: z.coerce.number().int().min(1).max(100).catch(15),
+  page_size: z.coerce.number().int().min(1).max(100).catch(15),
 });
 
 /**
- * Parses pagination parameters from URL search params. A page below 1 or a pageSize outside
+ * Parses pagination parameters from URL search params. A page below 1 or a page_size outside
  * [1, 100] falls back to the default (page 1, 15 rows).
  */
 export function parsePagination(searchParams: URLSearchParams): PaginationParams {
-  const { page, pageSize } = paginationQuerySchema.parse({
+  const { page, page_size: pageSize } = paginationQuerySchema.parse({
     page: searchParams.get("page"),
-    pageSize: searchParams.get("pageSize"),
+    page_size: searchParams.get("page_size"),
   });
 
   return { page, pageSize, offset: (page - 1) * pageSize };
@@ -45,9 +46,9 @@ export function formatPaginatedResponse<T>(
 
   return {
     data,
-    totalCount,
+    total_count: totalCount,
     page: pagination.page,
-    pageSize: pagination.pageSize,
-    totalPages,
+    page_size: pagination.pageSize,
+    total_pages: totalPages,
   };
 }

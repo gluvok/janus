@@ -27,6 +27,18 @@ export const deviceKeyFailureLimiter = limiter(
   FIFTEEN_MINUTES,
 );
 
+/** Reads by one factory's own systems through /api/v1, across entries and weighments. */
+export const factoryApiLimiter = limiter("factory_api", 60, MINUTE);
+
+/** Wrong factory x-api-key values from one address. Kept apart from the device counter, so a
+ * misconfigured factory system can't lock out the weighbridges on the same network. */
+export const factoryKeyFailureLimiter = limiter(
+  "factory_key_fail",
+  10,
+  FIFTEEN_MINUTES,
+  FIFTEEN_MINUTES,
+);
+
 /** Every request to the onboarding panel's API from one address, right password or wrong. */
 export const adminPanelLimiter = limiter("admin_panel", 5, MINUTE);
 

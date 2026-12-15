@@ -5,7 +5,13 @@ import { SESSION_COOKIE_NAME, getSessionUser } from "@/lib/auth";
 import { rateLimitResponse } from "@/lib/api";
 import { sanitizeRedirectPath } from "@/lib/redirect";
 import { RateLimitError, anonymousLimiter, enforceRateLimit, getClientIp } from "@/lib/rate-limit";
-import { isAdminPanel, isDeviceApi, isPublicApi, isPublicAsset } from "@/lib/proxy/routes";
+import {
+  isAdminPanel,
+  isDeviceApi,
+  isFactoryApi,
+  isPublicApi,
+  isPublicAsset,
+} from "@/lib/proxy/routes";
 import { applySecurityHeaders } from "@/lib/proxy/security-headers";
 
 function clearStaleSessionCookie(response: NextResponse, sessionToken: string | undefined): void {
@@ -60,7 +66,12 @@ export async function proxy(request: NextRequest) {
 async function route(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
 
-  if (isPublicApi(pathname) || isDeviceApi(request) || isAdminPanel(pathname)) {
+  if (
+    isPublicApi(pathname) ||
+    isDeviceApi(request) ||
+    isFactoryApi(request) ||
+    isAdminPanel(pathname)
+  ) {
     return NextResponse.next();
   }
 

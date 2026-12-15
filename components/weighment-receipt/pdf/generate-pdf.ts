@@ -66,6 +66,18 @@ export async function generateReceiptPdf(
     const blob = pdf.output("blob");
     const blobUrl = URL.createObjectURL(blob);
 
+    // Saving from the print dialog is not a download, so Chrome never lists it. A real
+    // <a download> click is, and it carries the file name. The anchor must be in the document
+    // for every browser to follow it; the URL stays alive until cleanup, well after the click.
+    const anchor = document.createElement("a");
+    anchor.href = blobUrl;
+    anchor.download = fileName;
+    anchor.rel = "noopener";
+    anchor.style.display = "none";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+
     const openFallbackWindow = () => {
       window.open(blobUrl, "_blank", "noopener,noreferrer");
     };

@@ -13,7 +13,7 @@ const base = {
 test("pages count from 1 and an empty sort asks for none", () => {
   expect(buildQueryParams({ ...base, pagination: { pageIndex: 2, pageSize: 50 } })).toEqual({
     page: 3,
-    pageSize: 50,
+    page_size: 50,
     sort: "none",
   });
 });
@@ -40,7 +40,7 @@ test("search, dates and filters are sent only when set", () => {
     }),
   ).toEqual({
     page: 1,
-    pageSize: 15,
+    page_size: 15,
     sort: "none",
     search: "MH12",
     from: "2026-11-01T00:00:00.000Z",

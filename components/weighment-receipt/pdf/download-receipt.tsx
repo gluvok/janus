@@ -14,6 +14,8 @@ import {
   fetchRecordsById,
   getFactoryOrThrow,
   parsePrintableRecord,
+  receiptFileName,
+  batchReceiptFileName,
   runPdfPrintJob,
   type ReceiptRecordIdentity,
 } from "./print-job";
@@ -63,7 +65,7 @@ async function executeReceiptPdfDownload<T extends ReceiptRecordIdentity & { typ
 }): Promise<void> {
   return runPdfPrintJob({
     preparingDescription: `Preparing ${entityLabel.toLowerCase()} slip for ${record.vehicle_number}...`,
-    readyDescription: `Print preview ready for ${record.vehicle_number}.`,
+    readyDescription: `Saved the slip for ${record.vehicle_number} and opened the print dialog.`,
     errorFallback: `Failed to prepare ${entityLabel.toLowerCase()} receipt for printing.`,
     render: async () => {
       const [byId] = await Promise.all([
@@ -92,7 +94,7 @@ export async function downloadWeighmentReceipt({
     entityLabel: "Weighment",
     record: weighment,
     parseRecord: (raw) => weighmentSchemaFor(mode).parse(raw),
-    buildFileName: (verified) => `weighment-${verified.id}-${verified.vehicle_number}.pdf`,
+    buildFileName: (verified) => receiptFileName("weighment", verified),
     renderReceipt: (verified, factory) => (
       <WeighmentReceiptView weighment={verified} mode={mode} factory={factory} />
     ),
@@ -108,7 +110,7 @@ export async function downloadEntryReceipt({
     entityLabel: "Entry",
     record: entry,
     parseRecord: (raw) => entrySchemaFor(mode).parse(raw),
-    buildFileName: (verified) => `entry-${verified.id}-${verified.vehicle_number}.pdf`,
+    buildFileName: (verified) => receiptFileName("entry", verified),
     renderReceipt: (verified, factory) => (
       <EntryReceiptView entry={verified} mode={mode} factory={factory} />
     ),
@@ -126,7 +128,7 @@ export async function downloadWeighmentsBatchReceipt({
   const pluralSuffix = weighments.length > 1 ? "s" : "";
   return runPdfPrintJob({
     preparingDescription: `Preparing ${weighments.length} weighment slip${pluralSuffix}...`,
-    readyDescription: `Print preview ready for ${weighments.length} weighment${pluralSuffix}.`,
+    readyDescription: `Saved ${weighments.length} weighment slip${pluralSuffix} and opened the print dialog.`,
     errorFallback: "Failed to prepare weighment receipts for printing.",
     render: async () => {
       const endpoint = `/api/weighments/${mode}`;
@@ -154,7 +156,7 @@ export async function downloadWeighmentsBatchReceipt({
             <WeighmentReceiptView key={w.id} weighment={w} factory={factory} mode={mode} />
           ))}
         </>,
-        `weighments-batch-${verifiedItems.length}.pdf`,
+        batchReceiptFileName(verifiedItems),
       );
     },
   });

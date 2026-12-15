@@ -6,10 +6,10 @@ export function endpointFetcher<TData>(endpoint: string) {
     params: Record<string, unknown>,
     signal: AbortSignal,
   ): Promise<{ data: TData[]; totalCount: number }> => {
-    const res = await http.get<{ data: TData[]; totalCount: number }>(endpoint, {
+    const res = await http.get<{ data: TData[]; total_count: number }>(endpoint, {
       params,
       signal,
     });
-    return res.data;
+    return { data: res.data.data, totalCount: res.data.total_count };
   };
 }
