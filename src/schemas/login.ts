@@ -5,6 +5,7 @@ export const loginSchema = z.object({
   username: z
     .string()
     .trim()
+    .toLowerCase()
     .min(1, { error: "Enter your username" })
     .max(64, { error: "Username is too long" }),
   password: z

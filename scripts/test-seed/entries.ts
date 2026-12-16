@@ -1,6 +1,6 @@
 /**
  * Tenant-isolated automatic and manual scale entries. Ids are assigned here, in insert
- * order, so weighments and changelogs can point at them without reading anything back.
+ * order, so weighments and changes can point at them without reading anything back.
  */
 
 import { uuidv7At } from "../crypto.ts";

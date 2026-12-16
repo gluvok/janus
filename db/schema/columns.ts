@@ -8,8 +8,10 @@ export const createdAt = () => text("created_at").notNull().default(nowIso);
 export const updatedAt = () => text("updated_at").notNull().default(nowIso);
 
 export const ENTRY_TYPES = ["in", "out", "void"] as const;
-export const WEIGHMENT_TYPES = ["inbound", "outbound", "void"] as const;
-export const CHANGELOG_ACTIONS = ["void", "plate_correction"] as const;
+export const WEIGHMENT_TYPES = ["inbound", "outbound", "void", "split"] as const;
+export const MANUAL_WEIGHMENT_TYPES = ["inbound", "outbound", "void"] as const;
+export const CHANGE_ACTIONS = ["void", "plate_correction", "split"] as const;
+export const MANUAL_CHANGE_ACTIONS = ["void", "plate_correction"] as const;
 export const NO_PLATE = "NO_PLATE_DETECTED";
 
 /** `column IN ('a', 'b')`: text({ enum }) is TypeScript-only, so the CHECK is the real guard. */

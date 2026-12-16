@@ -1,0 +1,12 @@
+import { env } from "cloudflare:workers";
+import { defineHandler } from "void";
+import { db } from "void/db";
+
+import { entriesList, readRecords, withFactoryApi } from "@/server/factory-api/read";
+
+/** A factory's manual entries (single readings), for its own systems: GET with x-api-key. */
+export const GET = defineHandler((c) =>
+  withFactoryApi(c, env.DB, (request, factory) =>
+    readRecords(request, db, factory.id, entriesList, "manual"),
+  ),
+);

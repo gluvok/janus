@@ -11,7 +11,7 @@ import crypto from "node:crypto";
 import * as z from "zod";
 import { sha256Hex } from "./crypto.ts";
 import { Raw, type Target, insertSql, queryJson, runSql } from "./sql.ts";
-import { checkPassword, staffRows } from "./users.ts";
+import { checkPassword, sqlRows, staffRows } from "./users.ts";
 
 const cliOptionsSchema = z.strictObject({
   factory: z.string().trim().min(1).optional(),
@@ -34,11 +34,23 @@ const cliOptionsSchema = z.strictObject({
         .map((s) => s.trim())
         .filter(Boolean),
     )
+    // Checked here because the centers are inserted after the factory and admin.
+    .pipe(
+      z
+        .array(
+          z
+            .string()
+            .min(3, { error: "Center names must be at least 3 characters" })
+            .max(50, { error: "Center names must be at most 50 characters" }),
+        )
+        .refine((names) => new Set(names).size === names.length, {
+          error: "Center names must be unique",
+        }),
+    )
     .optional(),
-  // The login form's own rule (trimmed, 6 to 128 characters), so the seeded admin can sign in.
+  // The login form's own rule (6 to 128 characters, not trimmed), so the seeded admin can sign in.
   admin_password: z
     .string()
-    .default("admin123")
     .refine(
       (pw) => {
         try {
@@ -49,12 +61,16 @@ const cliOptionsSchema = z.strictObject({
         }
       },
       { error: "Password must be 6 to 128 characters" },
-    ),
+    )
+    .optional(),
   remote: z.boolean().default(false),
   help: z.boolean().default(false),
 });
 
 type CliOptions = z.infer<typeof cliOptionsSchema>;
+
+// Only for the local database: it is public, so a deployed admin must never get it.
+const LOCAL_ADMIN_PASSWORD = "admin123";
 
 function parseCliArgs(argv: string[]): CliOptions {
   const raw: Record<string, unknown> = {};
@@ -102,7 +118,8 @@ Options:
   --receipt-images-per-row <1-2>   Images per row on receipts between 1 and 2 (default: 2)
   --centers <count>                Number of centers to create (default: 1)
   --center-names <names>           Comma-separated center names (e.g. 'Terminal A,Terminal B')
-  --admin-password <pass>          Admin password (default: 'admin123')
+  --admin-password <pass>          Admin password (default 'admin123' on the local database;
+                                   required with --remote)
   --remote                         Write to the deployed D1 database instead of the local one
   -h, --help                       Show this help guide
 
@@ -110,7 +127,6 @@ Examples:
   pnpm run seed
   pnpm run seed --factory "Apex Agro" --centers 2
   pnpm run seed --factory "Delta Grain" --center-names "Main Weighbridge,North Scale" --receipt-images-per-row 2
-  pnpm run seed --factory "Apex Agro" --remote
 `);
 }
 
@@ -133,6 +149,12 @@ async function main() {
     printHelp();
     return;
   }
+
+  if (args.remote && args.admin_password === undefined) {
+    console.error("❌ --remote needs an explicit --admin-password: the default one is public.");
+    return process.exit(1);
+  }
+  const adminPassword = args.admin_password ?? LOCAL_ADMIN_PASSWORD;
 
   const target: Target = { remote: args.remote };
 
@@ -168,20 +190,22 @@ async function main() {
     `  • Existing Admins:    ${existingAdmins.length} → Next Admin:   '${adminUsername}'`,
   );
 
-  // The factory's id is assigned by the insert, so later rows look it up by its unique key.
-  // Nothing authenticates with a factory key; the column is required and unique.
-  const factoryKeyHash = sha256Hex(crypto.randomBytes(32));
+  // Only the SHA-256 hash is stored; the raw factory key is printed once below for /api/v1 reads.
+  const rawFactoryKey = crypto.randomBytes(32).toString("hex");
+  const factoryKeyHash = sha256Hex(rawFactoryKey);
   const factoryId = new Raw(`(SELECT id FROM factories WHERE api_key_hash = '${factoryKeyHash}')`);
 
-  const staff = await staffRows([
-    {
-      username: adminUsername,
-      name: `Admin ${factoryName}`,
-      role: "admin",
-      factoryId,
-      password: args.admin_password,
-    },
-  ]);
+  const staff = sqlRows(
+    await staffRows([
+      {
+        username: adminUsername,
+        name: `Admin ${factoryName}`,
+        role: "admin",
+        factoryId,
+        password: adminPassword,
+      },
+    ]),
+  );
 
   const centers = Array.from({ length: args.centers }, (_, i) => {
     const rawApiKey = crypto.randomBytes(32).toString("hex");
@@ -228,8 +252,8 @@ async function main() {
   console.log("🎉 Client Onboarding Completed Successfully!");
   console.log("=================================================");
   console.log("📋 Summary of Provisioned Resources:");
-  console.log(`  • Factory:   ${factory.name} (ID: ${factory.id})`);
-  console.log(`  • Admin:     ${adminUsername} / ${args.admin_password}`);
+  console.log(`  • Factory:   ${factory.name} (ID: ${factory.id}) ➜ API Key: ${rawFactoryKey}`);
+  console.log(`  • Admin:     ${adminUsername} / ${adminPassword}`);
   console.log("  • Centers & Scale API Keys:");
   for (const center of createdCenters) {
     console.log(
