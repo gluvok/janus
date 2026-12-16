@@ -9,7 +9,7 @@
   "main": "index.js",
   "scripts": {
     "test": "vitest run",
-    "coverage": "vitest run --coverage --coverage.include=src/device-ingest/** --coverage.thresholds.lines=80 --coverage.thresholds.branches=80",
+    "coverage": "vitest run --coverage --coverage.include=src/device-ingest/** --coverage.include=src/server/** --coverage.include=src/lib/rbac/** --coverage.thresholds.lines=80 --coverage.thresholds.branches=80",
     "dev": "vite",
     "build": "vite build",
     "type-check": "tsc --noEmit",
