@@ -21,7 +21,7 @@ export function WeightInput({ value, onChange, ...props }: WeightInputProps) {
       {...props}
       type="number"
       inputMode="decimal"
-      step="0.01"
+      step="1"
       min="0"
       placeholder="kg"
       value={Number.isNaN(value) ? "" : value}
