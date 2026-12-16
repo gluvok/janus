@@ -49,10 +49,13 @@ const FK_TEXT =
   "Cannot delete user account(s) that have created manual entries, changelog records or support requests.";
 
 let client: QueryClient;
+const assign = vi.fn();
 
 beforeEach(() => {
   fetchMock.mockReset();
   addToast.mockReset();
+  assign.mockReset();
+  vi.stubGlobal("location", { pathname: "/users", search: "", assign });
   client = createQueryClient();
   client.setQueryData(
     queryKeys.filterOptions("users"),
@@ -60,7 +63,10 @@ beforeEach(() => {
   );
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 function renderWithClient(ui: React.ReactNode) {
   render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
@@ -159,6 +165,34 @@ test("single delete sends one string id", async () => {
     { id: A.id, name: A.name },
     { id: C.id, name: C.name },
   ]);
+});
+
+test("a 401 on single delete goes through the session-expired redirect", async () => {
+  fetchMock.mockRejectedValue(new FakeFetchError(401, { error: "Unauthorized" }));
+  renderWithClient(
+    <SingleUserDeleteDialog open onOpenChange={vi.fn()} user={B} onSuccess={vi.fn()} />,
+  );
+
+  await confirm(/delete user/i);
+
+  await waitFor(() => expect(assign).toHaveBeenCalledWith("/login?next=%2Fusers"));
+});
+
+test("a 401 on bulk delete goes through the session-expired redirect", async () => {
+  fetchMock.mockRejectedValue(new FakeFetchError(401, { error: "Unauthorized" }));
+  renderWithClient(
+    <BatchUsersDeleteDialog
+      open
+      onOpenChange={vi.fn()}
+      users={[A, B]}
+      blocked={[]}
+      onSuccess={vi.fn()}
+    />,
+  );
+
+  await confirm(/delete 2 users/i);
+
+  await waitFor(() => expect(assign).toHaveBeenCalledWith("/login?next=%2Fusers"));
 });
 
 test("the bulk bar is hidden with no selection", () => {

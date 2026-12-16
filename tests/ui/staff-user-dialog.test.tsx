@@ -175,3 +175,15 @@ test("a 401 on create goes through the session-expired redirect", async () => {
 
   await waitFor(() => expect(assign).toHaveBeenCalledWith("/login?next=%2Fusers"));
 });
+
+test("a 401 on edit goes through the session-expired redirect", async () => {
+  fetchMock.mockRejectedValue(new FakeFetchError(401, { error: "Unauthorized" }));
+  renderWithClient(
+    <EditUserDialog open onOpenChange={vi.fn()} user={OPERATOR} onSuccess={vi.fn()} />,
+  );
+
+  typeInto(/^full name/i, "Operator Uno");
+  await submit(/save changes/i);
+
+  await waitFor(() => expect(assign).toHaveBeenCalledWith("/login?next=%2Fusers"));
+});
