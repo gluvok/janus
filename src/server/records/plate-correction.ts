@@ -5,8 +5,11 @@
 import { STALE_RECORD_MESSAGE, ServiceError } from "@/server/http/errors";
 import { guardStatement, isStaleGuardError, runGuarded } from "@/server/db/guarded-batch";
 import { rematchInsertSql, rematchTypeSyncSql } from "@/server/db/pair-sql";
+import { parseJson } from "@/server/http/request";
+import type { SessionUser } from "@/server/http/with-user";
 import { getPlateEditPolicy, type PlateEditPolicy } from "@/lib/rbac";
 import type { EntryType } from "@/schemas/entries";
+import { correctPlateBodySchema } from "@/schemas/records";
 import type { UserRole } from "@/schemas/users";
 
 /** Already parsed by the route (correctPlateBodySchema); factory, role and actor from the session. */
@@ -36,6 +39,10 @@ const TEXTS = {
   },
 } as const;
 
+/** Only these two policies allow a correction; "none" or a role missing from the matrix is refused. */
+const mayCorrectPlate = (policy: PlateEditPolicy | undefined) =>
+  policy === "once" || policy === "multiple";
+
 /** The refusal for a correction, or null when it may go ahead (MIG/lib/api/plate-correction.ts:72-89). */
 export function decideCorrection(
   snapshot: CorrectionSnapshot,
@@ -43,7 +50,7 @@ export function decideCorrection(
 ): ServiceError | null {
   const texts = TEXTS[snapshot.target];
   const { record } = snapshot;
-  if (policy === "none") return new ServiceError("Forbidden", 403);
+  if (!mayCorrectPlate(policy)) return new ServiceError("Forbidden", 403);
   if (!record) return new ServiceError(texts.notFound, 404);
   if (record.voided) return new ServiceError(texts.voided, 409);
   if (policy === "once" && record.edited) {
@@ -277,4 +284,36 @@ export async function correctAutomaticEntryPlate(
   ]);
   const readBack = (results.at(-1)?.results ?? []) as { id: number }[];
   return { weighment_ids: readBack.map((row) => row.id) };
+}
+
+const PLATE_UPDATED = "Vehicle number updated successfully.";
+
+/**
+ * PATCH /api/{entries,weighments}/automatic (MIG/lib/api/plate-correction.ts:51-98): the policy
+ * gate before the body is read, then the body schema (it refuses NO_PLATE_DETECTED), then the
+ * writer, which re-checks the policy against the record.
+ */
+export async function handleAutomaticPlateCorrection(
+  db: D1Database,
+  request: Request,
+  user: SessionUser,
+  target: Target,
+) {
+  if (!mayCorrectPlate(getPlateEditPolicy(user.role, target, "automatic"))) {
+    throw new ServiceError("Forbidden", 403);
+  }
+  const { id, vehicle_number, reason } = await parseJson(request, correctPlateBodySchema);
+  const input = {
+    id,
+    factoryId: user.factoryId,
+    vehicleNumber: vehicle_number,
+    role: user.role,
+    actorId: user.id,
+    reason,
+  };
+  if (target === "entries") {
+    return { data: await correctAutomaticEntryPlate(db, input), message: PLATE_UPDATED };
+  }
+  await correctAutomaticWeighmentPlate(db, input);
+  return { data: null, message: PLATE_UPDATED };
 }
