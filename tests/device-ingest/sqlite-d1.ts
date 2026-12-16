@@ -3,15 +3,22 @@ import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 
 const MIGRATIONS = new URL("../../db/migrations/", import.meta.url);
 
-/** In-memory SQLite with the real migrations applied. */
-export function openDb() {
-  const db = new DatabaseSync(":memory:");
-  db.exec("PRAGMA foreign_keys = ON");
-  const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql"));
-  for (const file of files.sort()) {
+export const MIGRATION_FILES = readdirSync(MIGRATIONS)
+  .filter((f) => f.endsWith(".sql"))
+  .sort();
+
+export function applyMigrations(db: DatabaseSync, files: readonly string[]) {
+  for (const file of files) {
     const sql = readFileSync(new URL(file, MIGRATIONS), "utf8");
     for (const statement of sql.split("--> statement-breakpoint")) db.exec(statement);
   }
+}
+
+/** In-memory SQLite with the real migrations applied (all of them, or the first `files`). */
+export function openDb(files: readonly string[] = MIGRATION_FILES) {
+  const db = new DatabaseSync(":memory:");
+  db.exec("PRAGMA foreign_keys = ON");
+  applyMigrations(db, files);
   return db;
 }
 

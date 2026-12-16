@@ -18,7 +18,7 @@ export interface Pagination {
   offset: number;
 }
 
-const MAX_PAGE = Math.floor(Number.MAX_SAFE_INTEGER / MAX_PAGE_SIZE);
+export const MAX_PAGE = Math.floor(Number.MAX_SAFE_INTEGER / MAX_PAGE_SIZE);
 
 export const paginationQuerySchema = z.object({
   // Capped so the row offset stays a safe integer.

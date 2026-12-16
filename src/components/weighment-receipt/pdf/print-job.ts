@@ -4,6 +4,7 @@ import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/utils";
 import { factoryStore } from "@/stores/use-factory-store";
 import type { Factory } from "@/schemas/factory";
+import { isRetiredRecordType } from "@/schemas/weighments";
 
 export interface ReceiptRecordIdentity {
   id: number;
@@ -64,7 +65,7 @@ export function parsePrintableRecord<T extends { type: string }>(
   id: number,
 ): T {
   const verified = parseRecord(rawRecord);
-  if (verified.type === "void" || verified.type === "split") {
+  if (isRetiredRecordType(verified.type)) {
     throw new Error(
       `Cannot download the slip for ${verified.type === "split" ? "split" : "voided"} ${entityLabel.toLowerCase()} #${id}.`,
     );

@@ -4,6 +4,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { DialogBoundary } from "@/components/app-shell/dialog-boundary";
+import { PageErrorBoundary } from "@/components/app-shell/page-error-fallback";
 import { DataTableContent } from "@/components/data-table/content";
 
 const toastAdd = vi.hoisted(() => vi.fn());
@@ -83,4 +84,19 @@ test("rows that fail to draw show an error in the table, and new rows try again"
 
   rerender(<DataTableContent table={table("fine")} />);
   expect(screen.getByText("fine")).toBeTruthy();
+});
+
+test("a page that fails to draw shows the error screen, and another page tries again", () => {
+  const page = (path: string, body: React.ReactNode) => (
+    <PageErrorBoundary resetKey={path}>{body}</PageErrorBoundary>
+  );
+
+  const { rerender } = render(page("/entries", <Broken />));
+  expect(screen.getByText("Something went wrong")).toBeTruthy();
+
+  rerender(page("/entries", "entries"));
+  expect(screen.getByText("Something went wrong")).toBeTruthy();
+
+  rerender(page("/weighments", "weighments"));
+  expect(screen.getByText("weighments")).toBeTruthy();
 });

@@ -1,9 +1,11 @@
 import { AlertCircleIcon, RefreshIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import type { ReactNode } from "react";
+import { ErrorBoundary } from "react-error-boundary";
 
 import { Button } from "@/components/ui/button";
 
-/** Shared page-level error fallback used by both `_error.tsx` and the dashboard page boundary. */
+/** The page-level error screen, for server errors (`_error.tsx`) and pages that fail to draw. */
 export function PageErrorFallback({ status, onRetry }: { status?: number; onRetry: () => void }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 py-16 text-center">
@@ -20,5 +22,25 @@ export function PageErrorFallback({ status, onRetry }: { status?: number; onRetr
         Try again
       </Button>
     </div>
+  );
+}
+
+/** Catches a page that fails to draw; moving to another page (`resetKey`) tries again. */
+export function PageErrorBoundary({
+  resetKey,
+  children,
+}: {
+  resetKey: string;
+  children: ReactNode;
+}) {
+  return (
+    <ErrorBoundary
+      resetKeys={[resetKey]}
+      fallbackRender={({ resetErrorBoundary }) => (
+        <PageErrorFallback onRetry={resetErrorBoundary} />
+      )}
+    >
+      {children}
+    </ErrorBoundary>
   );
 }

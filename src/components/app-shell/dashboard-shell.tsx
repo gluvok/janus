@@ -1,8 +1,7 @@
 import * as React from "react";
 import { useRouter } from "@void/react";
-import { ErrorBoundary } from "react-error-boundary";
 
-import { PageErrorFallback } from "@/components/app-shell/page-error-fallback";
+import { PageErrorBoundary } from "@/components/app-shell/page-error-fallback";
 import { useSidebarDefaultOpen } from "@/components/app-shell/sidebar-default";
 import { AppBreadcrumb } from "@/components/layout/app-breadcrumb";
 import { AppModeSwitcher } from "@/components/layout/app-mode-switcher";
@@ -46,14 +45,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               far off the bottom as the sidebar's user button. */}
           <div className="flex flex-1 flex-col gap-2.5 sm:gap-3.5 px-2.5 pt-2.5 sm:px-4 sm:pt-4 md:px-6 min-w-0 min-h-0 overflow-hidden">
             {/* Keeps the sidebar, header and command menu usable when a page fails to draw. */}
-            <ErrorBoundary
-              resetKeys={[pathname]}
-              fallbackRender={({ resetErrorBoundary }) => (
-                <PageErrorFallback onRetry={resetErrorBoundary} />
-              )}
-            >
-              {children}
-            </ErrorBoundary>
+            <PageErrorBoundary resetKey={pathname}>{children}</PageErrorBoundary>
           </div>
         </HeaderSearchSlotProvider>
       </SidebarInset>

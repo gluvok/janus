@@ -27,6 +27,7 @@ export function DataTableFilterRow<TData extends RowData>({
   className?: string;
 }) {
   const {
+    table,
     dateRange,
     setDateRange,
     tableState,
@@ -84,6 +85,10 @@ export function DataTableFilterRow<TData extends RowData>({
           <Suspense fallback={null}>
             <DataTableCriteriaBar
               sorting={sorting}
+              getColumnMeta={(columnId) => {
+                const meta = table.getAllFlatColumnsById()[columnId]?.columnDef.meta;
+                return { title: meta?.title ?? columnId.replace(/_/g, " "), icon: meta?.icon };
+              }}
               onSortingChange={setSorting}
               onRemoveSort={removeSort}
               onResetSorts={resetSorting}

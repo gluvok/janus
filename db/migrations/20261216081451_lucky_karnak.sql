@@ -1,4 +1,7 @@
 -- void:allow-destructive
+-- Rebuilding a table resets its AUTOINCREMENT counter to max(id); the old code deleted
+-- weighments, so keep each counter and restore it at the end: ids are never reused.
+CREATE TABLE `_stage_seq` AS SELECT replace(name, 'changelogs', 'changes') AS name, seq FROM sqlite_sequence WHERE name IN ('automatic_weighments', 'automatic_changelogs', 'manual_changelogs');--> statement-breakpoint
 CREATE TABLE `_stage_automatic_changes` AS SELECT "id", "entry_id", "weighment_id", "action", "entry_type", "old_vehicle_number", "new_vehicle_number", "reason", "actor_id", "created_at" FROM `automatic_changelogs`;--> statement-breakpoint
 DROP TABLE `automatic_changelogs`;--> statement-breakpoint
 CREATE TABLE `_stage_manual_changes` AS SELECT "id", "entry_id", "weighment_id", "action", "entry_type", "old_vehicle_number", "new_vehicle_number", "reason", "actor_id", "created_at" FROM `manual_changelogs`;--> statement-breakpoint
@@ -81,4 +84,7 @@ DROP TABLE `_stage_manual_changes`;--> statement-breakpoint
 CREATE INDEX `manual_changes_entry_id_idx` ON `manual_changes` (`entry_id`);--> statement-breakpoint
 CREATE INDEX `manual_changes_actor_id_idx` ON `manual_changes` (`actor_id`);--> statement-breakpoint
 CREATE INDEX `manual_changes_weighment_id_idx` ON `manual_changes` (`weighment_id`) WHERE "manual_changes"."weighment_id" IS NOT NULL;--> statement-breakpoint
-CREATE INDEX `manual_changes_new_weighment_id_idx` ON `manual_changes` (`new_weighment_id`) WHERE "manual_changes"."new_weighment_id" IS NOT NULL;
+CREATE INDEX `manual_changes_new_weighment_id_idx` ON `manual_changes` (`new_weighment_id`) WHERE "manual_changes"."new_weighment_id" IS NOT NULL;--> statement-breakpoint
+DELETE FROM sqlite_sequence WHERE name IN (SELECT name FROM `_stage_seq`);--> statement-breakpoint
+INSERT INTO sqlite_sequence (name, seq) SELECT name, seq FROM `_stage_seq`;--> statement-breakpoint
+DROP TABLE `_stage_seq`;

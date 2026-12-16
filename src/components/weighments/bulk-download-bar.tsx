@@ -3,7 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 
 import { DataTableBulkActionsBar } from "@/components/data-table";
 import { Button } from "@/components/ui/button";
-import type { Weighment } from "@/schemas/weighments";
+import { isRetiredRecordType, type Weighment } from "@/schemas/weighments";
 
 /** Shown while weighments are selected: downloads the slips of the ones that aren't void or split. */
 export function BulkDownloadBar({
@@ -17,9 +17,7 @@ export function BulkDownloadBar({
   onDownload: (downloadable: Weighment[]) => void;
   isDownloading: boolean;
 }) {
-  const downloadable = selectedRows.filter(
-    (w) => w.type !== "void" && (w.type as string) !== "split",
-  );
+  const downloadable = selectedRows.filter((w) => !isRetiredRecordType(w.type));
 
   return (
     <DataTableBulkActionsBar

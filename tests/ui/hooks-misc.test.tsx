@@ -12,6 +12,13 @@ const receipts = vi.hoisted(() => ({
   downloadWeighmentsBatchReceipt: vi.fn(),
 }));
 vi.mock("@/components/weighment-receipt/pdf/download-receipt", () => receipts);
+const { toastAdd } = vi.hoisted(() => ({ toastAdd: vi.fn() }));
+vi.mock("@/components/ui/toast", () => ({ toast: { add: toastAdd } }));
+const failureToast = (description: string) => ({
+  type: "error",
+  title: "Download Failed",
+  description,
+});
 
 const deferred = () => {
   let resolve!: () => void;
@@ -24,6 +31,7 @@ const deferred = () => {
 };
 
 beforeEach(() => {
+  toastAdd.mockReset();
   Object.values(receipts).forEach((fn) => fn.mockReset().mockResolvedValue(undefined));
 });
 
@@ -110,6 +118,7 @@ test("a failed download clears the busy row and does not reject", async () => {
   await act(() => result.current.downloadReceipt(RECORD, "automatic"));
 
   expect(result.current.downloadingId).toBeNull();
+  expect(toastAdd).toHaveBeenCalledExactlyOnceWith(failureToast("pdf failed"));
 });
 
 test("an older download finishing does not clear a newer one's busy row", async () => {
@@ -169,4 +178,5 @@ test("a batch download is flagged while it runs and cleared after, even when it 
     await pending;
   });
   expect(result.current.isBatchDownloading).toBe(false);
+  expect(toastAdd).toHaveBeenCalledExactlyOnceWith(failureToast("batch failed"));
 });

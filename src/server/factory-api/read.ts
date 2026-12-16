@@ -8,6 +8,7 @@ import { WEIGHMENT_TYPES, type Weighment } from "@/schemas/weighments";
 import { authorizeFactoryByKey, type AuthenticatedFactory } from "@/server/auth/factory-auth";
 import { ServiceError, toErrorResponse } from "@/server/http/errors";
 import { runList, type ListDb, type ListSource } from "@/server/list/engine";
+import { MAX_PAGE, MAX_PAGE_SIZE } from "@/server/list/parse";
 import { automaticEntriesSource } from "@/server/list/sources/automatic-entries";
 import { automaticWeighmentsSource } from "@/server/list/sources/automatic-weighments";
 import { manualEntriesSource } from "@/server/list/sources/manual-entries";
@@ -17,10 +18,8 @@ import { enforceRateLimit } from "@/server/rate-limit/enforce";
 import { toPublicEntry, toPublicWeighment, type Mode } from "./serialize";
 
 export const DEFAULT_PAGE_SIZE = 50;
-export const MAX_PAGE_SIZE = 100;
 /** Most ids one id filter takes. */
 export const MAX_IDS = 100;
-const MAX_PAGE = Math.floor(Number.MAX_SAFE_INTEGER / MAX_PAGE_SIZE);
 const BAD_REQUEST = 400;
 
 /** One v1 list: the list source per mode and the strict filters it exposes. */
@@ -80,23 +79,22 @@ export async function withFactoryErrorCode(response: Response): Promise<Response
 }
 
 /** Authenticates the factory key, enforces `factory_api` rate limits, and formats errors for v1. */
-export function withFactoryApi(
-  deps: { getD1: () => D1Database },
+export async function withFactoryApi(
+  c: CloudContext,
+  d1: D1Database,
   handler: (request: Request, factory: AuthenticatedFactory) => Promise<Response>,
-): (c: CloudContext) => Promise<Response> {
-  return async (c) => {
-    try {
-      const auth = await authorizeFactoryByKey(deps.getD1(), c.req.raw);
-      if (auth instanceof Response) return await withFactoryErrorCode(auth);
+): Promise<Response> {
+  try {
+    const auth = await authorizeFactoryByKey(d1, c.req.raw);
+    if (auth instanceof Response) return await withFactoryErrorCode(auth);
 
-      const limited = await enforceRateLimit("factory_api", String(auth.id));
-      if (limited) return await withFactoryErrorCode(limited);
+    const limited = await enforceRateLimit("factory_api", String(auth.id));
+    if (limited) return await withFactoryErrorCode(limited);
 
-      return withFactoryApiHeaders(await handler(c.req.raw, auth));
-    } catch (err: unknown) {
-      return await withFactoryErrorCode(toErrorResponse(err));
-    }
-  };
+    return withFactoryApiHeaders(await handler(c.req.raw, auth));
+  } catch (err: unknown) {
+    return await withFactoryErrorCode(toErrorResponse(err));
+  }
 }
 
 const isoDate = (name: string) =>
@@ -198,19 +196,14 @@ function singleValuedParams(searchParams: URLSearchParams): Record<string, strin
   return params;
 }
 
-const isDateOnly = (value: string) => !value.includes("T");
-
 function toListParams<TRow>(list: RecordList<TRow>, params: Params, now: string): URLSearchParams {
   const query = new URLSearchParams({
     page: String(params.page),
     page_size: String(params.page_size),
     sort: params.sort === "asc" ? "created_at.asc,id.asc" : "created_at.desc,id.desc",
   });
-  if (params.from) {
-    query.set("from", isDateOnly(params.from) ? params.from : new Date(params.from).toISOString());
-  }
-  const to = params.to ?? now;
-  query.set("to", isDateOnly(to) ? to : new Date(to).toISOString());
+  if (params.from) query.set("from", params.from);
+  query.set("to", params.to ?? now);
 
   if (params.vehicle_number) query.set("vehicle_number", params.vehicle_number);
   if (params.type) query.set("type", params.type.join(","));

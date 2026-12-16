@@ -7,8 +7,8 @@ import type { AddedCenters, CreatedFactory } from "@/schemas/onboarding";
 import { downloadApiKeys } from "./download-api-keys";
 
 /**
- * Shows the one-time secrets from creating a factory or adding centers to one. `onReset` drops
- * them from state; they can't be shown again.
+ * Shows the result of creating a factory (its admin sign-in) or adding centers; the API keys are
+ * only in the download. `onReset` drops them from state; they can't be shown again.
  */
 export function CreatedStep({
   result,
@@ -19,25 +19,15 @@ export function CreatedStep({
   resetLabel: string;
   onReset: () => void;
 }) {
-  const { admin, api_key: apiKey, centers } = result;
+  const { admin, centers } = result;
   return (
     <div className="flex flex-col gap-4 text-xs">
-      {(admin || apiKey) && (
+      {admin && (
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-          {admin && (
-            <>
-              <dt className="text-muted-foreground">Admin username</dt>
-              <dd className="font-mono break-all">{admin.username}</dd>
-              <dt className="text-muted-foreground">Admin password</dt>
-              <dd className="font-mono break-all">{admin.password}</dd>
-            </>
-          )}
-          {apiKey && (
-            <>
-              <dt className="text-muted-foreground">Factory API key</dt>
-              <dd className="font-mono break-all">{apiKey}</dd>
-            </>
-          )}
+          <dt className="text-muted-foreground">Admin username</dt>
+          <dd className="font-mono break-all">{admin.username}</dd>
+          <dt className="text-muted-foreground">Admin password</dt>
+          <dd className="font-mono break-all">{admin.password}</dd>
         </dl>
       )}
 
@@ -46,19 +36,15 @@ export function CreatedStep({
           {centers.length} {admin ? "" : "new "}
           {centers.length === 1 ? "center" : "centers"}
         </span>
-        <dl className="grid max-h-40 grid-cols-[auto_1fr] gap-x-3 gap-y-1 overflow-y-auto rounded-md border border-border/75 px-2.5 py-1.5">
+        <ul className="max-h-40 overflow-y-auto rounded-md border border-border/75 px-2.5 py-1.5">
           {centers.map((center) => (
-            <div key={center.name} className="contents">
-              <dt>{center.name}</dt>
-              <dd className="font-mono break-all">{center.api_key}</dd>
-            </div>
+            <li key={center.name}>{center.name}</li>
           ))}
-        </dl>
+        </ul>
       </div>
 
       <p className="text-muted-foreground">
-        The {admin ? "password and API keys" : "API keys"} can&apos;t be shown again after you leave
-        this step. Download them now.
+        The API keys can&apos;t be shown again after you leave this page. Download them now.
       </p>
 
       <Button

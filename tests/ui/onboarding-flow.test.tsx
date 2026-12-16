@@ -21,6 +21,31 @@ const { fetchMock, FakeFetchError } = vi.hoisted(() => {
 });
 
 vi.mock("void/client", () => ({ fetch: fetchMock, FetchError: FakeFetchError }));
+const { downloadApiKeys } = vi.hoisted(() => ({ downloadApiKeys: vi.fn() }));
+vi.mock("@/components/onboarding/download-api-keys", () => ({ downloadApiKeys }));
+// The combobox popup needs a real layout engine; a select keeps the choice of factory testable.
+vi.mock("@/components/onboarding/factory-combobox", () => ({
+  FactoryCombobox: ({
+    id,
+    factories,
+    value,
+    onChange,
+  }: {
+    id: string;
+    factories: AdminFactory[];
+    value: number;
+    onChange: (id: number) => void;
+  }) => (
+    <select id={id} value={value} onChange={(e) => onChange(Number(e.target.value))}>
+      <option value={0}>none</option>
+      {factories.map((f) => (
+        <option key={f.id} value={f.id}>
+          {`${f.name} (${f.center_count})`}
+        </option>
+      ))}
+    </select>
+  ),
+}));
 
 type RequestOptions = { method?: string; headers?: Record<string, string>; body?: unknown };
 const requests = fetchMock as Mock<(path: string, options?: RequestOptions) => Promise<unknown>>;
@@ -67,6 +92,7 @@ async function createFactory() {
 
 beforeEach(() => {
   requests.mockReset();
+  downloadApiKeys.mockReset();
   localStorage.clear();
   sessionStorage.clear();
 });
@@ -133,9 +159,14 @@ describe("create and created steps", () => {
     expect(options?.headers).toEqual({ "x-admin-password": PANEL_PASSWORD });
     expect(options?.body).toEqual({ name: "Acme Sugar", centers: 2 });
     const shown = document.body.textContent ?? "";
-    expect(shown).toContain(CREATED.api_key);
     expect(shown).toContain(CREATED.admin.username);
-    for (const center of CREATED.centers) expect(shown).toContain(center.api_key);
+    expect(shown).not.toContain(CREATED.api_key);
+    for (const center of CREATED.centers) {
+      expect(shown).toContain(center.name);
+      expect(shown).not.toContain(center.api_key);
+    }
+    fireEvent.click(screen.getByRole("button", { name: /Download API keys/ }));
+    expect(downloadApiKeys).toHaveBeenCalledWith(CREATED);
 
     fireEvent.click(screen.getByRole("button", { name: /^Create another factory$/ }));
 
@@ -180,20 +211,20 @@ describe("create and created steps", () => {
     renderPanel();
     unlock();
 
-    const addTab = await screen.findByRole("button", { name: /Add centers/ });
-    fireEvent.click(addTab);
+    fireEvent.click(await screen.findByRole("button", { name: /Add centers/ }));
+    await screen.findByRole("option", { name: "Acme Sugar (2)" });
+    fireEvent.change(screen.getByLabelText(/Factory/), { target: { value: "7" } });
+    fireEvent.click(screen.getAllByRole("button", { name: /Add centers/ }).at(-1)!);
 
-    await waitFor(() =>
-      expect(
-        requests.mock.calls.some(
-          ([path, opts]) =>
-            path === "/api/quiet-harbor-gate/factories" &&
-            opts?.headers?.["x-admin-password"] === PANEL_PASSWORD &&
-            opts?.method !== "POST",
-        ),
-      ).toBe(true),
-    );
-    expect(await screen.findByLabelText(/New centers/)).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: /Add centers/ })).toHaveLength(2);
+    expect(await screen.findByText(ADDED.centers[0]!.name)).toBeTruthy();
+    const post = requests.mock.calls.find(([path]) => path.endsWith("/factories/centers"));
+    expect(post?.[1]?.headers).toEqual({ "x-admin-password": PANEL_PASSWORD });
+    expect(post?.[1]?.body).toEqual({ factory_id: 7, centers: 1 });
+    expect(document.body.textContent).not.toContain(ADDED.centers[0]!.api_key);
+    fireEvent.click(screen.getByRole("button", { name: /Download API keys/ }));
+    expect(downloadApiKeys).toHaveBeenCalledWith(ADDED);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Add more centers$/ }));
+    expect(await screen.findByRole("option", { name: "Acme Sugar (3)" })).toBeTruthy();
   });
 });
