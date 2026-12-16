@@ -69,3 +69,52 @@ export function seedTenants(db: DatabaseSync): SeededTenants {
     },
   };
 }
+
+/** Staff with UUID ids, for code that validates user ids (`z.uuid()`). */
+export const STAFF = {
+  admin: { id: "00000000-0000-4000-8000-000000000001", role: "admin", factory: "one" },
+  otherAdmin: { id: "00000000-0000-4000-8000-000000000002", role: "admin", factory: "one" },
+  manager: { id: "00000000-0000-4000-8000-000000000003", role: "manager", factory: "one" },
+  operator: { id: "00000000-0000-4000-8000-000000000004", role: "operator", factory: "one" },
+  linked: { id: "00000000-0000-4000-8000-000000000005", role: "operator", factory: "one" },
+  foreignAdmin: { id: "00000000-0000-4000-8000-000000000006", role: "admin", factory: "two" },
+  foreignOperator: { id: "00000000-0000-4000-8000-000000000007", role: "operator", factory: "two" },
+} as const;
+
+export type StaffKey = keyof typeof STAFF;
+
+/**
+ * Adds STAFF to seeded tenants: username `staff.<key>`, one credential account and one session
+ * each (session id `s-<user id>`). `linked` owns a support request, so deleting it hits the FK.
+ */
+export function seedStaff(db: DatabaseSync, tenants: SeededTenants) {
+  const user = db.prepare(
+    `INSERT INTO "user"
+       (id, name, email, emailVerified, createdAt, updatedAt, username, displayUsername, role, factoryId)
+     VALUES (?1, ?2, ?1 || '@janus.invalid', 0, ?3, ?3, ?4, ?4, ?5, ?6)`,
+  );
+  const account = db.prepare(
+    `INSERT INTO account (id, accountId, providerId, userId, password, createdAt, updatedAt)
+     VALUES ('a-' || ?1, ?1, 'credential', ?1, 'not-a-hash', ?2, ?2)`,
+  );
+  const session = db.prepare(
+    `INSERT INTO session (id, expiresAt, token, createdAt, updatedAt, userId)
+     VALUES ('s-' || ?1, ?2, 't-' || ?1, ?2, ?2, ?1)`,
+  );
+  for (const [key, { id, role, factory }] of Object.entries(STAFF)) {
+    user.run(
+      id,
+      `Staff ${key}`,
+      SEED_MS,
+      `staff.${key.toLowerCase()}`,
+      role,
+      tenants.factories[factory],
+    );
+    account.run(id, SEED_MS);
+    session.run(id, SEED_MS);
+  }
+  db.prepare("INSERT INTO support_requests (created_by, message) VALUES (?, ?)").run(
+    STAFF.linked.id,
+    "Help",
+  );
+}
