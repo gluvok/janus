@@ -45,9 +45,9 @@ const helper = createColumnHelper<DataTableFeatures, EntryRow>();
 const DETAILS: RecordDetailsConfig<EntryRow> = {
   label: "Entry",
   icon: appIcons.entries,
-  renderDetails: (entry, printAction) => (
+  renderDetails: (entry, downloadAction) => (
     <EntryDetails
-      printAction={printAction}
+      downloadAction={downloadAction}
       entry={entry}
       mode={isManualEntry(entry) ? "manual" : "automatic"}
     />

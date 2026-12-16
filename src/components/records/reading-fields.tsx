@@ -49,7 +49,7 @@ export function ReadingFields<T extends FieldValues>({
           )}
         </FormField>
         <FormField control={control} name={names.weight} label="Weight (kg)" className="min-w-0">
-          {(field) => <WeightInput {...field} />}
+          {(field) => <WeightInput {...field} disabled={disabled} />}
         </FormField>
       </div>
       <Controller

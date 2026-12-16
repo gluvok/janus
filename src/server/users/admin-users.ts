@@ -169,7 +169,7 @@ export const deleteUsers = (db: D1Database) =>
       } catch (err) {
         if (hasForeignKeyError(err)) {
           throw new ServiceError(
-            "Cannot delete user account(s) that have created manual entries, changelog records or support requests.",
+            "Cannot delete user account(s) that have created manual entries, change records or support requests.",
             CONFLICT,
           );
         }

@@ -56,7 +56,8 @@ function PairedEntryCard({
 
 /**
  * How an entry is paired: this entry and its partner side by side, then the weighment they
- * form with its weights. Shows a short note instead when the entry isn't paired.
+ * form with its weights. Shows a short note instead when the entry isn't paired. A split
+ * weighment (opened from the weighments list) shows the pair it held, not a current pairing.
  */
 export function EntryPairing({ entry }: { entry: AutomaticEntry | ManualEntry }) {
   const { weighment } = entry;
@@ -75,9 +76,16 @@ export function EntryPairing({ entry }: { entry: AutomaticEntry | ManualEntry })
 
   // The paired entry is the other half of the weighment: an in entry pairs with an out entry.
   const pairedType: EntryType = entry.type === "void" ? "void" : entry.type === "in" ? "out" : "in";
+  const isSplit = weighment.type === "split";
 
   return (
     <div className="flex flex-col gap-2">
+      {isSplit && (
+        <p className="rounded-lg border border-dashed border-border/75 bg-muted/20 p-3 text-2xs text-muted-foreground">
+          Weighment #{weighment.id} was split by a plate correction. These are the entries it held;
+          open the entry from the Entries page to see how it is paired now.
+        </p>
+      )}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <PairedEntryCard
           label="This entry"
@@ -89,7 +97,7 @@ export function EntryPairing({ entry }: { entry: AutomaticEntry | ManualEntry })
         />
         {/* The entry views fill every linked_entry_* column whenever the entry has a weighment. */}
         <PairedEntryCard
-          label="Paired entry"
+          label={isSplit ? "Former partner" : "Paired entry"}
           type={pairedType}
           entryId={entry.linked_entry_id!}
           vehicleNumber={entry.linked_entry_vehicle_number!}

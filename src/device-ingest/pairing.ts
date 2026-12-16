@@ -9,7 +9,8 @@ SELECT ?1, ?3, ?4,
        CASE WHEN ?3 <> 'NO_PLATE_DETECTED'
              AND cand.id IS NOT NULL
              AND NOT EXISTS (SELECT 1 FROM automatic_weighments w
-                             WHERE w.in_entry_id = cand.id OR w.out_entry_id = cand.id)
+                             WHERE (w.in_entry_id = cand.id OR w.out_entry_id = cand.id)
+                               AND w.type <> 'split')
             THEN 'out' ELSE 'in' END,
        ?5, ?6, ?7
 FROM (SELECT (SELECT e.id
@@ -34,8 +35,10 @@ JOIN automatic_entries i ON i.id = (
   ORDER BY e.id DESC LIMIT 1)
 WHERE changes() = 1 AND o.idempotency_key = ?6 AND o.center_id = ?1 AND o.type = 'out'
   AND o.vehicle_number <> 'NO_PLATE_DETECTED'
-  AND NOT EXISTS (SELECT 1 FROM automatic_weighments w WHERE w.in_entry_id = o.id OR w.out_entry_id = o.id)
-  AND NOT EXISTS (SELECT 1 FROM automatic_weighments w WHERE w.in_entry_id = i.id OR w.out_entry_id = i.id);`;
+  AND NOT EXISTS (SELECT 1 FROM automatic_weighments w
+                  WHERE (w.in_entry_id = o.id OR w.out_entry_id = o.id) AND w.type <> 'split')
+  AND NOT EXISTS (SELECT 1 FROM automatic_weighments w
+                  WHERE (w.in_entry_id = i.id OR w.out_entry_id = i.id) AND w.type <> 'split');`;
 
 /** S3: sync the entries of the weighment S2 just inserted: void both on a void weighment, else retype the in-entry out to in. Never un-voids. */
 export const SYNC_ENTRIES_SQL = `UPDATE automatic_entries
@@ -53,7 +56,7 @@ WHERE changes() = 1
 
 const ENTRY_COLUMNS = `SELECT e.id AS entry_id, e.center_id, e.type, w.id AS weighment_id, e.images
 FROM automatic_entries e
-LEFT JOIN automatic_weighments w ON w.in_entry_id = e.id OR w.out_entry_id = e.id`;
+LEFT JOIN automatic_weighments w ON (w.in_entry_id = e.id OR w.out_entry_id = e.id) AND w.type <> 'split'`;
 
 /** S4: read back the keyed entry, its weighment and images. */
 export const READ_BACK_SQL = `${ENTRY_COLUMNS}

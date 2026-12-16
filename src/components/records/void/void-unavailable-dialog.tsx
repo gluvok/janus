@@ -1,7 +1,7 @@
 import { InformationCircleIcon } from "@hugeicons/core-free-icons";
 import { UnavailableActionDialog } from "@/components/dialogs/unavailable-action-dialog";
 
-export type VoidUnavailableReason = "permission" | "linked" | "already-void";
+export type VoidUnavailableReason = "permission" | "linked" | "already-void" | "split";
 
 interface VoidUnavailableDialogProps {
   open: boolean;
@@ -29,6 +29,11 @@ const UNAVAILABLE_COPY: Record<
     title: "Already Marked as Void",
     getDescription: (recordLabel) =>
       `${recordLabel} has already been marked as void. Voiding is permanent and no further action is needed.`,
+  },
+  split: {
+    title: "Weighment Was Split",
+    getDescription: (recordLabel) =>
+      `${recordLabel} was split by a plate correction on one of its entries, so its entries are no longer paired by it. Void an entry, or the weighment it is in now, instead.`,
   },
 };
 

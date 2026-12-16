@@ -74,10 +74,10 @@ beforeEach(() => {
 
 test("GET lists only the session factory's users as a page, any signed-in role", async () => {
   signIn("operator");
-  const res = await send("GET", undefined, "?role=operator&pageSize=2");
+  const res = await send("GET", undefined, "?role=operator&page_size=2");
 
   expect(res.status).toBe(200);
-  expect(res.body).toMatchObject({ totalCount: 3, page: 1, pageSize: 2, totalPages: 2 });
+  expect(res.body).toMatchObject({ total_count: 3, page: 1, page_size: 2, total_pages: 2 });
   const rows = res.body.data as { factory_id: number; role: string }[];
   expect(rows).toHaveLength(2);
   expect(rows.every((row) => row.factory_id === factories.one && row.role === "operator")).toBe(

@@ -59,6 +59,7 @@ const FAIL_CLOSED: LimiterName[] = [
   "admin_password_fail",
   "account_password_fail",
   "device_key_fail",
+  "factory_key_fail",
   "admin_panel",
 ];
 const START = Date.UTC(2026, 11, 15);

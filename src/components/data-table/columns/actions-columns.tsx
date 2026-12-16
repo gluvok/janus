@@ -12,7 +12,7 @@ interface RowDetailsMeta {
   detailsTitle: string;
   detailsIcon?: RowDetailsButtonProps["icon"];
   detailsCompact?: boolean;
-  renderDetails: (printAction?: ReactNode) => ReactNode;
+  renderDetails: (downloadAction?: ReactNode) => ReactNode;
 }
 
 type GetActionProps<TData extends RowData, TProps> = (props: {
@@ -52,7 +52,7 @@ function actionsColumn<TData extends RowData>(
   });
 }
 
-/** Details, copy, and the record actions (print, changelog, edit, void) for entries and weighments. */
+/** Details, copy, and the record actions (download, changes, edit, void) for entries and weighments. */
 export function createCopyActionsColumn<TData extends RowData>(
   columnHelper: ColumnHelper<DataTableFeatures, TData>,
   getActionProps: GetActionProps<TData, CopyRowActionProps>,
@@ -66,9 +66,9 @@ export function createCopyActionsColumn<TData extends RowData>(
           icon: detailsIcon,
           compact: detailsCompact,
           renderDetails,
-          onPrint: copyProps.onDownloadPdf,
-          isPrinting: copyProps.isDownloadingPdf,
-          printUnavailable: copyProps.disableDownloadPdf,
+          onDownload: copyProps.onDownloadPdf,
+          isDownloading: copyProps.isDownloadingPdf,
+          downloadUnavailable: copyProps.disableDownloadPdf,
         }}
       >
         <CopyRowAction {...copyProps} />

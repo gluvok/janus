@@ -72,16 +72,16 @@ const manualWeighmentsStrategy = createTableStrategy({
   updated_at: false,
 });
 
-// Extra detail for changelogs: the IDs and role behind the Center and Changed By columns.
-const CHANGELOG_HIDDEN_COLUMNS = { center_id: false, actor_id: false, actor_role: false };
+// Extra detail for changes: the IDs and role behind the Center and Changed By columns, and the
+// new weighment on its own (the Weighment column already shows before -> after).
+const CHANGES_HIDDEN_COLUMNS = {
+  center_id: false,
+  actor_id: false,
+  actor_role: false,
+  new_weighment_id: false,
+};
 
-const automaticChangelogsStrategy = createTableStrategy(CHANGELOG_HIDDEN_COLUMNS, [
-  { id: "id", desc: true },
-]);
-
-const manualChangelogsStrategy = createTableStrategy(CHANGELOG_HIDDEN_COLUMNS, [
-  { id: "id", desc: true },
-]);
+const changesStrategy = createTableStrategy(CHANGES_HIDDEN_COLUMNS, [{ id: "id", desc: true }]);
 
 const TABLE_STRATEGIES = {
   centers: centersStrategy,
@@ -90,8 +90,8 @@ const TABLE_STRATEGIES = {
   manual_entries: manualEntriesStrategy,
   automatic_weighments: automaticWeighmentsStrategy,
   manual_weighments: manualWeighmentsStrategy,
-  automatic_changelogs: automaticChangelogsStrategy,
-  manual_changelogs: manualChangelogsStrategy,
+  automatic_changes: changesStrategy,
+  manual_changes: changesStrategy,
 } as const;
 
 type TableId = keyof typeof TABLE_STRATEGIES;

@@ -47,7 +47,7 @@ test("setting one mode leaves the other entities' modes alone", () => {
       dashboard: "automatic",
       entries: "automatic",
       weighments: "automatic",
-      changelog: "automatic",
+      changes: "automatic",
     },
   });
 
@@ -57,7 +57,7 @@ test("setting one mode leaves the other entities' modes alone", () => {
     dashboard: "automatic",
     entries: "manual",
     weighments: "automatic",
-    changelog: "automatic",
+    changes: "automatic",
   });
 });
 
@@ -72,7 +72,7 @@ test("a saved mode store from before a new entity was added keeps that entity's 
   const { modes } = useModeStore.getState();
   expect(modes.entries).toBe("manual");
   expect(modes.weighments).toBe("automatic");
-  expect(modes.changelog).toBe("automatic");
+  expect(modes.changes).toBe("automatic");
   expect(modes.dashboard).toBe("automatic");
 });
 

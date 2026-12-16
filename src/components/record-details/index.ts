@@ -4,6 +4,7 @@ export {
   DetailLine,
   IdName,
   PlateEditedNote,
+  WeighmentSplitNote,
   DetailsSectionTitle,
   DetailsFieldGroup,
 } from "./lines";

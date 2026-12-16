@@ -29,7 +29,7 @@ interface EntryRow {
 }
 
 interface WeighmentRow {
-  type: "inbound" | "outbound" | "void";
+  type: "inbound" | "outbound" | "void" | "split";
 }
 
 interface WeighmentSnapshotRow extends WeighmentRow {
@@ -56,6 +56,9 @@ export function decideVoid(snapshot: VoidSnapshot): ServiceError | null {
   const { row } = snapshot;
   if (!row) return new ServiceError(`${label} not found.`, NOT_FOUND);
   if (row.type === "void") return new ServiceError(`${label} is already voided.`, CONFLICT);
+  if (snapshot.target === "weighments" && row.type === "split") {
+    return new ServiceError("Weighment was split by a plate correction.", CONFLICT);
+  }
   if (snapshot.target === "entries" && snapshot.row?.linked) {
     return new ServiceError(
       "Entry is linked to a weighment and cannot be voided directly.",
@@ -70,7 +73,7 @@ const entryInFactorySql = (p: OperationalMode) =>
   `FROM ${p}_entries e JOIN centers c ON c.id = e.center_id WHERE e.id = ?1 AND c.factory_id = ?2`;
 
 const linkedSql = (p: OperationalMode) =>
-  `EXISTS (SELECT 1 FROM ${p}_weighments w WHERE w.in_entry_id = ?1 OR w.out_entry_id = ?1)`;
+  `EXISTS (SELECT 1 FROM ${p}_weighments w WHERE (w.in_entry_id = ?1 OR w.out_entry_id = ?1) AND w.type <> 'split')`;
 
 // ?1 = weighment id, ?2 = factory id; both entries must be in the factory.
 const weighmentInFactorySql = (p: OperationalMode) =>
@@ -97,7 +100,7 @@ async function readDecideAndVoidEntry(db: D1Database, req: VoidRequest) {
   return runGuarded(db, guard, [
     db
       .prepare(
-        `INSERT INTO ${p}_changelogs (entry_id, action, entry_type, reason, actor_id)
+        `INSERT INTO ${p}_changes (entry_id, action, entry_type, reason, actor_id)
          VALUES (?1, 'void', ?2, ?3, ?4)`,
       )
       .bind(req.id, row.type, req.reason, req.actorId),
@@ -122,7 +125,7 @@ async function readDecideAndVoidWeighment(db: D1Database, req: VoidRequest) {
 
   const guard = guardStatement(
     db,
-    `EXISTS (SELECT 1 ${weighmentInFactorySql(p)} AND w.type <> 'void'
+    `EXISTS (SELECT 1 ${weighmentInFactorySql(p)} AND w.type NOT IN ('void', 'split')
        AND w.in_entry_id = ?3 AND w.out_entry_id = ?4
        AND ie.vehicle_number = ?5 AND oe.vehicle_number = ?6)`,
     [req.id, req.factoryId, row.in_entry_id, row.out_entry_id, row.in_plate, row.out_plate],
@@ -132,8 +135,8 @@ async function readDecideAndVoidWeighment(db: D1Database, req: VoidRequest) {
     // Logged before the entries change, so entry_type is each entry's type before the void.
     db
       .prepare(
-        `INSERT INTO ${p}_changelogs (entry_id, weighment_id, action, entry_type, reason, actor_id)
-         SELECT e.id, ?1, 'void', e.type, ?2, ?3 FROM ${p}_entries e WHERE e.id IN (?4, ?5)`,
+        `INSERT INTO ${p}_changes (entry_id, weighment_id, new_weighment_id, action, entry_type, reason, actor_id)
+         SELECT e.id, ?1, ?1, 'void', e.type, ?2, ?3 FROM ${p}_entries e WHERE e.id IN (?4, ?5)`,
       )
       .bind(req.id, req.reason, req.actorId, ...entryIds),
     db

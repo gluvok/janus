@@ -24,7 +24,8 @@ test("no pathname means Home", () => {
 
 test("each nav page has its sidebar icon and pages outside the nav have none", () => {
   expect(getRouteIcon("/entries")).toBe(appIcons.entries);
-  expect(getRouteIcon("/changelog")).toBe(appIcons.changelog);
+  expect(getRouteIcon("/changes")).toBe(appIcons.changes);
+  expect(getRouteIcon("/changelog")).toBeNull();
   expect(getRouteIcon("/")).toBe(appIcons.home);
   expect(getRouteIcon(null)).toBe(appIcons.home);
   expect(getRouteIcon(undefined)).toBe(appIcons.home);

@@ -1,10 +1,11 @@
 import { useState } from "react";
-import type { ChangelogRecord } from "@/components/changelog/changelog-dialog";
+import type { ChangesRecord } from "@/components/changes/changes-dialog";
 import type { PhotosPayload } from "@/components/photos/types";
 import type { VoidUnavailableReason } from "@/components/records/void/void-unavailable-dialog";
 import {
   evaluateEntryPlateEdit,
   evaluateWeighmentPlateEdit,
+  getWeighmentVoidUnavailableReason,
   hasRoleAccess,
   RBAC_MATRIX,
   type OperationalMode,
@@ -64,10 +65,15 @@ export function getRecordVoidBlock(
   record: RecordBase,
   role: UserRole | null | undefined,
 ): VoidBlock | null {
-  if (record.type === "void") return { reason: "already-void" };
   const voidRoles = RBAC_MATRIX[kind === "entry" ? "entries" : "weighments"].void;
-  if (!hasRoleAccess(role, voidRoles)) return { reason: "permission" };
-  if (kind === "entry" && record.weighment_id != null) {
+  const canVoid = hasRoleAccess(role, voidRoles);
+  if (kind === "weighment") {
+    const reason = getWeighmentVoidUnavailableReason(record.type as WeighmentType, canVoid);
+    return reason ? { reason } : null;
+  }
+  if (record.type === "void") return { reason: "already-void" };
+  if (!canVoid) return { reason: "permission" };
+  if (record.weighment_id != null) {
     return { reason: "linked", weighmentId: record.weighment_id };
   }
   return null;
@@ -75,7 +81,7 @@ export function getRecordVoidBlock(
 
 /**
  * State and row actions for the dialogs the entries and weighments tables share: photos,
- * void (or why it's unavailable), plate correction (or why it's unavailable) and changelog.
+ * void (or why it's unavailable), plate correction (or why it's unavailable) and changes.
  * Which dialog opens comes from the `@/lib/rbac` rules for the user's role and the table's mode.
  */
 export function useRecordTableDialogs<TRecord extends RecordBase>({
@@ -104,8 +110,8 @@ export function useRecordTableDialogs<TRecord extends RecordBase>({
     reason: "permission",
     recordLabel: "",
   });
-  const [changelogRecord, setChangelogRecord] = useState<ChangelogRecord | null>(null);
-  const [isChangelogOpen, setIsChangelogOpen] = useState(false);
+  const [changesRecord, setChangesRecord] = useState<ChangesRecord | null>(null);
+  const [isChangesOpen, setIsChangesOpen] = useState(false);
   // Kept after closing, like voidRecord, so the dialog's text doesn't blank during its exit animation.
   const [correctPlateRecord, setCorrectPlateRecord] = useState<TRecord | null>(null);
   const [isCorrectPlateOpen, setIsCorrectPlateOpen] = useState(false);
@@ -122,9 +128,9 @@ export function useRecordTableDialogs<TRecord extends RecordBase>({
     setVoidBlocked,
     plateBlocked,
     setPlateBlocked,
-    changelogRecord,
-    isChangelogOpen,
-    setIsChangelogOpen,
+    changesRecord,
+    isChangesOpen,
+    setIsChangesOpen,
     correctPlateRecord,
     isCorrectPlateOpen,
     setIsCorrectPlateOpen,
@@ -147,9 +153,9 @@ export function useRecordTableDialogs<TRecord extends RecordBase>({
       setCorrectPlateRecord(record);
       setIsCorrectPlateOpen(true);
     },
-    onViewChangelog: (record: TRecord) => {
-      setChangelogRecord({ kind, id: record.id, changes: record.changelogs });
-      setIsChangelogOpen(true);
+    onViewChanges: (record: TRecord) => {
+      setChangesRecord({ kind, id: record.id, changes: record.changes });
+      setIsChangesOpen(true);
     },
   };
 }

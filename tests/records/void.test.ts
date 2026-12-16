@@ -27,6 +27,11 @@ describe("decideVoid", () => {
     [{ target: "entries", row: { type: "void", linked: true } }, 409, "Entry is already voided."],
     [{ target: "weighments", row: null }, 404, "Weighment not found."],
     [{ target: "weighments", row: { type: "void" } }, 409, "Weighment is already voided."],
+    [
+      { target: "weighments", row: { type: "split" } },
+      409,
+      "Weighment was split by a plate correction.",
+    ],
   ] as const)("refuses %j with %i", (snapshot, status, message) => {
     expect(decideVoid(snapshot)).toMatchObject({ status, message });
   });
@@ -47,12 +52,12 @@ function tables(db: DatabaseSync, mode: Mode) {
   return {
     entries: all("entries"),
     weighments: all("weighments"),
-    changelogs: all("changelogs"),
+    changes: all("changes"),
   };
 }
 
-const changelogCount = (db: DatabaseSync, mode: Mode) =>
-  (db.prepare(`SELECT count(*) AS n FROM ${mode}_changelogs`).get() as { n: number }).n;
+const changeCount = (db: DatabaseSync, mode: Mode) =>
+  (db.prepare(`SELECT count(*) AS n FROM ${mode}_changes`).get() as { n: number }).n;
 
 const typeOf = (db: DatabaseSync, table: string, id: number) =>
   (db.prepare(`SELECT type FROM ${table} WHERE id = ?`).get(id) as { type: string }).type;
@@ -154,10 +159,11 @@ describe.each(MODES)("voidRecord (%s)", (mode) => {
 
     expect(result).toEqual({ success: true, message: "Entry marked as void." });
     const after = tables(db, mode);
-    expect(changelogCount(db, mode)).toBe(before.changelogs.length + 1);
-    expect(after.changelogs.at(-1)).toMatchObject({
+    expect(changeCount(db, mode)).toBe(before.changes.length + 1);
+    expect(after.changes.at(-1)).toMatchObject({
       entry_id: id,
       weighment_id: null,
+      new_weighment_id: null,
       action: "void",
       entry_type: "out",
       reason: REASON,
@@ -203,13 +209,23 @@ describe.each(MODES)("voidRecord (%s)", (mode) => {
       success: true,
       message: "Weighment and linked entries marked as void.",
     });
-    expect(changelogCount(db, mode)).toBe(before.changelogs.length + 2);
+    expect(changeCount(db, mode)).toBe(before.changes.length + 2);
     const after = tables(db, mode);
-    expect(after.changelogs.slice(-2)).toEqual([
-      expect.objectContaining({ entry_id: w.inId, weighment_id: w.id, entry_type: "in" }),
-      expect.objectContaining({ entry_id: w.outId, weighment_id: w.id, entry_type: "out" }),
+    expect(after.changes.slice(-2)).toEqual([
+      expect.objectContaining({
+        entry_id: w.inId,
+        weighment_id: w.id,
+        new_weighment_id: w.id,
+        entry_type: "in",
+      }),
+      expect.objectContaining({
+        entry_id: w.outId,
+        weighment_id: w.id,
+        new_weighment_id: w.id,
+        entry_type: "out",
+      }),
     ]);
-    expect(after.changelogs.slice(-2).every((c) => c.action === "void")).toBe(true);
+    expect(after.changes.slice(-2).every((c) => c.action === "void")).toBe(true);
     expect(typeOf(db, `${mode}_weighments`, w.id)).toBe("void");
     expect(typeOf(db, `${mode}_entries`, w.inId)).toBe("void");
     expect(typeOf(db, `${mode}_entries`, w.outId)).toBe("void");
@@ -227,6 +243,21 @@ describe.each(MODES)("voidRecord (%s)", (mode) => {
     const w = addWeighment(db, mode, seeded.centers.oneA, "void");
     await expectRefused(asD1(db), request("weighments", w.id), 409, "Weighment is already voided.");
   });
+
+  if (mode === "automatic") {
+    it("refuses a split weighment with 409 and allows voiding its now-unlinked entries", async () => {
+      const w = addWeighment(db, mode, seeded.centers.oneA, "split");
+      await expectRefused(
+        asD1(db),
+        request("weighments", w.id),
+        409,
+        "Weighment was split by a plate correction.",
+      );
+      await expect(voidRecord(asD1(db), request("entries", w.inId))).resolves.toMatchObject({
+        success: true,
+      });
+    });
+  }
 
   it("answers 404 for a missing or another factory's weighment", async () => {
     const foreign = addWeighment(db, mode, seeded.centers.two);
@@ -330,7 +361,7 @@ function seedCase(db: DatabaseSync, seeded: SeededTenants, c: Case) {
   const logEarlier = (entryId: number) =>
     db
       .prepare(
-        `INSERT INTO ${c.mode}_changelogs (entry_id, action, entry_type, reason, actor_id, created_at)
+        `INSERT INTO ${c.mode}_changes (entry_id, action, entry_type, reason, actor_id, created_at)
          VALUES (?, 'void', 'in', 'An earlier change', 'admin-1', '2030-01-01T00:00:00.000Z')`,
       )
       .run(entryId);
@@ -385,7 +416,7 @@ function expectOnlyVoided(before: Tables["entries"], after: Tables["entries"], i
 }
 
 describe("property: void invariant", () => {
-  it("a success changes only the voided rows' type and updated_at plus new changelogs; a refusal changes nothing", async () => {
+  it("a success changes only the voided rows' type and updated_at plus new changes; a refusal changes nothing", async () => {
     await fc.assert(
       fc.asyncProperty(caseArb, async (c) => {
         const db = openDb();
@@ -418,8 +449,8 @@ describe("property: void invariant", () => {
           after.weighments,
           outcome.weighment === null ? [] : [outcome.weighment],
         );
-        expect(after.changelogs.slice(0, before.changelogs.length)).toEqual(before.changelogs);
-        const added = after.changelogs.slice(before.changelogs.length);
+        expect(after.changes.slice(0, before.changes.length)).toEqual(before.changes);
+        const added = after.changes.slice(before.changes.length);
         const oldType = (entryId: number) => before.entries.find((e) => e.id === entryId)?.type;
         expect(added.map((row) => [row.entry_id, row.entry_type]).sort()).toEqual(
           outcome.entries.map((entryId) => [entryId, oldType(entryId)]).sort(),
@@ -427,6 +458,7 @@ describe("property: void invariant", () => {
         for (const row of added) {
           expect(row).toMatchObject({
             weighment_id: outcome.weighment,
+            new_weighment_id: outcome.weighment,
             action: "void",
             old_vehicle_number: null,
             new_vehicle_number: null,

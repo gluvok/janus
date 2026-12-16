@@ -95,7 +95,7 @@ export async function fetchRecordsById(
     chunks.map((chunk) =>
       // Reads are rate limited, so a failure is not retried here.
       fetch(endpoint, {
-        query: { id: chunk.join(","), pageSize: String(chunk.length) },
+        query: { id: chunk.join(","), page_size: String(chunk.length) },
         retry: 0,
       }),
     ),

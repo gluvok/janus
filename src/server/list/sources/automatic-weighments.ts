@@ -9,19 +9,21 @@ import { alias } from "void/schema-d1";
 import { type AutomaticWeighment, WEIGHMENT_TYPES } from "@/schemas/weighments";
 
 import { type ListDb, type ListSource, SEARCH_TERM } from "../engine.ts";
+import { splitWeighmentPlateExpr, weighmentChangesJson } from "./changes-sql.ts";
 
 const w = automaticWeighments;
 const ie = alias(automaticEntries, "ie");
 const oe = alias(automaticEntries, "oe");
 const ic = alias(centers, "ic");
 const oc = alias(centers, "oc");
+const vehicleNumber = splitWeighmentPlateExpr(w.id, w.type, ie.vehicleNumber);
 
 const projection = {
   id: w.id,
   factory_id: ic.factoryId,
   in_entry_id: w.inEntryId,
   out_entry_id: w.outEntryId,
-  vehicle_number: ie.vehicleNumber,
+  vehicle_number: vehicleNumber,
   gross: w.gross,
   tare: w.tare,
   net: sql<number>`${w.net}`,
@@ -38,20 +40,12 @@ const projection = {
   out_images: sql<string>`${oe.images}`,
   images: sql<string>`(SELECT json_group_array(value) FROM (
     SELECT value FROM json_each(${ie.images}) UNION ALL SELECT value FROM json_each(${oe.images})))`,
-  // Both entries' changelogs, newest first, with the actor.
-  changelogs: sql<string>`(SELECT json_group_array(json(obj)) FROM (
-    SELECT json_object('id', l.id, 'entry_id', l.entry_id, 'weighment_id', l.weighment_id,
-      'action', l.action, 'entry_type', l.entry_type, 'old_vehicle_number', l.old_vehicle_number,
-      'new_vehicle_number', l.new_vehicle_number, 'reason', l.reason, 'actor_id', l.actor_id,
-      'actor_name', u.name, 'actor_username', u.username, 'actor_role', u.role,
-      'created_at', l.created_at) AS obj
-    FROM automatic_changelogs l JOIN "user" u ON u.id = l.actor_id
-    WHERE l.entry_id IN (${w.inEntryId}, ${w.outEntryId})
-    ORDER BY l.created_at DESC, l.id DESC))`,
+  // Both entries' scoped changes (or changes directly touching/forming this weighment), newest first.
+  changes: weighmentChangesJson("automatic", w.id, w.inEntryId, w.outEntryId, w.createdAt),
   created_at: w.createdAt,
   updated_at: w.updatedAt,
-  // Amendment F6: a plate correction on either entry or on this weighment.
-  plate_edited: sql<number>`EXISTS (SELECT 1 FROM automatic_changelogs pe
+  // Amendment F6: a plate correction on either entry or on this weighment (split weighments have their own badge).
+  plate_edited: sql<number>`${w.type} <> 'split' AND EXISTS (SELECT 1 FROM automatic_changes pe
     WHERE pe.action = 'plate_correction'
       AND (pe.entry_id IN (${w.inEntryId}, ${w.outEntryId}) OR pe.weighment_id = ${w.id}))`,
 };
@@ -88,7 +82,7 @@ export const automaticWeighmentsSource: ListSource<RawAutomaticWeighment, Automa
   scope: (factoryId) => sql`(${ic.factoryId} = ${factoryId} AND ${oc.factoryId} = ${factoryId})`,
   sortColumns: {
     id: w.id,
-    vehicle_number: ie.vehicleNumber,
+    vehicle_number: vehicleNumber,
     gross: w.gross,
     tare: w.tare,
     net: w.net,
@@ -111,7 +105,7 @@ export const automaticWeighmentsSource: ListSource<RawAutomaticWeighment, Automa
   textIdFilters: {},
   dateColumn: w.createdAt,
   search: {
-    text: [ie.vehicleNumber, w.type],
+    text: [vehicleNumber, w.type],
     integer: [w.id],
     numeric: [w.net, w.gross, w.tare],
     relations: [
@@ -119,12 +113,12 @@ export const automaticWeighmentsSource: ListSource<RawAutomaticWeighment, Automa
       (factoryId) => sql`${oe.centerId} IN ${centerNamed(factoryId)}`,
     ],
   },
-  toRow: ({ plate_edited, in_images, out_images, images, changelogs, ...row }) => ({
+  toRow: ({ plate_edited, in_images, out_images, images, changes, ...row }) => ({
     ...row,
     plate_edited: plate_edited === 1,
     in_images: JSON.parse(in_images) as string[],
     out_images: JSON.parse(out_images) as string[],
     images: JSON.parse(images) as string[],
-    changelogs: JSON.parse(changelogs) as AutomaticWeighment["changelogs"],
+    changes: JSON.parse(changes) as AutomaticWeighment["changes"],
   }),
 };

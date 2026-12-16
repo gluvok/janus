@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fc from "fast-check";
 import { test } from "vitest";
-import { recordChangeSchema } from "@/schemas/changelog";
+import { recordChangeSchema } from "@/schemas/changes";
 import {
   automaticEntrySchema,
   manualEntrySchema,
@@ -218,7 +218,8 @@ test("Property: any valid generated row parses and re-parses to the same value",
       id,
       entry_id: id,
       weighment_id: fc.option(id, { nil: null }),
-      action: fc.constantFrom("void", "plate_correction"),
+      new_weighment_id: fc.option(id, { nil: null }),
+      action: fc.constantFrom("void", "plate_correction", "split"),
       entry_type: fc.constantFrom("in", "out"),
       old_vehicle_number: fc.option(text, { nil: null }),
       new_vehicle_number: fc.option(text, { nil: null }),
@@ -239,7 +240,7 @@ test("Property: any valid generated row parses and re-parses to the same value",
     type: fc.constantFrom("in", "out", "void"),
     is_linked: fc.boolean(),
     images: keys,
-    changelogs: fc.array(change, { maxLength: 3 }),
+    changes: fc.array(change, { maxLength: 3 }),
   });
   const weighmentFields = fc.record({
     id,
@@ -250,7 +251,7 @@ test("Property: any valid generated row parses and re-parses to the same value",
     in_images: keys,
     out_images: keys,
     images: keys,
-    changelogs: fc.array(change, { maxLength: 3 }),
+    changes: fc.array(change, { maxLength: 3 }),
   });
   const creator = fc.record({ creator_id: fc.uuid(), creator_role: role });
 
@@ -276,7 +277,7 @@ test("Property: any valid generated row parses and re-parses to the same value",
           assert.deepEqual(parsed, row);
           assert.deepEqual(schema.parse(parsed), parsed);
         }
-        for (const recordChange of entry.changelogs) {
+        for (const recordChange of entry.changes) {
           assert.deepEqual(recordChangeSchema.parse(recordChange), recordChange);
         }
       },

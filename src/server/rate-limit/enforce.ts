@@ -22,6 +22,7 @@ const FAIL_CLOSED: ReadonlySet<LimiterName> = new Set([
   "admin_password_fail",
   "account_password_fail",
   "device_key_fail",
+  "factory_key_fail",
   "admin_panel",
 ]);
 // A fixed wait while the limiter is down, because how long the outage lasts is unknown.

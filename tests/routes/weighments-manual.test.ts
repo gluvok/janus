@@ -156,7 +156,7 @@ describe("GET /api/weighments/manual", () => {
       INSERT INTO manual_weighments (in_entry_id, out_entry_id, gross, tare, type) VALUES
         (1, 2, 12000, 8000, 'inbound'),
         (3, 4, 9000, 5000, 'outbound');
-      INSERT INTO manual_changelogs (entry_id, weighment_id, action, entry_type, reason, actor_id)
+      INSERT INTO manual_changes (entry_id, weighment_id, action, entry_type, reason, actor_id)
         VALUES (2, 1, 'void', 'out', 'Wrong truck', 'manager-1');`);
   }
 
@@ -167,7 +167,7 @@ describe("GET /api/weighments/manual", () => {
     const one = await list();
     expect(one.status).toBe(200);
     expect((one.body.data as { id: number }[]).map((row) => row.id)).toEqual([1]);
-    expect(one.body.totalCount).toBe(1);
+    expect(one.body.total_count).toBe(1);
 
     state.user = sessionUser("admin-2", "admin", tenants.factories.two);
     const two = await list();
@@ -177,7 +177,7 @@ describe("GET /api/weighments/manual", () => {
     expect((await list("?search=operator-1")).body.data).toEqual([]);
   });
 
-  test("rows match the manual weighment schema, with entries, photos, creators and changelogs", async () => {
+  test("rows match the manual weighment schema, with entries, photos, creators and changes", async () => {
     seedWeighments();
     const rows = (await list()).body.data as unknown[];
     const [row] = rows.map((r) => manualWeighmentSchema.parse(r));
@@ -201,7 +201,7 @@ describe("GET /api/weighments/manual", () => {
       out_creator_username: "manager-1",
       out_creator_role: "manager",
     });
-    expect(row?.changelogs).toMatchObject([{ entry_id: 2, action: "void", actor_id: "manager-1" }]);
+    expect(row?.changes).toMatchObject([{ entry_id: 2, action: "void", actor_id: "manager-1" }]);
   });
 
   test("search matches a center name, a creator and net weight within the factory", async () => {

@@ -6,6 +6,7 @@ import {
   Building03Icon,
   CircleMinusIcon,
   Layers01Icon,
+  Unlink02Icon,
   UserArrowLeftRightIcon,
   UserCheck01Icon,
 } from "@hugeicons/core-free-icons";
@@ -20,6 +21,9 @@ const WEIGHMENT_TYPE_OPTIONS: FacetedFilterOption[] = [
   { label: "Void", value: "void", icon: CircleMinusIcon },
 ];
 
+/** Only a plate correction on an automatic entry splits a weighment. */
+const SPLIT_OPTION: FacetedFilterOption = { label: "Split", value: "split", icon: Unlink02Icon };
+
 /** The weighments table's filters; manual weighments can also be filtered by their creators. */
 export function weighmentFilterConfigs(
   mode: EntityMode,
@@ -28,7 +32,13 @@ export function weighmentFilterConfigs(
   users: Array<Pick<User, "id" | "name">>,
 ): DataTableFilterConfig[] {
   const filterConfigs: DataTableFilterConfig[] = [
-    { key: "type", title: "Type", options: WEIGHMENT_TYPE_OPTIONS, categoryIcon: Layers01Icon },
+    {
+      key: "type",
+      title: "Type",
+      options:
+        mode === "automatic" ? [...WEIGHMENT_TYPE_OPTIONS, SPLIT_OPTION] : WEIGHMENT_TYPE_OPTIONS,
+      categoryIcon: Layers01Icon,
+    },
     {
       key: "in_center_id",
       title: "In Center",

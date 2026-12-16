@@ -1,7 +1,7 @@
 // Record actions (void, plate correction) and the change record they leave behind, ported from
 // the migration (lib/validation/void.ts, lib/api/plate-correction.ts, lib/validation/helpers.ts,
-// lib/schemas/changelog/record-change.ts). This file is the leaf the entry, weighment and
-// changelog schemas build on, so they can embed a change without importing each other in a cycle.
+// lib/schemas/changes/record-change.ts). This file is the leaf the entry, weighment and
+// changes schemas build on, so they can embed a change without importing each other in a cycle.
 // It imports nothing server-only: the UI shares these schemas.
 import * as z from "zod";
 
@@ -13,7 +13,7 @@ export function selectColumns(schema: z.ZodObject): string {
   return Object.keys(schema.shape).join(", ");
 }
 
-/** The user roles (src/schemas/users.ts); entries and changelogs embed the acting user's role. */
+/** The user roles (src/schemas/users.ts); entries and change records embed the acting user's role. */
 export const RECORD_ROLES = USER_ROLES;
 export type RecordRole = UserRole;
 export const recordRoleSchema = userRoleEnum;
@@ -21,7 +21,7 @@ export const recordRoleSchema = userRoleEnum;
 export const CHANGE_REASON_MIN_LENGTH = 5;
 export const CHANGE_REASON_MAX_LENGTH = 500;
 
-/** Mandatory reason for voiding a record or correcting a plate; stored in the changelog. */
+/** Mandatory reason for voiding a record or correcting a plate; stored in the changes table. */
 export const changeReasonSchema = z
   .string({ error: "Reason is required." })
   .trim()
@@ -52,21 +52,22 @@ export const correctPlateBodySchema = plateCorrectionSchema.extend({
 
 export type CorrectPlateBody = z.infer<typeof correctPlateBodySchema>;
 
-export const CHANGELOG_ACTIONS = ["void", "plate_correction"] as const;
-export type ChangelogAction = (typeof CHANGELOG_ACTIONS)[number];
-export const changelogActionSchema = z.enum(CHANGELOG_ACTIONS);
+export const CHANGE_ACTIONS = ["void", "plate_correction", "split"] as const;
+export type ChangeAction = (typeof CHANGE_ACTIONS)[number];
+export const changeActionSchema = z.enum(CHANGE_ACTIONS);
 
 /** An entry's type before the change; a void entry can't be changed again. */
-export const CHANGELOG_ENTRY_TYPES = ["in", "out"] as const;
-export const changelogEntryTypeSchema = z.enum(CHANGELOG_ENTRY_TYPES);
+export const CHANGE_ENTRY_TYPES = ["in", "out"] as const;
+export const changeEntryTypeSchema = z.enum(CHANGE_ENTRY_TYPES);
 
-/** One change as embedded in an entry or weighment row (its `changelogs` column). */
+/** One change as embedded in an entry or weighment row (its `changes` column). */
 export const recordChangeSchema = z.strictObject({
   id: z.int32().positive(),
   entry_id: z.int32().positive(),
   weighment_id: z.int32().positive().nullable(),
-  action: changelogActionSchema,
-  entry_type: changelogEntryTypeSchema,
+  new_weighment_id: z.int32().positive().nullable(),
+  action: changeActionSchema,
+  entry_type: changeEntryTypeSchema,
   old_vehicle_number: z.string().nullable(),
   new_vehicle_number: z.string().nullable(),
   reason: z.string().min(1),

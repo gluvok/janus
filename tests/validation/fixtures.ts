@@ -32,7 +32,7 @@ const baseEntry = {
   linked_entry_center_name: "South Gate",
   is_linked: true,
   images: photoKeys,
-  changelogs: [],
+  changes: [],
   created_at: isoNow,
   updated_at: isoNow,
   weighment: null,
@@ -63,7 +63,7 @@ const baseWeighment = {
   in_images: photoKeys,
   out_images: [],
   images: photoKeys,
-  changelogs: [],
+  changes: [],
   created_at: isoNow,
   updated_at: isoNow,
 };

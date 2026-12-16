@@ -48,9 +48,9 @@ export type WeighmentsTableMeta = RecordTableMeta<Weighment>;
 const DETAILS: RecordDetailsConfig<Weighment> = {
   label: "Weighment",
   icon: appIcons.weighments,
-  renderDetails: (weighment, printAction) => (
+  renderDetails: (weighment, downloadAction) => (
     <WeighmentDetails
-      printAction={printAction}
+      downloadAction={downloadAction}
       weighment={weighment}
       mode={isManualWeighment(weighment) ? "manual" : "automatic"}
     />

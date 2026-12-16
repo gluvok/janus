@@ -19,7 +19,7 @@ const ROLES: Role[] = ["admin", "manager", "operator", null];
 const MODES: OperationalMode[] = ["automatic", "manual"];
 const TYPES = {
   entry: ["in", "out", "void"],
-  weighment: ["inbound", "outbound", "void"],
+  weighment: ["inbound", "outbound", "void", "split"],
 } as const satisfies Record<RecordKind, readonly string[]>;
 
 function record(overrides: Partial<RecordBase> = {}): RecordBase {
@@ -27,7 +27,7 @@ function record(overrides: Partial<RecordBase> = {}): RecordBase {
     id: 7,
     type: "in",
     vehicle_number: "MH12AB1234",
-    changelogs: [],
+    changes: [],
     plate_edited: false,
     weighment_id: null,
     weighment_type: null,
@@ -57,6 +57,7 @@ function expectedPlateOutcome(
   if (mode !== "automatic") return { isCorrectPlateOpen: false, blocked: "unsupported-mode" };
   if (role === null) return { isCorrectPlateOpen: false, blocked: "permission" };
   if (type === "void") return { isCorrectPlateOpen: false, blocked: "voided" };
+  if (type === "split") return { isCorrectPlateOpen: false, blocked: "split" };
   if (role !== "admin" && plateEdited) {
     return { isCorrectPlateOpen: false, blocked: "already-edited" };
   }
@@ -139,7 +140,7 @@ describe("plate correction choice", () => {
         }
       }
     }
-    expect(checked).toBe(2 * 4 * 2 * 3 * 2);
+    expect(checked).toBe((3 + 4) * 4 * 2 * 2);
   });
 });
 
@@ -176,6 +177,13 @@ describe("void choice", () => {
     expect(voidClick("weighment", "operator", record({ type: "void" }))).toMatchObject({
       isVoidOpen: false,
       blocked: "already-void",
+    });
+  });
+
+  it("explains 'split' for a split weighment, before permission", () => {
+    expect(voidClick("weighment", "operator", record({ type: "split" }))).toMatchObject({
+      isVoidOpen: false,
+      blocked: "split",
     });
   });
 

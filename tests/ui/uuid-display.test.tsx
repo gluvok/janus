@@ -2,7 +2,7 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { ChangelogActor } from "@/components/changelog/changelog-actor";
+import { ChangeActor } from "@/components/changes/change-actor";
 import { IdName } from "@/components/record-details";
 import { UserReferenceDetails } from "@/components/record-details/reference-details";
 import {
@@ -22,7 +22,7 @@ const HASH_UUID = /#[0-9a-f]{4,}/i;
 describe("user id display", () => {
   it.each([
     ["UserReferenceDetails", <UserReferenceDetails key="a" {...USER} />],
-    ["ChangelogActor", <ChangelogActor key="b" {...USER} />],
+    ["ChangeActor", <ChangeActor key="b" {...USER} />],
     ["CreatorAttribution", <CreatorAttribution key="c" creator={USER} />],
     ["IdName", <IdName key="f" id={UUID} name={USER.name} />],
     ["IdNameCell", <IdNameCell key="d" id={UUID} name={USER.name} />],
@@ -34,7 +34,7 @@ describe("user id display", () => {
   });
 
   it("still shows the user's name or username where the id was", () => {
-    const { container } = render(<ChangelogActor {...USER} />);
+    const { container } = render(<ChangeActor {...USER} />);
 
     expect(container.textContent).toContain("Asha Rao");
     expect(container.textContent).toContain("@asha");

@@ -1,6 +1,6 @@
 import type { PhotosPayload } from "@/components/photos/types";
 import type { OperationalMode } from "@/lib/rbac";
-import type { RecordChange } from "@/schemas/changelog";
+import type { RecordChange } from "@/schemas/changes";
 import type { WeighmentType } from "@/schemas/weighments";
 
 export type RecordKind = "entry" | "weighment";
@@ -10,8 +10,8 @@ export interface RecordBase {
   id: number;
   type: string;
   vehicle_number: string;
-  changelogs: RecordChange[];
-  /** Automatic rows only: a plate_correction changelog exists for the record (amendment F6). */
+  changes: RecordChange[];
+  /** Automatic rows only: a plate_correction change exists for the record (amendment F6). */
   plate_edited?: boolean;
   /** Entries only: the weighment the entry is paired into. */
   weighment_id?: number | null;
@@ -33,5 +33,5 @@ export interface RecordTableMeta<TRecord> {
   onCorrectPlate?: (record: TRecord) => void;
   canVoid: boolean;
   onVoid: (record: TRecord) => void;
-  onViewChangelog: (record: TRecord) => void;
+  onViewChanges: (record: TRecord) => void;
 }

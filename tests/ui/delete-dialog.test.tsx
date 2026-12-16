@@ -46,7 +46,7 @@ const A = row("aaaaaaaa-1111-4111-8111-111111111111", "op_a");
 const B = row("bbbbbbbb-2222-4222-8222-222222222222", "op_b");
 const C = row("cccccccc-3333-4333-8333-333333333333", "op_c");
 const FK_TEXT =
-  "Cannot delete user account(s) that have created manual entries, changelog records or support requests.";
+  "Cannot delete user account(s) that have created manual entries, change records or support requests.";
 
 let client: QueryClient;
 const assign = vi.fn();
@@ -225,7 +225,7 @@ describe("users table", () => {
   }
 
   test("an admin gets the add button and row selection", async () => {
-    fetchMock.mockResolvedValue({ data: [A, B], totalCount: 2 });
+    fetchMock.mockResolvedValue({ data: [A, B], total_count: 2 });
     renderTable("admin");
 
     expect(await screen.findByText("aaaaaaaa")).not.toBeNull();
@@ -235,7 +235,7 @@ describe("users table", () => {
   });
 
   test("another role reads the list with no write controls", async () => {
-    fetchMock.mockResolvedValue({ data: [A, B], totalCount: 2 });
+    fetchMock.mockResolvedValue({ data: [A, B], total_count: 2 });
     renderTable("operator");
 
     expect(await screen.findByText("bbbbbbbb")).not.toBeNull();

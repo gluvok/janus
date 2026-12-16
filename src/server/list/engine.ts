@@ -66,10 +66,10 @@ export interface ListSource<TRaw, TRow> {
 
 export interface ListResult<TRow> {
   data: TRow[];
-  totalCount: number;
+  total_count: number;
   page: number;
-  pageSize: number;
-  totalPages: number;
+  page_size: number;
+  total_pages: number;
 }
 
 const MAX_INT32 = 2_147_483_647;
@@ -204,20 +204,20 @@ export async function runList<TRaw, TRow>(
 
   if (all) {
     const data = (await rows.all()).map(source.toRow);
-    return { data, totalCount: data.length, page: 1, pageSize: data.length, totalPages: 1 };
+    return { data, total_count: data.length, page: 1, page_size: data.length, total_pages: 1 };
   }
 
-  const { page, pageSize, offset } = parsePagination(searchParams);
+  const { page, page_size, offset } = parsePagination(searchParams);
   const [raw, totals] = await Promise.all([
-    rows.limit(pageSize).offset(offset).all(),
+    rows.limit(page_size).offset(offset).all(),
     counted.all(),
   ]);
-  const totalCount = totals[0]?.n ?? 0;
+  const total_count = totals[0]?.n ?? 0;
   return {
     data: raw.map(source.toRow),
-    totalCount,
+    total_count,
     page,
-    pageSize,
-    totalPages: Math.max(1, Math.ceil(totalCount / pageSize)),
+    page_size,
+    total_pages: Math.max(1, Math.ceil(total_count / page_size)),
   };
 }

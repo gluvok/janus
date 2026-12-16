@@ -4,7 +4,7 @@ import { useForm, FormProvider, type UseFormReturn } from "react-hook-form";
 import { describe, expect, it, vi } from "vitest";
 
 import { RoleBadge } from "@/components/badges/role-badge";
-import { ChangelogList } from "@/components/changelog/changelog-list";
+import { ChangeList } from "@/components/changes/change-list";
 import { UnavailableActionDialog } from "@/components/dialogs/unavailable-action-dialog";
 import * as forms from "@/components/forms";
 import { FormField, setFormServerError } from "@/components/forms";
@@ -12,7 +12,7 @@ import { PasswordField } from "@/components/forms/user-fields";
 import { appIcons } from "@/lib/icons";
 import { ROLE_META } from "@/lib/roles";
 import { USER_ROLES } from "@/schemas/users";
-import type { RecordChange } from "@/schemas/changelog";
+import type { RecordChange } from "@/schemas/changes";
 
 const ACTOR = {
   actor_id: "7f0e4c1a-2b1d-4f6e-9a55-0c2d1e3f4a5b",
@@ -26,6 +26,7 @@ const CHANGES: RecordChange[] = [
     id: 2,
     entry_id: 11,
     weighment_id: 5,
+    new_weighment_id: null,
     action: "plate_correction",
     entry_type: "in",
     old_vehicle_number: "MH12AB1234",
@@ -38,6 +39,7 @@ const CHANGES: RecordChange[] = [
     id: 1,
     entry_id: 12,
     weighment_id: 5,
+    new_weighment_id: null,
     action: "void",
     entry_type: "out",
     old_vehicle_number: null,
@@ -99,9 +101,9 @@ describe("FormField", () => {
   });
 });
 
-describe("ChangelogList", () => {
+describe("ChangeList", () => {
   it("renders one row per change with action and entry-type badges", () => {
-    render(<ChangelogList changes={CHANGES} />);
+    render(<ChangeList changes={CHANGES} />);
 
     const rows = screen.getAllByRole("listitem");
     expect(rows).toHaveLength(2);

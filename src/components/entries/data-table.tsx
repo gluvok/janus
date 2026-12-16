@@ -28,13 +28,13 @@ async function fetchEntries(
   mode: EntityMode,
   query: Record<string, string>,
   signal: AbortSignal,
-): Promise<{ data: EntryRow[]; totalCount: number }> {
+): Promise<{ data: EntryRow[]; total_count: number }> {
   const options = { query, signal, retry: 0 };
   const page =
     mode === "manual"
       ? await fetch("/api/entries/manual", options)
       : await fetch("/api/entries/automatic", options);
-  return { data: page.data as EntryRow[], totalCount: page.totalCount };
+  return { data: page.data as EntryRow[], total_count: page.total_count };
 }
 
 export function EntriesDataTable({ mode }: { mode: EntityMode }) {
@@ -63,7 +63,7 @@ export function EntriesDataTable({ mode }: { mode: EntityMode }) {
     onCorrectPlate: canEditPlate ? dialogs.onCorrectPlate : undefined,
     canVoid,
     onVoid: dialogs.onVoid,
-    onViewChangelog: dialogs.onViewChangelog,
+    onViewChanges: dialogs.onViewChanges,
     onViewWeighment: (weighment) => {
       setLinkedWeighment(weighment);
       setIsLinkedWeighmentOpen(true);

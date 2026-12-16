@@ -8,7 +8,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { EntryTypeBadge } from "@/components/badges/weighment-type-badge";
 import { EntryPairing } from "@/components/records/entry-pairing";
-import { ChangelogList } from "@/components/changelog/changelog-list";
+import { ChangeList } from "@/components/changes/change-list";
 import {
   DetailLine,
   DetailsFieldGroup,
@@ -28,15 +28,15 @@ import { formatNumber } from "@/lib/utils";
 export function EntryDetails({
   entry,
   mode,
-  printAction,
+  downloadAction,
 }: {
   entry: AutomaticEntry | ManualEntry;
   mode: EntityMode;
-  printAction?: ReactNode;
+  downloadAction?: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-3">
-      <DetailsHeadline mono badge={<EntryTypeBadge type={entry.type} />} action={printAction}>
+      <DetailsHeadline mono badge={<EntryTypeBadge type={entry.type} />} action={downloadAction}>
         {entry.vehicle_number}
       </DetailsHeadline>
 
@@ -75,10 +75,10 @@ export function EntryDetails({
         <PhotoStrip photos={entry.images.map((key) => ({ key }))} />
       </div>
 
-      {entry.changelogs.length > 0 && (
+      {entry.changes.length > 0 && (
         <div className="flex flex-col gap-2">
-          <DetailsSectionTitle icon={appIcons.changelog}>Changelog</DetailsSectionTitle>
-          <ChangelogList changes={entry.changelogs} />
+          <DetailsSectionTitle icon={appIcons.changes}>Changes</DetailsSectionTitle>
+          <ChangeList changes={entry.changes} />
         </div>
       )}
 

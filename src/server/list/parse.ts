@@ -14,7 +14,7 @@ const MAX_TEXT_ID_LENGTH = 64;
 
 export interface Pagination {
   page: number;
-  pageSize: number;
+  page_size: number;
   offset: number;
 }
 
@@ -23,16 +23,16 @@ const MAX_PAGE = Math.floor(Number.MAX_SAFE_INTEGER / MAX_PAGE_SIZE);
 export const paginationQuerySchema = z.object({
   // Capped so the row offset stays a safe integer.
   page: z.coerce.number().int().min(1).max(MAX_PAGE).catch(1),
-  pageSize: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).catch(DEFAULT_PAGE_SIZE),
+  page_size: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).catch(DEFAULT_PAGE_SIZE),
 });
 
-/** A page below 1 or a pageSize outside [1, 100] falls back to page 1 / 15 rows. */
+/** A page below 1 or a page_size outside [1, 100] falls back to page 1 / 15 rows. */
 export function parsePagination(searchParams: URLSearchParams): Pagination {
-  const { page, pageSize } = paginationQuerySchema.parse({
+  const { page, page_size } = paginationQuerySchema.parse({
     page: searchParams.get("page") ?? undefined,
-    pageSize: searchParams.get("pageSize") ?? undefined,
+    page_size: searchParams.get("page_size") ?? undefined,
   });
-  return { page, pageSize, offset: (page - 1) * pageSize };
+  return { page, page_size, offset: (page - 1) * page_size };
 }
 
 /** `all=true` asks for every matching row instead of one page. */

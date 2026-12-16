@@ -21,9 +21,9 @@ export const operationsNavItems: NavItem[] = [
 
 export const auditNavItems: NavItem[] = [
   {
-    title: "Changelog",
-    url: "/changelog",
-    icon: appIcons.changelog,
+    title: "Changes",
+    url: "/changes",
+    icon: appIcons.changes,
   },
 ];
 

@@ -10,6 +10,7 @@ export type PlateEditUnavailableReason =
   | "unsupported-mode"
   | "permission"
   | "voided"
+  | "split"
   | "already-edited";
 
 export type PlateEditEvaluation =
@@ -34,6 +35,10 @@ export function evaluateWeighmentPlateEdit(input: {
 
   if (input.type === "void") {
     return { allowed: false, reason: "voided" };
+  }
+
+  if (input.type === "split") {
+    return { allowed: false, reason: "split" };
   }
 
   if (policy === "once" && input.plateEdited) {

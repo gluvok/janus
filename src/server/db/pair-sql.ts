@@ -22,7 +22,7 @@ const candidateSql = (prefix: PairPrefix, side: "<" | ">") =>
   `(SELECT e.id FROM ${prefix}_entries e JOIN centers ec ON ec.id = e.center_id
     WHERE ec.factory_id = ?2 AND e.vehicle_number = x.vehicle_number AND e.type <> 'void'
       AND e.id ${side} x.id
-      AND NOT EXISTS (SELECT 1 FROM ${prefix}_weighments w WHERE w.in_entry_id = e.id OR w.out_entry_id = e.id)
+      AND NOT EXISTS (SELECT 1 FROM ${prefix}_weighments w WHERE (w.in_entry_id = e.id OR w.out_entry_id = e.id) AND w.type <> 'split')
     ORDER BY e.id ${side === "<" ? "DESC" : "ASC"} LIMIT 1)`;
 
 /**
@@ -41,7 +41,7 @@ JOIN ${prefix}_entries o ON o.id = max(x.id, c.id)
 WHERE x.id = ?1 AND xc.factory_id = ?2 AND cc.factory_id = ?2
   AND x.type <> 'void' AND c.type <> 'void'
   AND x.vehicle_number <> '${NO_PLATE}' AND c.vehicle_number <> '${NO_PLATE}'
-  AND NOT EXISTS (SELECT 1 FROM ${prefix}_weighments w WHERE w.in_entry_id = x.id OR w.out_entry_id = x.id);`;
+  AND NOT EXISTS (SELECT 1 FROM ${prefix}_weighments w WHERE (w.in_entry_id = x.id OR w.out_entry_id = x.id) AND w.type <> 'split');`;
 
 const lastWeighment = (prefix: PairPrefix, column: string) =>
   `(SELECT w.${column} FROM ${prefix}_weighments w WHERE w.id = last_insert_rowid())`;

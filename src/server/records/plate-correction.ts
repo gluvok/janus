@@ -27,7 +27,9 @@ type Target = "entries" | "weighments";
 export interface CorrectionSnapshot {
   target: Target;
   /** undefined when the record is not in the session factory. */
-  record: { voided: boolean; edited: boolean; plates: readonly string[] } | undefined;
+  record:
+    | { voided: boolean; split?: boolean; edited: boolean; plates: readonly string[] }
+    | undefined;
   vehicleNumber: string;
 }
 
@@ -53,6 +55,7 @@ export function decideCorrection(
   if (!mayCorrectPlate(policy)) return new ServiceError("Forbidden", 403);
   if (!record) return new ServiceError(texts.notFound, 404);
   if (record.voided) return new ServiceError(texts.voided, 409);
+  if (record.split) return new ServiceError("Weighment was split by a plate correction.", 409);
   if (policy === "once" && record.edited) {
     return new ServiceError(
       "Plate has already been edited once. Only an administrator can update it again.",
@@ -66,9 +69,9 @@ export function decideCorrection(
   return null;
 }
 
-/** F6: a plate_correction changelog for one of `entryIds` or for weighment `weighmentId`. */
+/** F6: a plate_correction change for one of `entryIds` or for weighment `weighmentId`. */
 const editedSql = (entryIds: string, weighmentId: string) =>
-  `EXISTS (SELECT 1 FROM automatic_changelogs l WHERE l.action = 'plate_correction'
+  `EXISTS (SELECT 1 FROM automatic_changes l WHERE l.action = 'plate_correction'
     AND (l.entry_id IN (${entryIds}) OR l.weighment_id = ${weighmentId}))`;
 
 const NOW = `strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`;
@@ -116,11 +119,11 @@ const READ_WEIGHMENT_SQL = `SELECT w.type, w.in_entry_id, w.out_entry_id,
 ${WEIGHMENT_FROM}`;
 
 // ?3/?4 in plate/type, ?5/?6 out plate/type, ?7 once policy (1/0).
-const WEIGHMENT_GUARD_SQL = `EXISTS (SELECT 1 ${WEIGHMENT_FROM} AND w.type <> 'void'
+const WEIGHMENT_GUARD_SQL = `EXISTS (SELECT 1 ${WEIGHMENT_FROM} AND w.type NOT IN ('void', 'split')
   AND ie.vehicle_number = ?3 AND ie.type = ?4 AND oe.vehicle_number = ?5 AND oe.type = ?6
   AND (?7 = 0 OR NOT ${editedSql("w.in_entry_id, w.out_entry_id", "w.id")}))`;
 
-/** Sets both entries of a weighment to one plate; changelog rows only for entries that differ. */
+/** Sets both entries of a weighment to one plate; change rows only for entries that differ. */
 export async function correctAutomaticWeighmentPlate(
   db: D1Database,
   input: PlateCorrectionInput,
@@ -134,6 +137,7 @@ export async function correctAutomaticWeighmentPlate(
       record: w
         ? {
             voided: w.type === "void" || w.in_type === "void" || w.out_type === "void",
+            split: w.type === "split",
             edited: w.edited === 1,
             plates: [w.in_plate, w.out_plate],
           }
@@ -156,9 +160,9 @@ export async function correctAutomaticWeighmentPlate(
   await runOrStale(db, guard, [
     db
       .prepare(
-        `INSERT INTO automatic_changelogs
-           (entry_id, weighment_id, action, entry_type, old_vehicle_number, new_vehicle_number, reason, actor_id)
-         SELECT e.id, ?1, 'plate_correction', e.type, e.vehicle_number, ?2, ?3, ?4
+        `INSERT INTO automatic_changes
+           (entry_id, weighment_id, new_weighment_id, action, entry_type, old_vehicle_number, new_vehicle_number, reason, actor_id)
+         SELECT e.id, ?1, ?1, 'plate_correction', e.type, e.vehicle_number, ?2, ?3, ?4
          FROM automatic_entries e WHERE e.id IN (?5, ?6) AND e.vehicle_number <> ?2`,
       )
       .bind(id, vehicleNumber, reason, actorId, ...pair),
@@ -179,35 +183,39 @@ interface EntryRow {
   weighment_type: string | null;
   partner_id: number | null;
   partner_plate: string | null;
+  partner_type: EntryType | null;
   edited: number;
 }
 
+const currentWeighmentOf = (entryId: string) =>
+  `(SELECT aw.id FROM automatic_weighments aw
+    WHERE (aw.in_entry_id = ${entryId} OR aw.out_entry_id = ${entryId}) AND aw.type <> 'split')`;
+
 // ?1 entry id, ?2 factory id. A linked entry is found only when its partner is in the factory too.
 const READ_ENTRY_SQL = `SELECT e.type, e.vehicle_number, w.id AS weighment_id, w.type AS weighment_type,
-  p.id AS partner_id, p.vehicle_number AS partner_plate,
+  p.id AS partner_id, p.vehicle_number AS partner_plate, p.type AS partner_type,
   ${editedSql("e.id", "w.id")} AS edited
 FROM automatic_entries e JOIN centers c ON c.id = e.center_id
-LEFT JOIN automatic_weighments w ON w.in_entry_id = e.id OR w.out_entry_id = e.id
+LEFT JOIN automatic_weighments w ON (w.in_entry_id = e.id OR w.out_entry_id = e.id) AND w.type <> 'split'
 LEFT JOIN automatic_entries p
   ON p.id = CASE WHEN w.in_entry_id = e.id THEN w.out_entry_id ELSE w.in_entry_id END
 LEFT JOIN centers pc ON pc.id = p.center_id
 WHERE e.id = ?1 AND c.factory_id = ?2 AND (w.id IS NULL OR pc.factory_id = ?2)`;
 
 // ?3/?4 entry plate/type, ?5 weighment id or NULL, ?6 partner id or NULL, ?7 partner plate,
-// ?8 once policy (1/0). Weighment ids are never reused (AUTOINCREMENT), so an unchanged ?5 also
-// pins the partner.
+// ?8 once policy (1/0), ?9 partner type or NULL. Weighment ids are never reused (AUTOINCREMENT),
+// so an unchanged ?5 also pins the partner.
 const ENTRY_GUARD_SQL = `EXISTS (SELECT 1 FROM automatic_entries e JOIN centers c ON c.id = e.center_id
     WHERE e.id = ?1 AND c.factory_id = ?2 AND e.vehicle_number = ?3 AND e.type = ?4
-      AND (SELECT w.id FROM automatic_weighments w
-           WHERE w.in_entry_id = e.id OR w.out_entry_id = e.id) IS ?5)
+      AND ${currentWeighmentOf("e.id")} IS ?5)
   AND (?6 IS NULL OR EXISTS (SELECT 1 FROM automatic_entries p JOIN centers pc ON pc.id = p.center_id
-    WHERE p.id = ?6 AND pc.factory_id = ?2 AND p.vehicle_number = ?7))
+    WHERE p.id = ?6 AND pc.factory_id = ?2 AND p.vehicle_number = ?7 AND p.type = ?9))
   AND (?8 = 0 OR NOT ${editedSql("?1", "?5")})`;
 
 /**
- * Corrects one entry's plate. A linked entry loses its weighment; then the entry and its former
- * partner are re-matched by plate in the factory, each INSERT followed by its type sync (F1).
- * Returns the ids of the weighments now touching either entry.
+ * Corrects one entry's plate. A linked entry marks its weighment split (kept as history) and
+ * logs a `split` row for its former partner; then the entry and its former partner are re-matched
+ * by plate in the factory, each INSERT followed by its type sync (F1). Returns active weighment ids.
  */
 export async function correctAutomaticEntryPlate(
   db: D1Database,
@@ -242,6 +250,7 @@ export async function correctAutomaticEntryPlate(
     p,
     e.partner_plate,
     once,
+    e.partner_type,
   ]);
   const rematch = (entryId: number) => [
     db.prepare(rematchInsertSql("automatic")).bind(entryId, factoryId),
@@ -251,21 +260,30 @@ export async function correctAutomaticEntryPlate(
     w === null || p === null
       ? []
       : [
-          db.prepare("DELETE FROM automatic_weighments WHERE id = ?1").bind(w),
+          db
+            .prepare(
+              `UPDATE automatic_weighments SET type = 'split', updated_at = ${NOW} WHERE id = ?1`,
+            )
+            .bind(w),
           db
             .prepare(
               `UPDATE automatic_entries SET type = 'in', updated_at = ${NOW} WHERE id IN (?1, ?2)`,
             )
             .bind(id, p),
         ];
+  const partnerSplitChange =
+    w === null || p === null
+      ? []
+      : [
+          db
+            .prepare(
+              `INSERT INTO automatic_changes
+                 (entry_id, weighment_id, new_weighment_id, action, entry_type, reason, actor_id)
+               VALUES (?1, ?2, ${currentWeighmentOf("?1")}, 'split', ?3, ?4, ?5)`,
+            )
+            .bind(p, w, e.partner_type, reason, actorId),
+        ];
   const results = await runOrStale(db, guard, [
-    db
-      .prepare(
-        `INSERT INTO automatic_changelogs
-           (entry_id, weighment_id, action, entry_type, old_vehicle_number, new_vehicle_number, reason, actor_id)
-         VALUES (?1, ?2, 'plate_correction', ?3, ?4, ?5, ?6, ?7)`,
-      )
-      .bind(id, w, e.type, e.vehicle_number, vehicleNumber, reason, actorId),
     ...unlink,
     db
       .prepare(
@@ -277,8 +295,17 @@ export async function correctAutomaticEntryPlate(
     ...(p === null ? [] : rematch(p)),
     db
       .prepare(
+        `INSERT INTO automatic_changes
+           (entry_id, weighment_id, new_weighment_id, action, entry_type, old_vehicle_number, new_vehicle_number, reason, actor_id)
+         VALUES (?1, ?2, ${currentWeighmentOf("?1")}, 'plate_correction', ?3, ?4, ?5, ?6, ?7)`,
+      )
+      .bind(id, w, e.type, e.vehicle_number, vehicleNumber, reason, actorId),
+    ...partnerSplitChange,
+    db
+      .prepare(
         `SELECT id FROM automatic_weighments
-         WHERE in_entry_id IN (?1, ?2) OR out_entry_id IN (?1, ?2) ORDER BY id`,
+         WHERE (in_entry_id IN (?1, ?2) OR out_entry_id IN (?1, ?2)) AND type <> 'split'
+         ORDER BY id`,
       )
       .bind(id, p),
   ]);

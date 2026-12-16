@@ -14,8 +14,8 @@ import type { ListDb, ListSource } from "../engine.ts";
  */
 const isLinked = sql<number>`(
   EXISTS (SELECT 1 FROM manual_entries e WHERE e.creator_id = "user".id)
-  OR EXISTS (SELECT 1 FROM automatic_changelogs l WHERE l.actor_id = "user".id)
-  OR EXISTS (SELECT 1 FROM manual_changelogs l WHERE l.actor_id = "user".id)
+  OR EXISTS (SELECT 1 FROM automatic_changes l WHERE l.actor_id = "user".id)
+  OR EXISTS (SELECT 1 FROM manual_changes l WHERE l.actor_id = "user".id)
   OR EXISTS (SELECT 1 FROM support_requests s WHERE s.created_by = "user".id))`;
 
 /** createdAt as ISO text: the engine compares the date range as ISO strings. */

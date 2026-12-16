@@ -43,14 +43,14 @@ const baseEntryFields = {
   /** The entry is paired into a weighment (weighment_id is set). */
   is_linked: z.boolean(),
   images: z.array(z.string().min(1)),
-  changelogs: z.array(recordChangeSchema),
+  changes: z.array(recordChangeSchema),
   created_at: z.string(),
   updated_at: z.string(),
 };
 
 export const automaticEntrySchema = z.strictObject({
   ...baseEntryFields,
-  /** A plate_correction changelog exists for this entry or its current weighment (amendment F6). */
+  /** A plate_correction change exists for this entry or its current weighment (amendment F6). */
   plate_edited: z.boolean(),
   weighment: automaticWeighmentSchema.nullable(),
 });

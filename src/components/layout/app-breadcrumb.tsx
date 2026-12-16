@@ -13,7 +13,7 @@ const MODE_ENTITY_TITLES: Record<ModeEntity, string> = {
   dashboard: "Home",
   entries: "Entries",
   weighments: "Weighments",
-  changelog: "Changelog",
+  changes: "Changes",
 };
 
 /** Pages that show the Automatic/Manual switch, by exact path. */
@@ -21,7 +21,7 @@ const MODE_ROUTES: Record<string, ModeEntity> = {
   "/": "dashboard",
   "/entries": "entries",
   "/weighments": "weighments",
-  "/changelog": "changelog",
+  "/changes": "changes",
 };
 
 export function parseModeRoute(

@@ -134,7 +134,7 @@ describe("CentersDataTable", () => {
 
   beforeEach(() => {
     fetchMock.mockImplementation(async (path: string) => {
-      if (path === "/api/centers") return { data: [CENTER], totalCount: 1 };
+      if (path === "/api/centers") return { data: [CENTER], total_count: 1 };
       throw new Error(`unexpected ${path}`);
     });
   });

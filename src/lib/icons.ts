@@ -22,7 +22,7 @@ export const appIcons = {
   centers: Building01Icon,
   weighments: ContainerTruck01Icon,
   entries: WeightScale01Icon,
-  changelog: TransactionHistoryIcon,
+  changes: TransactionHistoryIcon,
   gross: WeightScaleIcon,
   users: UserIcon,
   settings: Settings01Icon,

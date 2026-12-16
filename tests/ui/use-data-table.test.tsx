@@ -11,7 +11,7 @@ vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
 interface Row {
   id: number;
 }
-type Page = { data: Row[]; totalCount: number };
+type Page = { data: Row[]; total_count: number };
 
 const TABLE_ID = "test_table";
 
@@ -40,7 +40,7 @@ beforeEach(() => {
 });
 
 test("tables showing the same state share one request", async () => {
-  const fetchData = vi.fn(async (): Promise<Page> => ({ data: [{ id: 1 }], totalCount: 1 }));
+  const fetchData = vi.fn(async (): Promise<Page> => ({ data: [{ id: 1 }], total_count: 1 }));
   const options = { tableId: TABLE_ID, columns: [], fetchData };
 
   const { result } = renderWithClient(() => [
@@ -72,13 +72,13 @@ test("a request for a page the user has left is aborted and never shown", async 
   await waitFor(() => expect(requests).toHaveLength(2));
   expect(requests[0].signal.aborted).toBe(true);
 
-  requests[1].resolve({ data: [{ id: 2 }], totalCount: 1000 });
+  requests[1].resolve({ data: [{ id: 2 }], total_count: 1000 });
   await waitFor(() => expect(result.current.data).toEqual([{ id: 2 }]));
   expect(result.current.loading).toBe(false);
 
   // The first page answering late changes nothing.
   await act(async () => {
-    requests[0].resolve({ data: [{ id: 1 }], totalCount: 1000 });
+    requests[0].resolve({ data: [{ id: 1 }], total_count: 1000 });
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
   expect(result.current.data).toEqual([{ id: 2 }]);
@@ -88,7 +88,7 @@ test("a page past the last one steps back to the last page", async () => {
   goToPage(5);
   const fetchData = vi.fn(async (_params: Record<string, string>): Promise<Page> => ({
     data: [{ id: 1 }],
-    totalCount: 3,
+    total_count: 3,
   }));
 
   renderWithClient(() => useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }));
@@ -99,10 +99,10 @@ test("a page past the last one steps back to the last page", async () => {
 
 test("a page that exists again is not refused over an out-of-date cached count", async () => {
   const pageIndex = () => useDataTableStore.getState().tables[TABLE_ID]?.pagination.pageIndex;
-  let totalCount = 30;
+  let total_count = 30;
   const fetchData = vi.fn(async (params: Record<string, string>): Promise<Page> => ({
-    data: params.page === "3" && totalCount > 30 ? [{ id: 31 }] : [],
-    totalCount,
+    data: params.page === "3" && total_count > 30 ? [{ id: 31 }] : [],
+    total_count,
   }));
   goToPage(2);
   const { result } = renderWithClient(() =>
@@ -112,7 +112,7 @@ test("a page that exists again is not refused over an out-of-date cached count",
   await waitFor(() => expect(pageIndex()).toBe(1));
   await waitFor(() => expect(result.current.loading).toBe(false));
 
-  totalCount = 31;
+  total_count = 31;
   goToPage(2);
 
   await waitFor(() => expect(result.current.data).toEqual([{ id: 31 }]));
@@ -123,7 +123,7 @@ test("a failed request is reported and refresh asks again", async () => {
   const fetchData = vi
     .fn<() => Promise<Page>>()
     .mockRejectedValueOnce(new Error("Too many requests."))
-    .mockResolvedValue({ data: [{ id: 1 }], totalCount: 1 });
+    .mockResolvedValue({ data: [{ id: 1 }], total_count: 1 });
 
   const { result } = renderWithClient(() =>
     useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
@@ -153,7 +153,7 @@ test("the error stays on screen while a retry is running", async () => {
   await waitFor(() => expect(result.current.isRefreshing).toBe(true));
   expect(result.current.error).toBe("Too many requests.");
 
-  act(() => resolveRetry({ data: [{ id: 1 }], totalCount: 1 }));
+  act(() => resolveRetry({ data: [{ id: 1 }], total_count: 1 }));
   await waitFor(() => expect(result.current.error).toBeNull());
   expect(result.current.data).toEqual([{ id: 1 }]);
 });
@@ -162,7 +162,7 @@ test("a failed refresh keeps the rows on screen and says why in a toast", async 
   vi.mocked(toast.add).mockClear();
   const fetchData = vi
     .fn<() => Promise<Page>>()
-    .mockResolvedValueOnce({ data: [{ id: 1 }], totalCount: 1 })
+    .mockResolvedValueOnce({ data: [{ id: 1 }], total_count: 1 })
     .mockRejectedValueOnce(new Error("Too many requests."));
 
   const { result } = renderWithClient(() =>
@@ -197,7 +197,7 @@ test("a table opened again dims its last rows while it re-checks them", async ()
   const options = { tableId: TABLE_ID, columns: [], fetchData };
   const first = renderWithClient(() => useDataTable<Row>(options), client);
   await waitFor(() => expect(pending).toHaveLength(1));
-  answer({ data: [{ id: 1 }], totalCount: 1 });
+  answer({ data: [{ id: 1 }], total_count: 1 });
   await waitFor(() => expect(first.result.current.data).toEqual([{ id: 1 }]));
   first.unmount();
 
@@ -209,7 +209,7 @@ test("a table opened again dims its last rows while it re-checks them", async ()
     loading: false,
     isRefreshing: true,
   });
-  answer({ data: [{ id: 2 }], totalCount: 1 });
+  answer({ data: [{ id: 2 }], total_count: 1 });
   await waitFor(() => expect(second.result.current.data).toEqual([{ id: 2 }]));
   expect(second.result.current.isRefreshing).toBe(false);
 });
@@ -220,14 +220,14 @@ test("the last page's rows are dimmed while the next page loads", async () => {
     useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
   );
   await waitFor(() => expect(pending).toHaveLength(1));
-  answer({ data: [{ id: 1 }], totalCount: 100 });
+  answer({ data: [{ id: 1 }], total_count: 100 });
   await waitFor(() => expect(result.current.data).toEqual([{ id: 1 }]));
 
   goToPage(1);
 
   await waitFor(() => expect(result.current.isRefreshing).toBe(true));
   expect(result.current.data).toEqual([{ id: 1 }]);
-  answer({ data: [{ id: 2 }], totalCount: 100 });
+  answer({ data: [{ id: 2 }], total_count: 100 });
   await waitFor(() => expect(result.current.isRefreshing).toBe(false));
   expect(result.current.data).toEqual([{ id: 2 }]);
 });
@@ -238,13 +238,13 @@ test("Refresh dims the rows until the new ones arrive", async () => {
     useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
   );
   await waitFor(() => expect(pending).toHaveLength(1));
-  answer({ data: [{ id: 1 }], totalCount: 1 });
+  answer({ data: [{ id: 1 }], total_count: 1 });
   await waitFor(() => expect(result.current.data).toEqual([{ id: 1 }]));
 
   act(() => result.current.refresh());
 
   await waitFor(() => expect(result.current.isRefreshing).toBe(true));
-  answer({ data: [{ id: 2 }], totalCount: 1 });
+  answer({ data: [{ id: 2 }], total_count: 1 });
   await waitFor(() => expect(result.current.isRefreshing).toBe(false));
   expect(result.current.data).toEqual([{ id: 2 }]);
 });
@@ -253,7 +253,7 @@ test("search is debounced 300 ms and resets to page 0", async () => {
   const pageIndex = () => useDataTableStore.getState().tables[TABLE_ID]?.pagination.pageIndex;
   const fetchData = vi.fn(async (_params: Record<string, string>): Promise<Page> => ({
     data: [{ id: 1 }],
-    totalCount: 100,
+    total_count: 100,
   }));
   goToPage(3);
   renderWithClient(() => useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }));
@@ -277,12 +277,12 @@ test("search is debounced 300 ms and resets to page 0", async () => {
   ]);
 });
 
-test("the page is clamped when totalCount shrinks", async () => {
+test("the page is clamped when total_count shrinks", async () => {
   const pageIndex = () => useDataTableStore.getState().tables[TABLE_ID]?.pagination.pageIndex;
-  let totalCount = 100;
+  let total_count = 100;
   const fetchData = vi.fn(async (_params: Record<string, string>): Promise<Page> => ({
     data: [{ id: 1 }],
-    totalCount,
+    total_count,
   }));
   goToPage(4);
   const { result } = renderWithClient(() =>
@@ -291,7 +291,7 @@ test("the page is clamped when totalCount shrinks", async () => {
   await waitFor(() => expect(result.current.loading).toBe(false));
   expect(pageIndex()).toBe(4);
 
-  totalCount = 20;
+  total_count = 20;
   act(() => result.current.refresh());
 
   // 20 rows at 15 a page is two pages, so page index 4 steps back to 1.
@@ -301,7 +301,7 @@ test("the page is clamped when totalCount shrinks", async () => {
 test("every query value is a string", async () => {
   const fetchData = vi.fn(async (_params: Record<string, string>): Promise<Page> => ({
     data: [],
-    totalCount: 0,
+    total_count: 0,
   }));
   useDataTableStore.getState().setTableFilter(TABLE_ID, "center_id", "3");
   renderWithClient(() => useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }));

@@ -170,7 +170,7 @@ describe("GET /api/entries/manual", () => {
     expect(one.status).toBe(200);
     const ids = (one.body.data as { id: number }[]).map((row) => row.id).sort();
     expect(ids).toEqual([1, 2, 3]);
-    expect(one.body.totalCount).toBe(3);
+    expect(one.body.total_count).toBe(3);
 
     state.user = sessionUser("admin-2", "admin", tenants.factories.two);
     const two = await list();

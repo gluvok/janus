@@ -28,7 +28,7 @@ const entry = (type: AutomaticEntry["type"], plate_edited: boolean): AutomaticEn
   linked_entry_center_name: null,
   is_linked: false,
   images: [],
-  changelogs: [],
+  changes: [],
   created_at: "2026-01-01T10:00:00.000Z",
   updated_at: "2026-01-01T10:00:00.000Z",
   plate_edited,
@@ -59,7 +59,7 @@ const weighment = (
   in_images: [],
   out_images: [],
   images: [],
-  changelogs: [],
+  changes: [],
   created_at: "2026-01-01T11:00:00.000Z",
   updated_at: "2026-01-01T11:00:00.000Z",
   plate_edited,
@@ -97,6 +97,12 @@ describe("weighment details", () => {
 
   test("a non-void weighment with an untouched plate shows no note", () => {
     render(<WeighmentDetails weighment={weighment("inbound", false)} mode="automatic" />);
+    expect(screen.queryByText(NOTE)).toBeNull();
+  });
+
+  test("a split weighment shows the split note and no plate-edited note", () => {
+    render(<WeighmentDetails weighment={weighment("split", true)} mode="automatic" />);
+    expect(screen.getByText(/split this weighment/i)).not.toBeNull();
     expect(screen.queryByText(NOTE)).toBeNull();
   });
 });

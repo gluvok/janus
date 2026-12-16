@@ -19,6 +19,14 @@ export const LIMITERS = {
   /** Wrong x-api-key values from one address, before any center is known. */
   device_key_fail: { points: 10, windowMs: FIFTEEN_MINUTES_MS },
 
+  /** Reads by one factory's own systems through /api/v1, across entries and weighments. */
+  factory_api: { points: 60, windowMs: MINUTE_MS },
+  /**
+   * Wrong factory x-api-key values from one address. Kept apart from the device counter, so a
+   * misconfigured factory system can't lock out the weighbridges on the same network.
+   */
+  factory_key_fail: { points: 10, windowMs: FIFTEEN_MINUTES_MS },
+
   /** Every request to the onboarding panel's API from one address, right password or wrong. */
   admin_panel: { points: 5, windowMs: MINUTE_MS },
   /** Wrong passwords for the onboarding panel from one address. */
@@ -47,8 +55,8 @@ export const LIMITERS = {
   read_entries_manual: TABLE_READ,
   read_weighments_automatic: TABLE_READ,
   read_weighments_manual: TABLE_READ,
-  read_changelogs_automatic: TABLE_READ,
-  read_changelogs_manual: TABLE_READ,
+  read_changes_automatic: TABLE_READ,
+  read_changes_manual: TABLE_READ,
   read_centers: TABLE_READ,
   read_users: TABLE_READ,
   /** The homepage activity summary: a load or date change every 6 seconds. */

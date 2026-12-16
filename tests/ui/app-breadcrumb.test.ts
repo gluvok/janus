@@ -28,7 +28,8 @@ test("parseModeRoute matches Home and the mode pages by exact path", () => {
   expect(parseModeRoute("/")?.entity).toBe("dashboard");
   expect(parseModeRoute("/weighments")?.entity).toBe("weighments");
   expect(parseModeRoute("/entries")).toMatchObject({ entity: "entries", title: "Entries" });
-  expect(parseModeRoute("/changelog")?.entity).toBe("changelog");
+  expect(parseModeRoute("/changes")?.entity).toBe("changes");
+  expect(parseModeRoute("/changelog")).toBeNull();
   expect(parseModeRoute("/entries/manual")).toBeNull();
   expect(parseModeRoute("/centers")).toBeNull();
   expect(parseModeRoute(null)).toBeNull();

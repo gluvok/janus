@@ -84,11 +84,11 @@ const weighmentRows = (db: DatabaseSync) =>
     type: string;
   }[];
 
-const changelogRows = (db: DatabaseSync) =>
+const changeRows = (db: DatabaseSync) =>
   db
     .prepare(
-      `SELECT entry_id, weighment_id, action, entry_type, old_vehicle_number, new_vehicle_number, actor_id
-       FROM automatic_changelogs ORDER BY id`,
+      `SELECT entry_id, weighment_id, new_weighment_id, action, entry_type, old_vehicle_number, new_vehicle_number, actor_id
+       FROM automatic_changes ORDER BY id`,
     )
     .all();
 
@@ -97,7 +97,7 @@ const dump = (db: DatabaseSync) =>
   JSON.stringify({
     entries: db.prepare("SELECT * FROM automatic_entries ORDER BY id").all(),
     weighments: db.prepare("SELECT * FROM automatic_weighments ORDER BY id").all(),
-    changelogs: db.prepare("SELECT * FROM automatic_changelogs ORDER BY id").all(),
+    changes: db.prepare("SELECT * FROM automatic_changes ORDER BY id").all(),
     guards: db.prepare("SELECT * FROM batch_guards").all(),
   });
 
@@ -182,10 +182,11 @@ describe("correctAutomaticWeighmentPlate", () => {
 
     await correctAutomaticWeighmentPlate(d1, input({ id: w.weighmentId, vehicleNumber: PLATE_B }));
 
-    expect(changelogRows(db)).toEqual([
+    expect(changeRows(db)).toEqual([
       {
         entry_id: w.inId,
         weighment_id: w.weighmentId,
+        new_weighment_id: w.weighmentId,
         action: "plate_correction",
         entry_type: "in",
         old_vehicle_number: PLATE_A,
@@ -225,10 +226,10 @@ describe("correctAutomaticWeighmentPlate", () => {
     await correctAutomaticWeighmentPlate(d1, input({ ...admin, vehicleNumber: PLATE_C }));
 
     expect(entryRows(db).map((e) => e.vehicle_number)).toEqual([PLATE_C, PLATE_C]);
-    expect(changelogRows(db)).toHaveLength(4);
+    expect(changeRows(db)).toHaveLength(4);
   });
 
-  it("refuses a void weighment and an unchanged plate, writing nothing", async () => {
+  it("refuses a void weighment, a split weighment, and an unchanged plate, writing nothing", async () => {
     const { db, d1 } = setup();
     const w = pair(db, 1, PLATE_A);
     const before = dump(db);
@@ -239,6 +240,16 @@ describe("correctAutomaticWeighmentPlate", () => {
       message: "The record already has this vehicle number.",
     });
     expect(dump(db)).toBe(before);
+
+    db.exec(`UPDATE automatic_weighments SET type = 'split'`);
+    const split = dump(db);
+    await expect(
+      correctAutomaticWeighmentPlate(d1, input({ id: w.weighmentId })),
+    ).rejects.toMatchObject({
+      status: 409,
+      message: "Weighment was split by a plate correction.",
+    });
+    expect(dump(db)).toBe(split);
 
     db.exec(`UPDATE automatic_weighments SET type = 'void'`);
     db.exec(`UPDATE automatic_entries SET type = 'void'`);
@@ -265,7 +276,7 @@ describe("correctAutomaticWeighmentPlate", () => {
 });
 
 describe("correctAutomaticEntryPlate", () => {
-  it("unlinks, logs, retypes, renames and re-matches the entry and its partner", async () => {
+  it("marks old weighment split, logs correction + partner split, and re-matches both", async () => {
     const { db, d1 } = setup();
     const older = entry(db, 1, PLATE_C, 300, "in"); // E's new plate pairs backward with this
     const w = pair(db, 1, PLATE_A);
@@ -273,23 +284,36 @@ describe("correctAutomaticEntryPlate", () => {
 
     const result = await correctAutomaticEntryPlate(d1, input({ id: w.outId }));
 
-    expect(changelogRows(db)).toEqual([
+    const rows = weighmentRows(db);
+    const active = rows.filter((r) => r.type !== "split");
+    expect(rows.map(({ id: _id, ...r }) => r)).toEqual([
+      { in_entry_id: w.inId, out_entry_id: w.outId, gross: 900, tare: 400, type: "split" },
+      { in_entry_id: older, out_entry_id: w.outId, gross: 400, tare: 300, type: "outbound" },
+      { in_entry_id: w.inId, out_entry_id: later, gross: 900, tare: 700, type: "inbound" },
+    ]);
+    expect(result).toEqual({ weighment_ids: active.map((r) => r.id) });
+    expect(changeRows(db)).toEqual([
       {
         entry_id: w.outId,
         weighment_id: w.weighmentId,
+        new_weighment_id: active[0]?.id ?? null,
         action: "plate_correction",
         entry_type: "out",
         old_vehicle_number: PLATE_A,
         new_vehicle_number: PLATE_C,
         actor_id: "manager-1",
       },
+      {
+        entry_id: w.inId,
+        weighment_id: w.weighmentId,
+        new_weighment_id: active[1]?.id ?? null,
+        action: "split",
+        entry_type: "in",
+        old_vehicle_number: null,
+        new_vehicle_number: null,
+        actor_id: "manager-1",
+      },
     ]);
-    const rows = weighmentRows(db);
-    expect(rows.map(({ id: _id, ...r }) => r)).toEqual([
-      { in_entry_id: older, out_entry_id: w.outId, gross: 400, tare: 300, type: "outbound" },
-      { in_entry_id: w.inId, out_entry_id: later, gross: 900, tare: 700, type: "inbound" },
-    ]);
-    expect(result).toEqual({ weighment_ids: rows.map((r) => r.id) });
     expect(entryRows(db)).toEqual([
       { id: older, vehicle_number: PLATE_C, type: "in" },
       { id: w.inId, vehicle_number: PLATE_A, type: "in" },
@@ -332,7 +356,16 @@ describe("correctAutomaticEntryPlate", () => {
     const result = await correctAutomaticEntryPlate(d1, input({ id: w.inId }));
 
     expect(result).toEqual({ weighment_ids: [] });
-    expect(weighmentRows(db)).toEqual([]);
+    expect(weighmentRows(db)).toEqual([
+      {
+        id: w.weighmentId,
+        in_entry_id: w.inId,
+        out_entry_id: w.outId,
+        gross: 900,
+        tare: 400,
+        type: "split",
+      },
+    ]);
     expect(entryRows(db).map((e) => [e.id, e.type])).toEqual([
       [w.inId, "in"],
       [w.outId, "in"],
@@ -351,10 +384,12 @@ describe("correctAutomaticEntryPlate", () => {
 
     const rows = weighmentRows(db);
     expect(rows.map((r) => [r.in_entry_id, r.out_entry_id, r.type])).toEqual([
+      [w.inId, w.outId, "split"],
       [w.inId, w.outId, "inbound"],
     ]);
-    expect(rows[0]?.id).not.toBe(w.weighmentId);
-    expect(result).toEqual({ weighment_ids: [rows[0]?.id] });
+    const repaired = rows[1]!;
+    expect(repaired.id).not.toBe(w.weighmentId);
+    expect(result).toEqual({ weighment_ids: [repaired.id] });
   });
 
   it("only candidates of the session factory are re-matched", async () => {
@@ -384,7 +419,7 @@ describe("correctAutomaticEntryPlate", () => {
     await correctAutomaticEntryPlate(d1, input({ ...admin, vehicleNumber: PLATE_B }));
     await correctAutomaticEntryPlate(d1, input({ ...admin, vehicleNumber: PLATE_A }));
     expect(entryRows(db)[0]?.vehicle_number).toBe(PLATE_A);
-    expect(changelogRows(db)).toHaveLength(3);
+    expect(changeRows(db)).toHaveLength(3);
   });
 
   it("refuses a void entry and an unchanged plate, writing nothing", async () => {
@@ -464,6 +499,7 @@ describe("invariant after a random correction", () => {
     for (const w of weighmentRows(db)) {
       expect(w.in_entry_id).toBeLessThan(w.out_entry_id);
       expect(w.gross).toBeGreaterThanOrEqual(w.tare);
+      if (w.type === "split") continue;
       const bothVoid = types.get(w.in_entry_id) === "void" && types.get(w.out_entry_id) === "void";
       expect(w.type === "void").toBe(bothVoid);
       for (const id of [w.in_entry_id, w.out_entry_id]) {

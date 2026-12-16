@@ -9,9 +9,11 @@ import {
   getPlateEditPolicy,
   getUserDeleteBlockedReason,
   getUserRowPermissions,
+  getWeighmentVoidUnavailableReason,
   hasRoleAccess,
 } from "@/lib/rbac";
 import { USER_ROLES, type UserRole } from "@/schemas/users";
+import { isRetiredRecordType } from "@/schemas/weighments";
 
 // Ported from MIG/tests/rbac.test.ts; the plate-edit input is `plateEdited` instead of timestamps.
 test("Centralized RBAC Matrix & Plate Editing Rules", () => {
@@ -168,6 +170,27 @@ test("Centralized RBAC Matrix & Plate Editing Rules", () => {
     }),
     { allowed: false, reason: "permission" },
   );
+
+  // A split weighment is kept only as a record: no one can correct its plate or void it.
+  for (const role of ["admin", "manager", "operator"] as const) {
+    assert.deepEqual(
+      evaluateWeighmentPlateEdit({ role, mode: "automatic", type: "split", plateEdited: false }),
+      { allowed: false, reason: "split" },
+    );
+  }
+});
+
+test("Split weighments are retired like void ones", () => {
+  assert.equal(getWeighmentVoidUnavailableReason("split", true), "split");
+  assert.equal(getWeighmentVoidUnavailableReason("split", false), "split");
+  assert.equal(getWeighmentVoidUnavailableReason("void", true), "already-void");
+  assert.equal(getWeighmentVoidUnavailableReason("inbound", false), "permission");
+  assert.equal(getWeighmentVoidUnavailableReason("outbound", true), null);
+
+  assert.ok(isRetiredRecordType("split"));
+  assert.ok(isRetiredRecordType("void"));
+  assert.ok(!isRetiredRecordType("inbound"));
+  assert.ok(!isRetiredRecordType("in"));
 });
 
 // Oracle, enumerated exhaustively: canCorrectPlate is the matrix lookup `!== "none"`.

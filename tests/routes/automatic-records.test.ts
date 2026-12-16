@@ -83,7 +83,7 @@ function pair(center: number, plate: string) {
 
 /** Every row of the tables a correction writes, to prove a refusal changed nothing. */
 const snapshot = () =>
-  ["automatic_entries", "automatic_weighments", "automatic_changelogs"].map((table) =>
+  ["automatic_entries", "automatic_weighments", "automatic_changes"].map((table) =>
     sqlite.prepare(`SELECT * FROM ${table} ORDER BY id`).all(),
   );
 

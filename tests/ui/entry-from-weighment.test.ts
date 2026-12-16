@@ -13,6 +13,7 @@ const change = (entry_id: number) => ({
   id: entry_id * 10,
   entry_id,
   weighment_id: 7,
+  new_weighment_id: null,
   action: "plate_correction" as const,
   entry_type: "in" as const,
   old_vehicle_number: "MH12AB1234",
@@ -46,7 +47,7 @@ const base = {
   in_images: ["in-1.jpg"],
   out_images: ["out-1.jpg", "out-2.jpg"],
   images: ["in-1.jpg", "out-1.jpg", "out-2.jpg"],
-  changelogs: [change(11), change(12)],
+  changes: [change(11), change(12)],
   created_at: "2026-01-01T09:00:00.000Z",
   updated_at: "2026-01-02T10:00:00.000Z",
 };
@@ -108,8 +109,8 @@ describe("entryFromWeighment, automatic weighment", () => {
   });
 
   it("keeps only the changes made to that side's entry", () => {
-    expect(entryFromWeighment(automatic, "in").changelogs.map((c) => c.entry_id)).toEqual([11]);
-    expect(entryFromWeighment(automatic, "out").changelogs.map((c) => c.entry_id)).toEqual([12]);
+    expect(entryFromWeighment(automatic, "in").changes.map((c) => c.entry_id)).toEqual([11]);
+    expect(entryFromWeighment(automatic, "out").changes.map((c) => c.entry_id)).toEqual([12]);
   });
 
   it("marks both sides void when the weighment is void", () => {

@@ -5,6 +5,7 @@ import {
   ArrowDownRight01Icon,
   ArrowUpRight01Icon,
   CircleMinusIcon,
+  Unlink02Icon,
 } from "@hugeicons/core-free-icons";
 import type { WeighmentType } from "@/schemas/weighments";
 import type { EntryType } from "@/schemas/entries";
@@ -29,6 +30,11 @@ const WEIGHMENT_TYPE_CONFIGS: Record<WeighmentType, TypeBadgeConfig> = {
   void: {
     label: "Void",
     icon: CircleMinusIcon,
+    className: "gap-1 text-2xs font-normal text-muted-foreground border-border bg-muted",
+  },
+  split: {
+    label: "Split",
+    icon: Unlink02Icon,
     className: "gap-1 text-2xs font-normal text-muted-foreground border-border bg-muted",
   },
 };

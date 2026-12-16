@@ -1,6 +1,6 @@
 import type * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Edit01Icon } from "@hugeicons/core-free-icons";
+import { Edit01Icon, Unlink02Icon } from "@hugeicons/core-free-icons";
 import type { AppIcon } from "@/lib/icons";
 import { cn } from "cn";
 
@@ -45,6 +45,17 @@ export function PlateEditedNote() {
     <p className="flex items-center gap-1.5 rounded-md border border-warning/25 bg-warning/10 px-2.5 py-1.5 text-2xs text-foreground">
       <HugeiconsIcon icon={Edit01Icon} className="size-3 shrink-0 text-warning" />
       The plate on this record was corrected after it was captured.
+    </p>
+  );
+}
+
+/** A split weighment is kept as a record of the pair it held; its entries have moved on. */
+export function WeighmentSplitNote() {
+  return (
+    <p className="flex items-center gap-1.5 rounded-md border border-border bg-muted px-2.5 py-1.5 text-2xs text-muted-foreground">
+      <HugeiconsIcon icon={Unlink02Icon} className="size-3 shrink-0" />
+      A plate correction on one of its entries split this weighment. Its entries are no longer
+      paired by it; it shows the plate it had.
     </p>
   );
 }

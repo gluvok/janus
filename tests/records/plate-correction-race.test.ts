@@ -60,8 +60,8 @@ const input = (id: number, vehicleNumber: string, role: "admin" | "manager" = "m
     reason: "Misread plate",
   }) satisfies PlateCorrectionInput;
 
-const changelogCount = (db: DatabaseSync) =>
-  (db.prepare("SELECT count(*) AS n FROM automatic_changelogs").get() as { n: number }).n;
+const changeCount = (db: DatabaseSync) =>
+  (db.prepare("SELECT count(*) AS n FROM automatic_changes").get() as { n: number }).n;
 
 const guardRows = (db: DatabaseSync) =>
   (db.prepare("SELECT count(*) AS n FROM batch_guards").get() as { n: number }).n;
@@ -91,7 +91,7 @@ describe("concurrent plate corrections", () => {
     expect(second).toMatchObject({ status: "rejected", reason: STALE });
     const row = db.prepare("SELECT vehicle_number FROM automatic_entries WHERE id = ?").get(outId);
     expect(row).toEqual({ vehicle_number: PLATE_B });
-    expect(changelogCount(db)).toBe(1);
+    expect(changeCount(db)).toBe(2);
     expect(guardRows(db)).toBe(0);
   });
 
@@ -105,7 +105,7 @@ describe("concurrent plate corrections", () => {
 
     expect(first.status).toBe("fulfilled");
     expect(second).toMatchObject({ status: "rejected", reason: STALE });
-    expect(changelogCount(db)).toBe(2);
+    expect(changeCount(db)).toBe(2);
     const plates = db.prepare("SELECT DISTINCT vehicle_number AS p FROM automatic_entries").all();
     expect(plates).toEqual([{ p: PLATE_B }]);
   });
@@ -134,7 +134,7 @@ describe("concurrent plate corrections", () => {
     await expect(correctAutomaticEntryPlate(racing, input(inId, PLATE_C))).rejects.toMatchObject(
       STALE,
     );
-    expect(changelogCount(db)).toBe(0);
+    expect(changeCount(db)).toBe(0);
     expect(db.prepare("SELECT count(*) AS n FROM automatic_weighments").get()).toEqual({ n: 1 });
   });
 
@@ -152,13 +152,13 @@ describe("concurrent plate corrections", () => {
     await expect(correctAutomaticEntryPlate(racing, input(loose, PLATE_C))).rejects.toMatchObject(
       STALE,
     );
-    expect(changelogCount(db)).toBe(0);
+    expect(changeCount(db)).toBe(0);
   });
 
   it("guard: another correction marked the record edited after the read (once policy)", async () => {
     const { db, d1, inId, weighmentId } = setup();
     const racing = interleaved(d1, () =>
-      db.exec(`INSERT INTO automatic_changelogs
+      db.exec(`INSERT INTO automatic_changes
         (entry_id, weighment_id, action, entry_type, old_vehicle_number, new_vehicle_number, reason, actor_id)
         VALUES (${inId}, ${weighmentId}, 'plate_correction', 'in', '${PLATE_A}', '${PLATE_A}', 'other tab', 'admin-1')`),
     );
@@ -166,14 +166,14 @@ describe("concurrent plate corrections", () => {
     await expect(
       correctAutomaticWeighmentPlate(racing, input(weighmentId, PLATE_B)),
     ).rejects.toMatchObject(STALE);
-    expect(changelogCount(db)).toBe(1);
+    expect(changeCount(db)).toBe(1);
   });
 
   it("guard: the entry's weighment was marked edited after the read (F6, once policy)", async () => {
     const { db, d1, inId, outId, weighmentId } = setup();
     // Logged on the partner only: the entry counts as edited through its weighment id.
     const racing = interleaved(d1, () =>
-      db.exec(`INSERT INTO automatic_changelogs
+      db.exec(`INSERT INTO automatic_changes
         (entry_id, weighment_id, action, entry_type, old_vehicle_number, new_vehicle_number, reason, actor_id)
         VALUES (${outId}, ${weighmentId}, 'plate_correction', 'out', '${PLATE_A}', '${PLATE_A}', 'other tab', 'admin-1')`),
     );
@@ -181,7 +181,7 @@ describe("concurrent plate corrections", () => {
     await expect(correctAutomaticEntryPlate(racing, input(inId, PLATE_B))).rejects.toMatchObject(
       STALE,
     );
-    expect(changelogCount(db)).toBe(1);
+    expect(changeCount(db)).toBe(1);
   });
 
   it("guard: the weighment was voided after the read", async () => {
@@ -194,6 +194,6 @@ describe("concurrent plate corrections", () => {
     await expect(
       correctAutomaticWeighmentPlate(racing, input(weighmentId, PLATE_B, "admin")),
     ).rejects.toMatchObject(STALE);
-    expect(changelogCount(db)).toBe(0);
+    expect(changeCount(db)).toBe(0);
   });
 });

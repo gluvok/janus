@@ -12,7 +12,7 @@ const TABLE_ID = "centers";
 /** One page of the factory's centers; no retry, as reads are rate limited. */
 async function fetchCenters(params: Record<string, string>, signal: AbortSignal) {
   const page = await fetch("/api/centers", { query: params, retry: 0, signal });
-  return page as { data: Center[]; totalCount: number };
+  return page as { data: Center[]; total_count: number };
 }
 
 export function CentersDataTable() {

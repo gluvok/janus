@@ -292,40 +292,62 @@ describe.each(["automatic", "manual"] as const)("%s_weighments", (kind) => {
     );
   });
 
-  it("rejects a type outside inbound, outbound, void", () => {
+  it("rejects a type outside allowed weighment types", () => {
     expect(insert(inId, outId, 38000, 14000, "in")).toContain(
       checkFailed(`${kind}_weighments_type_check`),
     );
+    if (kind === "automatic") {
+      expect(insert(inId, outId, 38000, 14000, "split")).toBe("");
+    }
   });
 
-  it("uses each entry in at most one weighment", () => {
+  it("uses each entry in at most one active weighment (split weighments do not block re-pairing)", () => {
     expect(insert(inId, outId, 38000, 14000)).toBe("");
     expect(insert(inId, outId, 38000, 14000)).toContain("UNIQUE constraint failed");
+    if (kind === "automatic") {
+      db.exec("UPDATE automatic_weighments SET type = 'split'");
+      expect(insert(inId, outId, 38000, 14000)).toBe("");
+    } else {
+      expect(insert(inId, outId, 38000, 14000, "split")).toContain(
+        checkFailed("manual_weighments_type_check"),
+      );
+    }
   });
 });
 
-describe.each(["automatic", "manual"] as const)("%s_changelogs plates check", (kind) => {
+describe.each(["automatic", "manual"] as const)("%s_changes checks", (kind) => {
   let entryId: number;
+  let weighmentId: number;
 
   beforeEach(() => {
-    entryId =
+    const insertEntry = (weight: number, key: string) =>
       kind === "automatic"
         ? Number(
             db
               .prepare(
                 `INSERT INTO automatic_entries (center_id, vehicle_number, weight, idempotency_key, created_at)
-                 VALUES (?, 'MH12AB1234', 1, ?, '2030-01-01T00:00:00.000Z')`,
+                 VALUES (?, 'MH12AB1234', ?, ?, '2030-01-01T00:00:00.000Z')`,
               )
-              .run(ids.centers.oneA, KEY_OK).lastInsertRowid,
+              .run(ids.centers.oneA, weight, key).lastInsertRowid,
           )
         : Number(
             db
               .prepare(
                 `INSERT INTO manual_entries (center_id, vehicle_number, weight, creator_id)
-                 VALUES (?, 'MH12AB1234', 1, ?)`,
+                 VALUES (?, 'MH12AB1234', ?, ?)`,
               )
-              .run(ids.centers.oneA, ids.users.operatorOne).lastInsertRowid,
+              .run(ids.centers.oneA, weight, ids.users.operatorOne).lastInsertRowid,
           );
+    entryId = insertEntry(2000, KEY_OK);
+    const otherId = insertEntry(1000, "019b1c2a-0000-7000-8000-000000000002");
+    weighmentId = Number(
+      db
+        .prepare(
+          `INSERT INTO ${kind}_weighments (in_entry_id, out_entry_id, gross, tare, type)
+           VALUES (?, ?, 2000, 1000, 'inbound')`,
+        )
+        .run(entryId, otherId).lastInsertRowid,
+    );
   });
 
   const insert = (
@@ -333,12 +355,14 @@ describe.each(["automatic", "manual"] as const)("%s_changelogs plates check", (k
     oldPlate: SQLInputValue,
     newPlate: SQLInputValue,
     reason = "operator typo",
+    wId: number | null = null,
   ) =>
     failure(
-      `INSERT INTO ${kind}_changelogs
-         (entry_id, action, entry_type, old_vehicle_number, new_vehicle_number, reason, actor_id)
-       VALUES (?, ?, 'in', ?, ?, ?, ?)`,
+      `INSERT INTO ${kind}_changes
+         (entry_id, weighment_id, action, entry_type, old_vehicle_number, new_vehicle_number, reason, actor_id)
+       VALUES (?, ?, ?, 'in', ?, ?, ?, ?)`,
       entryId,
+      wId,
       action,
       oldPlate,
       newPlate,
@@ -346,11 +370,24 @@ describe.each(["automatic", "manual"] as const)("%s_changelogs plates check", (k
       ids.users.adminOne,
     );
 
-  const check = `${kind}_changelogs_plates_check`;
+  const check = `${kind}_changes_plates_check`;
 
-  it("accepts a plate correction with both plates and a void with neither", () => {
+  it("accepts a plate correction with both plates, a void with neither, and split only on automatic", () => {
     expect(insert("plate_correction", "MH12AB1234", "MH12AB1235")).toBe("");
     expect(insert("void", null, null)).toBe("");
+    if (kind === "automatic") {
+      expect(insert("split", null, null, "split by partner", weighmentId)).toBe("");
+      expect(insert("split", null, null, "split without weighment", null)).toContain(
+        checkFailed("automatic_changes_split_check"),
+      );
+      expect(insert("split", "MH12AB1234", null, "split with plate", weighmentId)).toContain(
+        checkFailed(check),
+      );
+    } else {
+      expect(insert("split", null, null, "manual cannot split", weighmentId)).toContain(
+        checkFailed("manual_changes_action_check"),
+      );
+    }
   });
 
   it("rejects a plate correction missing a plate", () => {
@@ -365,12 +402,12 @@ describe.each(["automatic", "manual"] as const)("%s_changelogs plates check", (k
   });
 
   it("rejects an unknown action and a short or long reason", () => {
-    expect(insert("rename", null, null)).toContain(checkFailed(`${kind}_changelogs_action_check`));
+    expect(insert("rename", null, null)).toContain(checkFailed(`${kind}_changes_action_check`));
     expect(insert("void", null, null, "abcd")).toContain(
-      checkFailed(`${kind}_changelogs_reason_check`),
+      checkFailed(`${kind}_changes_reason_check`),
     );
     expect(insert("void", null, null, "a".repeat(501))).toContain(
-      checkFailed(`${kind}_changelogs_reason_check`),
+      checkFailed(`${kind}_changes_reason_check`),
     );
   });
 });

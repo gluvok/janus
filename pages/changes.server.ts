@@ -4,7 +4,7 @@ import { defineHead } from "void";
 export const ssr = false;
 
 export const head = defineHead(() => ({
-  title: "Changelog",
+  title: "Changes",
   meta: [
     {
       name: "description",

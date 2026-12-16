@@ -5,7 +5,7 @@ import { features, type DataTableFeatures } from "@/components/data-table/featur
 import { useDebounce } from "@/hooks/use-debounce";
 import { queryKeys } from "@/lib/query-keys";
 import { getDefaultTableState } from "@/lib/table/strategy";
-import { useDataTableStore, useTableHydrated } from "@/stores/data-table";
+import { useDataTableStore } from "@/stores/data-table";
 import { buildQueryParams } from "./build-query-params";
 import { tableActions } from "./table-actions";
 import { getRowId } from "./get-row-id";
@@ -19,7 +19,7 @@ interface UseDataTableOptions<TData extends RowData> {
   fetchData: (
     params: Record<string, string>,
     signal: AbortSignal,
-  ) => Promise<{ data: TData[]; totalCount: number }>;
+  ) => Promise<{ data: TData[]; total_count: number }>;
   meta?: TableMeta<DataTableFeatures, TData>;
 }
 
@@ -31,7 +31,6 @@ export function useDataTable<TData extends RowData>({
   fetchData,
   meta,
 }: UseDataTableOptions<TData>) {
-  const hasHydrated = useTableHydrated();
   const storedTableState = useDataTableStore((s) => s.tables[tableId]);
   const tableState = storedTableState ?? getDefaultTableState(tableId);
 
@@ -85,13 +84,13 @@ export function useDataTable<TData extends RowData>({
   const query = useQuery({
     queryKey: [...queryKeys.dataTable(tableId), queryParams],
     queryFn: ({ signal }) => fetchData(queryParams, signal),
-    enabled: hasHydrated && isSearchSettled,
+    enabled: isSearchSettled,
     // The last page's rows and count stay in place until the next page arrives.
     placeholderData: keepPreviousData,
   });
 
   const data = query.data?.data ?? NO_ROWS;
-  const totalCount = query.data?.totalCount ?? 0;
+  const totalCount = query.data?.total_count ?? 0;
   const { loading, isRefreshing, error, refresh } = useTableFetchState(
     query,
     JSON.stringify(queryParams),
@@ -100,7 +99,7 @@ export function useDataTable<TData extends RowData>({
   // Only a count that was just fetched for this page says rows were removed; one cached from an
   // earlier visit may be old.
   const isCountFresh = query.isSuccess && !query.isFetching && !query.isPlaceholderData;
-  useClampPage(tableId, pagination, isCountFresh ? query.data.totalCount : undefined);
+  useClampPage(tableId, pagination, isCountFresh ? query.data.total_count : undefined);
 
   const table = useTable({
     features,
@@ -138,7 +137,6 @@ export function useDataTable<TData extends RowData>({
     loading,
     isRefreshing,
     error,
-    hasHydrated,
     search,
     setSearch,
     dateRange,

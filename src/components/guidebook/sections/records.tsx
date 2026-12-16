@@ -25,9 +25,14 @@ export const recordsSection: GuidebookSection = {
         <Term>Outbound</Term> means it left heavier, so it took material away.
       </li>
       <li>
+        <Term>Split</Term> marks an automatic weighment whose pair was broken by a plate correction
+        on one of its entries. It is kept with the plate it had, but its slip can&apos;t be
+        downloaded and it can&apos;t be corrected or voided.
+      </li>
+      <li>
         <Term>Automatic</Term> records come from the weighbridge hardware. <Term>Manual</Term>{" "}
         records are typed in by staff. Switch between the two with the control at the top of the
-        Weighments, Entries and Changelog pages.
+        Weighments, Entries and Changes pages.
       </li>
     </Steps>
   ),

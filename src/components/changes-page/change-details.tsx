@@ -5,8 +5,9 @@ import {
   NoteIcon,
   UserEdit01Icon,
 } from "@hugeicons/core-free-icons";
-import { ChangelogActionBadge } from "@/components/badges/changelog-action-badge";
-import { ChangelogPlate } from "@/components/changelog/changelog-plate";
+import { ChangeActionBadge } from "@/components/badges/change-action-badge";
+import { ChangePlate } from "@/components/changes/change-plate";
+import { formatWeighmentMove, splitPartnerEntryId } from "@/components/changes/change-weighments";
 import {
   DetailLine,
   DetailsFieldGroup,
@@ -21,17 +22,26 @@ import { RoleBadge } from "@/components/badges/role-badge";
 import { EntryTypeBadge } from "@/components/badges/weighment-type-badge";
 import { appIcons } from "@/lib/icons";
 import { formatDateTime } from "@/lib/utils";
-import type { Changelog } from "@/schemas/changelog";
+import type { Changes } from "@/schemas/changes";
 
-export function ChangelogDetails({ change }: { change: Changelog }) {
+function Headline({ change }: { change: Changes }) {
+  switch (change.action) {
+    case "void":
+      return `Entry #${change.entry_id}`;
+    case "plate_correction":
+      return <ChangePlate change={change} />;
+    case "split": {
+      const partnerId = splitPartnerEntryId(change.entry_id, change.weighment);
+      return `Weighment #${change.weighment_id} split by a plate correction on its partner entry${partnerId === null ? "" : ` #${partnerId}`}`;
+    }
+  }
+}
+
+export function ChangeDetails({ change }: { change: Changes }) {
   return (
     <div className="flex flex-col gap-3">
-      <DetailsHeadline badge={<ChangelogActionBadge action={change.action} />}>
-        {change.action === "void" ? (
-          `Entry #${change.entry_id}`
-        ) : (
-          <ChangelogPlate change={change} />
-        )}
+      <DetailsHeadline badge={<ChangeActionBadge action={change.action} />}>
+        <Headline change={change} />
       </DetailsHeadline>
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -39,7 +49,7 @@ export function ChangelogDetails({ change }: { change: Changelog }) {
         <StatTile
           label="Weighment"
           icon={appIcons.weighments}
-          value={change.weighment_id === null ? "Unlinked" : `#${change.weighment_id}`}
+          value={formatWeighmentMove(change)}
         />
       </div>
 

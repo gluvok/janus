@@ -3,8 +3,8 @@ import { UserEdit01Icon } from "@hugeicons/core-free-icons";
 import { RoleBadge } from "@/components/badges/role-badge";
 import type { UserRole } from "@/schemas/users";
 
-export /** Who made a change: name, then username and role. The UUID `id` is never shown. */
-function ChangelogActor({
+/** Who made a change: name, then username and role. The UUID `id` is never shown. */
+export function ChangeActor({
   name,
   username,
   role,

@@ -14,8 +14,14 @@ import {
   createPersonColumn,
   createUserIdColumn,
 } from "@/components/records/columns/reference-columns";
-import { entryColumn, helper, plateColumn, weighmentColumn } from "./record-columns";
-import { ChangelogActionBadge } from "@/components/badges/changelog-action-badge";
+import {
+  entryColumn,
+  helper,
+  newWeighmentColumn,
+  plateColumn,
+  weighmentColumn,
+} from "./record-columns";
+import { ChangeActionBadge } from "@/components/badges/change-action-badge";
 import { EntryTypeBadge } from "@/components/badges/weighment-type-badge";
 import { RoleBadge } from "@/components/badges/role-badge";
 import { appIcons } from "@/lib/icons";
@@ -26,12 +32,12 @@ import {
   SecurityCheckIcon,
   UserEdit01Icon,
 } from "@hugeicons/core-free-icons";
-import { ChangelogDetails } from "./changelog-details";
-import type { Changelog } from "@/schemas/changelog";
+import { ChangeDetails } from "./change-details";
+import type { Changes } from "@/schemas/changes";
 
 const CENTER_KEYS = { name: "center_name", id: "center_id" } as const;
 
-function actorOf(change: Changelog) {
+function actorOf(change: Changes) {
   return {
     id: change.actor_id,
     name: change.actor_name,
@@ -41,26 +47,27 @@ function actorOf(change: Changelog) {
 }
 
 /** The change's details dialog, shared by its ID cell and its eye button. */
-function changeDetailsProps(change: Changelog): RowDetailsButtonProps {
+function changeDetailsProps(change: Changes): RowDetailsButtonProps {
   return {
     title: `Change #${change.id}`,
-    icon: appIcons.changelog,
-    renderDetails: () => <ChangelogDetails change={change} />,
+    icon: appIcons.changes,
+    renderDetails: () => <ChangeDetails change={change} />,
   };
 }
 
-export const changelogColumns: ColumnDef<DataTableFeatures, Changelog, any>[] = [
+export const changesColumns: ColumnDef<DataTableFeatures, Changes, any>[] = [
   createIdColumn(helper, ({ row }) => changeDetailsProps(row.original)),
   helper.accessor((row) => row.action, {
     id: "action",
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Action" icon={appIcons.changelog} />
+      <DataTableColumnHeader column={column} title="Action" icon={appIcons.changes} />
     ),
-    cell: ({ row }) => <ChangelogActionBadge action={row.original.action} />,
-    meta: { title: "Action", icon: appIcons.changelog },
+    cell: ({ row }) => <ChangeActionBadge action={row.original.action} />,
+    meta: { title: "Action", icon: appIcons.changes },
   }),
   entryColumn,
   weighmentColumn,
+  newWeighmentColumn,
   plateColumn("old_vehicle_number", "Old Vehicle No."),
   plateColumn("new_vehicle_number", "New Vehicle No."),
   helper.accessor((row) => row.entry_type, {
@@ -104,11 +111,14 @@ export const changelogColumns: ColumnDef<DataTableFeatures, Changelog, any>[] = 
     meta: { title: "Changed By Role", icon: SecurityCheckIcon },
   }),
   createTimestampColumn(helper, "created_at", "Changed At"),
-  createMenuActionsColumn(helper, EditableRowActions, ({ row }) => ({
-    detailsTitle: `Change #${row.original.id}`,
-    detailsIcon: appIcons.changelog,
-    renderDetails: changeDetailsProps(row.original).renderDetails,
-    copyText: row.original.reason,
-    copyLabel: "Copy Reason",
-  })),
+  createMenuActionsColumn(helper, EditableRowActions, ({ row }) => {
+    const details = changeDetailsProps(row.original);
+    return {
+      detailsTitle: details.title,
+      detailsIcon: details.icon,
+      renderDetails: details.renderDetails,
+      copyText: row.original.reason,
+      copyLabel: "Copy Reason",
+    };
+  }),
 ];

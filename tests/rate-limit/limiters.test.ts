@@ -11,6 +11,8 @@ const MIGRATION: Record<string, [number, number]> = {
   logout_ip: [30, 15 * MIN],
   device: [20, MIN],
   device_key_fail: [10, 15 * MIN],
+  factory_api: [60, MIN],
+  factory_key_fail: [10, 15 * MIN],
   admin_panel: [5, MIN],
   admin_password_fail: [5, 15 * MIN],
   manual_entry_create: [5, MIN],
@@ -27,8 +29,8 @@ const MIGRATION: Record<string, [number, number]> = {
   read_entries_manual: [30, MIN],
   read_weighments_automatic: [30, MIN],
   read_weighments_manual: [30, MIN],
-  read_changelogs_automatic: [30, MIN],
-  read_changelogs_manual: [30, MIN],
+  read_changes_automatic: [30, MIN],
+  read_changes_manual: [30, MIN],
   read_centers: [30, MIN],
   read_users: [30, MIN],
   read_dashboard: [10, MIN],
@@ -44,5 +46,5 @@ it("holds exactly the migration's limiters, with the same points and windows", (
   );
 
   expect(LIMITERS).toEqual(expected);
-  expect(Object.keys(LIMITERS)).toHaveLength(30);
+  expect(Object.keys(LIMITERS)).toHaveLength(32);
 });

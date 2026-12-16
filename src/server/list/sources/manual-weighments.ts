@@ -9,6 +9,7 @@ import { alias } from "void/schema-d1";
 import { type ManualWeighment, WEIGHMENT_TYPES } from "@/schemas/weighments";
 
 import { type ListDb, type ListSource, SEARCH_TERM } from "../engine.ts";
+import { weighmentChangesJson } from "./changes-sql.ts";
 
 const w = manualWeighments;
 const ie = alias(manualEntries, "ie");
@@ -18,16 +19,8 @@ const oc = alias(centers, "oc");
 const iu = alias(userTable, "iu");
 const ou = alias(userTable, "ou");
 
-/** JSON array of both entries' changelogs, newest first, with the actor. */
-const changelogs = sql<string>`(SELECT json_group_array(json(obj)) FROM (
-  SELECT json_object('id', l.id, 'entry_id', l.entry_id, 'weighment_id', l.weighment_id,
-    'action', l.action, 'entry_type', l.entry_type, 'old_vehicle_number', l.old_vehicle_number,
-    'new_vehicle_number', l.new_vehicle_number, 'reason', l.reason, 'actor_id', l.actor_id,
-    'actor_name', u.name, 'actor_username', u.username, 'actor_role', u.role,
-    'created_at', l.created_at) AS obj
-  FROM manual_changelogs l JOIN "user" u ON u.id = l.actor_id
-  WHERE l.entry_id IN (${w.inEntryId}, ${w.outEntryId})
-  ORDER BY l.created_at DESC, l.id DESC))`;
+/** JSON array of both entries' scoped changes, newest first, with the actor. */
+const changes = weighmentChangesJson("manual", w.id, w.inEntryId, w.outEntryId, w.createdAt);
 
 const projection = {
   id: w.id,
@@ -51,7 +44,7 @@ const projection = {
   out_images: sql<string>`${oe.images}`,
   images: sql<string>`(SELECT json_group_array(value) FROM (
     SELECT value FROM json_each(${ie.images}) UNION ALL SELECT value FROM json_each(${oe.images})))`,
-  changelogs,
+  changes,
   created_at: w.createdAt,
   updated_at: w.updatedAt,
   in_creator_id: ie.creatorId,
@@ -146,11 +139,11 @@ export const manualWeighmentsSource: ListSource<RawManualWeighment, ManualWeighm
       (factoryId) => creatorMatches(oe.creatorId, factoryId),
     ],
   },
-  toRow: ({ in_images, out_images, images, changelogs: logs, ...row }) => ({
+  toRow: ({ in_images, out_images, images, changes: logs, ...row }) => ({
     ...row,
     in_images: JSON.parse(in_images) as string[],
     out_images: JSON.parse(out_images) as string[],
     images: JSON.parse(images) as string[],
-    changelogs: JSON.parse(logs) as ManualWeighment["changelogs"],
+    changes: JSON.parse(logs) as ManualWeighment["changes"],
   }),
 };

@@ -81,7 +81,7 @@ export function seedEntries(sqlite: DatabaseSync) {
              min((SELECT weight FROM automatic_entries WHERE id = 1), (SELECT weight FROM automatic_entries WHERE id = 2)), 'outbound'),
       (5, 6, max((SELECT weight FROM automatic_entries WHERE id = 5), (SELECT weight FROM automatic_entries WHERE id = 6)),
              min((SELECT weight FROM automatic_entries WHERE id = 5), (SELECT weight FROM automatic_entries WHERE id = 6)), 'outbound');
-    INSERT INTO automatic_changelogs
+    INSERT INTO automatic_changes
       (entry_id, weighment_id, action, entry_type, old_vehicle_number, new_vehicle_number, reason, actor_id, created_at) VALUES
       (3, NULL, 'plate_correction', 'in', 'MH12AB0000', 'MH12AB1234', 'wrong plate', 'admin-1', '2026-12-14T09:00:00.000Z'),
       (1, 1, 'plate_correction', 'in', 'MH12AB0000', 'KA01CD5678', 'wrong plate', 'manager-1', '2026-12-14T10:00:00.000Z'),

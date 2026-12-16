@@ -24,7 +24,7 @@ export function buildQueryParams({
 }: TableQueryState): Record<string, string> {
   return {
     page: String(pagination.pageIndex + 1),
-    pageSize: String(pagination.pageSize),
+    page_size: String(pagination.pageSize),
     sort:
       sorting.length > 0
         ? sorting.map((s) => `${s.id}.${s.desc ? "desc" : "asc"}`).join(",")

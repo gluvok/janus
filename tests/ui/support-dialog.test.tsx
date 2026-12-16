@@ -121,7 +121,7 @@ describe("GuidebookDialog", () => {
     const nav = screen.getByRole("navigation", { name: "Guidebook topics" });
 
     fireEvent.click(within(nav).getByRole("button", { name: "Correcting a plate" }));
-    expect(screen.getByText(/changelog holds a plate correction/)).toBeTruthy();
+    expect(screen.getByText(/Changes holds a plate correction/)).toBeTruthy();
     expect(screen.getByText(/equal weights, the new weighment is void/)).toBeTruthy();
   });
 

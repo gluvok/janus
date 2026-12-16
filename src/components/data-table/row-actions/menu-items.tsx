@@ -104,11 +104,11 @@ export function DownloadPdfMenuItem({
   );
 }
 
-export function ChangelogMenuItem({ onClick }: { onClick: () => void }) {
+export function ChangesMenuItem({ onClick }: { onClick: () => void }) {
   return (
     <DropdownMenuItem onClick={onClick} className="gap-2 text-xs cursor-pointer">
       <HugeiconsIcon icon={TransactionHistoryIcon} className="size-3.5 text-muted-foreground" />
-      <span>View Changelog</span>
+      <span>View Changes</span>
     </DropdownMenuItem>
   );
 }

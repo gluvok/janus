@@ -177,9 +177,9 @@ async function main() {
     `  • Existing Admins:    ${existingAdmins.length} → Next Admin:   '${adminUsername}'`,
   );
 
-  // The factory's id is assigned by the insert, so later rows look it up by its unique key.
-  // Nothing authenticates with a factory key; the column is required and unique.
-  const factoryKeyHash = sha256Hex(crypto.randomBytes(32));
+  // Only the SHA-256 hash is stored; the raw factory key is printed once below for /api/v1 reads.
+  const rawFactoryKey = crypto.randomBytes(32).toString("hex");
+  const factoryKeyHash = sha256Hex(rawFactoryKey);
   const factoryId = new Raw(`(SELECT id FROM factories WHERE api_key_hash = '${factoryKeyHash}')`);
 
   const staff = sqlRows(
@@ -239,7 +239,7 @@ async function main() {
   console.log("🎉 Client Onboarding Completed Successfully!");
   console.log("=================================================");
   console.log("📋 Summary of Provisioned Resources:");
-  console.log(`  • Factory:   ${factory.name} (ID: ${factory.id})`);
+  console.log(`  • Factory:   ${factory.name} (ID: ${factory.id}) ➜ API Key: ${rawFactoryKey}`);
   console.log(`  • Admin:     ${adminUsername} / ${adminPassword}`);
   console.log("  • Centers & Scale API Keys:");
   for (const center of createdCenters) {

@@ -52,7 +52,7 @@ describe("pagination", () => {
   test("default page is 15 rows of the newest entries, from 2 queries", async () => {
     const { list, log } = seeded();
     const result = await list("");
-    expect(result).toMatchObject({ totalCount: 12, page: 1, pageSize: 15, totalPages: 1 });
+    expect(result).toMatchObject({ total_count: 12, page: 1, page_size: 15, total_pages: 1 });
     expect(result.data).toHaveLength(12);
     // Default sort created_at desc, ties broken by id desc.
     expect(ids(result.data).slice(0, 3)).toEqual([11, 7, 3]);
@@ -61,17 +61,17 @@ describe("pagination", () => {
 
   test("a page past the end is empty and keeps the real total", async () => {
     const { list } = seeded();
-    const result = await list("page=9&pageSize=5");
-    expect(result).toEqual({ data: [], totalCount: 12, page: 9, pageSize: 5, totalPages: 3 });
-    const huge = await list("page=90071992547409&pageSize=100");
-    expect(huge).toMatchObject({ data: [], totalCount: 12, page: 90071992547409 });
+    const result = await list("page=9&page_size=5");
+    expect(result).toEqual({ data: [], total_count: 12, page: 9, page_size: 5, total_pages: 3 });
+    const huge = await list("page=90071992547409&page_size=100");
+    expect(huge).toMatchObject({ data: [], total_count: 12, page: 90071992547409 });
   });
 
   test("all returns every matching row in one query", async () => {
     const { list, log } = seeded();
-    const result = await list("pageSize=2&type=in", { all: true });
+    const result = await list("page_size=2&type=in", { all: true });
     expect(ids(result.data).sort((a, b) => a - b)).toEqual([1, 3, 5, 7, 9, 11]);
-    expect(result).toMatchObject({ totalCount: 6, page: 1, pageSize: 6, totalPages: 1 });
+    expect(result).toMatchObject({ total_count: 6, page: 1, page_size: 6, total_pages: 1 });
     expect(log).toHaveLength(1);
   });
 
@@ -124,7 +124,7 @@ describe("search and facets SQL", () => {
     expect(ids(result.data).sort((a, b) => a - b)).toEqual([2, 4, 6, 8, 10, 12]);
     expect(log[0]?.sql).toContain("IN (SELECT sc.id FROM centers sc");
     // "Center Two A" is factory two's: no factory one row may match through it.
-    expect((await list("search=center two")).totalCount).toBe(0);
+    expect((await list("search=center two")).total_count).toBe(0);
   });
 
   test("the relation subquery binds the session factory in its own slot", async () => {
@@ -144,14 +144,14 @@ describe("search and facets SQL", () => {
     // 2: id 2, weighment 2 (entries 5, 6), and plate MH12AB1234 (entries 3, 6, 9, 12).
     expect(ids((await list("search=2")).data).sort((a, b) => a - b)).toEqual([2, 3, 5, 6, 9, 12]);
     expect(ids((await list("search=303")).data)).toEqual([3]);
-    expect((await list("search=OU")).totalCount).toBe(6);
+    expect((await list("search=OU")).total_count).toBe(6);
   });
 
   test("only plain decimals reach the weight column (101 is entry 1's weight)", async () => {
     const { list } = seeded();
     expect(ids((await list("search=101")).data)).toEqual([1]);
     for (const term of ["1.01e2", "0x65", "Infinity"]) {
-      expect((await list(`search=${term}`)).totalCount).toBe(0);
+      expect((await list(`search=${term}`)).total_count).toBe(0);
     }
   });
 
@@ -166,7 +166,7 @@ describe("search and facets SQL", () => {
 
   test("a sent id facet with no usable id matches nothing", async () => {
     const { list } = seeded();
-    expect((await list("id=abc")).totalCount).toBe(0);
+    expect((await list("id=abc")).total_count).toBe(0);
   });
 
   test("date range: a date-only to covers the whole day", async () => {
@@ -192,7 +192,7 @@ test("maximum-size input stays within 100 bound parameters", async () => {
       .join(","),
   });
   const result = await list(query.toString());
-  expect(result.totalCount).toBe(0);
+  expect(result.total_count).toBe(0);
   expect(log).toHaveLength(2);
   for (const statement of log) {
     const placeholders = statement.sql.match(/\?(?!\d)/g)?.length ?? 0;
@@ -225,7 +225,7 @@ describe("oracle", () => {
         async (page, pageSize, cols, asc) => {
           const rules = cols.map((col, i) => ({ col, ascending: asc[i] ?? true }));
           const sort = rules.map((r) => `${r.col}.${r.ascending ? "asc" : "desc"}`).join(",");
-          const result = await list(`page=${page}&pageSize=${pageSize}&sort=${sort}`);
+          const result = await list(`page=${page}&page_size=${pageSize}&sort=${sort}`);
 
           const expected = [...truth].sort((a, b) => {
             for (const { col, ascending } of rules) {
@@ -241,7 +241,7 @@ describe("oracle", () => {
           expect(ids(result.data)).toEqual(
             expected.slice(offset, offset + pageSize).map((row) => row.id),
           );
-          expect(result.totalCount).toBe(12);
+          expect(result.total_count).toBe(12);
         },
       ),
       { numRuns: 60 },
@@ -291,7 +291,7 @@ describe("search term slot", () => {
       ).rejects.toThrow(/search term/);
       expect(log).toHaveLength(0);
       // Without a search there is no ?1, so the same source still lists.
-      expect((await runList(db, source, new URLSearchParams(""), 1, { all })).totalCount).toBe(12);
+      expect((await runList(db, source, new URLSearchParams(""), 1, { all })).total_count).toBe(12);
     },
   );
 

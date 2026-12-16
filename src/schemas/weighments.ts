@@ -21,9 +21,17 @@ export function manualWeightSchema(requiredError: string) {
     .max(MAX_WEIGHT_KG, { error: "Weight must not exceed 99,999,999 kg." });
 }
 
-export const WEIGHMENT_TYPES = ["inbound", "outbound", "void"] as const;
+export const WEIGHMENT_TYPES = ["inbound", "outbound", "void", "split"] as const;
 export type WeighmentType = (typeof WEIGHMENT_TYPES)[number];
 export const weighmentTypeSchema = z.enum(WEIGHMENT_TYPES);
+
+export const MANUAL_WEIGHMENT_TYPES = ["inbound", "outbound", "void"] as const;
+export type ManualWeighmentType = (typeof MANUAL_WEIGHMENT_TYPES)[number];
+
+/** Void entries and void/split weighments are kept only as history: no slip download or edits. */
+export function isRetiredRecordType(type: string): boolean {
+  return type === "void" || type === "split";
+}
 
 const kg = z.int().positive().max(MAX_WEIGHT_KG);
 const r2Keys = z.array(z.string().min(1));
@@ -51,14 +59,14 @@ const baseWeighmentFields = {
   in_images: r2Keys,
   out_images: r2Keys,
   images: r2Keys,
-  changelogs: z.array(recordChangeSchema),
+  changes: z.array(recordChangeSchema),
   created_at: z.string(),
   updated_at: z.string(),
 };
 
 export const automaticWeighmentSchema = z.strictObject({
   ...baseWeighmentFields,
-  /** A plate_correction changelog exists for either entry (amendment F6). */
+  /** A plate_correction change exists for either entry (amendment F6). */
   plate_edited: z.boolean(),
 });
 

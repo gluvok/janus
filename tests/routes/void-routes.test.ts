@@ -93,8 +93,8 @@ async function call(post: unknown, body: unknown) {
     : { status: 200, body: result };
 }
 
-const changelogs = (mode: string) =>
-  (db.prepare(`SELECT count(*) AS n FROM ${mode}_changelogs`).get() as { n: number }).n;
+const changes = (mode: string) =>
+  (db.prepare(`SELECT count(*) AS n FROM ${mode}_changes`).get() as { n: number }).n;
 
 const recordType = (mode: string, target: string, id: number) =>
   (db.prepare(`SELECT type FROM ${mode}_${target} WHERE id = ?`).get(id) as { type: string }).type;
@@ -118,7 +118,7 @@ describe.each(ROUTES)("POST /api/$name/void", ({ post, mode, target }) => {
 
     expect(res).toEqual({ status: 200, body: { success: true, message } });
     expect(recordType(mode, target, ids[target])).toBe("void");
-    expect(changelogs(mode)).toBe(affected);
+    expect(changes(mode)).toBe(affected);
   });
 
   it("operator gets 403 and nothing changes", async () => {
@@ -129,7 +129,7 @@ describe.each(ROUTES)("POST /api/$name/void", ({ post, mode, target }) => {
 
     expect(res).toEqual({ status: 403, body: { error: "Forbidden" } });
     expect(recordType(mode, target, ids[target])).not.toBe("void");
-    expect(changelogs(mode)).toBe(0);
+    expect(changes(mode)).toBe(0);
   });
 
   it("another factory's id is 404 and nothing changes", async () => {
@@ -141,7 +141,7 @@ describe.each(ROUTES)("POST /api/$name/void", ({ post, mode, target }) => {
     const label = target === "entries" ? "Entry" : "Weighment";
     expect(res).toEqual({ status: 404, body: { error: `${label} not found.` } });
     expect(recordType(mode, target, ids[target])).not.toBe("void");
-    expect(changelogs(mode)).toBe(0);
+    expect(changes(mode)).toBe(0);
   });
 
   it.each([
@@ -155,7 +155,7 @@ describe.each(ROUTES)("POST /api/$name/void", ({ post, mode, target }) => {
 
     expect(res.status).toBe(400);
     if (error) expect(res.body).toEqual({ error });
-    expect(changelogs(mode)).toBe(0);
+    expect(changes(mode)).toBe(0);
   });
 
   it("no session is 401", async () => {

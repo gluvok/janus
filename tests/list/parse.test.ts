@@ -19,28 +19,28 @@ const DEFAULT = { col: "created_at", ascending: false };
 
 describe("pagination (MIG tests/validation/query-params.test.ts)", () => {
   test("bad values fall back to page 1 and 15 rows", () => {
-    expect(paginationQuerySchema.parse({ page: "invalid", pageSize: "999" })).toEqual({
+    expect(paginationQuerySchema.parse({ page: "invalid", page_size: "999" })).toEqual({
       page: 1,
-      pageSize: 15,
+      page_size: 15,
     });
-    expect(paginationQuerySchema.parse({ page: "3", pageSize: "25" })).toEqual({
+    expect(paginationQuerySchema.parse({ page: "3", page_size: "25" })).toEqual({
       page: 3,
-      pageSize: 25,
+      page_size: 25,
     });
   });
 
-  test("bounds: page >= 1, pageSize 1..100, offset from page", () => {
-    expect(parsePagination(params("page=0&pageSize=0"))).toEqual({
+  test("bounds: page >= 1, page_size 1..100, offset from page", () => {
+    expect(parsePagination(params("page=0&page_size=0"))).toEqual({
       page: 1,
-      pageSize: 15,
+      page_size: 15,
       offset: 0,
     });
-    expect(parsePagination(params("page=4&pageSize=100"))).toEqual({
+    expect(parsePagination(params("page=4&page_size=100"))).toEqual({
       page: 4,
-      pageSize: 100,
+      page_size: 100,
       offset: 300,
     });
-    expect(parsePagination(params("pageSize=101")).pageSize).toBe(15);
+    expect(parsePagination(params("page_size=101")).page_size).toBe(15);
     expect(parsePagination(params("page=1.5")).page).toBe(1);
   });
 
@@ -159,10 +159,10 @@ test("property: any query string parses without throwing, inside the allowlist a
       const search = new URLSearchParams(pairs);
       const rules = parseSorting(search, ALLOWED, DEFAULT);
       for (const rule of rules) expect(Object.hasOwn(ALLOWED, rule.col)).toBe(true);
-      const { page, pageSize } = parsePagination(search);
+      const { page, page_size } = parsePagination(search);
       expect(page).toBeGreaterThanOrEqual(1);
-      expect(pageSize).toBeGreaterThanOrEqual(1);
-      expect(pageSize).toBeLessThanOrEqual(100);
+      expect(page_size).toBeGreaterThanOrEqual(1);
+      expect(page_size).toBeLessThanOrEqual(100);
       expect(Array.from(normalizeSearch(search.get("search")) ?? "").length).toBeLessThanOrEqual(
         100,
       );

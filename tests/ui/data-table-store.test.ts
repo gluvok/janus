@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
-import { renderHook } from "@testing-library/react";
 import fc from "fast-check";
 import { beforeEach, expect, test } from "vitest";
 
 import { getDefaultTableState, type TableItemState } from "@/lib/table/strategy";
 import { useDataTableStore } from "@/stores/data-table";
 import { mergePersistedTables } from "@/stores/data-table/merge-persisted";
-import { useTableHydrated } from "@/stores/data-table/use-table-hydrated";
 
 const TABLE_ID = "test_table";
 const OTHER_ID = "other_table";
@@ -100,12 +98,6 @@ test("state saved by an earlier visit is loaded when the store is created", asyn
 
   expect(store().tables.users?.search).toBe("asha");
   expect(store().tables.users?.sorting).toEqual([{ id: "id", desc: true }]);
-});
-
-test("the table is hydrated on the first render, because pages never render on the server", () => {
-  const { result } = renderHook(() => useTableHydrated());
-
-  expect(result.current).toBe(true);
 });
 
 test("changing one table leaves the defaults and other tables alone", () => {

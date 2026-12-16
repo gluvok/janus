@@ -1,5 +1,5 @@
 /**
- * Test data seeder: factories, users, centers, entries with photos, weighments and changelogs,
+ * Test data seeder: factories, users, centers, entries with photos, weighments and changes,
  * written to D1 in one SQL run.
  *
  *   pnpm seed:test --reset    reset the local database first (drops all local data)
@@ -14,11 +14,11 @@
 import { spawnSync } from "node:child_process";
 import { insertSql, isEmpty, parseTarget, runSql } from "../sql.ts";
 import { buildCenters } from "./centers.ts";
-import { applyChangelogs } from "./changelogs.ts";
+import { applyChanges } from "./changes.ts";
 import { type EntryGroup, buildEntries } from "./entries.ts";
 import { buildFactories } from "./factories.ts";
 import { uploadPhotos } from "./photos.ts";
-import type { SeedContext } from "./types.ts";
+import type { ManualWeighmentRow, SeedContext, WeighmentRow } from "./types.ts";
 import { buildUsers } from "./users.ts";
 import { pairEntries } from "./weighments.ts";
 
@@ -55,7 +55,12 @@ async function main() {
   }
 
   console.log("\n🏭 Building factories, users and centers...");
-  const { rows: factories, primaryFactoryId, secondaryFactoryId } = buildFactories();
+  const {
+    rows: factories,
+    primaryFactoryId,
+    secondaryFactoryId,
+    rawApiKeys: factoryApiKeys,
+  } = buildFactories();
   const users = await buildUsers({ primaryFactoryId, secondaryFactoryId });
   const centers = buildCenters({ primaryFactoryId, secondaryFactoryId });
 
@@ -67,13 +72,13 @@ async function main() {
     secondaryCenterIds: centers.secondaryCenterIds,
   };
 
-  console.log("⚖️ Building entries, weighments and changelogs...");
+  console.log("⚖️ Building entries, weighments and changes...");
   const entries = buildEntries(ctx);
-  const weighments = {
+  const weighments: { automatic: WeighmentRow[]; manual: ManualWeighmentRow[] } = {
     automatic: pairEntries(entries.automatic),
     manual: pairEntries(entries.manual),
   };
-  const changelogs = applyChangelogs({ ctx, entries, weighments });
+  const changes = applyChanges({ ctx, entries, weighments });
 
   // The upload route only exists in local development.
   const uploaded = target.remote ? new Set<string>() : await uploadPhotos(entries.photoTargets);
@@ -99,8 +104,8 @@ async function main() {
       ...insertSql("manual_entries", manualEntries),
       ...insertSql("automatic_weighments", weighments.automatic),
       ...insertSql("manual_weighments", weighments.manual),
-      ...insertSql("automatic_changelogs", changelogs.automatic),
-      ...insertSql("manual_changelogs", changelogs.manual),
+      ...insertSql("automatic_changes", changes.automatic),
+      ...insertSql("manual_changes", changes.manual),
     ],
     target,
   );
@@ -117,12 +122,16 @@ async function main() {
     `  • ${weighments.automatic.length} automatic and ${weighments.manual.length} manual weighments`,
   );
   console.log(
-    `  • ${changelogs.automatic.length} automatic and ${changelogs.manual.length} manual changelogs`,
+    `  • ${changes.automatic.length} automatic and ${changes.manual.length} manual changes`,
   );
   console.log(`  • ${uploaded.size} photos`);
   console.log(
     "  • Logins: admin1/admin123, manager1/manager123, operator1/operator123 (and Apex: admin2, manager2, operatorApex1)",
   );
+  console.log("  • Factory API keys:");
+  for (const factory of factories) {
+    console.log(`    - ${factory.name} (ID: ${factory.id}) ➜ ${factoryApiKeys.get(factory.id!)}`);
+  }
   console.log("  • Center API keys:");
   for (const center of centers.rows) {
     console.log(`    - ${center.name} (ID: ${center.id}) ➜ ${centers.rawApiKeys.get(center.id)}`);

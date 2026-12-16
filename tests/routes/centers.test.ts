@@ -86,7 +86,7 @@ test("GET lists only the session factory's centers with exactly four columns", a
   const { status, body } = await call(GET, ORIGIN);
 
   expect(status).toBe(200);
-  expect(body).toMatchObject({ totalCount: 2, page: 1, pageSize: 15, totalPages: 1 });
+  expect(body).toMatchObject({ total_count: 2, page: 1, page_size: 15, total_pages: 1 });
   expect(body.data.map((row: { name: string }) => row.name)).toEqual([
     "Center One B",
     "Center One A",
@@ -98,7 +98,7 @@ test("GET lists only the session factory's centers with exactly four columns", a
 });
 
 test("GET never returns an api_key_hash, a factory id or another factory's center", async () => {
-  for (const query of ["", "?all=true", "?search=center", "?sort=name.asc&pageSize=1"]) {
+  for (const query of ["", "?all=true", "?search=center", "?sort=name.asc&page_size=1"]) {
     const { body } = await call(GET, `${ORIGIN}${query}`);
     const text = JSON.stringify(body);
     expect(text).not.toContain("api_key_hash");
@@ -114,7 +114,7 @@ test("GET is scoped for factory two too, and a search cannot reach across factor
   expect(own.body.data.map((row: { name: string }) => row.name)).toEqual(["Center Two A"]);
 
   const cross = await call(GET, `${ORIGIN}?search=Center One`);
-  expect(cross.body).toMatchObject({ data: [], totalCount: 0 });
+  expect(cross.body).toMatchObject({ data: [], total_count: 0 });
 });
 
 test("GET all=true answers just { data }; search and sort apply", async () => {

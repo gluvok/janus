@@ -55,7 +55,7 @@ test("fetchRecordsById asks for the ids in one page, once, and maps rows by id",
   expect(get).toHaveBeenCalledTimes(1);
   expect(get).toHaveBeenCalledWith(
     "/api/weighments/automatic",
-    expect.objectContaining({ query: { id: "1,2", pageSize: "2" }, retry: 0 }),
+    expect.objectContaining({ query: { id: "1,2", page_size: "2" }, retry: 0 }),
   );
   expect([...byId.keys()]).toEqual([1, 2]);
   expect(byId.get(2)).toBe(rows[1]);
@@ -71,7 +71,7 @@ test("fetchRecordsById reads 100 ids per request, so a large batch is not cut sh
   const byId = await fetchRecordsById("/api/entries/manual", ids);
 
   expect(
-    get.mock.calls.map(([, o]) => (o as { query: { pageSize: string } }).query.pageSize),
+    get.mock.calls.map(([, o]) => (o as { query: { page_size: string } }).query.page_size),
   ).toEqual(["100", "50"]);
   expect(byId.size).toBe(150);
 });

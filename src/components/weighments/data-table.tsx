@@ -27,13 +27,13 @@ async function fetchWeighments(
   mode: EntityMode,
   params: Record<string, string>,
   signal: AbortSignal,
-): Promise<{ data: Weighment[]; totalCount: number }> {
+): Promise<{ data: Weighment[]; total_count: number }> {
   const options = { query: params, retry: 0, signal };
   const page =
     mode === "automatic"
       ? await fetch("/api/weighments/automatic", options)
       : await fetch("/api/weighments/manual", options);
-  return { data: page.data as Weighment[], totalCount: page.totalCount };
+  return { data: page.data as Weighment[], total_count: page.total_count };
 }
 
 export function WeighmentsDataTable({ mode }: { mode: EntityMode }) {
@@ -60,7 +60,7 @@ export function WeighmentsDataTable({ mode }: { mode: EntityMode }) {
     onCorrectPlate: canEditPlate ? dialogs.onCorrectPlate : undefined,
     canVoid,
     onVoid: dialogs.onVoid,
-    onViewChangelog: dialogs.onViewChangelog,
+    onViewChanges: dialogs.onViewChanges,
   };
 
   // The void and plate dialogs refresh the table by this id.

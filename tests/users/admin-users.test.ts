@@ -239,7 +239,7 @@ describe("DELETE", () => {
       status: 409,
       body: {
         error:
-          "Cannot delete user account(s) that have created manual entries, changelog records or support requests.",
+          "Cannot delete user account(s) that have created manual entries, change records or support requests.",
       },
     });
     expect(snapshot()).toEqual(before);

@@ -1,34 +1,43 @@
 /**
- * Voids and plate corrections on a few seeded records, applied the way the app applies them:
- * each changelog row records the entry as it was before the change, and the entry and
+ * Voids, plate corrections and a split applied the way the app applies them:
+ * each change row records the entry as it was before the change, and the entry and
  * weighment rows are updated to match.
  */
 
 import type { Row } from "../sql.ts";
 import { requireUserId } from "./constants.ts";
 import type { EntryGroup } from "./entries.ts";
-import type { AutomaticEntryRow, ManualEntryRow, SeedContext, WeighmentRow } from "./types.ts";
+import type {
+  AutomaticEntryRow,
+  ManualEntryRow,
+  ManualWeighmentRow,
+  SeedContext,
+  WeighmentRow,
+} from "./types.ts";
 
 type Entry = AutomaticEntryRow | ManualEntryRow;
-type ChangelogRow = Row<"automatic_changelogs">;
+type ChangeRow = Row<"automatic_changes">;
+type ManualChangeRow = Row<"manual_changes">;
 
 /** The changeable weighments and unpaired entries of one factory, picked out by its centers. */
-function forFactory<T extends Entry>(
+function forFactory<T extends Entry, W extends WeighmentRow>(
   centerIds: number[],
   group: EntryGroup<T>,
-  weighments: WeighmentRow[],
-): { weighments: WeighmentRow[]; standalone: T[] } {
+  weighments: W[],
+): { weighments: W[]; standalone: T[] } {
   const inCenters = (entry: T) => centerIds.includes(entry.centerId);
   const inEntryIds = new Set(group.pairedInEntries.filter(inCenters).map((entry) => entry.id));
   return {
-    // Pairs seeded with equal weights are created void, and a void record can't be changed.
-    weighments: weighments.filter((w) => inEntryIds.has(w.inEntryId) && w.type !== "void"),
+    // Pairs seeded with equal weights are created void, and a void or split record can't be changed.
+    weighments: weighments.filter(
+      (w) => inEntryIds.has(w.inEntryId) && w.type !== "void" && w.type !== "split",
+    ),
     standalone: group.standaloneEntries.filter(inCenters),
   };
 }
 
-class Changes {
-  readonly rows: ChangelogRow[] = [];
+class Changes<TAction extends "void" | "plate_correction" | "split"> {
+  readonly rows: (Omit<ChangeRow, "action"> & { action: TAction })[] = [];
   private readonly byId: Map<number, Entry>;
   private readonly now: string;
 
@@ -47,10 +56,14 @@ class Changes {
     return entry;
   }
 
-  private log(entry: Entry, change: Omit<ChangelogRow, "entryId" | "entryType" | "createdAt">) {
+  private log(
+    entry: Entry,
+    change: Omit<ChangeRow, "entryId" | "entryType" | "createdAt" | "action"> & { action: TAction },
+  ) {
     this.rows.push({
       entryId: entry.id,
       weighmentId: change.weighmentId,
+      newWeighmentId: change.newWeighmentId,
       action: change.action,
       entryType: entry.type,
       oldVehicleNumber: change.oldVehicleNumber,
@@ -66,7 +79,8 @@ class Changes {
       if (entry.vehicleNumber === plate) continue;
       this.log(entry, {
         weighmentId: w.id,
-        action: "plate_correction",
+        newWeighmentId: w.id,
+        action: "plate_correction" as TAction,
         oldVehicleNumber: entry.vehicleNumber,
         newVehicleNumber: plate,
         reason,
@@ -81,7 +95,8 @@ class Changes {
   correctEntryPlate(entry: Entry, plate: string, actorId: string, reason: string) {
     this.log(entry, {
       weighmentId: null,
-      action: "plate_correction",
+      newWeighmentId: null,
+      action: "plate_correction" as TAction,
       oldVehicleNumber: entry.vehicleNumber,
       newVehicleNumber: plate,
       reason,
@@ -90,13 +105,45 @@ class Changes {
     Object.assign(entry, { vehicleNumber: plate, updatedAt: this.now });
   }
 
+  /**
+   * Corrects a paired in-entry to a unique plate: marks its weighment split (keeping it as
+   * history), logs the plate correction on the target entry and `split` on its former partner, and
+   * resets the partner to unpaired `in`.
+   */
+  splitWeighmentByInEntry(w: WeighmentRow, plate: string, actorId: string, reason: string) {
+    const inEntry = this.entry(w.inEntryId);
+    const outEntry = this.entry(w.outEntryId);
+    this.log(inEntry, {
+      weighmentId: w.id,
+      newWeighmentId: null,
+      action: "plate_correction" as TAction,
+      oldVehicleNumber: inEntry.vehicleNumber,
+      newVehicleNumber: plate,
+      reason,
+      actorId,
+    });
+    this.log(outEntry, {
+      weighmentId: w.id,
+      newWeighmentId: null,
+      action: "split" as TAction,
+      oldVehicleNumber: null,
+      newVehicleNumber: null,
+      reason,
+      actorId,
+    });
+    Object.assign(inEntry, { vehicleNumber: plate, type: "in", updatedAt: this.now });
+    Object.assign(outEntry, { type: "in", updatedAt: this.now });
+    Object.assign(w, { type: "split", updatedAt: this.now });
+  }
+
   voidWeighment(w: WeighmentRow, actorId: string, reason: string) {
     const entries = [this.entry(w.inEntryId), this.entry(w.outEntryId)];
     // Logged first, so entry_type records each entry's type before the void.
     for (const entry of entries) {
       this.log(entry, {
         weighmentId: w.id,
-        action: "void",
+        newWeighmentId: w.id,
+        action: "void" as TAction,
         oldVehicleNumber: null,
         newVehicleNumber: null,
         reason,
@@ -110,7 +157,8 @@ class Changes {
   voidEntry(entry: Entry, actorId: string, reason: string) {
     this.log(entry, {
       weighmentId: null,
-      action: "void",
+      newWeighmentId: null,
+      action: "void" as TAction,
       oldVehicleNumber: null,
       newVehicleNumber: null,
       reason,
@@ -120,18 +168,18 @@ class Changes {
   }
 }
 
-export function applyChangelogs({
+export function applyChanges({
   ctx,
   entries,
   weighments,
 }: {
   ctx: SeedContext;
   entries: { automatic: EntryGroup<AutomaticEntryRow>; manual: EntryGroup<ManualEntryRow> };
-  weighments: { automatic: WeighmentRow[]; manual: WeighmentRow[] };
-}): { automatic: ChangelogRow[]; manual: Row<"manual_changelogs">[] } {
+  weighments: { automatic: WeighmentRow[]; manual: ManualWeighmentRow[] };
+}): { automatic: ChangeRow[]; manual: ManualChangeRow[] } {
   const now = new Date().toISOString();
-  const automatic = new Changes(entries.automatic, now);
-  const manual = new Changes(entries.manual, now);
+  const automatic = new Changes<"void" | "plate_correction" | "split">(entries.automatic, now);
+  const manual = new Changes<"void" | "plate_correction">(entries.manual, now);
 
   const factories = [
     {
@@ -174,6 +222,14 @@ export function applyChangelogs({
       `MH12ZZ${String(auto.standalone[0].id).padStart(4, "0")}`,
       factory.manager,
       "Plate was covered in mud, read from the photo",
+    );
+    // Correcting a paired entry marks its weighment split: the entry gets a plate correction row
+    // and its former partner a split row. The plate is unique, so neither re-pairs.
+    automatic.splitWeighmentByInEntry(
+      auto.weighments[2],
+      `MH12ZY${String(auto.weighments[2].inEntryId).padStart(4, "0")}`,
+      factory.manager,
+      "Plate read from the wrong vehicle in the queue",
     );
     automatic.voidWeighment(
       auto.weighments[1],

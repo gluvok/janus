@@ -9,14 +9,12 @@ export function GuidebookTopic({ section }: { section: GuidebookSection }) {
     >
       <div className="flex items-center gap-3">
         <DialogIconBadge icon={section.icon} />
-        <div className="flex flex-col gap-1">
-          <h3
-            id="guidebook-topic"
-            className="font-heading text-base/tight font-semibold tracking-tight text-balance text-foreground"
-          >
-            {section.title}
-          </h3>
-        </div>
+        <h3
+          id="guidebook-topic"
+          className="font-heading text-base/tight font-semibold tracking-tight text-balance text-foreground"
+        >
+          {section.title}
+        </h3>
       </div>
       {section.content}
     </section>

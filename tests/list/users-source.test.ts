@@ -71,13 +71,13 @@ test("the list never returns another factory's user, whatever the search or face
   }
   const two = await list("", "two");
   expect(two.data.map((row) => row.id).sort()).toEqual(["admin-2", ...staffIds("two")].sort());
-  expect(two.totalCount).toBe(3);
+  expect(two.total_count).toBe(3);
 });
 
 test("default sort is id desc; search covers name, username and role; role is a facet", async () => {
-  const { data, totalCount } = await list();
+  const { data, total_count } = await list();
   // Factory one: 3 text-id users + 5 staff.
-  expect(totalCount).toBe(8);
+  expect(total_count).toBe(8);
   const ids = data.map((row) => row.id);
   expect(ids).toEqual([...ids].sort().reverse());
 
@@ -101,7 +101,7 @@ test("default sort is id desc; search covers name, username and role; role is a 
 });
 
 test("the date range compares ms dates as ISO", async () => {
-  expect((await list("from=2030-01-01&to=2030-01-01")).totalCount).toBe(8);
-  expect((await list("from=2030-01-02")).totalCount).toBe(0);
-  expect((await list("to=2029-12-31")).totalCount).toBe(0);
+  expect((await list("from=2030-01-01&to=2030-01-01")).total_count).toBe(8);
+  expect((await list("from=2030-01-02")).total_count).toBe(0);
+  expect((await list("to=2029-12-31")).total_count).toBe(0);
 });

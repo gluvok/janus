@@ -25,7 +25,7 @@ test("every row matches the B5 automatic entry schema", async () => {
   for (const row of rows.values()) expect(() => automaticEntrySchema.parse(row)).not.toThrow();
 });
 
-test("paired entries carry the weighment, its linked entry and both entries' changelogs", async () => {
+test("paired entries carry the weighment, its linked entry and both entries' changes", async () => {
   const { rows } = await listAll();
   const one = rows.get(1);
   expect(one).toMatchObject({
@@ -53,8 +53,8 @@ test("paired entries carry the weighment, its linked entry and both entries' cha
     out_center_name: "Center One B",
     plate_edited: true,
   });
-  expect(one?.weighment?.changelogs.map((log) => log.entry_id)).toEqual([1]);
-  expect(one?.changelogs[0]).toMatchObject({
+  expect(one?.weighment?.changes.map((log) => log.entry_id)).toEqual([1]);
+  expect(one?.changes[0]).toMatchObject({
     action: "plate_correction",
     actor_id: "manager-1",
     actor_role: "manager",
@@ -64,7 +64,7 @@ test("paired entries carry the weighment, its linked entry and both entries' cha
     is_linked: false,
     weighment: null,
     linked_entry_id: null,
-    changelogs: [],
+    changes: [],
   });
 });
 
@@ -73,8 +73,32 @@ test("plate_edited: own correction, or one on the current weighment (F6); a void
   const edited = [...rows.values()].filter((row) => row.plate_edited).map((row) => row.id);
   // 3: own correction. 1: own correction carrying weighment 1. 2: only through weighment 1.
   expect(edited.sort((a, b) => a - b)).toEqual([1, 2, 3]);
-  expect(rows.get(5)?.changelogs[0]?.action).toBe("void");
+  expect(rows.get(5)?.changes[0]?.action).toBe("void");
   expect(rows.get(6)?.weighment?.plate_edited).toBe(false);
+});
+
+test("split weighments are ignored by entry pairing and rows never duplicate", async () => {
+  const { db, sqlite } = openListDb();
+  const tenants = seedEntries(sqlite);
+  // Seed a split weighment referencing entry 1 & 2 alongside the active weighment (id 1).
+  sqlite.exec(`
+    INSERT INTO automatic_weighments (in_entry_id, out_entry_id, gross, tare, type)
+      VALUES (1, 2, 202, 101, 'split');
+    INSERT INTO automatic_weighments (in_entry_id, out_entry_id, gross, tare, type)
+      VALUES (3, 4, 303, 104, 'split');`);
+  const res = await runList(
+    db,
+    automaticEntriesSource,
+    new URLSearchParams(),
+    tenants.factories.one,
+    { all: true },
+  );
+  const byId = new Map(res.data.map((row) => [row.id, row]));
+  expect(res.data).toHaveLength(12);
+  expect(byId.get(1)?.weighment_id).toBe(1);
+  expect(byId.get(1)?.weighment?.type).toBe("outbound");
+  expect(byId.get(3)?.weighment_id).toBeNull();
+  expect(byId.get(3)?.is_linked).toBe(false);
 });
 
 test("two factories: every registered source returns only the session factory's rows", async () => {
@@ -94,17 +118,17 @@ test("two factories: every registered source returns only the session factory's 
         "search=center",
         `center_id=${tenants.centers.two}`,
       ]) {
-        const { data, totalCount } = await runList(
+        const { data, total_count } = await runList(
           db,
           source,
           new URLSearchParams(query),
           factoryId,
         );
         expect(data.every((row) => row.factory_id === factoryId)).toBe(true);
-        expect(totalCount).toBeLessThanOrEqual(expected);
+        expect(total_count).toBeLessThanOrEqual(expected);
       }
-      const { totalCount } = await runList(db, source, new URLSearchParams(""), factoryId);
-      expect(totalCount).toBe(expected);
+      const { total_count } = await runList(db, source, new URLSearchParams(""), factoryId);
+      expect(total_count).toBe(expected);
     }
   }
   expect(sqlite.prepare("SELECT count(*) AS n FROM automatic_entries").get()).toEqual({ n: 15 });
