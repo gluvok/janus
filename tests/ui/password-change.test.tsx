@@ -45,6 +45,12 @@ const USER = {
   role: "admin" as const,
   factoryId: 1,
 };
+/** GET /api/users/me adds the account's timestamps to the session user. */
+const ACCOUNT_USER = {
+  ...USER,
+  created_at: "2026-01-01T00:00:00.000Z",
+  updated_at: "2026-03-01T12:30:00.000Z",
+};
 const FACTORY = {
   id: 1,
   name: "North Mill",
@@ -141,7 +147,7 @@ function renderWithClient(ui: React.ReactElement, client = createQueryClient()) 
 function serveMe(patch: () => Promise<unknown>) {
   api.mockImplementation(async (path, options) => {
     if (path === "/api/users/me" && options?.method === "PATCH") return patch();
-    if (path === "/api/users/me") return { data: { user: USER, factory: FACTORY } };
+    if (path === "/api/users/me") return { data: { user: ACCOUNT_USER, factory: FACTORY } };
     throw new Error(`unexpected ${path}`);
   });
 }
@@ -159,6 +165,7 @@ const patchCalls = () => api.mock.calls.filter(([, options]) => options?.method 
 
 describe("account dialog save", () => {
   test.each([
+    [400, "Current password is incorrect."],
     [401, "Current password is incorrect."],
     [403, "Forbidden"],
   ])(
@@ -189,11 +196,16 @@ describe("account dialog save", () => {
   });
 
   test("sends the password pair as typed, then updates the stores, toasts and closes", async () => {
-    serveMe(async () => ({ data: { ...USER, name: "Admin" }, message: "ok" }));
+    // The server's answer differs from the GET, so the store can only hold it if the save wrote it.
+    const saved = { ...USER, name: "Admin Two" };
+    serveMe(async () => ({ data: saved, message: "ok" }));
     const client = createQueryClient();
     client.setQueryData(queryKeys.filterOptions("users"), [{ id: USER.id, name: "Old name" }]);
     const onOpenChange = vi.fn();
     renderWithClient(<AccountDialog open onOpenChange={onOpenChange} />, client);
+    expect(await screen.findByText("Member since")).not.toBeNull();
+    expect(screen.getByText("Last updated")).not.toBeNull();
+    expect(userStore.getState().user?.name).toBe("Admin");
     await act(async () => fireEvent.click(await screen.findByRole("switch")));
     fireEvent.change(newPassword() as HTMLElement, { target: { value: " new secret " } });
     fireEvent.change(currentPassword() as HTMLElement, { target: { value: " old secret " } });
@@ -215,9 +227,10 @@ describe("account dialog save", () => {
         }),
       ],
     ]);
-    expect(userStore.getState().user).toEqual(USER);
+    expect(userStore.getState().user?.name).toBe("Admin Two");
+    expect(userStore.getState().user).toEqual(saved);
     expect(client.getQueryData(queryKeys.filterOptions("users"))).toEqual([
-      { id: USER.id, name: "Admin" },
+      { id: USER.id, name: "Admin Two" },
     ]);
     expect(addToast).toHaveBeenCalledWith(expect.objectContaining({ type: "success" }));
     expect(assign).not.toHaveBeenCalled();
@@ -230,7 +243,9 @@ describe("factory settings dialog", () => {
       if (path === "/api/factories" && options?.method === "PATCH") {
         return { data: { ...FACTORY, ...(options.body as object) } };
       }
-      if (path === "/api/users/me") return { data: { user: { ...USER, role }, factory: FACTORY } };
+      if (path === "/api/users/me") {
+        return { data: { user: { ...ACCOUNT_USER, role }, factory: FACTORY } };
+      }
       throw new Error(`unexpected ${path}`);
     });
   }

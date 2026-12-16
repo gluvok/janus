@@ -8,6 +8,7 @@ import {
   setFormServerError,
 } from "@/components/forms";
 import { FullNameField, UsernameField } from "@/components/forms/user-fields";
+import { DetailsTimestamps } from "@/components/record-details";
 import { toast } from "@/components/ui/toast";
 import { createUpdateMeSchema, type UpdateMeInput } from "@/schemas/users";
 import { type SessionUser, userStore } from "@/stores/use-user-store";
@@ -21,8 +22,8 @@ export function AccountForm({
   onSaved,
   onClose,
 }: {
-  /** The signed-in user from the fresh session response. */
-  user: SessionUser;
+  /** The signed-in user from the fresh session response, with the account's ISO timestamps. */
+  user: SessionUser & { created_at: string; updated_at: string };
   onSaved?: () => void;
   onClose: () => void;
 }) {
@@ -71,6 +72,12 @@ export function AccountForm({
 
   return (
     <div className="flex flex-1 flex-col gap-4 pt-1 pb-0">
+      <DetailsTimestamps
+        createdAt={user.created_at}
+        updatedAt={user.updated_at}
+        createdLabel="Member since"
+      />
+
       <FormProvider {...form}>
         <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-1 flex-col gap-4">
           <FormRequiredNotice />
