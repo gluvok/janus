@@ -35,7 +35,7 @@ beforeEach(() => {
 test("parsePrintableRecord rejects a void record", () => {
   expect(() =>
     parsePrintableRecord({ type: "void" }, (raw) => raw as { type: string }, "Weighment", 5),
-  ).toThrow("Cannot print receipt for voided weighment #5.");
+  ).toThrow("Cannot download the slip for voided weighment #5.");
 });
 
 test("parsePrintableRecord returns what the parser verified", () => {

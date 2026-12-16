@@ -4,9 +4,9 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import {
   CircleMinusIcon,
   Delete02Icon,
+  Download01Icon,
   Edit01Icon,
   Loading03Icon,
-  PrinterIcon,
   TransactionHistoryIcon,
 } from "@hugeicons/core-free-icons";
 
@@ -79,27 +79,27 @@ export function VoidMenuItem({
   );
 }
 
-export function PrintMenuItem({
+export function DownloadPdfMenuItem({
   onClick,
-  isPrinting,
+  isDownloading,
   unavailable = false,
-}: MenuItemProps & { isPrinting: boolean }) {
+}: MenuItemProps & { isDownloading: boolean }) {
   return (
     <DropdownMenuItem
       onClick={onClick}
-      disabled={isPrinting}
+      disabled={isDownloading}
       aria-disabled={unavailable || undefined}
       className={cn("gap-2 text-xs cursor-pointer", unavailable && UNAVAILABLE_ITEM_CLASS)}
     >
       <HugeiconsIcon
-        icon={isPrinting ? Loading03Icon : PrinterIcon}
+        icon={isDownloading ? Loading03Icon : Download01Icon}
         className={cn(
           "size-3.5 shrink-0",
           unavailable ? "text-muted-foreground" : "text-primary",
-          isPrinting && "animate-spin",
+          isDownloading && "animate-spin",
         )}
       />
-      <span>Print PDF</span>
+      <span>Download PDF</span>
     </DropdownMenuItem>
   );
 }

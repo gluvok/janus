@@ -49,7 +49,6 @@ describe("user id display", () => {
   it("receipt page footer shows the printing user's name, not a # UUID", () => {
     const { container } = render(
       <ReceiptPageFooter
-        label="Entry slip"
         printedAt="2026-12-16T10:00:00Z"
         printedBy={{ ...USER, factoryId: 1 }}
         page={1}

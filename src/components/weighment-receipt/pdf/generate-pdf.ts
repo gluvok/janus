@@ -2,6 +2,19 @@ import * as React from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 
+/** How long the file stays in memory after the download starts, so the browser can finish reading it. */
+const RELEASE_AFTER_MS = 60_000;
+
+/** Saves the slip straight to the computer under its file name, with no tab or viewer. */
+function saveSlip(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), RELEASE_AFTER_MS);
+}
+
 export async function generateReceiptPdf(
   receiptElement: React.ReactElement,
   fileName: string,
@@ -39,7 +52,7 @@ export async function generateReceiptPdf(
     }
 
     const pdf = new jsPDF("p", "mm", "a4");
-    // Shown by the browser's print preview and PDF viewer in place of the blob address.
+    // PDF viewers show the title in place of the file name once it is opened.
     pdf.setProperties({
       title: fileName.replace(/\.pdf$/, ""),
       subject: "Scale slip",
@@ -65,58 +78,9 @@ export async function generateReceiptPdf(
       pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight);
     }
 
-    pdf.autoPrint();
-    const blob = pdf.output("blob");
-    const blobUrl = URL.createObjectURL(blob);
-
-    const openFallbackWindow = () => {
-      window.open(blobUrl, "_blank", "noopener,noreferrer");
-    };
-
-    const iframe = document.createElement("iframe");
-    iframe.style.position = "fixed";
-    iframe.style.right = "0";
-    iframe.style.bottom = "0";
-    iframe.style.width = "0";
-    iframe.style.height = "0";
-    iframe.style.border = "0";
-    iframe.setAttribute("aria-hidden", "true");
-    iframe.title = fileName;
-
-    const cleanup = () => {
-      if (document.body.contains(iframe)) {
-        document.body.removeChild(iframe);
-      }
-      URL.revokeObjectURL(blobUrl);
-    };
-
-    iframe.onload = () => {
-      try {
-        const win = iframe.contentWindow;
-        if (!win) {
-          openFallbackWindow();
-          return;
-        }
-        win.focus();
-        win.print();
-      } catch {
-        openFallbackWindow();
-      } finally {
-        setTimeout(cleanup, 60_000);
-      }
-    };
-
-    iframe.onerror = () => {
-      openFallbackWindow();
-      setTimeout(cleanup, 60_000);
-    };
-
-    iframe.src = blobUrl;
-    document.body.appendChild(iframe);
+    saveSlip(pdf.output("blob"), fileName);
   } finally {
     root.unmount();
-    if (document.body.contains(offscreenContainer)) {
-      document.body.removeChild(offscreenContainer);
-    }
+    offscreenContainer.remove();
   }
 }

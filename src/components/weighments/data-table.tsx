@@ -13,7 +13,7 @@ import type { Weighment } from "@/schemas/weighments";
 import { formatCenterOptions } from "@/lib/table/filter-helpers";
 import type { EntityMode } from "@/stores/use-mode-store";
 import { useUserStore } from "@/stores/use-user-store";
-import { BulkPrintBar } from "./bulk-print-bar";
+import { BulkDownloadBar } from "./bulk-download-bar";
 import { getWeighmentColumns, type WeighmentsTableMeta } from "./columns";
 import { weighmentFilterConfigs } from "./filter-configs";
 import { CorrectPlateDialog } from "./weighment-action-dialogs";
@@ -39,7 +39,7 @@ async function fetchWeighments(
 export function WeighmentsDataTable({ mode }: { mode: EntityMode }) {
   const filterOptions = useFilterOptions({ includeUsers: mode === "manual" });
 
-  const { downloadReceipt, downloadingId, downloadBatchReceipts, isBatchPrinting } =
+  const { downloadReceipt, downloadingId, downloadBatchReceipts, isBatchDownloading } =
     useWeighmentPdfDownload();
   const role = useUserStore((s) => s.user?.role);
   const canEditPlate = canCorrectPlate(role, "weighments", mode);
@@ -92,11 +92,11 @@ export function WeighmentsDataTable({ mode }: { mode: EntityMode }) {
         ) : undefined
       }
       bulkActions={
-        <BulkPrintBar
+        <BulkDownloadBar
           selectedRows={dataTable.selectedRows}
           onClearSelection={() => dataTable.setRowSelection({})}
-          onPrint={(printable) => void downloadBatchReceipts(printable, mode)}
-          isPrinting={isBatchPrinting}
+          onDownload={(downloadable) => void downloadBatchReceipts(downloadable, mode)}
+          isDownloading={isBatchDownloading}
         />
       }
     >

@@ -11,7 +11,7 @@ import { cn } from "cn";
 import type { AppIcon } from "@/lib/icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ViewIcon } from "@hugeicons/core-free-icons";
-import { PrintPdfButton } from "./print-pdf-button";
+import { DownloadPdfButton } from "./download-pdf-button";
 
 export interface RowDetailsButtonProps {
   /** Short record name, e.g. "Weighment #26". */
@@ -130,9 +130,9 @@ export function RowDetailsDialog({
         {open &&
           renderDetails(
             onPrint ? (
-              <PrintPdfButton
+              <DownloadPdfButton
                 onClick={printUnavailable ? () => setShowPrintNote(true) : onPrint}
-                isPrinting={isPrinting}
+                isDownloading={isPrinting}
                 unavailable={printUnavailable}
               />
             ) : undefined,

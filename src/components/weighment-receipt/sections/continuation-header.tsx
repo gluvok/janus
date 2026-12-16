@@ -1,21 +1,21 @@
 import type { Factory } from "@/schemas/factory";
 import { ReceiptBranding } from "./branding";
 
-/** The slim header on every page after the first, which only carries photos. */
 interface ReceiptContinuationHeaderProps {
   id: number;
-  idPrefix?: string;
+  idPrefix: string;
   vehicleNumber: string;
   factory: Factory;
-  subtitle?: string;
+  subtitle: string;
 }
 
+/** The slim header on every page after the first, which only carries photos. */
 export function ReceiptContinuationHeader({
   id,
-  idPrefix = "Slip",
+  idPrefix,
   vehicleNumber,
   factory,
-  subtitle = "Transit Photos (Cont.)",
+  subtitle,
 }: ReceiptContinuationHeaderProps) {
   return (
     <div className="flex items-center justify-between border-b border-[#dfddd2] pb-3">

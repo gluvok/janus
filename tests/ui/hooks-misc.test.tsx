@@ -140,16 +140,16 @@ test("an older download finishing does not clear a newer one's busy row", async 
   expect(result.current.downloadingId).toBeNull();
 });
 
-test("a batch print with nothing selected does nothing", async () => {
+test("a batch download with nothing selected does nothing", async () => {
   const { result } = renderHook(() => useWeighmentPdfDownload());
 
   await act(() => result.current.downloadBatchReceipts([], "automatic"));
 
   expect(receipts.downloadWeighmentsBatchReceipt).not.toHaveBeenCalled();
-  expect(result.current.isBatchPrinting).toBe(false);
+  expect(result.current.isBatchDownloading).toBe(false);
 });
 
-test("a batch print is flagged while it runs and cleared after, even when it fails", async () => {
+test("a batch download is flagged while it runs and cleared after, even when it fails", async () => {
   const gate = deferred();
   receipts.downloadWeighmentsBatchReceipt.mockReturnValueOnce(gate.promise);
   const { result } = renderHook(() => useWeighmentPdfDownload());
@@ -158,7 +158,7 @@ test("a batch print is flagged while it runs and cleared after, even when it fai
   await act(async () => {
     pending = result.current.downloadBatchReceipts([RECORD], "manual");
   });
-  expect(result.current.isBatchPrinting).toBe(true);
+  expect(result.current.isBatchDownloading).toBe(true);
   expect(receipts.downloadWeighmentsBatchReceipt).toHaveBeenCalledWith({
     weighments: [RECORD],
     mode: "manual",
@@ -168,5 +168,5 @@ test("a batch print is flagged while it runs and cleared after, even when it fai
     gate.reject(new Error("batch failed"));
     await pending;
   });
-  expect(result.current.isBatchPrinting).toBe(false);
+  expect(result.current.isBatchDownloading).toBe(false);
 });

@@ -50,7 +50,6 @@ export function WeighmentReceiptView({ weighment, factory, mode }: WeighmentRece
         </>
       }
       photosHeading="Transit Evidence"
-      footerLabel="Official Weighment Slip • Mesto Automations"
     />
   );
 }

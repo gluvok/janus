@@ -11,7 +11,6 @@ interface CommonReceiptLayoutProps {
   continuationHeader: React.ReactNode;
   summarySections: React.ReactNode;
   photosHeading: string;
-  footerLabel: string;
 }
 
 /** Photos on one page: the full-width layout fits two, the two-column layout six. */
@@ -37,7 +36,6 @@ export function CommonReceiptLayout({
   continuationHeader,
   summarySections,
   photosHeading,
-  footerLabel,
 }: CommonReceiptLayoutProps) {
   const perPage = photosPerPage(factory.receipt_images_per_row);
   const photoPages = partitionPhotos(photos, perPage);
@@ -74,7 +72,6 @@ export function CommonReceiptLayout({
             />
 
             <ReceiptPageFooter
-              label={footerLabel}
               printedAt={printedAt}
               printedBy={printedBy}
               page={pageIdx + 1}

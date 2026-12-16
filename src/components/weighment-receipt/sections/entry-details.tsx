@@ -1,6 +1,6 @@
 import { Building02Icon, Clock01Icon, UserEdit01Icon } from "@hugeicons/core-free-icons";
 import { appIcons } from "@/lib/icons";
-import { formatDateTime } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 import { isManualEntry } from "@/schemas/entries";
 import type { EntryReceiptData } from "../types";
 import { CreatorAttribution, type CreatorMeta } from "./creator-attribution";
@@ -24,7 +24,12 @@ export function EntryReceiptDetails({ entry }: { entry: EntryReceiptData }) {
       vehicleNumber={entry.vehicle_number}
       referenceLabel={`Entry #${entry.id}`}
     >
-      <div className="col-span-4 px-4 flex flex-col gap-1 min-w-0">
+      <div
+        className={cn(
+          "flex flex-col gap-1 min-w-0",
+          creator ? "col-span-4 px-4" : "col-span-8 pl-4",
+        )}
+      >
         <span className="flex items-center gap-1 font-heading text-2xs text-[#5f6558] font-semibold">
           <ReceiptIcon icon={Building02Icon} />
           Scale Center
@@ -38,20 +43,15 @@ export function EntryReceiptDetails({ entry }: { entry: EntryReceiptData }) {
         </span>
       </div>
 
-      <div className="col-span-4 pl-4 flex flex-col gap-1 min-w-0">
-        <span className="flex items-center gap-1 font-heading text-2xs text-[#5f6558] font-semibold">
-          <ReceiptIcon icon={creator ? UserEdit01Icon : appIcons.entries} />
-          {creator ? "Recorded By" : "Capture Mode"}
-        </span>
-        {creator ? (
+      {creator && (
+        <div className="col-span-4 pl-4 flex flex-col gap-1 min-w-0">
+          <span className="flex items-center gap-1 font-heading text-2xs text-[#5f6558] font-semibold">
+            <ReceiptIcon icon={UserEdit01Icon} />
+            Recorded By
+          </span>
           <CreatorAttribution creator={creator} />
-        ) : (
-          <div className="flex flex-col gap-0.5">
-            <span className="text-xs font-semibold text-[#4a6741]">Automatic Scale Read</span>
-            <span className="text-2xs text-[#5f6558]">Hardware telemetry capture</span>
-          </div>
-        )}
-      </div>
+        </div>
+      )}
     </ReceiptDetailsFrame>
   );
 }

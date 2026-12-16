@@ -4,42 +4,44 @@ import { formatDateTime } from "@/lib/utils";
 import { ReceiptRolePill } from "./role-pill";
 import { ReceiptIcon } from "./section";
 
-/** Every page's footer: the slip's name, when and by whom it was printed, and the page count. */
+/** Every page's footer: when and by whom it was printed, and the page count, on one line. */
 export function ReceiptPageFooter({
-  label,
   printedAt,
   printedBy,
   page,
   totalPages,
 }: {
-  label: string;
   printedAt: string;
   printedBy: SessionUser | null;
   page: number;
   totalPages: number;
 }) {
   return (
-    <div className="mt-auto pt-3 border-t border-[#cfccbf] flex items-center justify-between gap-3 text-2xs text-[#5f6558]">
-      <span className="font-heading font-semibold text-[#4a6741] whitespace-nowrap">{label}</span>
-      <div className="flex flex-col items-center gap-1 min-w-0">
-        <span className="flex items-center gap-1">
-          <ReceiptIcon icon={PrinterIcon} />
-          Printed {formatDateTime(printedAt)} &bull; Computer-generated slip
-        </span>
+    // One line, so every part shares a single centre line; the slip's header already names it.
+    <div className="mt-auto pt-3 border-t border-[#cfccbf] flex items-center justify-between gap-6 font-sans text-2xs leading-4 text-[#5f6558]">
+      <div className="flex items-center gap-1 min-w-0 whitespace-nowrap">
+        <ReceiptIcon icon={PrinterIcon} />
+        <span>Printed {formatDateTime(printedAt)}</span>
         {printedBy && (
-          <span className="flex items-center gap-1 whitespace-nowrap">
+          <>
+            <span aria-hidden>&middot;</span>
             <span>by</span>
-            <span className="font-semibold text-[#1f241d]">{printedBy.name}</span>
-            {printedBy.username && <span className="font-mono">@{printedBy.username}</span>}
-            <ReceiptRolePill role={printedBy.role} />
-          </span>
+            <span className="font-semibold text-[#1f241d] truncate">{printedBy.name}</span>
+            {printedBy.username && <span>@{printedBy.username}</span>}
+            <ReceiptRolePill
+              role={printedBy.role}
+              className="gap-0.5 px-1 py-px text-3xs leading-none [&_svg]:size-2.5"
+            />
+          </>
         )}
       </div>
-      <div className="flex items-center gap-1 font-mono tabular-nums text-[#5f6558] whitespace-nowrap">
-        <span>Page</span>
-        <strong className="text-[#1f241d] font-bold">{page}</strong>
-        <span>of</span>
-        <strong className="text-[#1f241d] font-bold">{totalPages}</strong>
+      <div className="flex items-center gap-1 shrink-0 whitespace-nowrap">
+        <span>Computer-generated slip</span>
+        <span aria-hidden>&middot;</span>
+        <span>
+          Page <strong className="font-bold text-[#1f241d]">{page}</strong> of{" "}
+          <strong className="font-bold text-[#1f241d]">{totalPages}</strong>
+        </span>
       </div>
     </div>
   );

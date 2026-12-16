@@ -2,7 +2,7 @@ import * as React from "react";
 import { PrinterIcon } from "@hugeicons/core-free-icons";
 import { UnavailableActionDialog } from "@/components/dialogs/unavailable-action-dialog";
 import { RowActionsMenu } from "./actions-menu";
-import { ChangelogMenuItem, EditMenuItem, PrintMenuItem, VoidMenuItem } from "./menu-items";
+import { ChangelogMenuItem, DownloadPdfMenuItem, EditMenuItem, VoidMenuItem } from "./menu-items";
 
 export interface CopyRowActionProps {
   detailsTitle: string;
@@ -39,10 +39,10 @@ export function CopyRowAction({
 
   // Unavailable actions stay clickable (they explain why) but sit below a separator.
   const printItem = onDownloadPdf && (
-    <PrintMenuItem
+    <DownloadPdfMenuItem
       key="print"
       onClick={disableDownloadPdf ? () => setPrintInfoOpen(true) : onDownloadPdf}
-      isPrinting={isDownloadingPdf}
+      isDownloading={isDownloadingPdf}
       unavailable={disableDownloadPdf}
     />
   );
