@@ -3,10 +3,12 @@ import { expect, test } from "vitest";
 
 import {
   MAX_CENTERS_PER_FACTORY,
+  addCentersSchema,
   adminPasswordSchema,
   adminUsername,
   centerNames,
   createFactorySchema,
+  nextCenterNumber,
 } from "@/schemas/onboarding";
 
 test("the admin username is the factory name joined by underscores", () => {
@@ -14,8 +16,36 @@ test("the admin username is the factory name joined by underscores", () => {
   expect(adminUsername("  Acme Sugar & Co. ")).toBe("acme_sugar_co_admin");
 });
 
-test("centers are named after their number and factory", () => {
+test("centers are named after their number and factory, from a given start", () => {
   expect(centerNames("Acme", 2)).toEqual(["Center 1 of Acme", "Center 2 of Acme"]);
+  expect(centerNames("Acme", 2, 4)).toEqual(["Center 4 of Acme", "Center 5 of Acme"]);
+  expect(centerNames("A".repeat(40), 1, 1)).toEqual(["Center 1"]);
+});
+
+test("nextCenterNumber continues cleanly after existing center names", () => {
+  expect(nextCenterNumber("Acme", [])).toBe(1);
+  expect(nextCenterNumber("Acme", ["Main gate", "North yard"])).toBe(1);
+  expect(nextCenterNumber("Acme", ["Center 1 of Acme", "Center 3 of Acme"])).toBe(4);
+  expect(nextCenterNumber("Acme", ["Center 2 of Acme", "Center 7"])).toBe(8);
+  expect(
+    nextCenterNumber("Acme", [
+      "Center 2 of Acme",
+      "Center 9 of Acme Old",
+      "Center 9007199254740993 of Acme",
+    ]),
+  ).toBe(3);
+  expect(nextCenterNumber("A.B (Pvt)", ["Center 4 of A.B (Pvt)", "Center 8 of AxB (Pvt)"])).toBe(5);
+  expect(nextCenterNumber("C++ Mills", ["Center 2 of C++ Mills"])).toBe(3);
+});
+
+test("addCentersSchema requires a positive factory id and 1 to MAX_CENTERS_PER_FACTORY centers", () => {
+  expect(addCentersSchema.safeParse({ factory_id: 1, centers: 2 }).success).toBe(true);
+  expect(addCentersSchema.safeParse({ factory_id: 0, centers: 1 }).success).toBe(false);
+  expect(addCentersSchema.safeParse({ factory_id: 1, centers: 0 }).success).toBe(false);
+  expect(addCentersSchema.safeParse({ factory_id: 1, centers: 51 }).success).toBe(false);
+  expect(addCentersSchema.safeParse({ factory_id: 1, centers: 1, extra: true }).success).toBe(
+    false,
+  );
 });
 
 test("a factory needs a name and at least one center", () => {

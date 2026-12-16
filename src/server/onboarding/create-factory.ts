@@ -24,7 +24,7 @@ function randomBytes(length: number): Uint8Array {
 }
 
 /** 32 random bytes as 64 lowercase hex characters: the x-api-key format (center-auth.ts). */
-function newApiKey(): string {
+export function newApiKey(): string {
   return Array.from(randomBytes(API_KEY_BYTES), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
@@ -44,13 +44,13 @@ export async function createFactory(
 ): Promise<CreatedFactory> {
   // A random password, shown once: one derived from the factory name could be guessed.
   const admin = { username: adminUsername(name), password: newPassword() };
+  const apiKey = newApiKey();
   const centers = centerNames(name, centerCount).map((centerName) => ({
     name: centerName,
     api_key: newApiKey(),
   }));
-  // The column is required and unique, but no route authenticates with a factory key. Its hash
-  // also finds the new factory's id inside the batch.
-  const factoryKeyHash = await sha256Hex(newApiKey());
+  // The factory's own key authenticates /api/v1; its hash also finds the factory id in the batch.
+  const factoryKeyHash = await sha256Hex(apiKey);
   const factoryId = {
     sql: "(SELECT id FROM factories WHERE api_key_hash = ?)",
     binds: [factoryKeyHash],
@@ -91,5 +91,5 @@ export async function createFactory(
 
   const factory = results.at(-1)?.results[0] as CreatedFactory["factory"] | undefined;
   if (!factory) throw new Error("create factory: the new factory was not read back");
-  return { factory, admin, centers };
+  return { factory, api_key: apiKey, admin, centers };
 }

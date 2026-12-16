@@ -82,10 +82,12 @@ test("only SHA-256 digests of the center keys are stored, in the new factory", a
       })),
     ),
   );
-  // The factory's own key is thrown away: its hash matches no returned key.
+  // Both the factory's own key and the centers' keys are returned once and stored as SHA-256 hashes.
   const [{ api_key_hash: factoryHash }] = rows<{ api_key_hash: string }>(
     "SELECT api_key_hash FROM factories",
   );
+  expect(created.api_key).toMatch(/^[0-9a-f]{64}$/);
+  expect(factoryHash).toBe(await sha256Hex(created.api_key));
   expect(stored.map((c) => c.api_key_hash)).not.toContain(factoryHash);
 });
 

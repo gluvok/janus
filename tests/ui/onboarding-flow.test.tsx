@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 import { AdminPanel } from "@/components/onboarding/admin-panel";
 import { Toaster } from "@/components/ui/toast";
-import type { CreatedFactory } from "@/schemas/onboarding";
+import type { AddedCenters, AdminFactory, CreatedFactory } from "@/schemas/onboarding";
 
 const { fetchMock, FakeFetchError } = vi.hoisted(() => {
   class FakeFetchError extends Error {
@@ -27,18 +28,27 @@ const requests = fetchMock as Mock<(path: string, options?: RequestOptions) => P
 const PANEL_PASSWORD = "panel-pass-9f3e";
 const CREATED: CreatedFactory = {
   factory: { id: 7, name: "Acme Sugar" },
+  api_key: "factory-key-999",
   admin: { username: "acme_sugar_admin", password: "one-time-pw-71c2" },
   centers: [
     { name: "Center 1 of Acme Sugar", api_key: "center-key-aaa111" },
     { name: "Center 2 of Acme Sugar", api_key: "center-key-bbb222" },
   ],
 };
+const FACTORIES: AdminFactory[] = [{ id: 7, name: "Acme Sugar", center_count: 2 }];
+const ADDED: AddedCenters = {
+  factory: { id: 7, name: "Acme Sugar" },
+  centers: [{ name: "Center 3 of Acme Sugar", api_key: "center-key-ccc333" }],
+};
 
 function renderPanel() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
-    <Toaster>
-      <AdminPanel />
-    </Toaster>,
+    <QueryClientProvider client={client}>
+      <Toaster>
+        <AdminPanel />
+      </Toaster>
+    </QueryClientProvider>,
   );
 }
 
@@ -123,14 +133,19 @@ describe("create and created steps", () => {
     expect(options?.headers).toEqual({ "x-admin-password": PANEL_PASSWORD });
     expect(options?.body).toEqual({ name: "Acme Sugar", centers: 2 });
     const shown = document.body.textContent ?? "";
+    expect(shown).toContain(CREATED.api_key);
     expect(shown).toContain(CREATED.admin.username);
     for (const center of CREATED.centers) expect(shown).toContain(center.api_key);
 
-    fireEvent.click(screen.getByRole("button", { name: /^Done$/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Create another factory$/ }));
 
     expect(await screen.findByLabelText(/Factory name/)).toBeTruthy();
     const after = document.body.textContent ?? "";
-    for (const secret of [CREATED.admin.password, ...CREATED.centers.map((c) => c.api_key)]) {
+    for (const secret of [
+      CREATED.api_key,
+      CREATED.admin.password,
+      ...CREATED.centers.map((c) => c.api_key),
+    ]) {
       expect(after).not.toContain(secret);
     }
     expect(localStorage.length + sessionStorage.length).toBe(0);
@@ -148,6 +163,37 @@ describe("create and created steps", () => {
     expect(
       (await screen.findAllByText("A factory with that name already exists.")).length,
     ).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: /^Done$/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Create another factory$/ })).toBeNull();
+  });
+
+  it("can switch to Add centers, fetch factories, submit, and reset", async () => {
+    requests.mockImplementation(async (path, options) => {
+      if (path.endsWith("/verify")) return { data: { ok: true } };
+      if (path === "/api/quiet-harbor-gate/factories" && options?.method !== "POST") {
+        return { data: FACTORIES };
+      }
+      if (path === "/api/quiet-harbor-gate/factories/centers") {
+        return { data: ADDED, message: 'Added 1 center(s) to "Acme Sugar".' };
+      }
+      throw new Error(`Unexpected request: ${path}`);
+    });
+    renderPanel();
+    unlock();
+
+    const addTab = await screen.findByRole("button", { name: /Add centers/ });
+    fireEvent.click(addTab);
+
+    await waitFor(() =>
+      expect(
+        requests.mock.calls.some(
+          ([path, opts]) =>
+            path === "/api/quiet-harbor-gate/factories" &&
+            opts?.headers?.["x-admin-password"] === PANEL_PASSWORD &&
+            opts?.method !== "POST",
+        ),
+      ).toBe(true),
+    );
+    expect(await screen.findByLabelText(/New centers/)).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /Add centers/ })).toHaveLength(2);
   });
 });

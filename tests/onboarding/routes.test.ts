@@ -7,9 +7,13 @@ import type { CloudContext } from "void";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { sha256Hex } from "@/device-ingest/center-auth";
-import type { CreatedFactory } from "@/schemas/onboarding";
+import type { AddedCenters, CreatedFactory } from "@/schemas/onboarding";
 
-import { POST as createFactoryRoute } from "../../routes/api/quiet-harbor-gate/factories";
+import {
+  GET as listFactoriesRoute,
+  POST as createFactoryRoute,
+} from "../../routes/api/quiet-harbor-gate/factories";
+import { POST as addCentersRoute } from "../../routes/api/quiet-harbor-gate/factories/centers";
 import { POST as verifyRoute } from "../../routes/api/quiet-harbor-gate/verify";
 import { asD1, openDb } from "../device-ingest/sqlite-d1";
 
@@ -89,8 +93,9 @@ function context(request: Request): CloudContext {
 }
 
 function request(
-  path: "verify" | "factories",
+  path: "verify" | "factories" | "factories/centers",
   {
+    method = "POST",
     password = PASSWORD as string | null,
     body = undefined as unknown,
     ip = `198.51.100.${++ipCounter}`,
@@ -100,7 +105,7 @@ function request(
   if (password !== null) headers.set("x-admin-password", password);
   return context(
     new Request(`https://janus.example/api/quiet-harbor-gate/${path}`, {
-      method: "POST",
+      method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     }),
@@ -111,8 +116,12 @@ const call = (route: (c: CloudContext) => unknown, c: CloudContext) =>
   route(c) as Promise<Response>;
 const verify = (options?: Parameters<typeof request>[1]) =>
   call(verifyRoute, request("verify", options));
+const listFactories = (options?: Parameters<typeof request>[1]) =>
+  call(listFactoriesRoute, request("factories", { ...options, method: "GET" }));
 const create = (body: unknown, options?: Parameters<typeof request>[1]) =>
   call(createFactoryRoute, request("factories", { ...options, body }));
+const addCenters = (body: unknown, options?: Parameters<typeof request>[1]) =>
+  call(addCentersRoute, request("factories/centers", { ...options, body }));
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: START });
@@ -229,11 +238,15 @@ test("POST factories answers 201 no-store with the raw keys and password, stored
   expect(res.headers.get("Cache-Control")).toBe("no-store");
   const body = (await res.json()) as { data: CreatedFactory; message: string };
   expect(body.message).toBe('Factory "Acme Sugar" created with 2 center(s).');
-  const { factory, admin, centers } = body.data;
+  const { factory, api_key: apiKey, admin, centers } = body.data;
   expect(factory).toEqual({
     id: (sqlite.prepare("SELECT id FROM factories").get() as { id: number }).id,
     name: "Acme Sugar",
   });
+  expect(apiKey).toMatch(/^[0-9a-f]{64}$/);
+  expect(sqlite.prepare("SELECT api_key_hash FROM factories WHERE id = ?").get(factory.id)).toEqual(
+    { api_key_hash: await sha256Hex(apiKey) },
+  );
   expect(admin.username).toBe("acme_sugar_admin");
 
   const { password } = sqlite.prepare("SELECT password FROM account").get() as { password: string };
@@ -245,7 +258,7 @@ test("POST factories answers 201 no-store with the raw keys and password, stored
 
   // Nothing secret reaches a log.
   const logs = logText();
-  for (const secret of [admin.password, PASSWORD, ...centers.map((c) => c.api_key)]) {
+  for (const secret of [apiKey, admin.password, PASSWORD, ...centers.map((c) => c.api_key)]) {
     expect(logs).not.toContain(secret);
   }
 });
@@ -286,4 +299,43 @@ test("any other database error is a masked 500 whose log holds no key or passwor
   expect(logs).not.toContain(PASSWORD);
   // The all-zero admin password: 12 zero bytes as base64url.
   expect(logs).not.toContain("A".repeat(16));
+});
+
+test("GET factories lists every factory with center_count and requires the password", async () => {
+  expect((await listFactories({ password: "wrong" })).status).toBe(403);
+  await create({ name: "Beta", centers: 1 });
+  await create({ name: "Alpha", centers: 2 });
+
+  const res = await listFactories();
+
+  expect(res.status).toBe(200);
+  expect(res.headers.get("Cache-Control")).toBe("no-store");
+  expect(await res.json()).toEqual({
+    data: [
+      { id: 2, name: "Alpha", center_count: 2 },
+      { id: 1, name: "Beta", center_count: 1 },
+    ],
+  });
+});
+
+test("POST factories/centers adds numbered centers, answers 201 no-store, and checks auth/input", async () => {
+  const created = await create({ name: "Acme", centers: 2 });
+  const { factory } = ((await created.json()) as { data: CreatedFactory }).data;
+
+  expect(
+    (await addCenters({ factory_id: factory.id, centers: 1 }, { password: "wrong" })).status,
+  ).toBe(403);
+  expect((await addCenters({ factory_id: factory.id, centers: 0 })).status).toBe(400);
+  expect((await addCenters({ factory_id: 999, centers: 1 })).status).toBe(404);
+
+  const res = await addCenters({ factory_id: factory.id, centers: 2 });
+  expect(res.status).toBe(201);
+  expect(res.headers.get("Cache-Control")).toBe("no-store");
+  const body = (await res.json()) as { data: AddedCenters; message: string };
+  expect(body.message).toBe('Added 2 center(s) to "Acme".');
+  expect(body.data.factory).toEqual({ id: factory.id, name: "Acme" });
+  expect(body.data.centers.map((c) => c.name)).toEqual(["Center 3 of Acme", "Center 4 of Acme"]);
+
+  const logs = logText();
+  for (const center of body.data.centers) expect(logs).not.toContain(center.api_key);
 });
