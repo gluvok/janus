@@ -37,11 +37,11 @@ export function CenterBadgeCell({ id, name }: { id: number; name: string }) {
   );
 }
 
-/** "#id name" for the person who created or changed a record. */
+/** "#id name" for a numeric id; just the name for a user, whose UUID id is never shown. */
 export function IdNameCell({ id, name }: { id: number | string; name: string }) {
   return (
     <div className="flex items-center gap-1.5 whitespace-nowrap text-xs">
-      <span className="font-mono text-muted-foreground">#{id}</span>
+      {typeof id === "number" && <span className="font-mono text-muted-foreground">#{id}</span>}
       <span className="font-medium text-foreground">{name}</span>
     </div>
   );
@@ -68,16 +68,16 @@ export interface UserReference {
   role: UserRole;
 }
 
-/** A user's id, opening the user's details. */
+/** A user, shown by username, opening the user's details. */
 export function UserIdCell({ user }: { user: UserReference }) {
   return (
     <DetailsCellButton
-      title={`User #${user.id}`}
+      title={`User @${user.username}`}
       icon={appIcons.users}
       compact
       renderDetails={() => <UserReferenceDetails {...user} />}
     >
-      #{user.id}
+      @{user.username}
     </DetailsCellButton>
   );
 }

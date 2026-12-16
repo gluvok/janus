@@ -30,7 +30,6 @@ export function CreatorAttribution({
         <div className="flex items-baseline gap-1 min-w-0">
           {/* The entry slip's "Recorded By" label carries this icon already. */}
           {withDivider && <ReceiptIcon icon={UserEdit01Icon} className="self-center" />}
-          <span className="font-mono text-2xs text-[#5f6558] shrink-0">#{creator.id}</span>
           <span
             className={cn(
               "font-semibold text-[#1f241d] truncate",
