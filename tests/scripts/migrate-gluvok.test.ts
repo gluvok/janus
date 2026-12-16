@@ -342,6 +342,126 @@ describe("migrate-gluvok transform", () => {
     expect(uuid).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(parseInt(uuid.replace(/-/g, "").slice(0, 12), 16)).toBe(Date.parse(T));
   });
+
+  it("verifies each listed password against the account of the user with that username", async () => {
+    const result = await transform(
+      data({
+        users: [user(10, { username: "alpha" }), deleted(31), user(12, { username: "gamma" })],
+        entries: [entry(1, { created_by: 31 })],
+      }),
+      options,
+    );
+    expect(result.data.user.map((u) => u.displayUsername)).toEqual(["alpha", "gone31", "gamma"]);
+    expect(result.newUserPasswords.map((p) => p.username)).toEqual(["alpha", "gamma"]);
+    const hashOf = (username: string) => {
+      const id = result.data.user.find((u) => u.displayUsername === username)?.id;
+      return String(result.data.account.find((a) => a.userId === id)?.password);
+    };
+    for (const { username, password } of result.newUserPasswords) {
+      expect(await verifyPassword({ hash: hashOf(username), password })).toBe(true);
+    }
+    const [alpha, gamma] = result.newUserPasswords;
+    expect(await verifyPassword({ hash: hashOf("gamma"), password: alpha.password })).toBe(false);
+    expect(await verifyPassword({ hash: hashOf("gone31"), password: gamma.password })).toBe(false);
+  });
+
+  it("keeps each user's own createdAt and updatedAt on user and account rows", async () => {
+    const t1 = "2025-03-01T08:00:00.000Z";
+    const t2 = "2025-04-02T09:30:00.500Z";
+    const t3 = "2025-05-03T10:00:00.000Z";
+    const t4 = "2025-06-04T11:15:00.250Z";
+    const result = await transform(
+      data({
+        users: [
+          user(10, { username: "first", created_at: t1, updated_at: t2 }),
+          user(11, { username: "second", created_at: t3, updated_at: t4 }),
+        ],
+      }),
+      options,
+    );
+    const dates = (rows: { createdAt?: unknown; updatedAt?: unknown }[]) =>
+      rows.map((r) => [r.createdAt, r.updatedAt]);
+    const expected = [
+      [new Date(t1), new Date(t2)],
+      [new Date(t3), new Date(t4)],
+    ];
+    expect(dates(result.data.user)).toEqual(expected);
+    expect(dates(result.data.account)).toEqual(expected);
+  });
+
+  it("gives the same factory and path one shared key", async () => {
+    const result = await transform(
+      data({
+        entries: [
+          entry(1, { images: [`${PREFIX}1/a.jpg`] }),
+          entry(2, { images: [`${PREFIX}1/a.jpg`] }),
+        ],
+      }),
+      options,
+    );
+    expect(result.photoCopies).toHaveLength(1);
+    const [{ key }] = result.photoCopies;
+    expect(result.data.manual_entries.map((e) => e.images)).toEqual([[key], [key]]);
+    expect(result.errors).toEqual([]);
+  });
+
+  it("fails on a malformed percent path", async () => {
+    const url = `${PREFIX}1/%E0%A4%A.jpg`;
+    const result = await transform(data({ entries: [entry(1, { images: [url] })] }), options);
+    expect(result.errors).toEqual([`entry 1: image "${url}" has a malformed path`]);
+    expect(result.photoCopies).toEqual([]);
+  });
+
+  it("rejects ., .. and empty path segments, also when percent-encoded", async () => {
+    const urls = [
+      `${PREFIX}1/%2e%2e/x.jpg`,
+      `${PREFIX}1/../x.jpg`,
+      `${PREFIX}%2E%2E/x.jpg`,
+      `${PREFIX}1/./x.jpg`,
+      `${PREFIX}1//x.jpg`,
+      `${PREFIX}/x.jpg`,
+    ];
+    const result = await transform(data({ entries: [entry(1, { images: urls })] }), options);
+    expect(result.errors).toEqual(urls.map((u) => `entry 1: image "${u}" has an unsafe path`));
+    expect(result.photoCopies).toEqual([]);
+    expect(result.data.manual_entries[0].images).toEqual([]);
+  });
+
+  it("fails on an unparseable date", async () => {
+    const result = await transform(
+      data({ factories: [{ ...factory(1), created_at: "yesterday" }] }),
+      options,
+    );
+    expect(result.errors).toEqual(['factory 1: time "yesterday" is not a date']);
+  });
+
+  it("fails on an entry whose center is not found", async () => {
+    const result = await transform(data({ entries: [entry(1, { center_id: 99 })] }), options);
+    expect(result.errors).toEqual(["entry 1: center 99 not found"]);
+  });
+
+  it("fails on centers and kept users whose factory is not found", async () => {
+    const base = data();
+    const result = await transform(
+      data({
+        centers: [
+          ...base.centers,
+          { id: 2, name: "Lost center", factory_id: 9, created_at: T, updated_at: T },
+        ],
+        // A skipped deleted user is not loaded, so its missing factory is not an error
+        users: [
+          ...base.users,
+          user(11, { factory_id: 9 }),
+          user(32, { username: "gone32", deleted_at: T, factory_id: 9 }),
+        ],
+      }),
+      options,
+    );
+    expect(result.errors).toEqual([
+      "center 2: factory 9 not found",
+      "user 11: factory 9 not found",
+    ]);
+  });
 });
 
 describe("migrate-gluvok toSql on the D1 shim", () => {

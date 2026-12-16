@@ -145,12 +145,13 @@ function mapFactories(gluvok: GluvokData, errors: string[]) {
   return { factories, newFactoryKeys };
 }
 
-function mapCenters(gluvok: GluvokData, errors: string[]) {
+function mapCenters(gluvok: GluvokData, factoryIds: Set<number>, errors: string[]) {
   const newCenterKeys: TransformResult["newCenterKeys"] = [];
   const seenCenterNames = new Set<string>();
   const centers = gluvok.centers.map((c) => {
     const what = `center ${c.id}`;
     if (!nameOk(c.name)) errors.push(`${what}: name "${c.name}" is not 3-50 characters`);
+    if (!factoryIds.has(c.factory_id)) errors.push(`${what}: factory ${c.factory_id} not found`);
     const key = `${c.factory_id}|${c.name}`;
     if (seenCenterNames.has(key)) {
       errors.push(`${what}: name "${c.name}" is used twice in factory ${c.factory_id}`);
@@ -175,7 +176,12 @@ function mapCenters(gluvok: GluvokData, errors: string[]) {
  * user gets a new random password; only active users' passwords are listed, so a deleted user
  * that records still reference can never sign in.
  */
-async function mapUsers(gluvok: GluvokData, manualCreatorIds: Set<number>, errors: string[]) {
+async function mapUsers(
+  gluvok: GluvokData,
+  manualCreatorIds: Set<number>,
+  factoryIds: Set<number>,
+  errors: string[],
+) {
   const kept: GluvokUser[] = [];
   let skippedDeletedUsers = 0;
   const seenUsernames = new Set<string>();
@@ -193,6 +199,9 @@ async function mapUsers(gluvok: GluvokData, manualCreatorIds: Set<number>, error
     }
     seenUsernames.add(u.username.toLowerCase());
     if (!nameOk(u.name)) errors.push(`user ${u.id}: name "${u.name}" is not 3-50 characters`);
+    if (!factoryIds.has(u.factory_id)) {
+      errors.push(`user ${u.id}: factory ${u.factory_id} not found`);
+    }
     kept.push(u);
   }
 
@@ -322,6 +331,11 @@ function photoKeyMapper(prefix: string, errors: string[]) {
         errors.push(`entry ${e.id}: image "${url}" has a malformed path`);
         return [];
       }
+      // A `%2e%2e` URL decodes to `..`; the storage GET must never leave the bucket path
+      if (path.split("/").some((s) => s === "" || s === "." || s === "..")) {
+        errors.push(`entry ${e.id}: image "${url}" has an unsafe path`);
+        return [];
+      }
       const ext = /\.([^./]+)$/.exec(path)?.[1].toLowerCase() ?? "";
       if (!PHOTO_EXTENSIONS.has(ext)) {
         errors.push(`entry ${e.id}: image "${url}" is not jpg, jpeg, webp or png`);
@@ -343,7 +357,8 @@ export async function transform(
 ): Promise<TransformResult> {
   const errors: string[] = [];
   const { factories, newFactoryKeys } = mapFactories(gluvok, errors);
-  const { centers, newCenterKeys } = mapCenters(gluvok, errors);
+  const factoryIds = new Set(gluvok.factories.map((f) => f.id));
+  const { centers, newCenterKeys } = mapCenters(gluvok, factoryIds, errors);
 
   const hardwareUserIds = new Set(
     gluvok.users.filter((u) => u.role === "hardware").map((u) => u.id),
@@ -353,7 +368,7 @@ export async function transform(
   const manualCreatorIds = new Set(
     gluvok.entries.filter((e) => !isAutomatic(e)).map((e) => e.created_by),
   );
-  const users = await mapUsers(gluvok, manualCreatorIds, errors);
+  const users = await mapUsers(gluvok, manualCreatorIds, factoryIds, errors);
 
   const plateById = checkEntries(gluvok, isAutomatic, errors);
   const weighments = mapWeighments(gluvok, isAutomatic, plateById, errors);
