@@ -24,6 +24,7 @@ const ADMIN_PANEL_PATH = "/quiet-harbor-gate";
 
 // The only Better Auth endpoint we serve. Every other one (sign-in/username, update-user, sign-out,
 // callback/:id, ...) would skip our limiters and session rules; sign-out goes through /api/logout.
+// get-session returns the caller's own session, for a client-side read; nothing here calls it yet.
 const AUTH_ALLOWED = new Set(["/api/auth/get-session"]);
 
 // Vite serves source modules through the Worker in dev; built assets never reach it in production.

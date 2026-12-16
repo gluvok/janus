@@ -299,7 +299,15 @@ test("the files in public/ pass signed out on GET and HEAD only, by exact path",
   expect(mocks.enforceRateLimit).not.toHaveBeenCalled();
 
   // The guard matches public entries on the raw path, so an upper-case variant is not public.
-  for (const path of ["/robots.txt/x", "/logo.png.php", "/LOGO.PNG", "/logo.png/"]) {
+  for (const path of [
+    "/robots.txt/x",
+    "/logo.png.php",
+    "/LOGO.PNG",
+    "/logo.png/",
+    "/%72obots.txt",
+    "//robots.txt",
+    "/robots.txt;x",
+  ]) {
     const { response, passed } = await run(path);
     expect(passed, path).toBe(false);
     expect(response?.status, path).toBe(302);

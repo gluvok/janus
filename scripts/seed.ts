@@ -38,7 +38,6 @@ const cliOptionsSchema = z.strictObject({
   // The login form's own rule (6 to 128 characters, not trimmed), so the seeded admin can sign in.
   admin_password: z
     .string()
-    .default("admin123")
     .refine(
       (pw) => {
         try {
@@ -49,12 +48,16 @@ const cliOptionsSchema = z.strictObject({
         }
       },
       { error: "Password must be 6 to 128 characters" },
-    ),
+    )
+    .optional(),
   remote: z.boolean().default(false),
   help: z.boolean().default(false),
 });
 
 type CliOptions = z.infer<typeof cliOptionsSchema>;
+
+// Only for the local database: it is public, so a deployed admin must never get it.
+const LOCAL_ADMIN_PASSWORD = "admin123";
 
 function parseCliArgs(argv: string[]): CliOptions {
   const raw: Record<string, unknown> = {};
@@ -102,7 +105,8 @@ Options:
   --receipt-images-per-row <1-2>   Images per row on receipts between 1 and 2 (default: 2)
   --centers <count>                Number of centers to create (default: 1)
   --center-names <names>           Comma-separated center names (e.g. 'Terminal A,Terminal B')
-  --admin-password <pass>          Admin password (default: 'admin123')
+  --admin-password <pass>          Admin password (default 'admin123' on the local database;
+                                   required with --remote)
   --remote                         Write to the deployed D1 database instead of the local one
   -h, --help                       Show this help guide
 
@@ -110,7 +114,6 @@ Examples:
   pnpm run seed
   pnpm run seed --factory "Apex Agro" --centers 2
   pnpm run seed --factory "Delta Grain" --center-names "Main Weighbridge,North Scale" --receipt-images-per-row 2
-  pnpm run seed --factory "Apex Agro" --remote
 `);
 }
 
@@ -133,6 +136,12 @@ async function main() {
     printHelp();
     return;
   }
+
+  if (args.remote && args.admin_password === undefined) {
+    console.error("❌ --remote needs an explicit --admin-password: the default one is public.");
+    return process.exit(1);
+  }
+  const adminPassword = args.admin_password ?? LOCAL_ADMIN_PASSWORD;
 
   const target: Target = { remote: args.remote };
 
@@ -180,7 +189,7 @@ async function main() {
         name: `Admin ${factoryName}`,
         role: "admin",
         factoryId,
-        password: args.admin_password,
+        password: adminPassword,
       },
     ]),
   );
@@ -231,7 +240,7 @@ async function main() {
   console.log("=================================================");
   console.log("📋 Summary of Provisioned Resources:");
   console.log(`  • Factory:   ${factory.name} (ID: ${factory.id})`);
-  console.log(`  • Admin:     ${adminUsername} / ${args.admin_password}`);
+  console.log(`  • Admin:     ${adminUsername} / ${adminPassword}`);
   console.log("  • Centers & Scale API Keys:");
   for (const center of createdCenters) {
     console.log(

@@ -4,7 +4,9 @@
  *
  *   pnpm seed:test --reset    reset the local database first (drops all local data)
  *   pnpm seed:test            seed the local database, which must be empty
- *   pnpm seed:test --remote   seed the deployed database, which must be empty
+ *
+ * Local only: the test accounts have fixed, public passwords (admin1/admin123, ...), so --remote
+ * is refused.
  *
  * Photos go to local R2 through the dev-only upload route, so run `pnpm dev` alongside.
  */
@@ -24,6 +26,10 @@ async function main() {
   const argv = process.argv.slice(2);
   const target = parseTarget(argv);
   const reset = argv.includes("--reset");
+
+  if (target.remote) {
+    throw new Error("The test seed only writes to the local database: its passwords are public.");
+  }
 
   console.log("=================================================");
   console.log("🚀 Janus Test Database Seeder");
