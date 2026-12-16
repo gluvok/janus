@@ -10,23 +10,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { managementNavItems, systemNavItems, type NavItem } from "@/lib/navigation";
-import { hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
-import { useUserStore } from "@/stores/use-user-store";
-
-/**
- * The nav items this user may see (C14): the Management group needs account management, and
- * Settings needs the right to change the factory. Both are admin only in `RBAC_MATRIX`.
- */
-export function useVisibleNavItems(): { management: NavItem[]; system: NavItem[] } {
-  const role = useUserStore((state) => state.user?.role);
-  const canManage = hasRoleAccess(role, RBAC_MATRIX.users.manage);
-  const canEditSettings = hasRoleAccess(role, RBAC_MATRIX.factories.update);
-  return {
-    management: canManage ? managementNavItems : [],
-    system: systemNavItems.filter((item) => item.url !== "#settings" || canEditSettings),
-  };
-}
+import { type NavItem } from "@/lib/navigation";
 
 interface NavGroupProps {
   label: string;
@@ -38,9 +22,6 @@ interface NavGroupProps {
 export function NavGroup({ label, items, onItemClick, className }: NavGroupProps) {
   const pathname = useRouter().path;
   const { isMobile, setOpenMobile } = useSidebar();
-
-  // A group with nothing to show (Management for a non-admin) leaves no empty label behind.
-  if (items.length === 0) return null;
 
   return (
     <SidebarGroup className={className}>

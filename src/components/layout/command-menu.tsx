@@ -16,13 +16,23 @@ import {
 import { CommandShortcutKbd } from "@/components/layout/command-shortcut";
 import { appIcons } from "@/lib/icons";
 import { isCommandMenuShortcut } from "@/lib/platform";
-import { auditNavItems, operationsNavItems, type NavItem } from "@/lib/navigation";
-import { useVisibleNavItems } from "@/components/layout/nav-group";
+import {
+  auditNavItems,
+  managementNavItems,
+  operationsNavItems,
+  systemNavItems,
+  type NavItem,
+} from "@/lib/navigation";
 import { useDataTableStore } from "@/stores/data-table";
 import { useModeStore } from "@/stores/use-mode-store";
 import { isSystemDialog, useShellDialogStore } from "@/stores/use-shell-dialog-store";
 
-const HOME: NavItem = { title: "Home", url: "/", icon: appIcons.home };
+const PAGES: NavItem[] = [
+  { title: "Home", url: "/", icon: appIcons.home },
+  ...operationsNavItems,
+  ...auditNavItems,
+  ...managementNavItems,
+];
 
 /** Tables a vehicle number can be looked up in. */
 const VEHICLE_TABLES = [
@@ -58,8 +68,6 @@ export function CommandMenu() {
   const modes = useModeStore((state) => state.modes);
   const setTableSearch = useDataTableStore((state) => state.setTableSearch);
   const [query, setQuery] = React.useState("");
-  const { management, system } = useVisibleNavItems();
-  const pages = [HOME, ...operationsNavItems, ...auditNavItems, ...management];
 
   React.useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -100,7 +108,7 @@ export function CommandMenu() {
           {/* With text typed, the vehicle lookups always show, so there is never nothing. */}
           {!vehicle && <CommandEmpty>Nothing matches.</CommandEmpty>}
           <CommandGroup heading="Pages">
-            {pages.map((item) => (
+            {PAGES.map((item) => (
               <CommandItem
                 key={item.url}
                 value={item.title}
@@ -112,7 +120,7 @@ export function CommandMenu() {
             ))}
           </CommandGroup>
           <CommandGroup heading="System">
-            {system.map((item) => (
+            {systemNavItems.map((item) => (
               <CommandItem
                 key={item.url}
                 value={item.title}

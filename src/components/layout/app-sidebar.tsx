@@ -11,9 +11,14 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { NavGroup, useVisibleNavItems } from "./nav-group";
+import { NavGroup } from "./nav-group";
 import { NavUser } from "./nav-user";
-import { operationsNavItems, auditNavItems } from "@/lib/navigation";
+import {
+  operationsNavItems,
+  auditNavItems,
+  managementNavItems,
+  systemNavItems,
+} from "@/lib/navigation";
 import { useUserStore } from "@/stores/use-user-store";
 import { isSystemDialog, useShellDialogStore } from "@/stores/use-shell-dialog-store";
 import { getInitials } from "@/lib/utils";
@@ -44,7 +49,6 @@ export function AppSidebar() {
   const setOpenDialog = useShellDialogStore((state) => state.setSystemDialog);
   const [isAccountOpen, setIsAccountOpen] = React.useState(false);
   const { isMobile, setOpenMobile } = useSidebar();
-  const { management, system } = useVisibleNavItems();
 
   const closeDialog = (open: boolean) => {
     if (!open) setOpenDialog(null);
@@ -81,10 +85,10 @@ export function AppSidebar() {
         <SidebarContent>
           <NavGroup label="Operations" items={operationsNavItems} />
           <NavGroup label="Audit" items={auditNavItems} />
-          <NavGroup label="Management" items={management} />
+          <NavGroup label="Management" items={managementNavItems} />
           <NavGroup
             label="System"
-            items={system}
+            items={systemNavItems}
             onItemClick={(item) => {
               if (isSystemDialog(item.url)) setOpenDialog(item.url);
             }}
