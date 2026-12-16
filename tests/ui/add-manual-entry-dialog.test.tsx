@@ -150,7 +150,9 @@ describe("AddManualEntryDialog", () => {
     await fillForm();
     submit();
 
-    await waitFor(() => expect(screen.getAllByText("Upload is too large.").length).toBeGreaterThan(0));
+    await waitFor(() =>
+      expect(screen.getAllByText("Upload is too large.").length).toBeGreaterThan(0),
+    );
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
