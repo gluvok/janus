@@ -15,11 +15,15 @@ export class PhotoUploadError extends Error {
   }
 }
 
-/** Uploads every photo; if any put fails, deletes the ones that landed and throws PhotoUploadError. */
+/**
+ * Uploads every photo; if any put fails, deletes the ones that landed (failures logged under
+ * `logTag`) and throws PhotoUploadError.
+ */
 export async function uploadPhotos(
   bucket: PhotoBucket,
   factoryId: number,
   photos: Photo[],
+  logTag = CLEANUP_FAILED,
 ): Promise<string[]> {
   const results = await Promise.allSettled(
     photos.map(async ({ bytes, type }) => {
@@ -31,7 +35,7 @@ export async function uploadPhotos(
   const keys = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
   const failure = results.find((r) => r.status === "rejected");
   if (failure) {
-    await removeUnreferencedPhotos(bucket, keys, undefined);
+    await removeUnreferencedPhotos(bucket, keys, undefined, logTag);
     throw new PhotoUploadError(failure.reason);
   }
   return keys;
