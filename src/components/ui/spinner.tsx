@@ -1,15 +1,17 @@
+import type { ComponentProps } from "react";
 import { cn } from "cn";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Loading03Icon } from "@hugeicons/core-free-icons";
 
 function Spinner({
   className,
+  strokeWidth = 2,
   ...props
-}: Omit<React.ComponentProps<typeof HugeiconsIcon>, "icon">) {
+}: Omit<ComponentProps<"svg">, "strokeWidth"> & { strokeWidth?: number }) {
   return (
     <HugeiconsIcon
       icon={Loading03Icon}
-      strokeWidth={2}
+      strokeWidth={strokeWidth}
       data-slot="spinner"
       role="status"
       aria-label="Loading"
