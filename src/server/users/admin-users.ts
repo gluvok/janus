@@ -157,14 +157,15 @@ export const deleteUsers = (db: D1Database) =>
       let deleted: number;
       try {
         // role <> 'admin' again in the write, so an account promoted since the check survives.
-        const result = await db
+        // RETURNING counts users only: meta.changes may include cascaded session/account rows.
+        const { results } = await db
           .prepare(
             `DELETE FROM "user" WHERE id IN (SELECT value FROM json_each(?1))
-             AND factoryId = ?2 AND role <> 'admin'`,
+             AND factoryId = ?2 AND role <> 'admin' RETURNING id`,
           )
           .bind(idList, actor.factoryId)
-          .run();
-        deleted = result.meta.changes;
+          .all();
+        deleted = results.length;
       } catch (err) {
         if (hasForeignKeyError(err)) {
           throw new ServiceError(

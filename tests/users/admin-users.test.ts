@@ -196,6 +196,14 @@ describe("PATCH", () => {
     expect(sessions(STAFF.operator.id)).toBe(0);
   });
 
+  test("a username-only change revokes the target's sessions (A7)", async () => {
+    const res = await call(updateUser, "PATCH", edit("operator", { username: "staff.renamed" }));
+
+    expect(res).toMatchObject({ status: 200, body: { data: { username: "staff.renamed" } } });
+    expect(sessions(STAFF.operator.id)).toBe(0);
+    expect(sessions(STAFF.manager.id)).toBe(1);
+  });
+
   test("a taken username gives 409 and changes nothing", async () => {
     const before = snapshot();
     expect(
@@ -277,6 +285,30 @@ describe("DELETE", () => {
     expect(userCount()).toBe(n);
   });
 
+  test("N counts deleted users only, not their cascaded sessions and accounts", async () => {
+    // Two extra sessions each, so users (2) and cascaded rows (2 accounts + 6 sessions) differ.
+    for (const id of [STAFF.operator.id, STAFF.manager.id]) {
+      for (const n of [1, 2]) {
+        sqlite
+          .prepare(
+            `INSERT INTO session (id, expiresAt, token, createdAt, updatedAt, userId)
+             VALUES (?1, 0, ?1, 0, 0, ?2)`,
+          )
+          .run(`extra-${n}-${id}`, id);
+      }
+    }
+    expect(await call(deleteUsers, "DELETE", ids("operator", "manager"))).toEqual({
+      status: 200,
+      body: { success: true, message: "Successfully deleted 2 accounts." },
+    });
+    for (const table of ["session", "account"]) {
+      const left = sqlite
+        .prepare(`SELECT count(*) AS n FROM ${table} WHERE userId IN (?, ?)`)
+        .get(STAFF.operator.id, STAFF.manager.id);
+      expect(left?.n, table).toBe(0);
+    }
+  });
+
   test("one account is singular", async () => {
     expect(await call(deleteUsers, "DELETE", ids("manager"))).toEqual({
       status: 200,
@@ -325,6 +357,7 @@ describe("races and unknown failures", () => {
           bind: (...args: unknown[]) => ({
             ...stmt.bind(...args),
             run: () => (before(), stmt.bind(...args).run()),
+            all: () => (before(), stmt.bind(...args).all()),
           }),
         };
       },
@@ -347,6 +380,20 @@ describe("races and unknown failures", () => {
       password: "",
     });
     expect(res).toEqual({ status: 404, body: { error: "User not found or has been deleted." } });
+    expect(userRow(STAFF.operator.id)).toMatchObject({ role: "admin" });
+    expect(sessions(STAFF.operator.id)).toBe(1);
+  });
+
+  test("DELETE: a target promoted after the admin check survives and gives 404", async () => {
+    const promote = () =>
+      sqlite.prepare(`UPDATE "user" SET role = 'admin' WHERE id = ?`).run(STAFF.operator.id);
+    const res = await call(() => deleteUsers(racing(promote)), "DELETE", {
+      ids: [STAFF.operator.id],
+    });
+    expect(res).toEqual({
+      status: 404,
+      body: { error: "No users found matching the specified ID(s)." },
+    });
     expect(userRow(STAFF.operator.id)).toMatchObject({ role: "admin" });
     expect(sessions(STAFF.operator.id)).toBe(1);
   });
