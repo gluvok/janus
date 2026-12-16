@@ -1,6 +1,7 @@
-// A fixed circle while the legend sits beside or under it, then it grows to fill whatever
-// height the card has left, so the cards use the page instead of leaving it empty.
-export const CHART_BOX = "size-48 shrink-0 lg:size-full lg:min-h-48";
+// A fixed circle while the legend sits beside or under it, then it grows with the card up to
+// 18rem and stays centred, so wide screens do not get an oversized chart.
+export const CHART_BOX =
+  "size-48 shrink-0 lg:size-full lg:min-h-48 lg:max-h-72 lg:max-w-72 lg:self-center lg:justify-self-center";
 
 // Labels drawn on the chart use the page background color: light on the dark bars of the
 // light theme, dark on the light bars of the dark theme.

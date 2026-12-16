@@ -22,7 +22,10 @@ export default defineConfig({
   // Pages set their own title and may override the description.
   head: {
     titleTemplate: "%s | Mesto",
-    meta: [{ name: "description", content: "Mesto Automations Platform" }],
+    meta: [
+      { name: "description", content: "Mesto Automations Platform" },
+      { name: "viewport", content: "width=device-width, initial-scale=1" },
+    ],
   },
   worker: {
     compatibility_date: "2026-03-24",
