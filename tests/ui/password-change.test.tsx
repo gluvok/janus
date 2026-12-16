@@ -8,6 +8,7 @@ import { fetch } from "void/client";
 import { AccountDialog } from "@/components/layout/dialogs/account/account-dialog";
 import { AccountPasswordFields } from "@/components/layout/dialogs/account/account-password-fields";
 import { SettingsDialog } from "@/components/layout/dialogs/settings/settings-dialog";
+import { UserFormFields } from "@/components/users/dialog-primitives";
 import { createQueryClient } from "@/lib/query-client";
 import { queryKeys } from "@/lib/query-keys";
 import { factoryStore } from "@/stores/use-factory-store";
@@ -134,10 +135,31 @@ test("a changed username asks for the current password, and reverting it hides i
   expect(currentPassword()).toBeNull();
 });
 
-// MIG's two staff-form cases render UserFormFields from src/components/users/dialog-primitives.tsx,
-// which Task U14 owns and is not on this base yet.
-test.todo("editing a staff user hides the new password behind the switch");
-test.todo("creating a staff user shows the password with no switch");
+function StaffHarness({ isPasswordRequired }: { isPasswordRequired: boolean }) {
+  const form = useForm({
+    defaultValues: { name: "Op", role: "manager", username: "manager1", password: "" },
+  });
+  return (
+    <FormProvider {...form}>
+      <UserFormFields isPasswordRequired={isPasswordRequired} />
+    </FormProvider>
+  );
+}
+
+test("editing a staff user hides the new password behind the switch", async () => {
+  render(<StaffHarness isPasswordRequired={false} />);
+  expect(newPassword()).toBeNull();
+
+  await act(async () => fireEvent.click(passwordSwitch()));
+  expect(newPassword()).not.toBeNull();
+  expect(currentPassword()).toBeNull();
+});
+
+test("creating a staff user shows the password with no switch", () => {
+  render(<StaffHarness isPasswordRequired />);
+  expect(screen.queryByRole("switch")).toBeNull();
+  expect(screen.getByLabelText(/^password/i)).not.toBeNull();
+});
 
 function renderWithClient(ui: React.ReactElement, client = createQueryClient()) {
   render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
