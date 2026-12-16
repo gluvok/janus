@@ -22,7 +22,15 @@ export interface Account {
   factory: Factory;
 }
 
+/** The GET /api/users/me answer: login's account, plus the user's timestamps as ISO strings. */
+export interface MeAccount extends Account {
+  user: SessionUser & { created_at: string; updated_at: string };
+}
+
 type AccountRow = SessionUser & {
+  /** Better Auth stores these in ms (F19). */
+  u_created_at: number;
+  u_updated_at: number;
   f_id: number;
   f_name: string;
   receipt_images_per_row: number;
@@ -30,18 +38,20 @@ type AccountRow = SessionUser & {
   updated_at: string;
 };
 
-/** The user and their factory; the factory is always the user's own. Null when the user is gone. */
-export async function readAccount(db: D1Database, userId: string): Promise<Account | null> {
-  const row = await db
+function readAccountRow(db: D1Database, userId: string): Promise<AccountRow | null> {
+  return db
     .prepare(
-      `SELECT u.id, u.name, u.username, u.role, u.factoryId, f.id AS f_id, f.name AS f_name,
+      `SELECT u.id, u.name, u.username, u.role, u.factoryId, u.createdAt AS u_created_at,
+              u.updatedAt AS u_updated_at, f.id AS f_id, f.name AS f_name,
               f.receipt_images_per_row, f.created_at, f.updated_at
        FROM "user" u JOIN factories f ON f.id = u.factoryId
        WHERE u.id = ?`,
     )
     .bind(userId)
     .first<AccountRow>();
-  if (!row) return null;
+}
+
+function toAccount(row: AccountRow): Account {
   const { id, name, username, role, factoryId } = row;
   return {
     user: { id, name, username, role, factoryId },
@@ -55,13 +65,29 @@ export async function readAccount(db: D1Database, userId: string): Promise<Accou
   };
 }
 
+/** The user and their factory; the factory is always the user's own. Null when the user is gone. */
+export async function readAccount(db: D1Database, userId: string): Promise<Account | null> {
+  const row = await readAccountRow(db, userId);
+  return row && toAccount(row);
+}
+
 /** GET /api/users/me. */
-export async function getMe(db: D1Database, user: SessionUser): Promise<{ data: Account }> {
-  const account = await readAccount(db, user.id);
-  if (!account || account.user.factoryId !== user.factoryId) {
+export async function getMe(db: D1Database, user: SessionUser): Promise<{ data: MeAccount }> {
+  const row = await readAccountRow(db, user.id);
+  if (!row || row.factoryId !== user.factoryId) {
     throw new ServiceError(USER_NOT_FOUND, NOT_FOUND);
   }
-  return { data: account };
+  const account = toAccount(row);
+  return {
+    data: {
+      ...account,
+      user: {
+        ...account.user,
+        created_at: new Date(row.u_created_at).toISOString(),
+        updated_at: new Date(row.u_updated_at).toISOString(),
+      },
+    },
+  };
 }
 
 /**

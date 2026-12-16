@@ -110,6 +110,10 @@ afterEach(() => vi.restoreAllMocks());
 describe("readAccount and getMe", () => {
   it("answers the user and their own factory", async () => {
     const op = await addUser("asha", "operator", factoryTwo);
+    // Better Auth keeps the user's timestamps in ms (F19); the answer gives them as ISO strings.
+    sqlite
+      .prepare(`UPDATE "user" SET createdAt = ?, updatedAt = ? WHERE id = ?`)
+      .run(1767225600000, 1772368200000, op.id);
 
     const { data } = await getMe(db, op);
 
@@ -119,6 +123,8 @@ describe("readAccount and getMe", () => {
       username: "asha",
       role: "operator",
       factoryId: factoryTwo,
+      created_at: "2026-01-01T00:00:00.000Z",
+      updated_at: "2026-03-01T12:30:00.000Z",
     });
     expect(data.factory).toMatchObject({
       id: factoryTwo,
