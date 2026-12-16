@@ -3,6 +3,7 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { ChangelogActor } from "@/components/changelog/changelog-actor";
+import { IdName } from "@/components/record-details";
 import { UserReferenceDetails } from "@/components/record-details/reference-details";
 import {
   CenterBadgeCell,
@@ -22,6 +23,7 @@ describe("user id display", () => {
     ["UserReferenceDetails", <UserReferenceDetails key="a" {...USER} />],
     ["ChangelogActor", <ChangelogActor key="b" {...USER} />],
     ["CreatorAttribution", <CreatorAttribution key="c" creator={USER} />],
+    ["IdName", <IdName key="f" id={UUID} name={USER.name} />],
     ["IdNameCell", <IdNameCell key="d" id={UUID} name={USER.name} />],
     ["UserIdCell", <UserIdCell key="e" user={USER} />],
   ])("%s renders no # before a user UUID", (_name, element) => {
@@ -47,9 +49,11 @@ describe("user id display", () => {
     const badge = render(<CenterBadgeCell id={3} name="North" />);
     const idCell = render(<CenterIdCell id={3} name="North" />);
     const person = render(<IdNameCell id={3} name="North" />);
+    const line = render(<IdName id={3} name="North" />);
 
     expect(badge.container.textContent).toContain("#3");
     expect(idCell.container.textContent).toContain("#3");
     expect(person.container.textContent).toContain("#3");
+    expect(line.container.textContent).toContain("#3");
   });
 });

@@ -25,11 +25,16 @@ export function DetailLine({
   );
 }
 
-/** "#id name" pairing used for centers and people. */
+/** "#id name" for a numeric id; just the name for a user, whose UUID id is never shown. */
 export function IdName({ id, name }: { id: number | string; name: string }) {
   return (
     <>
-      <span className="font-mono text-2xs font-normal text-muted-foreground">#{id}</span> {name}
+      {typeof id === "number" && (
+        <>
+          <span className="font-mono text-2xs font-normal text-muted-foreground">#{id}</span>{" "}
+        </>
+      )}
+      {name}
     </>
   );
 }
