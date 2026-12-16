@@ -1,0 +1,21 @@
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { endOfDay, startOfDay } from "date-fns";
+import { fetch } from "void/client";
+
+import { queryKeys } from "@/lib/query-keys";
+import type { DayRange } from "./day-range";
+
+/** The activity totals for the days in `range`, from the start of the first to the end of the last. */
+export function useDashboardStats(range: DayRange) {
+  const from = startOfDay(range.from).toISOString();
+  const to = endOfDay(range.to ?? range.from).toISOString();
+  return useQuery({
+    queryKey: queryKeys.dashboard(from, to),
+    queryFn: async ({ signal }) => {
+      const { data } = await fetch("/api/dashboard", { query: { from, to }, signal });
+      return data;
+    },
+    // The last numbers stay in the charts while another range loads.
+    placeholderData: keepPreviousData,
+  });
+}
