@@ -44,7 +44,7 @@ export function UserReferenceDetails({
       </DetailsHero>
       <DetailsFieldGroup className="grid grid-cols-3 gap-3">
         <DetailLine icon={HashtagIcon} label="User ID">
-          <span className="font-mono">#{id}</span>
+          <span className="font-mono break-all">{id}</span>
         </DetailLine>
         <DetailLine icon={AtIcon} label="Username">
           <span className="font-mono">{username}</span>

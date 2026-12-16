@@ -29,7 +29,6 @@ export function ReceiptPageFooter({
         {printedBy && (
           <span className="flex items-center gap-1 whitespace-nowrap">
             <span>by</span>
-            <span className="font-mono">#{printedBy.id}</span>
             <span className="font-semibold text-[#1f241d]">{printedBy.name}</span>
             {printedBy.username && <span className="font-mono">@{printedBy.username}</span>}
             <ReceiptRolePill role={printedBy.role} />
