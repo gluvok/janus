@@ -50,6 +50,7 @@ export interface ListSource<TRaw, TRow> {
   idFilters: Readonly<Record<string, SQLWrapper>>;
   enumFilters: Readonly<Record<string, { column: SQLWrapper; values: readonly string[] }>>;
   textIdFilters: Readonly<Record<string, SQLWrapper>>;
+  textFilters?: Readonly<Record<string, SQLWrapper>>;
   dateColumn: SQLWrapper;
   search: {
     /** Text columns matched by substring; the first one binds the term. Enum columns go here. */
@@ -156,6 +157,10 @@ function facetConditions<TRaw, TRow>(source: ListSource<TRaw, TRow>, params: URL
     const ids = parseTextIdFilter(params.get(name));
     if (ids) conditions.push(inJson(column, ids));
   }
+  for (const [name, column] of Object.entries(source.textFilters ?? {})) {
+    const value = params.get(name)?.trim();
+    if (value) conditions.push(contains(column, value));
+  }
   const { from, to } = parseDateRange(params);
   if (from) conditions.push(sql`${source.dateColumn} >= ${from}`);
   if (to) conditions.push(sql`${source.dateColumn} <= ${to}`);
@@ -169,7 +174,9 @@ function orderBy<TRaw, TRow>(source: ListSource<TRaw, TRow>, rules: readonly Sor
     const column = source.sortColumns[col];
     return [sql`${column} IS NULL`, ascending ? sql`${column} ASC` : sql`${column} DESC`];
   });
-  return [...order, sql`${source.idColumn} DESC`];
+  return rules.some((rule) => source.sortColumns[rule.col] === source.idColumn)
+    ? order
+    : [...order, sql`${source.idColumn} DESC`];
 }
 
 /**

@@ -103,6 +103,7 @@ export const automaticWeighmentsSource: ListSource<RawAutomaticWeighment, Automa
   idFilters: { id: w.id, in_center_id: ie.centerId, out_center_id: oe.centerId },
   enumFilters: { type: { column: w.type, values: WEIGHMENT_TYPES } },
   textIdFilters: {},
+  textFilters: { vehicle_number: vehicleNumber },
   dateColumn: w.createdAt,
   search: {
     text: [vehicleNumber, w.type],

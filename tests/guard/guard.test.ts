@@ -406,3 +406,32 @@ test("Vite source paths pass signed out only in dev", async () => {
   const { response } = await run("/src/styles.css");
   expect(response?.status).toBe(302);
 });
+
+test("factory /api/v1 GET routes and key-bearing photo GETs pass signed out by exact path", async () => {
+  signedOut();
+  for (const path of [
+    "/api/v1/weighments/automatic",
+    "/api/v1/weighments/manual",
+    "/api/v1/entries/automatic",
+    "/api/v1/entries/manual",
+  ]) {
+    expect((await run(path)).passed, path).toBe(true);
+  }
+  expect((await run("/API/v1/weighments/automatic")).passed).toBe(false);
+  expect((await run("/api/v1/weighments")).passed).toBe(false);
+
+  // Without x-api-key, signed-out photo fetches are rejected with 401.
+  const noKey = await run("/api/photos/1/in-1.jpg");
+  expect(noKey.passed).toBe(false);
+  expect(noKey.response?.status).toBe(401);
+
+  // With x-api-key on canonical GET /api/photos/<factoryId>/<file>, the route checks the key.
+  mocks.enforceRateLimit.mockClear();
+  const withKey = await run("/api/photos/1/in-1.jpg", { headers: { "x-api-key": "a".repeat(64) } });
+  expect(withKey.passed).toBe(true);
+  expect(mocks.enforceRateLimit).not.toHaveBeenCalled();
+
+  expect(
+    (await run("/API/photos/1/in-1.jpg", { headers: { "x-api-key": "a".repeat(64) } })).passed,
+  ).toBe(false);
+});

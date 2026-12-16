@@ -127,6 +127,7 @@ export const manualWeighmentsSource: ListSource<RawManualWeighment, ManualWeighm
   idFilters: { id: w.id, in_center_id: ie.centerId, out_center_id: oe.centerId },
   enumFilters: { type: { column: w.type, values: WEIGHMENT_TYPES } },
   textIdFilters: { in_creator_id: ie.creatorId, out_creator_id: oe.creatorId },
+  textFilters: { vehicle_number: ie.vehicleNumber },
   dateColumn: w.createdAt,
   search: {
     text: [ie.vehicleNumber, w.type, iu.role, ou.role],

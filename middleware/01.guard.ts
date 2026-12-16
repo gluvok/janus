@@ -2,7 +2,12 @@
 import { defineMiddleware } from "void";
 import { getUser, type AuthUser } from "void/auth";
 
-import { isBlockedAuthPath, isPublicPath, normalizePath } from "@/server/guard/public-paths";
+import {
+  isBlockedAuthPath,
+  isFactoryPhotoApi,
+  isPublicPath,
+  normalizePath,
+} from "@/server/guard/public-paths";
 import { sanitizeRedirectPath } from "@/server/guard/redirect";
 import { isCrossOriginWrite } from "@/server/guard/same-origin";
 import { clientIp, enforceRateLimit } from "@/server/rate-limit/enforce";
@@ -50,7 +55,12 @@ export default defineMiddleware(async (c, next) => {
   }
   // Public entries match the raw path exactly: the router is case-sensitive and keeps %2F, so a
   // non-canonical variant could reach a different route than the one listed.
-  if (isPublicPath(c.req.method, url.pathname)) return next();
+  if (
+    isPublicPath(c.req.method, url.pathname) ||
+    isFactoryPhotoApi(c.req.method, url.pathname, request.headers.has("x-api-key"))
+  ) {
+    return next();
+  }
 
   // Signed-out requests are counted per address and get a 429 over the limit. The session lookup
   // above has already run, so this limits the 401s and login redirects, not the lookups.

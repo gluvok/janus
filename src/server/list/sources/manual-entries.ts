@@ -102,6 +102,7 @@ export const manualEntriesSource: ListSource<RawManualEntry, ManualEntry> = {
   idFilters: { id: manualEntries.id, center_id: manualEntries.centerId },
   enumFilters: { type: { column: manualEntries.type, values: ENTRY_TYPES } },
   textIdFilters: { creator_id: manualEntries.creatorId },
+  textFilters: { vehicle_number: manualEntries.vehicleNumber },
   dateColumn: manualEntries.createdAt,
   search: {
     text: [manualEntries.vehicleNumber, manualEntries.type, userTable.role],

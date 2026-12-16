@@ -93,6 +93,7 @@ export const automaticEntriesSource: ListSource<RawAutomaticEntry, AutomaticEntr
   idFilters: { id: automaticEntries.id, center_id: automaticEntries.centerId },
   enumFilters: { type: { column: automaticEntries.type, values: ENTRY_TYPES } },
   textIdFilters: {},
+  textFilters: { vehicle_number: automaticEntries.vehicleNumber },
   dateColumn: automaticEntries.createdAt,
   search: {
     text: [automaticEntries.vehicleNumber, automaticEntries.type],

@@ -5,6 +5,10 @@ const PUBLIC_API = new Set([
   "POST /api/logout",
   "GET /api/health",
   "POST /api/entries/automatic",
+  "GET /api/v1/weighments/automatic",
+  "GET /api/v1/weighments/manual",
+  "GET /api/v1/entries/automatic",
+  "GET /api/v1/entries/manual",
   // Void's cron trigger: Void refuses it without its own token (x-void-dev-trigger / x-void-internal).
   "POST /__void/scheduled",
 ]);
@@ -42,6 +46,13 @@ export function isPublicPath(method: string, path: string): boolean {
     AUTH_ALLOWED.has(path) ||
     (import.meta.env.DEV && path === "/api/seed-photos")
   );
+}
+
+const FACTORY_PHOTO_PATH = /^\/api\/photos\/\d+\/[\w.-]+$/;
+
+/** Factory systems reading /api/v1 fetch its photo URLs with the same x-api-key header. */
+export function isFactoryPhotoApi(method: string, path: string, hasApiKey: boolean): boolean {
+  return hasApiKey && method === "GET" && FACTORY_PHOTO_PATH.test(path);
 }
 
 /**

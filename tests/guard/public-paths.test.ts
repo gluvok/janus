@@ -1,7 +1,12 @@
 import fc from "fast-check";
 import { expect, test } from "vitest";
 
-import { isBlockedAuthPath, isPublicPath, normalizePath } from "@/server/guard/public-paths";
+import {
+  isBlockedAuthPath,
+  isFactoryPhotoApi,
+  isPublicPath,
+  normalizePath,
+} from "@/server/guard/public-paths";
 
 test.each([
   ["/API/auth/update-user", "/api/auth/update-user"],
@@ -67,4 +72,27 @@ test("sign-out is no longer a public Better Auth path; get-session still is", ()
   expect(isPublicPath("GET", "/api/auth/get-session")).toBe(true);
   expect(isPublicPath("POST", "/api/auth/sign-out")).toBe(false);
   expect(isPublicPath("POST", "/api/logout")).toBe(true);
+});
+
+test("factory v1 API endpoints are public on GET only and factory photo requests require x-api-key", () => {
+  for (const path of [
+    "/api/v1/weighments/automatic",
+    "/api/v1/weighments/manual",
+    "/api/v1/entries/automatic",
+    "/api/v1/entries/manual",
+  ]) {
+    expect(isPublicPath("GET", path), path).toBe(true);
+    expect(isPublicPath("POST", path), `POST ${path}`).toBe(false);
+  }
+  expect(isPublicPath("GET", "/api/v1/weighments")).toBe(false);
+  expect(isPublicPath("GET", "/api/v10/entries")).toBe(false);
+  expect(isPublicPath("GET", "/api/v1/anything")).toBe(false);
+  expect(isPublicPath("GET", "/api/weighments/automatic")).toBe(false);
+
+  expect(isFactoryPhotoApi("GET", "/api/photos/7/in-1.jpg", true)).toBe(true);
+  expect(isFactoryPhotoApi("GET", "/api/photos/7/in-1.jpg", false)).toBe(false);
+  expect(isFactoryPhotoApi("POST", "/api/photos/7/in-1.jpg", true)).toBe(false);
+  expect(isFactoryPhotoApi("GET", "/API/photos/7/in-1.jpg", true)).toBe(false);
+  expect(isFactoryPhotoApi("GET", "/api/photos/7/sub/in-1.jpg", true)).toBe(false);
+  expect(isFactoryPhotoApi("GET", "/api/photos/abc/in-1.jpg", true)).toBe(false);
 });
