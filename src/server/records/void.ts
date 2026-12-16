@@ -7,6 +7,8 @@ import { guardStatement, isStaleGuardError, runGuarded } from "@/server/db/guard
 
 const NOT_FOUND = 404;
 const CONFLICT = 409;
+// decideVoid refuses a missing row, so this only narrows the type.
+const UNREACHABLE = "decideVoid allowed a missing row";
 const NOW = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
 
 export type VoidTarget = "entries" | "weighments";
@@ -77,14 +79,15 @@ const weighmentInFactorySql = (p: OperationalMode) =>
    JOIN ${p}_entries oe ON oe.id = w.out_entry_id JOIN centers oc ON oc.id = oe.center_id
    WHERE w.id = ?1 AND ic.factory_id = ?2 AND oc.factory_id = ?2`;
 
-async function voidEntryStatements(db: D1Database, req: VoidRequest) {
+async function readDecideAndVoidEntry(db: D1Database, req: VoidRequest) {
   const p = req.mode;
   const row = await db
     .prepare(`SELECT e.type, ${linkedSql(p)} AS linked ${entryInFactorySql(p)}`)
     .bind(req.id, req.factoryId)
     .first<{ type: EntryRow["type"]; linked: number }>();
   const refusal = decideVoid({ target: "entries", row: row && { ...row, linked: !!row.linked } });
-  if (refusal || !row) throw refusal;
+  if (refusal) throw refusal;
+  if (!row) throw new Error(UNREACHABLE);
 
   const guard = guardStatement(
     db,
@@ -104,7 +107,7 @@ async function voidEntryStatements(db: D1Database, req: VoidRequest) {
   ]);
 }
 
-async function voidWeighmentStatements(db: D1Database, req: VoidRequest) {
+async function readDecideAndVoidWeighment(db: D1Database, req: VoidRequest) {
   const p = req.mode;
   const row = await db
     .prepare(
@@ -114,7 +117,8 @@ async function voidWeighmentStatements(db: D1Database, req: VoidRequest) {
     .bind(req.id, req.factoryId)
     .first<WeighmentSnapshotRow>();
   const refusal = decideVoid({ target: "weighments", row });
-  if (refusal || !row) throw refusal;
+  if (refusal) throw refusal;
+  if (!row) throw new Error(UNREACHABLE);
 
   const guard = guardStatement(
     db,
@@ -148,8 +152,8 @@ export async function voidRecord(
 ): Promise<{ success: true; message: string }> {
   try {
     await (req.target === "entries"
-      ? voidEntryStatements(db, req)
-      : voidWeighmentStatements(db, req));
+      ? readDecideAndVoidEntry(db, req)
+      : readDecideAndVoidWeighment(db, req));
   } catch (err: unknown) {
     if (isStaleGuardError(err))
       throw new ServiceError(STALE_RECORD_MESSAGE, CONFLICT, { cause: err });
