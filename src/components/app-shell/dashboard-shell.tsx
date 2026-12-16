@@ -1,5 +1,8 @@
 import * as React from "react";
+import { useRouter } from "@void/react";
+import { ErrorBoundary } from "react-error-boundary";
 
+import { PageErrorFallback } from "@/components/app-shell/page-error-fallback";
 import { useSidebarDefaultOpen } from "@/components/app-shell/sidebar-default";
 import { AppBreadcrumb } from "@/components/layout/app-breadcrumb";
 import { AppModeSwitcher } from "@/components/layout/app-mode-switcher";
@@ -12,6 +15,7 @@ import { usePrefetchFilterOptions } from "@/hooks/use-filter-options";
 
 /** The sidebar and header around every dashboard page. */
 export function DashboardShell({ children }: { children: React.ReactNode }) {
+  const pathname = useRouter().path;
   const defaultOpen = useSidebarDefaultOpen();
   const [searchSlot, setSearchSlot] = React.useState<HTMLDivElement | null>(null);
   usePrefetchFilterOptions();
@@ -41,7 +45,15 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           {/* No bottom padding: pages end their own content, so the table's last row of controls sits as
               far off the bottom as the sidebar's user button. */}
           <div className="flex flex-1 flex-col gap-2.5 sm:gap-3.5 px-2.5 pt-2.5 sm:px-4 sm:pt-4 md:px-6 min-w-0 min-h-0 overflow-hidden">
-            {children}
+            {/* Keeps the sidebar, header and command menu usable when a page fails to draw. */}
+            <ErrorBoundary
+              resetKeys={[pathname]}
+              fallbackRender={({ resetErrorBoundary }) => (
+                <PageErrorFallback onRetry={resetErrorBoundary} />
+              )}
+            >
+              {children}
+            </ErrorBoundary>
           </div>
         </HeaderSearchSlotProvider>
       </SidebarInset>

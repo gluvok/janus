@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 
-/** Returns `value` once it has stopped changing for `delay` milliseconds. */
+/**
+ * Returns `value` once it has stopped changing for `delay` milliseconds. Not usehooks-ts's
+ * useDebounceValue: that delays a cleared value too, which would hold a cleared search's fetch.
+ */
 export function useDebounce<T>(value: T, delay = 300): T {
   const [debouncedValue, setDebouncedValue] = useState<T>(value);
 

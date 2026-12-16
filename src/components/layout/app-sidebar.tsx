@@ -21,6 +21,7 @@ import {
 } from "@/lib/navigation";
 import { useUserStore } from "@/stores/use-user-store";
 import { isSystemDialog, useShellDialogStore } from "@/stores/use-shell-dialog-store";
+import { DialogBoundary } from "@/components/app-shell/dialog-boundary";
 import { getInitials } from "@/lib/utils";
 
 // Opened from the sidebar on any page, so they stay out of every page's first load.
@@ -113,10 +114,20 @@ export function AppSidebar() {
 
       {/* Nothing to show while a dialog's code loads. */}
       <React.Suspense fallback={null}>
-        <SettingsDialog open={openDialog === "#settings"} onOpenChange={closeDialog} />
-        <GuidebookDialog open={openDialog === "#guidebook"} onOpenChange={closeDialog} />
-        <SupportDialog open={openDialog === "#support"} onOpenChange={closeDialog} />
-        {accountUser && <AccountDialog open={isAccountOpen} onOpenChange={setIsAccountOpen} />}
+        <DialogBoundary open={openDialog === "#settings"} onOpenChange={closeDialog}>
+          <SettingsDialog open={openDialog === "#settings"} onOpenChange={closeDialog} />
+        </DialogBoundary>
+        <DialogBoundary open={openDialog === "#guidebook"} onOpenChange={closeDialog}>
+          <GuidebookDialog open={openDialog === "#guidebook"} onOpenChange={closeDialog} />
+        </DialogBoundary>
+        <DialogBoundary open={openDialog === "#support"} onOpenChange={closeDialog}>
+          <SupportDialog open={openDialog === "#support"} onOpenChange={closeDialog} />
+        </DialogBoundary>
+        {accountUser && (
+          <DialogBoundary open={isAccountOpen} onOpenChange={setIsAccountOpen}>
+            <AccountDialog open={isAccountOpen} onOpenChange={setIsAccountOpen} />
+          </DialogBoundary>
+        )}
       </React.Suspense>
     </>
   );

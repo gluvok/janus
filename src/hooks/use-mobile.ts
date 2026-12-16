@@ -8,6 +8,8 @@ function subscribe(onChange: () => void) {
   return () => mql.removeEventListener("change", onChange);
 }
 
+// Not usehooks-ts's useMediaQuery: its state-and-effect version renders false first on phones;
+// useSyncExternalStore reads the real value during hydration without a mismatch.
 export function useIsMobile() {
   return React.useSyncExternalStore(
     subscribe,

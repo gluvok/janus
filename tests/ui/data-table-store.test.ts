@@ -107,3 +107,22 @@ test("the table is hydrated on the first render, because pages never render on t
 
   expect(result.current).toBe(true);
 });
+
+test("changing one table leaves the defaults and other tables alone", () => {
+  const before = structuredClone(getDefaultTableState("other_table"));
+  store().setTableFilter("other_table", "center_id", "2");
+  store().setTablePagination("other_table", (prev) => ({ ...prev, pageIndex: 4 }));
+  store().setTableSorting("other_table", [{ id: "name", desc: false }]);
+
+  expect(getDefaultTableState("other_table")).toEqual(before);
+  expect(getDefaultTableState("third_table")).toEqual(before);
+  expect(table()?.filters).toEqual({ actor_id: "5,9" });
+  expect(table()?.pagination.pageIndex).toBe(3);
+});
+
+test("a change that changes nothing keeps the same state", () => {
+  store().setTablePagination(TABLE_ID, (prev) => ({ ...prev, pageIndex: 0 }));
+  const tables = store().tables;
+  store().setTableFilter(TABLE_ID, "actor_id", "5,9");
+  expect(store().tables).toBe(tables);
+});

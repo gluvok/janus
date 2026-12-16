@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
-import { act, render, renderHook, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { act, renderHook } from "@testing-library/react";
+import { beforeEach, expect, test, vi } from "vitest";
 
 import { getRowId } from "@/hooks/data-table/get-row-id";
 import { useSelectionReset } from "@/hooks/data-table/use-selection-reset";
-import { useElementSize } from "@/hooks/use-element-size";
 import { useWeighmentPdfDownload } from "@/hooks/use-weighment-pdf-download";
 
 const receipts = vi.hoisted(() => ({
@@ -65,78 +64,6 @@ test("a new key with nothing selected keeps the same empty selection object", ()
   rerender({ key: "b" });
 
   expect(result.current[0]).toBe(before);
-});
-
-// ---- useElementSize
-
-let observed: { cb: ResizeObserverCallback; disconnect: ReturnType<typeof vi.fn> } | null;
-
-beforeEach(() => {
-  observed = null;
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      disconnect = vi.fn();
-      constructor(cb: ResizeObserverCallback) {
-        observed = { cb, disconnect: this.disconnect };
-      }
-      observe() {}
-      unobserve() {}
-    },
-  );
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
-
-function SizeProbe() {
-  const { ref, width, height } = useElementSize<HTMLDivElement>(10);
-  return (
-    <div ref={ref} data-testid="box">
-      {width}x{height}
-    </div>
-  );
-}
-
-const resize = (width: number, height: number) =>
-  act(() =>
-    observed!.cb([{ contentRect: { width, height } } as ResizeObserverEntry], {} as ResizeObserver),
-  );
-
-test("the element size starts at the initial value, then follows the observer", () => {
-  render(<SizeProbe />);
-  expect(screen.getByTestId("box").textContent).toBe("10x10");
-
-  resize(320, 180);
-
-  expect(screen.getByTestId("box").textContent).toBe("320x180");
-});
-
-test("a repeated size keeps the same output and a new size replaces it", () => {
-  render(<SizeProbe />);
-  resize(320, 180);
-  resize(320, 180);
-  expect(screen.getByTestId("box").textContent).toBe("320x180");
-
-  resize(320, 200);
-
-  expect(screen.getByTestId("box").textContent).toBe("320x200");
-});
-
-test("the observer is disconnected when the element goes away", () => {
-  const { unmount } = render(<SizeProbe />);
-  const { disconnect } = observed!;
-  expect(disconnect).not.toHaveBeenCalled();
-
-  unmount();
-
-  expect(disconnect).toHaveBeenCalledTimes(1);
-});
-
-test("a hook with no element attached observes nothing", () => {
-  renderHook(() => useElementSize<HTMLDivElement>(5));
-  expect(observed).toBeNull();
 });
 
 // ---- useWeighmentPdfDownload
