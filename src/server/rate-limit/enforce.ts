@@ -24,7 +24,7 @@ const FAIL_CLOSED: ReadonlySet<LimiterName> = new Set([
   "device_key_fail",
   "admin_panel",
 ]);
-// ponytail: fixed wait while the limiter is down; the outage length is unknown.
+// A fixed wait while the limiter is down, because how long the outage lasts is unknown.
 const UNAVAILABLE_RETRY_MS = 60_000;
 
 type Limiter = ReturnType<typeof RateLimit.get>;

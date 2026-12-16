@@ -52,7 +52,8 @@ export default defineMiddleware(async (c, next) => {
   // non-canonical variant could reach a different route than the one listed.
   if (isPublicPath(c.req.method, url.pathname)) return next();
 
-  // Signed-out traffic is counted per address, so nobody can hammer the session lookup.
+  // Signed-out requests are counted per address and get a 429 over the limit. The session lookup
+  // above has already run, so this limits the 401s and login redirects, not the lookups.
   const limited = await enforceRateLimit("anonymous", clientIp(request));
   if (limited) return limited;
 
