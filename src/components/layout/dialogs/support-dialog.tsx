@@ -26,7 +26,7 @@ interface SupportDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-/** Sends a message to the Janus team. */
+/** Sends a message to the Mesto team. */
 export function SupportDialog({ open, onOpenChange }: SupportDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

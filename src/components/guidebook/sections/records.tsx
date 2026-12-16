@@ -10,7 +10,7 @@ export const recordsSection: GuidebookSection = {
     <Steps>
       <li>
         An <Term>entry</Term> is one reading from a weighbridge: the vehicle number, the weight, the
-        center it was taken at and up to three photos, which Janus serves itself.
+        center it was taken at and up to three photos.
       </li>
       <li>
         A <Term>weighment</Term> pairs two entries for the same vehicle. The first reading is its In

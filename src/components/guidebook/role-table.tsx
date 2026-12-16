@@ -30,10 +30,6 @@ const ROLE_ROWS: Array<{ action: string; cell: (role: UserRole) => string }> = [
     cell: (role) => yesNo(RBAC_MATRIX.weighments.void, role),
   },
   {
-    action: "Add manual entries and weighments",
-    cell: (role) => yesNo(RBAC_MATRIX.weighments.createManual, role),
-  },
-  {
     action: "Rename a center",
     cell: (role) => yesNo(RBAC_MATRIX.centers.update, role),
   },

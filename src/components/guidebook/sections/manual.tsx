@@ -19,7 +19,7 @@ export const manualSection: GuidebookSection = {
       </li>
       <li>
         Each reading takes up to three photos. They are shrunk on your device before upload, and
-        each must end up under 1 MB. Photos are stored and served by Janus itself.
+        each must end up under 1 MB. Mesto stores and serves photos itself.
       </li>
       <li>Every role can add manual records.</li>
     </Steps>

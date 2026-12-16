@@ -125,6 +125,19 @@ describe("GuidebookDialog", () => {
     expect(screen.getByText(/equal weights, the new weighment is void/)).toBeTruthy();
   });
 
+  it("keeps the Mesto name, void-by-equal-weights rule and photo wording", () => {
+    render(<GuidebookDialog open onOpenChange={vi.fn()} />);
+    const nav = screen.getByRole("navigation", { name: "Guidebook topics" });
+
+    expect(screen.getByText(/^How to use Mesto/).textContent).toContain("Mesto");
+    fireEvent.click(within(nav).getByRole("button", { name: "Voiding a record" }));
+    expect(
+      screen.getByText(/also makes a void weighment and voids both of its entries/),
+    ).toBeTruthy();
+    fireEvent.click(within(nav).getByRole("button", { name: "Adding manual records" }));
+    expect(screen.getByText(/Mesto stores and serves photos itself/)).toBeTruthy();
+  });
+
   it("builds the roles table from RBAC_MATRIX", () => {
     render(<GuidebookDialog open onOpenChange={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "What each role can do" }));
@@ -144,5 +157,6 @@ describe("GuidebookDialog", () => {
       "Once per record",
     ]);
     expect(cells("Rename a center")).toEqual(["Rename a center", "Yes", "No", "No"]);
+    expect(screen.queryByRole("row", { name: /Add manual entries/ })).toBeNull();
   });
 });
