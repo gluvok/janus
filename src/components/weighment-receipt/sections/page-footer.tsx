@@ -25,7 +25,7 @@ export function ReceiptPageFooter({
         {printedBy && (
           <>
             <span aria-hidden>&middot;</span>
-            <span>by</span>
+            <span>By</span>
             <span className="font-semibold text-[#1f241d] truncate">{printedBy.name}</span>
             {printedBy.username && <span>@{printedBy.username}</span>}
             <ReceiptRolePill

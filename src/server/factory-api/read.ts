@@ -141,7 +141,7 @@ function paramsSchema(list: ListFilters) {
           .replace(/[\r\n\t\0]/g, " ")
           .trim(),
       )
-      .refine((value) => /[a-z0-9]/i.test(value), {
+      .refine((value) => value.length > 0, {
         error: "vehicle_number must hold at least one letter or digit.",
       })
       .optional(),

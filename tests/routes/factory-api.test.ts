@@ -580,6 +580,11 @@ describe("query validation", () => {
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(await response.json()).toEqual({ error, code: "invalid_parameter" });
   });
+
+  test("a vehicle_number that is not empty after sanitising is accepted, as upstream", async () => {
+    const response = await callGet("/api/v1/entries/manual?vehicle_number=-");
+    expect(response.status).toBe(200);
+  });
 });
 
 describe("endpoints and factory isolation", () => {

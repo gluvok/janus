@@ -99,6 +99,9 @@ test("bulk delete sends the selected ids and drops them from the filter list", a
   expect(client.getQueryData(queryKeys.filterOptions("users"))).toEqual([
     { id: C.id, name: C.name },
   ]);
+  expect(addToast).toHaveBeenCalledWith(
+    expect.objectContaining({ type: "success", description: "Successfully deleted 2 accounts." }),
+  );
 });
 
 test("bulk delete shows the server's 409 text and keeps the filter list", async () => {
@@ -165,6 +168,27 @@ test("single delete sends one string id", async () => {
     { id: A.id, name: A.name },
     { id: C.id, name: C.name },
   ]);
+});
+
+test("bulk delete of one user says account, not accounts", async () => {
+  fetchMock.mockResolvedValue({ success: true, message: "Successfully deleted 1 account." });
+  const onSuccess = vi.fn();
+  renderWithClient(
+    <BatchUsersDeleteDialog
+      open
+      onOpenChange={vi.fn()}
+      users={[A]}
+      blocked={[]}
+      onSuccess={onSuccess}
+    />,
+  );
+
+  await confirm(/delete 1 user/i);
+
+  await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
+  expect(addToast).toHaveBeenCalledWith(
+    expect.objectContaining({ type: "success", description: "Successfully deleted 1 account." }),
+  );
 });
 
 test("a 401 on single delete goes through the session-expired redirect", async () => {

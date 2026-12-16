@@ -93,6 +93,19 @@ describe("scripts/seed.ts", () => {
     expect(sql.runSql.mock.calls[0][1]).toEqual({ remote: false });
     expect(logged.join("\n")).toContain("admin1 / admin123");
   });
+
+  it.each([
+    ["A,Beta", "Center names must be at least 3 characters"],
+    [`${"x".repeat(51)}`, "Center names must be at most 50 characters"],
+    ["Main,Main", "Center names must be unique"],
+  ])("refuses --center-names %s before any database call", async (names, error) => {
+    await run(SEED, "--center-names", names);
+
+    expect(exit).toHaveBeenCalledWith(1);
+    expect(logged.join("\n")).toContain(error);
+    expect(sql.queryJson).not.toHaveBeenCalled();
+    expect(sql.runSql).not.toHaveBeenCalled();
+  });
 });
 
 describe("scripts/test-seed/index.ts", () => {

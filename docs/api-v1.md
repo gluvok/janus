@@ -158,7 +158,7 @@ again.
   "id": 412,
   "mode": "automatic",
   "type": "split",
-  "vehicle_number": "OD02AB1284",
+  "vehicle_number": "OD02AB1234",
   "...": "…",
   "changes": [
     {
