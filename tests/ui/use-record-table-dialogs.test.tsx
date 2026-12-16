@@ -187,6 +187,26 @@ describe("void choice", () => {
     });
   });
 
+  it("gives an operator 'permission' on a linked entry, not 'linked'", () => {
+    expect(voidClick("entry", "operator", record({ weighment_id: 12 }))).toMatchObject({
+      isVoidOpen: false,
+      blocked: "permission",
+    });
+  });
+
+  it("gives a void entry that has a weighment_id 'already-void', not 'linked'", () => {
+    expect(voidClick("entry", "admin", record({ type: "void", weighment_id: 12 }))).toMatchObject({
+      isVoidOpen: false,
+      blocked: "already-void",
+    });
+  });
+
+  it("ignores weighment_id on a weighment", () => {
+    expect(
+      voidClick("weighment", "admin", record({ type: "inbound", weighment_id: 12 })),
+    ).toMatchObject({ isVoidOpen: true, blocked: null });
+  });
+
   it("lets a weighment be voided by an admin", () => {
     expect(voidClick("weighment", "admin", record({ type: "inbound" }))).toMatchObject({
       isVoidOpen: true,

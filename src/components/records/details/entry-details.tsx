@@ -40,7 +40,10 @@ export function EntryDetails({
         {entry.vehicle_number}
       </DetailsHeadline>
 
-      {mode === "automatic" && "plate_edited" in entry && entry.plate_edited && <PlateEditedNote />}
+      {mode === "automatic" &&
+        "plate_edited" in entry &&
+        entry.plate_edited &&
+        entry.type !== "void" && <PlateEditedNote />}
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <StatTile

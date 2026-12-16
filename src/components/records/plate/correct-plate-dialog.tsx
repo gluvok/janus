@@ -1,7 +1,7 @@
 import type * as React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetch } from "void/client";
 import { Dialog, DialogContent, DialogDescription, DialogHeader } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -80,6 +80,15 @@ function CorrectPlateForm({
   children,
 }: Omit<CorrectPlateDialogProps, "open" | "onOpenChange"> & { onClose: () => void }) {
   const queryClient = useQueryClient();
+  // Through a mutation, so a 401 reaches the cache's session-expired handler.
+  const plateMutation = useMutation({
+    mutationFn: (values: { vehicle_number: string; reason: string }) =>
+      fetch(PLATE_PATHS[kind], {
+        method: "PATCH",
+        body: { id: recordId ?? 0, ...values },
+        retry: 0,
+      }),
+  });
   const {
     control,
     handleSubmit,
@@ -99,11 +108,7 @@ function CorrectPlateForm({
     if (recordId === null) return;
     try {
       // Only an entry's answer lists the weighments it was re-matched into.
-      const response = await fetch(PLATE_PATHS[kind], {
-        method: "PATCH",
-        body: { id: recordId, ...values },
-        retry: 0,
-      });
+      const response = await plateMutation.mutateAsync(values);
       const weighmentIds = response.data?.weighment_ids ?? [];
       toast.add({
         type: "success",

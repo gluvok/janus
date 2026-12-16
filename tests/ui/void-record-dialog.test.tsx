@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CorrectPlateDialog } from "@/components/records/plate/correct-plate-dialog";
 import { VoidRecordDialog } from "@/components/records/void/void-record-dialog";
 import { Toaster } from "@/components/ui/toast";
+import { createQueryClient } from "@/lib/query-client";
 import { queryKeys } from "@/lib/query-keys";
 import { STALE_RECORD_MESSAGE } from "@/server/http/errors";
 
@@ -25,17 +26,24 @@ const { fetchMock, FakeFetchError } = vi.hoisted(() => {
 vi.mock("void/client", () => ({ fetch: fetchMock, FetchError: FakeFetchError }));
 
 const REASON = "Duplicate reading of the same truck.";
+const assign = vi.fn();
 
 let client: QueryClient;
 let invalidate: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
   fetchMock.mockReset();
-  client = new QueryClient();
+  // The real client, so its session-expired handler is the one under test.
+  client = createQueryClient();
+  assign.mockReset();
+  vi.stubGlobal("location", { pathname: "/entries", search: "?page=2", assign });
   invalidate = vi.spyOn(client, "invalidateQueries");
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 function renderWithProviders(ui: React.ReactNode) {
   return render(
@@ -105,6 +113,31 @@ describe("VoidRecordDialog", () => {
     expect(invalidate).not.toHaveBeenCalled();
   });
 
+  it("sends an expired session (401) to login, keeping the page", async () => {
+    fetchMock.mockRejectedValue(new FakeFetchError(401, { error: "Unauthorized" }));
+    renderVoid("entry", "automatic");
+
+    typeInto(/Reason/, REASON);
+    submit();
+
+    await waitFor(() =>
+      expect(assign).toHaveBeenCalledExactlyOnceWith("/login?next=%2Fentries%3Fpage%3D2"),
+    );
+    expect(invalidate).not.toHaveBeenCalled();
+  });
+
+  it("shows the server's text for any other failure and stays open", async () => {
+    fetchMock.mockRejectedValue(new FakeFetchError(500, { error: "Database is busy." }));
+    const onOpenChange = renderVoid("weighment", "manual");
+
+    typeInto(/Reason/, REASON);
+    submit();
+
+    expect((await screen.findAllByText("Database is busy.")).length).toBeGreaterThan(0);
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+    expect(assign).not.toHaveBeenCalled();
+  });
+
   it("does not post a reason that is too short", async () => {
     renderVoid("entry", "automatic");
 
@@ -152,6 +185,33 @@ describe("CorrectPlateDialog", () => {
     });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.dataTable(tableId) });
     expect(await screen.findByText("Updated to KA01AB9999.")).toBeTruthy();
+  });
+
+  it("sends an expired session (401) to login, keeping the page", async () => {
+    fetchMock.mockRejectedValue(new FakeFetchError(401, { error: "Unauthorized" }));
+    renderPlate("weighment");
+
+    typeInto(/New Vehicle Number/, "KA01AB9999");
+    typeInto(/Reason/, "Camera misread the last digit.");
+    submit();
+
+    await waitFor(() =>
+      expect(assign).toHaveBeenCalledExactlyOnceWith("/login?next=%2Fentries%3Fpage%3D2"),
+    );
+    expect(invalidate).not.toHaveBeenCalled();
+  });
+
+  it("shows the server's text for a non-409 failure", async () => {
+    fetchMock.mockRejectedValue(new FakeFetchError(500, { error: "Database is busy." }));
+    renderPlate("entry");
+
+    typeInto(/New Vehicle Number/, "KA01AB9999");
+    typeInto(/Reason/, "Camera misread the last digit.");
+    submit();
+
+    expect((await screen.findAllByText("Database is busy.")).length).toBeGreaterThan(0);
+    expect(assign).not.toHaveBeenCalled();
+    expect(invalidate).not.toHaveBeenCalled();
   });
 
   it("shows the server's 409 text", async () => {

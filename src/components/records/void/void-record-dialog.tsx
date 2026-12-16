@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Dialog, DialogContent, DialogDescription, DialogHeader } from "@/components/ui/dialog";
@@ -64,6 +64,15 @@ function VoidRecordForm({
   onClose,
 }: Omit<VoidRecordDialogProps, "open" | "onOpenChange"> & { onClose: () => void }) {
   const queryClient = useQueryClient();
+  // Through a mutation, so a 401 reaches the cache's session-expired handler.
+  const voidMutation = useMutation({
+    mutationFn: (reason: string) =>
+      fetch(VOID_PATHS[kind][mode], {
+        method: "POST",
+        body: { id: recordId ?? 0, reason },
+        retry: 0,
+      }),
+  });
   const {
     control,
     handleSubmit,
@@ -78,11 +87,7 @@ function VoidRecordForm({
     if (recordId === null) return;
     try {
       // The server answers 409 with its own text when the record changed under the user.
-      await fetch(VOID_PATHS[kind][mode], {
-        method: "POST",
-        body: { id: recordId, reason },
-        retry: 0,
-      });
+      await voidMutation.mutateAsync(reason);
       toast.add({
         type: "success",
         title: `${recordLabel} marked as void`,

@@ -36,9 +36,10 @@ export function WeighmentDetails({
         {weighment.vehicle_number}
       </DetailsHeadline>
 
-      {mode === "automatic" && "plate_edited" in weighment && weighment.plate_edited && (
-        <PlateEditedNote />
-      )}
+      {mode === "automatic" &&
+        "plate_edited" in weighment &&
+        weighment.plate_edited &&
+        weighment.type !== "void" && <PlateEditedNote />}
 
       <WeighmentWeights weighment={weighment} />
 
