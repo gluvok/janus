@@ -14,8 +14,10 @@ const mocks = vi.hoisted(() => ({
   db: undefined as unknown as D1Database,
   handler: vi.fn(async (_request: Request): Promise<Response> => new Response(null)),
   signOut: vi.fn(
-    async (_init: { headers: Headers; asResponse: true }): Promise<Response> => new Response(null),
+    async (_init: { headers: Headers; asResponse?: true }): Promise<Response> => new Response(null),
   ),
+  sessionUser: null as Record<string, unknown> | null,
+  sessionId: null as string | null,
   logs: new Map<string, number[]>(),
   broken: false,
 }));
@@ -23,6 +25,14 @@ const mocks = vi.hoisted(() => ({
 vi.mock("void", () => ({ defineHandler: <T>(handler: T) => handler }));
 vi.mock("void/auth", () => ({
   getAuth: () => ({ handler: mocks.handler, api: { signOut: mocks.signOut } }),
+  requireAuth: () => {
+    if (!mocks.sessionUser) throw Object.assign(new Error("Unauthorized"), { status: 401 });
+    return mocks.sessionUser;
+  },
+  getSession: () =>
+    mocks.sessionUser && mocks.sessionId
+      ? { user: mocks.sessionUser, session: { id: mocks.sessionId } }
+      : null,
 }));
 vi.mock("cloudflare:workers", () => ({
   env: {
@@ -67,6 +77,7 @@ vi.mock("../../durable-objects/rate-limit", async () => {
 
 const { POST: loginRoute } = await import("../../routes/api/login");
 const { POST: logoutRoute } = await import("../../routes/api/logout");
+const meRoute = await import("../../routes/api/users/me");
 
 type FakeContext = {
   req: { raw: Request; url: string };
@@ -137,6 +148,8 @@ beforeEach(async () => {
 
   mocks.logs.clear();
   mocks.broken = false;
+  mocks.sessionUser = null;
+  mocks.sessionId = null;
   mocks.handler.mockReset();
   mocks.handler.mockImplementation(signInOnShim);
   mocks.signOut.mockReset();
@@ -244,6 +257,29 @@ describe("POST /api/login", () => {
     expect(mocks.logs.has("login_fail:admin|203.0.113.8")).toBe(false);
   });
 
+  it("revokes the new session and keeps recorded failures when the account cannot be read", async () => {
+    const key = "login_fail:admin|203.0.113.10";
+    const signedInAs = (body: string) =>
+      new Response(body, { headers: { "set-cookie": SESSION_COOKIE } });
+
+    for (const body of [JSON.stringify({ user: { id: crypto.randomUUID() } }), "not json"]) {
+      mocks.logs.set(key, [Date.now()]);
+      mocks.signOut.mockClear();
+      mocks.handler.mockResolvedValueOnce(signedInAs(body));
+
+      const res = await login("203.0.113.10", "admin", PASSWORD);
+
+      expect(res.status).toBe(502);
+      expect(await res.json()).toEqual({ error: "Sign-in is unavailable, try again later" });
+      expect(res.headers.getSetCookie()).toEqual([]);
+      expect(mocks.signOut).toHaveBeenCalledTimes(1);
+      expect(mocks.signOut.mock.calls[0][0].headers.get("cookie")).toBe(
+        "better-auth.session_token=abc",
+      );
+      expect(mocks.logs.get(key)).toHaveLength(1);
+    }
+  });
+
   it("F20: a password set with spaces through /me signs in only with the spaces", async () => {
     const me = {
       id: userId,
@@ -301,5 +337,68 @@ describe("POST /api/logout", () => {
 
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: "Internal Server Error" });
+  });
+});
+
+describe("GET and PATCH /api/users/me", () => {
+  const callRoute = (route: unknown, request: Request) =>
+    (route as (c: FakeContext) => Promise<unknown>)({
+      req: { raw: request, url: request.url },
+      json: (body, status = 200) => Response.json(body, { status }),
+    });
+  const addSession = (id: string) =>
+    sqlite
+      .prepare(
+        `INSERT INTO session (id, expiresAt, token, createdAt, updatedAt, userId)
+         VALUES (?, ?, ?, 0, 0, ?)`,
+      )
+      .run(id, Date.now() + 60_000, `token-${id}`, userId);
+  const sessions = () =>
+    sqlite
+      .prepare(`SELECT id FROM session WHERE userId = ? ORDER BY id`)
+      .all(userId)
+      .map((r) => r.id);
+
+  beforeEach(() => {
+    mocks.sessionUser = {
+      id: userId,
+      name: "Admin One",
+      username: "admin",
+      role: "admin",
+      factoryId,
+    };
+    mocks.sessionId = "s2";
+  });
+
+  it("GET counts against read_account and answers the account", async () => {
+    const res = await callRoute(meRoute.GET, new Request(`${ORIGIN}/api/users/me`));
+
+    expect(res).toMatchObject({ data: { user: { id: userId }, factory: { id: factoryId } } });
+    expect(mocks.logs.get(`read_account:${userId}`)).toHaveLength(1);
+    expect(mocks.logs.has(`account_update:${userId}`)).toBe(false);
+  });
+
+  it("PATCH counts against account_update and keeps the session it came from", async () => {
+    for (const id of ["s1", "s2", "s3"]) addSession(id);
+    const body = {
+      name: "Admin One",
+      username: "admin",
+      currentPassword: PASSWORD,
+      password: "fresh-pw",
+    };
+
+    const res = await callRoute(
+      meRoute.PATCH,
+      new Request(`${ORIGIN}/api/users/me`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+    );
+
+    expect(res).toMatchObject({ message: "Account profile updated successfully." });
+    expect(sessions()).toEqual(["s2"]);
+    expect(mocks.logs.get(`account_update:${userId}`)).toHaveLength(1);
+    expect(mocks.logs.has(`read_account:${userId}`)).toBe(false);
   });
 });

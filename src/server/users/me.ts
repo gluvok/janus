@@ -70,6 +70,8 @@ export async function getMe(db: D1Database, user: SessionUser): Promise<{ data: 
  * Known limit: peek, verify and record are separate calls, so parallel wrong guesses can each
  * pass the peek before any is recorded (as F12 for the admin password); account_update (5 per
  * 15 minutes per user) bounds them.
+ * Known limit: the password is verified, then a separate batch writes, so a concurrent password
+ * change in between is not detected (the batch guard does not bind the verified hash).
  */
 async function checkCurrentPassword(
   userId: string,

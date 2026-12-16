@@ -70,6 +70,12 @@ const sessionsOf = (userId: string) =>
     .map((r) => r.id);
 const hashOf = (userId: string) =>
   String(sqlite.prepare(`SELECT password FROM account WHERE userId = ?`).get(userId)?.password);
+/** Every row of the three tables a self-update can write. */
+const tables = () => ({
+  user: sqlite.prepare(`SELECT * FROM "user" ORDER BY id`).all(),
+  account: sqlite.prepare(`SELECT * FROM account ORDER BY id`).all(),
+  session: sqlite.prepare(`SELECT * FROM session ORDER BY id`).all(),
+});
 const userRow = (userId: string) =>
   sqlite.prepare(`SELECT name, username, displayUsername FROM "user" WHERE id = ?`).get(userId);
 
@@ -229,6 +235,33 @@ describe("updateMe", () => {
     };
     expect(await statusOf(updateMe(db, op, body, "s1"))).toBe(429);
     expect(hashOf(op.id)).toBe(before);
+  });
+
+  it("checks the current password when only the username changes: wrong one is 400", async () => {
+    const op = await addUser("asha", "operator", factoryOne);
+    addSession(op.id, "s1");
+    addSession(op.id, "s2");
+    const before = tables();
+
+    const body = { name: "asha name", username: "asha.rao", currentPassword: "wrong-1" };
+    expect(await errorOf(updateMe(db, op, body, "s1"))).toEqual({
+      status: 400,
+      message: "Current password is incorrect.",
+    });
+    expect(stub.logs.get(`account_password_fail:${op.id}`)).toHaveLength(1);
+    expect(tables()).toEqual(before);
+  });
+
+  it("fails closed on a username-only change: an unreachable limiter answers 429", async () => {
+    const op = await addUser("asha", "operator", factoryOne);
+    addSession(op.id, "s1");
+    addSession(op.id, "s2");
+    const before = tables();
+    stub.broken = true;
+
+    const body = { name: "asha name", username: "asha.rao", currentPassword: PASSWORD };
+    expect(await statusOf(updateMe(db, op, body, "s1"))).toBe(429);
+    expect(tables()).toEqual(before);
   });
 
   it("keeps the current session and deletes the others on a password change", async () => {
