@@ -72,7 +72,7 @@ test("every value is a string and no key is sent for an empty filter or 'all'", 
 
         expect(Object.values(params).every((value) => typeof value === "string")).toBe(true);
         for (const [key, value] of Object.entries(filters)) {
-          expect(key in params).toBe(value !== "all" && value !== "");
+          expect(Object.hasOwn(params, key)).toBe(value !== "all" && value !== "");
         }
       },
     ),
