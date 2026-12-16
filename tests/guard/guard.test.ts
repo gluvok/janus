@@ -286,6 +286,30 @@ test("public paths pass signed out without spending the anonymous limit", async 
   expect(mocks.enforceRateLimit).not.toHaveBeenCalled();
 });
 
+// MIG's middleware matcher skips these files in public/; the signed-out login page loads logo.png.
+const PUBLIC_FILES = ["/favicon.ico", "/logo.png", "/icon.png", "/apple-icon.png", "/robots.txt"];
+
+test("the files in public/ pass signed out on GET and HEAD only, by exact path", async () => {
+  signedOut();
+  for (const path of PUBLIC_FILES) {
+    for (const method of ["GET", "HEAD"]) {
+      expect((await run(path, { method })).passed, `${method} ${path}`).toBe(true);
+    }
+  }
+  expect(mocks.enforceRateLimit).not.toHaveBeenCalled();
+
+  // The guard matches public entries on the raw path, so an upper-case variant is not public.
+  for (const path of ["/robots.txt/x", "/logo.png.php", "/LOGO.PNG", "/logo.png/"]) {
+    const { response, passed } = await run(path);
+    expect(passed, path).toBe(false);
+    expect(response?.status, path).toBe(302);
+  }
+  for (const path of PUBLIC_FILES) {
+    const { passed } = await run(path, { method: "POST", headers: { origin: ORIGIN } });
+    expect(passed, `POST ${path}`).toBe(false);
+  }
+});
+
 // The router is case-sensitive and keeps %2F, so it sees a different path than the normalised
 // one: only the exact public path may skip the session check.
 test("a non-canonical variant of a public path is not public", async () => {

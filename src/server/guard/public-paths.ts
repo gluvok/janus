@@ -9,6 +9,16 @@ const PUBLIC_API = new Set([
   "POST /__void/scheduled",
 ]);
 
+// The files in public/, exact paths only: the signed-out login page loads logo.png, and crawlers
+// read robots.txt.
+const PUBLIC_FILES = new Set([
+  "/favicon.ico",
+  "/logo.png",
+  "/icon.png",
+  "/apple-icon.png",
+  "/robots.txt",
+]);
+
 // The onboarding panel has no session; its routes check the panel password themselves.
 const ADMIN_PANEL_PATH = "/quiet-harbor-gate";
 
@@ -25,6 +35,7 @@ export function isPublicPath(method: string, path: string): boolean {
     path === "/login" ||
     (import.meta.env.DEV && DEV_SOURCE_PREFIXES.some((prefix) => path.startsWith(prefix))) ||
     PUBLIC_API.has(`${method} ${path}`) ||
+    ((method === "GET" || method === "HEAD") && PUBLIC_FILES.has(path)) ||
     path === ADMIN_PANEL_PATH ||
     path.startsWith(`/api${ADMIN_PANEL_PATH}/`) ||
     AUTH_ALLOWED.has(path) ||

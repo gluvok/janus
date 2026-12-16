@@ -19,6 +19,11 @@ const CONTENT_SECURITY_POLICY = [
 ].join("; ");
 
 export default defineConfig({
+  // Pages set their own title and may override the description.
+  head: {
+    titleTemplate: "%s | Mesto",
+    meta: [{ name: "description", content: "Mesto Automations Platform" }],
+  },
   worker: {
     compatibility_date: "2026-03-24",
   },
