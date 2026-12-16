@@ -11,6 +11,7 @@ import {
   IdNameCell,
   UserIdCell,
 } from "@/components/records/columns/cells";
+import { ReceiptPageFooter } from "@/components/weighment-receipt/sections/page-footer";
 import { CreatorAttribution } from "@/components/weighment-receipt/sections/creator-attribution";
 
 const UUID = "7f0e4c1a-2b1d-4f6e-9a55-0c2d1e3f4a5b";
@@ -43,6 +44,21 @@ describe("user id display", () => {
     const { container } = render(<UserIdCell user={USER} />);
 
     expect(container.textContent).toContain("@asha");
+  });
+
+  it("receipt page footer shows the printing user's name, not a # UUID", () => {
+    const { container } = render(
+      <ReceiptPageFooter
+        label="Entry slip"
+        printedAt="2026-12-16T10:00:00Z"
+        printedBy={{ ...USER, factoryId: 1 }}
+        page={1}
+        totalPages={1}
+      />,
+    );
+
+    expect(container.textContent).not.toMatch(HASH_UUID);
+    expect(container.textContent).toContain("Asha Rao");
   });
 
   it("keeps # for numeric center ids", () => {
