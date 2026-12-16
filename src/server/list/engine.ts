@@ -96,12 +96,47 @@ function searchCondition<TRaw, TRow>(
   return sql`(${sql.join(conditions, sql` OR `)})`;
 }
 
-/** A source that binds a value before WHERE would point every ?1 at that value instead. */
-function assertTermFirst(term: string, statements: readonly { toSQL(): { params: unknown[] } }[]) {
-  for (const statement of statements) {
-    if (statement.toSQL().params[0] !== term) {
+const CONTRACT =
+  "its rows and count queries must hold projection and joins only: no WHERE, no bound value (SEARCH_TERM is ?1).";
+const WHERE_PROBE = " where 1 = 1";
+const TERM_SLOT = /\?1(?!\d)/;
+
+/**
+ * Checks the source contract on fresh, unfiltered queries. `.where()` replaces a WHERE already
+ * set, so a source that has one would lose it; and a `?` in the joins would take the place of ?1.
+ */
+function assertSourceShape<TRaw, TRow>(
+  db: ListDb,
+  source: ListSource<TRaw, TRow>,
+  term: string | null,
+) {
+  for (const make of [() => source.rows(db), () => source.count(db)]) {
+    const plain = make().toSQL().sql;
+    if (
+      make()
+        .where(sql`1 = 1`)
+        .toSQL()
+        .sql.replace(WHERE_PROBE, "") !== plain
+    ) {
+      throw new Error(`List source query already has a WHERE: ${CONTRACT}`);
+    }
+    if (term !== null && plain.includes("?")) {
+      throw new Error(`List source binds a parameter before the search term: ${CONTRACT}`);
+    }
+  }
+}
+
+/** The term is the statement's first bound value; without a term, nothing may read ?1. */
+function assertTermSlot(
+  term: string | null,
+  statements: readonly { toSQL(): { sql: string; params: unknown[] } }[],
+) {
+  for (const { sql: text, params } of statements.map((statement) => statement.toSQL())) {
+    if (term === null ? TERM_SLOT.test(text) : params[0] !== term) {
       throw new Error(
-        "List source binds a parameter before the search term: its rows and count queries must bind nothing outside WHERE (SEARCH_TERM is ?1).",
+        term === null
+          ? "List source reads the search term (?1) but there is no search term."
+          : `List source binds a parameter before the search term: ${CONTRACT}`,
       );
     }
   }
@@ -150,6 +185,7 @@ export async function runList<TRaw, TRow>(
   { all = false }: { all?: boolean } = {},
 ): Promise<ListResult<TRow>> {
   const term = normalizeSearch(searchParams.get("search"));
+  assertSourceShape(db, source, term);
   // The search goes first so its term is the statement's first bound parameter (?1).
   const where = and(
     term === null ? undefined : searchCondition(source, term, factoryId),
@@ -164,7 +200,7 @@ export async function runList<TRaw, TRow>(
 
   // Built for the check even under `all`, where it is never run.
   const counted = source.count(db).where(where);
-  if (term !== null) assertTermFirst(term, [rows, counted]);
+  assertTermSlot(term, [rows, counted]);
 
   if (all) {
     const data = (await rows.all()).map(source.toRow);

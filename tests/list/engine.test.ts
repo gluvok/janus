@@ -1,9 +1,9 @@
 import { automaticEntries, centers } from "@schema";
 import fc from "fast-check";
-import { and, count, desc, eq, ne } from "void/db";
+import { and, count, desc, eq, ne, sql } from "void/db";
 import { describe, expect, test } from "vitest";
 
-import { type ListSource, runList } from "@/server/list/engine";
+import { type ListSource, runList, SEARCH_TERM } from "@/server/list/engine";
 import { automaticEntriesSource } from "@/server/list/sources/automatic-entries";
 
 import { seedTenants } from "../server/seed-db";
@@ -250,13 +250,13 @@ describe("oracle", () => {
 });
 
 describe("search term slot", () => {
-  /** A source whose join binds a value before WHERE, which would shift the term off ?1. */
-  const bindsInJoin = (where: "rows" | "count"): ListSource<{ id: number }, { id: number }> => {
+  /** A source whose join binds `value` before WHERE, which would shift the term off ?1. */
+  const bindsInJoin = (
+    where: "rows" | "count" | "none",
+    value = "outbound",
+  ): ListSource<{ id: number }, { id: number }> => {
     const join = (bind: boolean) =>
-      and(
-        eq(centers.id, automaticEntries.centerId),
-        bind ? ne(centers.name, "outbound") : undefined,
-      );
+      and(eq(centers.id, automaticEntries.centerId), bind ? ne(centers.name, value) : undefined);
     return {
       ...automaticEntriesSource,
       rows: (db) =>
@@ -276,17 +276,63 @@ describe("search term slot", () => {
     };
   };
 
-  test.each(["rows", "count"] as const)(
-    "a source that binds a value in its %s query is refused when searching",
-    async (where) => {
+  test.each([
+    ["rows", false],
+    ["rows", true],
+    ["count", false],
+    ["count", true],
+  ] as const)(
+    "a source that binds a value in its %s query is refused when searching (all: %s)",
+    async (where, all) => {
       const { db, log } = seeded();
       const source = bindsInJoin(where);
+      await expect(
+        runList(db, source, new URLSearchParams("search=ka01cd"), 1, { all }),
+      ).rejects.toThrow(/search term/);
+      expect(log).toHaveLength(0);
+      // Without a search there is no ?1, so the same source still lists.
+      expect((await runList(db, source, new URLSearchParams(""), 1, { all })).totalCount).toBe(12);
+    },
+  );
+
+  test.each(["rows", "count"] as const)(
+    "a value in the %s join that equals the search term is still refused",
+    async (where) => {
+      const { db, log } = seeded();
+      const source = bindsInJoin(where, "ka01cd");
       await expect(runList(db, source, new URLSearchParams("search=ka01cd"), 1)).rejects.toThrow(
         /search term/,
       );
       expect(log).toHaveLength(0);
-      // Without a search there is no ?1, so the same source still lists.
-      expect((await runList(db, source, new URLSearchParams(""), 1)).totalCount).toBe(12);
+    },
+  );
+
+  test.each([false, true])(
+    "a source that reads ?1 when there is no search term is refused (all: %s)",
+    async (all) => {
+      const { db, log } = seeded();
+      const source = { ...bindsInJoin("none"), scope: () => sql`${SEARCH_TERM} IS NOT NULL` };
+      await expect(runList(db, source, new URLSearchParams(""), 1, { all })).rejects.toThrow(
+        /search term/,
+      );
+      expect(log).toHaveLength(0);
+    },
+  );
+
+  test.each(["rows", "count"] as const)(
+    "a source whose %s query already has a WHERE is refused",
+    async (where) => {
+      const { db, log } = seeded();
+      const base = bindsInJoin("none");
+      const source: ListSource<{ id: number }, { id: number }> = {
+        ...base,
+        rows: (d) =>
+          where === "rows" ? base.rows(d).where(sql`${centers.factoryId} = 2`) : base.rows(d),
+        count: (d) =>
+          where === "count" ? base.count(d).where(sql`${centers.factoryId} = 2`) : base.count(d),
+      };
+      await expect(runList(db, source, new URLSearchParams(""), 1)).rejects.toThrow(/WHERE/);
+      expect(log).toHaveLength(0);
     },
   );
 });
