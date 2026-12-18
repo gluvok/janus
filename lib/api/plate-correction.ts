@@ -87,6 +87,11 @@ export async function handleAutomaticPlateCorrection(
           "This record was changed by someone else. Refresh and try again.",
           StatusCodes.CONFLICT,
         ],
+        [
+          "Weighment was split by a plate correction",
+          "This weighment was split by a plate correction on one of its entries. Refresh and correct the entry or its current weighment instead.",
+          StatusCodes.CONFLICT,
+        ],
       ],
       `[${config.logTag}] RPC failed`,
     );

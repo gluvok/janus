@@ -99,6 +99,9 @@ CREATE TABLE automatic_weighments (
   CONSTRAINT chk_automatic_weighments_distinct_entries CHECK (out_entry_id <> in_entry_id),
   CONSTRAINT chk_automatic_weighments_gross_tare CHECK (gross >= tare)
 );
+-- The UNIQUEs are on the active_* columns, so the FK columns need indexes of their own
+CREATE INDEX idx_automatic_weighments_in_entry_id ON automatic_weighments (in_entry_id);
+CREATE INDEX idx_automatic_weighments_out_entry_id ON automatic_weighments (out_entry_id);
 CREATE INDEX idx_automatic_weighments_created_at ON automatic_weighments (created_at DESC);
 CREATE INDEX idx_automatic_weighments_gross ON automatic_weighments (gross);
 CREATE INDEX idx_automatic_weighments_tare  ON automatic_weighments (tare);

@@ -61,6 +61,11 @@ export async function handleVoidRecord(
           "Entry is linked to a weighment and cannot be voided directly.",
           StatusCodes.CONFLICT,
         ],
+        [
+          "Weighment was split by a plate correction",
+          "Weighment was split by a plate correction and can't be voided. Refresh and void the weighment its entries are in now.",
+          StatusCodes.CONFLICT,
+        ],
       ],
       `[${rpcName}] RPC failed`,
     );

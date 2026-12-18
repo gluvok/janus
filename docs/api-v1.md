@@ -107,7 +107,7 @@ A weighment is two readings on the scale:
   `out.weight` are the two readings, so they stay meaningful after a void or a split.
 - `entered_by` is null for automatic readings.
 - `in.id` and `out.id` are entry ids.
-- `updated_at` is when staff last changed the record (a plate correction, a void or a split).
+- `updated_at` is when staff last changed the weighment (a plate correction, a void or a split).
 
 Each of the `changes` is one action on one entry:
 
@@ -117,8 +117,9 @@ Each of the `changes` is one action on one entry:
 - `weighment_id` is the weighment the entry was in before the change, and `new_weighment_id` the
   one it is in after. Either is null when the entry wasn't in one. A void or plate correction of
   a weighment keeps it, so both are its id; voiding an unpaired entry leaves both null.
-- A weighment's `changes` are those that moved an entry out of it or into it, and those made to
-  its entries before they were paired.
+- A weighment's `changes` are every change whose `weighment_id` or `new_weighment_id` is the
+  weighment (including voids and plate corrections of the weighment itself), plus those made to
+  its entries while they were unpaired, before it paired them.
 
 An entry is one reading. Its `weighment` is the weighment that pairs it now, in the same shape as
 above but without `changes` (the weighments list carries those), or null while it is unpaired. It
@@ -144,7 +145,8 @@ is never a split weighment:
 A plate correction on a paired automatic entry splits its weighment: the weighment keeps its id
 and readings, its `type` becomes `split` and its `vehicle_number` stays the plate it had. Both
 entries are then matched again by plate, so either may pair into a new weighment with a new id
-(or with each other again, under a new id). The corrected entry gets a `plate_correction` change
+(or with each other again, under a new id). A split doesn't change the former partner's own
+`updated_at` (its plate stays as it was); its `changes` show the split. The corrected entry gets a `plate_correction` change
 and its former partner a `split` change; both have the split weighment as `weighment_id` and the
 weighment each is in now as `new_weighment_id`. An entry pulled into a new weighment by this
 re-matching gets no change of its own: the new weighment's `changes` show how it was formed.

@@ -282,6 +282,9 @@ CREATE TABLE automatic_weighments (
   CONSTRAINT chk_automatic_weighments_distinct_entries CHECK (out_entry_id <> in_entry_id),
   CONSTRAINT chk_automatic_weighments_gross_tare CHECK (gross >= tare)
 );
+-- The UNIQUEs are on the active_* columns, so the FK columns need indexes of their own
+CREATE INDEX idx_automatic_weighments_in_entry_id ON automatic_weighments (in_entry_id);
+CREATE INDEX idx_automatic_weighments_out_entry_id ON automatic_weighments (out_entry_id);
 CREATE INDEX idx_automatic_weighments_created_at ON automatic_weighments (created_at DESC);
 CREATE INDEX idx_automatic_weighments_gross ON automatic_weighments (gross);
 CREATE INDEX idx_automatic_weighments_tare  ON automatic_weighments (tare);
@@ -453,10 +456,26 @@ SELECT
     JOIN public.users lu ON lu.id = l.actor_id
     WHERE l.weighment_id = w.id
        OR l.new_weighment_id = w.id
+       -- A change made while the entry was unpaired belongs to the weighment the entry was in
+       -- next: the first later row on the entry that names a weighment says which (weighment_id
+       -- if it was in one then, else the one the change paired it into), and with no such row it
+       -- is the weighment the entry is in now. Row ids order changes on one entry by the plate
+       -- lock they are written under; created_at is the transaction start and doesn't.
        OR (l.entry_id IN (w.in_entry_id, w.out_entry_id)
            AND l.weighment_id IS NULL
            AND l.new_weighment_id IS NULL
-           AND l.created_at <= w.created_at)
+           AND COALESCE(
+             (
+               SELECT COALESCE(s.weighment_id, s.new_weighment_id)
+               FROM public.automatic_changes s
+               WHERE s.entry_id = l.entry_id
+                 AND s.id > l.id
+                 AND COALESCE(s.weighment_id, s.new_weighment_id) IS NOT NULL
+               ORDER BY s.id
+               LIMIT 1
+             ),
+             CASE WHEN w.type <> 'split'::weighment_type THEN w.id END
+           ) = w.id)
   ), '[]'::jsonb) AS changes,
   w.created_at,
   w.updated_at,
@@ -521,10 +540,26 @@ SELECT
     JOIN public.users lu ON lu.id = l.actor_id
     WHERE l.weighment_id = w.id
        OR l.new_weighment_id = w.id
+       -- A change made while the entry was unpaired belongs to the weighment the entry was in
+       -- next: the first later row on the entry that names a weighment says which (weighment_id
+       -- if it was in one then, else the one the change paired it into), and with no such row it
+       -- is the weighment the entry is in now. Row ids order changes on one entry by the plate
+       -- lock they are written under; created_at is the transaction start and doesn't.
        OR (l.entry_id IN (w.in_entry_id, w.out_entry_id)
            AND l.weighment_id IS NULL
            AND l.new_weighment_id IS NULL
-           AND l.created_at <= w.created_at)
+           AND COALESCE(
+             (
+               SELECT COALESCE(s.weighment_id, s.new_weighment_id)
+               FROM public.manual_changes s
+               WHERE s.entry_id = l.entry_id
+                 AND s.id > l.id
+                 AND COALESCE(s.weighment_id, s.new_weighment_id) IS NOT NULL
+               ORDER BY s.id
+               LIMIT 1
+             ),
+             CASE WHEN w.type <> 'split'::weighment_type THEN w.id END
+           ) = w.id)
   ), '[]'::jsonb) AS changes,
   w.created_at,
   w.updated_at,

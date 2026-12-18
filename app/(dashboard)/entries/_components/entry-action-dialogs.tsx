@@ -40,14 +40,20 @@ export function CorrectEntryPlateDialog({
         reason,
       },
     );
+    // The ids are every weighment the re-match formed, which may pair the former partner rather
+    // than this entry, so the toast doesn't say which entry is in which.
     const weighmentIds = response.data.weighment_ids;
+    const split = isLinked ? ` Weighment #${entry.weighment_id} was split.` : "";
+    const rematch =
+      weighmentIds.length > 0
+        ? ` Re-matching created Weighment ${weighmentIds.map((id) => `#${id}`).join(", ")}.`
+        : isLinked
+          ? " No new weighment was formed."
+          : " It is still unlinked.";
     toast.add({
       type: "success",
       title: "Plate updated",
-      description:
-        weighmentIds.length > 0
-          ? `Entry #${entry.id} updated to ${newPlate} and re-matched into Weighment ${weighmentIds.map((id) => `#${id}`).join(", ")}.`
-          : `Entry #${entry.id} updated to ${newPlate} and is now unlinked.`,
+      description: `Entry #${entry.id} updated to ${newPlate}.${split}${rematch}`,
     });
     onSuccess();
   };

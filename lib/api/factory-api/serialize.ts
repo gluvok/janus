@@ -47,7 +47,10 @@ export interface PublicChange {
 
 interface Timestamps {
   created_at: string;
-  /** The last time staff changed the record (a plate correction, a void or a split). */
+  /**
+   * The last time staff changed the record: a plate correction or a void, and for a weighment also
+   * a split. Splitting a weighment doesn't touch its entries' updated_at; their changes show it.
+   */
   updated_at: string;
 }
 
