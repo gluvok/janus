@@ -1,15 +1,12 @@
 "use client";
 
+import { DIRECTION_META } from "@/lib/record-types";
 import { cn } from "@/lib/utils";
 import { usePhotoZoom } from "./photo-zoom";
-
-interface DetailPhoto {
-  url: string;
-  direction?: "in" | "out";
-}
+import type { PhotoItem } from "./types";
 
 /** Thumbnails that open the enlarged photo on click; tagged In/Out when relevant. */
-export function PhotoStrip({ photos }: { photos: DetailPhoto[] }) {
+export function PhotoStrip({ photos }: { photos: PhotoItem[] }) {
   const zoom = usePhotoZoom(photos);
 
   if (photos.length === 0) {
@@ -28,7 +25,7 @@ export function PhotoStrip({ photos }: { photos: DetailPhoto[] }) {
             {/* oxlint-disable-next-line nextjs/no-img-element -- storage photos are served from the Supabase/R2 CDN; routing each through the image optimizer adds cost and no benefit */}
             <img
               src={photo.url}
-              alt={`${photo.direction ? `${photo.direction === "in" ? "In" : "Out"} photo` : "Photo"} ${idx + 1}`}
+              alt={`${photo.direction ? `${DIRECTION_META[photo.direction].label} photo` : "Photo"} ${idx + 1}`}
               loading="lazy"
               className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-105 group-focus-visible:scale-105 motion-reduce:transition-none"
             />
@@ -41,7 +38,7 @@ export function PhotoStrip({ photos }: { photos: DetailPhoto[] }) {
                     : "bg-terracotta text-white",
                 )}
               >
-                {photo.direction === "in" ? "In" : "Out"}
+                {DIRECTION_META[photo.direction].label}
               </span>
             )}
           </button>

@@ -1,11 +1,7 @@
 "use client";
 
-import {
-  DEFAULT_COLUMN_METADATA,
-  DataTableColumnHeader,
-  createTimestampColumn,
-  createSelectColumn,
-} from "@/components/data-table";
+import { createTimestampColumn, createSelectColumn } from "@/components/data-table";
+import { columnLabel } from "@/components/data-table/columns/column-metadata";
 import { WeighmentTypeBadge } from "@/components/badges/weighment-type-badge";
 import { WeighmentDetails } from "@/components/records/details/weighment-details";
 import {
@@ -18,27 +14,18 @@ import {
   createCenterIdColumn,
   createCenterNameColumn,
   createPersonColumn,
+  createRoleColumn,
   createUserIdColumn,
+  createUsernameColumn,
   createVehicleNumberColumn,
 } from "@/components/records/columns/reference-columns";
 import type { RecordTableMeta } from "@/components/records/table/types";
-import {
-  Building02Icon,
-  Building03Icon,
-  ClockArrowDownIcon,
-  ClockArrowUpIcon,
-  Layers01Icon,
-  PackageOpenIcon,
-  ScaleIcon,
-  UserArrowLeftRightIcon,
-  UserCheck01Icon,
-} from "@hugeicons/core-free-icons";
+import { weighmentPhotos } from "@/components/photos/types";
 import { appIcons } from "@/lib/icons";
-import { isManualWeighment, type Weighment } from "@/lib/schemas/weighments";
-import type { EntityMode } from "@/stores/use-mode-store";
+import type { Weighment } from "@/lib/schemas/weighments";
+import { weighmentCreator, type Direction } from "@/lib/schemas/weighments/sides";
+import type { OperationalMode } from "@/lib/rbac";
 import {
-  createCreatorRoleColumn,
-  createCreatorUsernameColumn,
   createEntryIdColumn,
   createTimeColumn,
   createWeightColumn,
@@ -48,51 +35,47 @@ import {
 export type WeighmentsTableMeta = RecordTableMeta<Weighment>;
 
 const DETAILS: RecordDetailsConfig<Weighment> = {
-  label: "Weighment",
+  kind: "weighment",
   icon: appIcons.weighments,
   renderDetails: (weighment, downloadAction) => (
-    <WeighmentDetails
-      downloadAction={downloadAction}
-      weighment={weighment}
-      mode={isManualWeighment(weighment) ? "manual" : "automatic"}
-    />
+    <WeighmentDetails downloadAction={downloadAction} weighment={weighment} />
   ),
 };
 
 const IN_CENTER = { name: "in_center_name", id: "in_center_id" } as const;
 const OUT_CENTER = { name: "out_center_name", id: "out_center_id" } as const;
 
-function creatorOf(direction: "in" | "out") {
-  return (weighment: Weighment) => {
-    if (!isManualWeighment(weighment)) return null;
-    return {
-      id: weighment[`${direction}_creator_id`],
-      name: weighment[`${direction}_creator_name`],
-      username: weighment[`${direction}_creator_username`],
-      role: weighment[`${direction}_creator_role`],
-    };
+/** The columns for the user who created the weighment's in or out entry. */
+function creatorColumns(direction: Direction) {
+  const creatorOf = (weighment: Weighment) => weighmentCreator(weighment, direction);
+  return {
+    visible: [createPersonColumn(helper, `${direction}_creator_name`, creatorOf)],
+    hidden: [
+      createUserIdColumn(helper, `${direction}_creator_id`, creatorOf),
+      createUsernameColumn(helper, `${direction}_creator_username`, creatorOf),
+      createRoleColumn(helper, `${direction}_creator_role`, creatorOf),
+    ],
   };
 }
+
+const IN_CREATOR = creatorColumns("in");
+const OUT_CREATOR = creatorColumns("out");
 
 const LEADING_COLUMNS = helper.columns([
   createSelectColumn(helper),
   createRecordIdColumn(helper, DETAILS),
   createVehicleNumberColumn(helper),
   helper.accessor((row) => row.type, {
-    id: "type",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Type" icon={Layers01Icon} />
-    ),
+    ...columnLabel("type"),
     cell: ({ row }) => <WeighmentTypeBadge type={row.original.type} />,
-    meta: { title: "Type", icon: Layers01Icon },
   }),
-  createWeightColumn("net", "Net", ScaleIcon, true),
-  createWeightColumn("gross", "Gross", appIcons.gross),
-  createWeightColumn("tare", "Tare", PackageOpenIcon),
-  createCenterNameColumn(helper, IN_CENTER, "In Center", Building02Icon),
-  createCenterNameColumn(helper, OUT_CENTER, "Out Center", Building03Icon),
-  createTimeColumn("in_time", "in_entry_id", "In Time", ClockArrowDownIcon),
-  createTimeColumn("out_time", "out_entry_id", "Out Time", ClockArrowUpIcon),
+  createWeightColumn("net", true),
+  createWeightColumn("gross"),
+  createWeightColumn("tare"),
+  createCenterNameColumn(helper, IN_CENTER),
+  createCenterNameColumn(helper, OUT_CENTER),
+  createTimeColumn("in"),
+  createTimeColumn("out"),
 ]);
 
 const PHOTOS_COLUMN = createPhotosColumn(helper, (weighment) => ({
@@ -100,70 +83,19 @@ const PHOTOS_COLUMN = createPhotosColumn(helper, (weighment) => ({
   vehicleNumber: weighment.vehicle_number,
   inCenter: { id: weighment.in_center_id, name: weighment.in_center_name },
   outCenter: { id: weighment.out_center_id, name: weighment.out_center_name },
-  images: [
-    ...weighment.in_images.map((url) => ({ url, direction: "in" as const })),
-    ...weighment.out_images.map((url) => ({ url, direction: "out" as const })),
-  ],
+  images: weighmentPhotos(weighment),
 }));
 
-const MANUAL_VISIBLE_COLUMNS = helper.columns([
-  createPersonColumn(
-    helper,
-    {
-      id: "in_creator_name",
-      title: DEFAULT_COLUMN_METADATA.in_creator_name.label,
-      icon: UserCheck01Icon,
-    },
-    creatorOf("in"),
-  ),
-  createPersonColumn(
-    helper,
-    {
-      id: "out_creator_name",
-      title: DEFAULT_COLUMN_METADATA.out_creator_name.label,
-      icon: UserArrowLeftRightIcon,
-    },
-    creatorOf("out"),
-  ),
-]);
+const MANUAL_VISIBLE_COLUMNS = helper.columns([...IN_CREATOR.visible, ...OUT_CREATOR.visible]);
 
 const HIDDEN_COLUMNS = helper.columns([
-  createEntryIdColumn("in", "In Entry ID"),
-  createEntryIdColumn("out", "Out Entry ID"),
-  createCenterIdColumn(helper, IN_CENTER, "In Center ID", Building02Icon),
-  createCenterIdColumn(helper, OUT_CENTER, "Out Center ID", Building03Icon),
+  createEntryIdColumn("in"),
+  createEntryIdColumn("out"),
+  createCenterIdColumn(helper, IN_CENTER),
+  createCenterIdColumn(helper, OUT_CENTER),
 ]);
 
-const MANUAL_HIDDEN_COLUMNS = helper.columns([
-  createUserIdColumn(
-    helper,
-    {
-      id: "in_creator_id",
-      title: DEFAULT_COLUMN_METADATA.in_creator_id.label,
-      icon: UserCheck01Icon,
-    },
-    creatorOf("in"),
-  ),
-  createCreatorUsernameColumn(
-    "in_creator_username",
-    DEFAULT_COLUMN_METADATA.in_creator_username.label,
-  ),
-  createCreatorRoleColumn("in_creator_role", DEFAULT_COLUMN_METADATA.in_creator_role.label),
-  createUserIdColumn(
-    helper,
-    {
-      id: "out_creator_id",
-      title: DEFAULT_COLUMN_METADATA.out_creator_id.label,
-      icon: UserArrowLeftRightIcon,
-    },
-    creatorOf("out"),
-  ),
-  createCreatorUsernameColumn(
-    "out_creator_username",
-    DEFAULT_COLUMN_METADATA.out_creator_username.label,
-  ),
-  createCreatorRoleColumn("out_creator_role", DEFAULT_COLUMN_METADATA.out_creator_role.label),
-]);
+const MANUAL_HIDDEN_COLUMNS = helper.columns([...IN_CREATOR.hidden, ...OUT_CREATOR.hidden]);
 
 const TRAILING_COLUMNS = helper.columns([
   createTimestampColumn(helper, "created_at"),
@@ -171,7 +103,7 @@ const TRAILING_COLUMNS = helper.columns([
   createRecordActionsColumn(helper, DETAILS),
 ]);
 
-export function getWeighmentColumns(mode: EntityMode) {
+export function getWeighmentColumns(mode: OperationalMode) {
   return helper.columns([
     ...LEADING_COLUMNS,
     PHOTOS_COLUMN,

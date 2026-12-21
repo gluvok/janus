@@ -72,54 +72,46 @@ test("Centralized RBAC Matrix & Plate Editing Rules", () => {
   // Operator & Manager can edit automatic entry/weighment once when unedited & non-void
   for (const role of ["operator", "manager"] as const) {
     assert.deepEqual(
-      evaluateEntryPlateEdit({
-        role,
-        mode: "automatic",
+      evaluateEntryPlateEdit(role, "automatic", {
         type: "in",
-        weighmentType: "inbound",
-        createdAt: t0,
-        updatedAt: t0,
+        weighment_type: "inbound",
+        created_at: t0,
+        updated_at: t0,
       }),
       { allowed: true, policy: "once" },
     );
 
     // Blocked once the entry itself has been edited
     assert.deepEqual(
-      evaluateEntryPlateEdit({
-        role,
-        mode: "automatic",
+      evaluateEntryPlateEdit(role, "automatic", {
         type: "in",
-        weighmentType: "inbound",
-        createdAt: t0,
-        updatedAt: t1,
+        weighment_type: "inbound",
+        created_at: t0,
+        updated_at: t1,
       }),
       { allowed: false, reason: "already-edited" },
     );
     assert.deepEqual(
-      evaluateWeighmentPlateEdit({
-        role,
-        mode: "automatic",
+      evaluateWeighmentPlateEdit(role, "automatic", {
         type: "inbound",
-        createdAt: t0,
-        updatedAt: t0,
-        inEntryCreatedAt: t0,
-        inEntryUpdatedAt: t0,
-        outEntryCreatedAt: t0,
-        outEntryUpdatedAt: t0,
+        created_at: t0,
+        updated_at: t0,
+        in_entry_created_at: t0,
+        in_entry_updated_at: t0,
+        out_entry_created_at: t0,
+        out_entry_updated_at: t0,
       }),
       { allowed: true, policy: "once" },
     );
     assert.deepEqual(
-      evaluateWeighmentPlateEdit({
-        role,
-        mode: "automatic",
+      evaluateWeighmentPlateEdit(role, "automatic", {
         type: "inbound",
-        createdAt: t0,
-        updatedAt: t1,
-        inEntryCreatedAt: t0,
-        inEntryUpdatedAt: t0,
-        outEntryCreatedAt: t0,
-        outEntryUpdatedAt: t0,
+        created_at: t0,
+        updated_at: t1,
+        in_entry_created_at: t0,
+        in_entry_updated_at: t0,
+        out_entry_created_at: t0,
+        out_entry_updated_at: t0,
       }),
       { allowed: false, reason: "already-edited" },
     );
@@ -127,27 +119,23 @@ test("Centralized RBAC Matrix & Plate Editing Rules", () => {
 
   // Admin can edit multiple times on non-void automatic records
   assert.deepEqual(
-    evaluateEntryPlateEdit({
-      role: "admin",
-      mode: "automatic",
+    evaluateEntryPlateEdit("admin", "automatic", {
       type: "in",
-      weighmentType: "inbound",
-      createdAt: t0,
-      updatedAt: t1,
+      weighment_type: "inbound",
+      created_at: t0,
+      updated_at: t1,
     }),
     { allowed: true, policy: "multiple" },
   );
   assert.deepEqual(
-    evaluateWeighmentPlateEdit({
-      role: "admin",
-      mode: "automatic",
+    evaluateWeighmentPlateEdit("admin", "automatic", {
       type: "outbound",
-      createdAt: t0,
-      updatedAt: t1,
-      inEntryCreatedAt: t0,
-      inEntryUpdatedAt: t1,
-      outEntryCreatedAt: t0,
-      outEntryUpdatedAt: t1,
+      created_at: t0,
+      updated_at: t1,
+      in_entry_created_at: t0,
+      in_entry_updated_at: t1,
+      out_entry_created_at: t0,
+      out_entry_updated_at: t1,
     }),
     { allowed: true, policy: "multiple" },
   );
@@ -155,53 +143,35 @@ test("Centralized RBAC Matrix & Plate Editing Rules", () => {
   // Nobody (including admin) can edit voided records
   for (const role of ["admin", "manager", "operator"] as const) {
     assert.deepEqual(
-      evaluateEntryPlateEdit({
-        role,
-        mode: "automatic",
-        type: "void",
-        createdAt: t0,
-        updatedAt: t0,
-      }),
+      evaluateEntryPlateEdit(role, "automatic", { type: "void", created_at: t0, updated_at: t0 }),
       { allowed: false, reason: "voided" },
     );
     assert.deepEqual(
-      evaluateEntryPlateEdit({
-        role,
-        mode: "automatic",
+      evaluateEntryPlateEdit(role, "automatic", {
         type: "in",
-        weighmentType: "void",
-        createdAt: t0,
-        updatedAt: t0,
+        weighment_type: "void",
+        created_at: t0,
+        updated_at: t0,
       }),
       { allowed: false, reason: "voided" },
     );
     assert.deepEqual(
-      evaluateWeighmentPlateEdit({
-        role,
-        mode: "automatic",
+      evaluateWeighmentPlateEdit(role, "automatic", {
         type: "void",
-        createdAt: t0,
-        updatedAt: t0,
+        created_at: t0,
+        updated_at: t0,
       }),
       { allowed: false, reason: "voided" },
     );
     assert.deepEqual(
-      evaluateEntryPlateEdit({
-        role,
-        mode: "manual",
-        type: "in",
-        createdAt: t0,
-        updatedAt: t0,
-      }),
+      evaluateEntryPlateEdit(role, "manual", { type: "in", created_at: t0, updated_at: t0 }),
       { allowed: false, reason: "unsupported-mode" },
     );
     assert.deepEqual(
-      evaluateWeighmentPlateEdit({
-        role,
-        mode: "manual",
+      evaluateWeighmentPlateEdit(role, "manual", {
         type: "inbound",
-        createdAt: t0,
-        updatedAt: t0,
+        created_at: t0,
+        updated_at: t0,
       }),
       { allowed: false, reason: "unsupported-mode" },
     );
@@ -210,12 +180,10 @@ test("Centralized RBAC Matrix & Plate Editing Rules", () => {
   // A split weighment is kept only as a record: no one can correct its plate or void it
   for (const role of ["admin", "manager", "operator"] as const) {
     assert.deepEqual(
-      evaluateWeighmentPlateEdit({
-        role,
-        mode: "automatic",
+      evaluateWeighmentPlateEdit(role, "automatic", {
         type: "split",
-        createdAt: t0,
-        updatedAt: t0,
+        created_at: t0,
+        updated_at: t0,
       }),
       { allowed: false, reason: "split" },
     );

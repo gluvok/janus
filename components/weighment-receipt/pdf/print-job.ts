@@ -4,6 +4,7 @@ import { getErrorMessage } from "@/lib/utils";
 import { factoryStore } from "@/stores/use-factory-store";
 import type { Factory } from "@/lib/schemas/factory";
 import { isRetiredRecordType } from "@/lib/schemas/weighments";
+import { RECORD_KIND_META, type RecordKind } from "@/lib/record-kind";
 
 export interface ReceiptRecordIdentity {
   id: number;
@@ -27,7 +28,7 @@ function fileNameTimestamp(at: Date): string {
 
 /** e.g. weighment-412-OD02AB1234-2026-12-15T10-48.pdf */
 export function receiptFileName(
-  kind: "weighment" | "entry",
+  kind: RecordKind,
   record: ReceiptRecordIdentity,
   at: Date = new Date(),
 ): string {
@@ -60,13 +61,13 @@ export function getFactoryOrThrow(): Factory {
 export function parsePrintableRecord<T extends { type: string }>(
   rawRecord: unknown,
   parseRecord: (raw: unknown) => T,
-  entityLabel: string,
+  kind: RecordKind,
   id: number,
 ): T {
   const verified = parseRecord(rawRecord);
   if (isRetiredRecordType(verified.type)) {
     throw new Error(
-      `Cannot download the slip for ${verified.type === "split" ? "split" : "voided"} ${entityLabel.toLowerCase()} #${id}.`,
+      `Cannot download the slip for ${verified.type === "split" ? "split" : "voided"} ${RECORD_KIND_META[kind].label.toLowerCase()} #${id}.`,
     );
   }
   return verified;

@@ -1,15 +1,4 @@
-"use client";
-
-import { InformationCircleIcon } from "@hugeicons/core-free-icons";
-import { UnavailableActionDialog } from "@/components/dialogs/unavailable-action-dialog";
 import type { PlateEditUnavailableReason } from "@/lib/rbac";
-
-interface PlateEditUnavailableDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  reason: PlateEditUnavailableReason;
-  recordLabel: string;
-}
 
 const PLATE_UNAVAILABLE_COPY: Record<
   PlateEditUnavailableReason,
@@ -42,21 +31,8 @@ const PLATE_UNAVAILABLE_COPY: Record<
   },
 };
 
-export function PlateEditUnavailableDialog({
-  open,
-  onOpenChange,
-  reason,
-  recordLabel,
-}: PlateEditUnavailableDialogProps) {
+/** The "unavailable" dialog's title and description for a blocked plate correction. */
+export function plateUnavailableCopy(reason: PlateEditUnavailableReason, recordLabel: string) {
   const copy = PLATE_UNAVAILABLE_COPY[reason];
-
-  return (
-    <UnavailableActionDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      icon={InformationCircleIcon}
-      title={copy.title}
-      description={copy.getDescription(recordLabel)}
-    />
-  );
+  return { title: copy.title, description: copy.getDescription(recordLabel) };
 }

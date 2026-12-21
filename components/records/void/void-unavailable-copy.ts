@@ -1,19 +1,12 @@
-"use client";
+import type { VoidUnavailableReason } from "@/lib/rbac";
 
-import { InformationCircleIcon } from "@hugeicons/core-free-icons";
-import { UnavailableActionDialog } from "@/components/dialogs/unavailable-action-dialog";
-
-export type VoidUnavailableReason = "permission" | "linked" | "already-void" | "split";
-
-interface VoidUnavailableDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+/** Why a record can't be voided; `weighmentId` names the weighment an entry is paired into. */
+export interface VoidBlock {
   reason: VoidUnavailableReason;
-  recordLabel: string;
   weighmentId?: number | null;
 }
 
-const UNAVAILABLE_COPY: Record<
+const VOID_UNAVAILABLE_COPY: Record<
   VoidUnavailableReason,
   { title: string; getDescription: (recordLabel: string, weighmentId?: number | null) => string }
 > = {
@@ -39,22 +32,8 @@ const UNAVAILABLE_COPY: Record<
   },
 };
 
-export function VoidUnavailableDialog({
-  open,
-  onOpenChange,
-  reason,
-  recordLabel,
-  weighmentId,
-}: VoidUnavailableDialogProps) {
-  const copy = UNAVAILABLE_COPY[reason];
-
-  return (
-    <UnavailableActionDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      icon={InformationCircleIcon}
-      title={copy.title}
-      description={copy.getDescription(recordLabel, weighmentId)}
-    />
-  );
+/** The "unavailable" dialog's title and description for a blocked void. */
+export function voidUnavailableCopy({ reason, weighmentId }: VoidBlock, recordLabel: string) {
+  const copy = VOID_UNAVAILABLE_COPY[reason];
+  return { title: copy.title, description: copy.getDescription(recordLabel, weighmentId) };
 }

@@ -2,43 +2,34 @@
 
 import { createColumnHelper } from "@tanstack/react-table";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  DataTableColumnHeader,
-  DetailsCellButton,
-  type DataTableFeatures,
-} from "@/components/data-table";
+import { DetailsCellButton, type DataTableFeatures } from "@/components/data-table";
+import { columnLabel } from "@/components/data-table/columns/column-metadata";
 import { EntryDetails } from "@/components/records/details/entry-details";
 import { WeighmentDetails } from "@/components/records/details/weighment-details";
-import { ArrowRight02Icon, TruckIcon } from "@hugeicons/core-free-icons";
+import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { appIcons } from "@/lib/icons";
+import { recordLabel } from "@/lib/record-kind";
 import type { Changes } from "@/lib/schemas/changes";
-import { isManualEntry } from "@/lib/schemas/entries";
-import { isManualWeighment, type Weighment } from "@/lib/schemas/weighments";
+import type { Weighment } from "@/lib/schemas/weighments";
 
 export const helper = createColumnHelper<DataTableFeatures, Changes>();
 
 /** The changed entry, opening its details. */
 export const entryColumn = helper.accessor((row) => row.entry_id, {
-  id: "entry_id",
-  header: ({ column }) => (
-    <DataTableColumnHeader column={column} title="Entry" icon={appIcons.entries} />
-  ),
+  ...columnLabel("entry_id"),
   cell: ({ row }) => {
     const { entry } = row.original;
     return (
       <DetailsCellButton
         variant="pill"
-        title={`Entry #${entry.id}`}
+        title={recordLabel("entry", entry.id)}
         icon={appIcons.entries}
-        renderDetails={() => (
-          <EntryDetails entry={entry} mode={isManualEntry(entry) ? "manual" : "automatic"} />
-        )}
+        renderDetails={() => <EntryDetails entry={entry} />}
       >
         #{entry.id}
       </DetailsCellButton>
     );
   },
-  meta: { title: "Entry", icon: appIcons.entries },
 });
 
 /** A weighment from a change row, opening its details from the embedded view row. */
@@ -46,14 +37,9 @@ function WeighmentPill({ weighment }: { weighment: Weighment }) {
   return (
     <DetailsCellButton
       variant="pill"
-      title={`Weighment #${weighment.id}`}
+      title={recordLabel("weighment", weighment.id)}
       icon={appIcons.weighments}
-      renderDetails={() => (
-        <WeighmentDetails
-          weighment={weighment}
-          mode={isManualWeighment(weighment) ? "manual" : "automatic"}
-        />
-      )}
+      renderDetails={() => <WeighmentDetails weighment={weighment} />}
     >
       #{weighment.id}
     </DetailsCellButton>
@@ -73,10 +59,7 @@ function OptionalWeighment({ weighment }: { weighment: Weighment | null }) {
  * A void or plate correction of a weighment keeps it, so its rows show it once.
  */
 export const weighmentColumn = helper.accessor((row) => row.weighment_id, {
-  id: "weighment_id",
-  header: ({ column }) => (
-    <DataTableColumnHeader column={column} title="Weighment" icon={appIcons.weighments} />
-  ),
+  ...columnLabel("weighment_id"),
   cell: ({ row }) => {
     const { weighment, new_weighment: newWeighment } = row.original;
     if (weighment?.id === newWeighment?.id) return <OptionalWeighment weighment={weighment} />;
@@ -88,29 +71,21 @@ export const weighmentColumn = helper.accessor((row) => row.weighment_id, {
       </span>
     );
   },
-  meta: { title: "Weighment", icon: appIcons.weighments },
 });
 
 /** The weighment the entry is in after the change, on its own so it can be sorted and filtered. */
 export const newWeighmentColumn = helper.accessor((row) => row.new_weighment_id, {
-  id: "new_weighment_id",
-  header: ({ column }) => (
-    <DataTableColumnHeader column={column} title="New Weighment" icon={appIcons.weighments} />
-  ),
+  ...columnLabel("new_weighment_id"),
   cell: ({ row }) => <OptionalWeighment weighment={row.original.new_weighment} />,
-  meta: { title: "New Weighment", icon: appIcons.weighments },
 });
 
-export /**
+/**
  * A plate before or after a correction. Voids and splits don't change the plate, so their rows
  * show the entry's plate greyed out in both columns.
  */
-function plateColumn(id: "old_vehicle_number" | "new_vehicle_number", title: string) {
+export function plateColumn(id: "old_vehicle_number" | "new_vehicle_number") {
   return helper.accessor((row) => row[id], {
-    id,
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title={title} icon={TruckIcon} />
-    ),
+    ...columnLabel(id),
     cell: ({ row }) =>
       row.original[id] === null ? (
         <span
@@ -130,6 +105,5 @@ function plateColumn(id: "old_vehicle_number" | "new_vehicle_number", title: str
           {row.original[id]}
         </span>
       ),
-    meta: { title, icon: TruckIcon },
   });
 }

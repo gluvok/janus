@@ -1,14 +1,15 @@
 "use client";
 
 import { createColumnHelper } from "@tanstack/react-table";
-import { Button } from "@/components/ui/button";
 import {
-  DataTableColumnHeader,
   createTimestampColumn,
+  DetailsCellButton,
   type DataTableFeatures,
 } from "@/components/data-table";
+import { columnLabel } from "@/components/data-table/columns/column-metadata";
 import { EntryTypeBadge } from "@/components/badges/weighment-type-badge";
 import { EntryDetails } from "@/components/records/details/entry-details";
+import { WeighmentDetails } from "@/components/records/details/weighment-details";
 import { KgCell } from "@/components/records/columns/cells";
 import {
   createPhotosColumn,
@@ -17,6 +18,7 @@ import {
   type RecordDetailsConfig,
 } from "@/components/records/columns/record-columns";
 import {
+  CENTER_KEYS,
   createCenterIdColumn,
   createCenterNameColumn,
   createPersonColumn,
@@ -24,74 +26,40 @@ import {
   createVehicleNumberColumn,
 } from "@/components/records/columns/reference-columns";
 import type { RecordTableMeta } from "@/components/records/table/types";
-import {
-  Building02Icon,
-  ContainerTruck01Icon,
-  Layers01Icon,
-  ScaleIcon,
-  UserEdit01Icon,
-} from "@hugeicons/core-free-icons";
 import { appIcons } from "@/lib/icons";
-import { isManualEntry, type Entry } from "@/lib/schemas/entries";
-import type { Weighment } from "@/lib/schemas/weighments";
-import type { EntityMode } from "@/stores/use-mode-store";
+import { recordLabel } from "@/lib/record-kind";
+import { entryCreator, type Entry } from "@/lib/schemas/entries";
+import { isRetiredRecordType, type Weighment } from "@/lib/schemas/weighments";
+import type { OperationalMode } from "@/lib/rbac";
 
-export type EntryRow = Entry;
-
-export interface EntriesTableMeta extends RecordTableMeta<EntryRow> {
-  onViewWeighment: (weighment: Weighment) => void;
+export interface EntriesTableMeta extends RecordTableMeta<Entry> {
+  onDownloadWeighment: (weighment: Weighment) => void;
+  isDownloadingWeighment: (id: number) => boolean;
 }
 
-const helper = createColumnHelper<DataTableFeatures, EntryRow>();
+const helper = createColumnHelper<DataTableFeatures, Entry>();
 
-const DETAILS: RecordDetailsConfig<EntryRow> = {
-  label: "Entry",
+const DETAILS: RecordDetailsConfig<Entry> = {
+  kind: "entry",
   icon: appIcons.entries,
   renderDetails: (entry, downloadAction) => (
-    <EntryDetails
-      downloadAction={downloadAction}
-      entry={entry}
-      mode={isManualEntry(entry) ? "manual" : "automatic"}
-    />
+    <EntryDetails downloadAction={downloadAction} entry={entry} />
   ),
 };
 
-const CENTER_KEYS = { name: "center_name", id: "center_id" } as const;
-
-function creatorOf(entry: EntryRow) {
-  if (!isManualEntry(entry)) return null;
-  return {
-    id: entry.creator_id,
-    name: entry.creator_name,
-    username: entry.creator_username,
-    role: entry.creator_role,
-  };
-}
-
-const leadingColumns = helper.columns([
+const LEADING_COLUMNS = helper.columns([
   createRecordIdColumn(helper, DETAILS),
   createVehicleNumberColumn(helper),
   helper.accessor((row) => row.type, {
-    id: "type",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Type" icon={Layers01Icon} />
-    ),
+    ...columnLabel("type"),
     cell: ({ row }) => <EntryTypeBadge type={row.original.type} />,
-    meta: { title: "Type", icon: Layers01Icon },
   }),
   helper.accessor((row) => row.weight, {
-    id: "weight",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Weight" icon={ScaleIcon} />
-    ),
+    ...columnLabel("weight"),
     cell: ({ row }) => <KgCell value={row.original.weight} emphasis />,
-    meta: { title: "Weight", icon: ScaleIcon },
   }),
   helper.accessor((row) => row.weighment_id, {
-    id: "weighment_id",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Weighment" icon={ContainerTruck01Icon} />
-    ),
+    ...columnLabel("weighment_id"),
     cell: ({ row, table }) => {
       const weighment = row.original.weighment;
       if (weighment === null) {
@@ -99,46 +67,40 @@ const leadingColumns = helper.columns([
       }
       const meta = table.options.meta as EntriesTableMeta;
       return (
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          onClick={() => meta.onViewWeighment(weighment)}
-          className="h-5 rounded-full px-2 py-0 font-mono text-2xs font-normal hover:border-primary/40 hover:bg-primary/5 hover:text-primary transition-colors cursor-pointer"
-          title={`View weighment #${weighment.id}`}
+        <DetailsCellButton
+          variant="pill"
+          title={recordLabel("weighment", weighment.id)}
+          icon={appIcons.weighments}
+          renderDetails={(downloadAction) => (
+            <WeighmentDetails downloadAction={downloadAction} weighment={weighment} />
+          )}
+          onDownload={() => meta.onDownloadWeighment(weighment)}
+          isDownloading={meta.isDownloadingWeighment(weighment.id)}
+          downloadUnavailable={isRetiredRecordType(weighment.type)}
         >
           #{weighment.id}
-        </Button>
+        </DetailsCellButton>
       );
     },
-    meta: { title: "Weighment", icon: ContainerTruck01Icon },
   }),
-  createCenterNameColumn(helper, CENTER_KEYS, "Center", Building02Icon),
-  createCenterIdColumn(helper, CENTER_KEYS, "Center ID", Building02Icon),
+  createCenterNameColumn(helper, CENTER_KEYS),
+  createCenterIdColumn(helper, CENTER_KEYS),
 ]);
 
-const creatorColumns = helper.columns([
-  createPersonColumn(
-    helper,
-    { id: "creator_name", title: "Created By", icon: UserEdit01Icon },
-    creatorOf,
-  ),
-  createUserIdColumn(
-    helper,
-    { id: "creator_id", title: "Creator ID", icon: UserEdit01Icon },
-    creatorOf,
-  ),
+const CREATOR_COLUMNS = helper.columns([
+  createPersonColumn(helper, "creator_name", entryCreator),
+  createUserIdColumn(helper, "creator_id", entryCreator),
 ]);
 
-const photosColumn = createPhotosColumn(helper, (entry) => ({
+const PHOTOS_COLUMN = createPhotosColumn(helper, (entry) => ({
   recordId: entry.id,
   vehicleNumber: entry.vehicle_number,
   inCenter: { id: entry.center_id, name: entry.center_name },
   outCenter: null,
-  images: entry.images.map((url) => ({ url, direction: "in" as const })),
+  images: entry.images.map((url) => ({ url })),
 }));
 
-const trailingColumns = helper.columns([
+const TRAILING_COLUMNS = helper.columns([
   createTimestampColumn(helper, "created_at"),
   createTimestampColumn(helper, "updated_at"),
   createRecordActionsColumn(helper, {
@@ -147,11 +109,11 @@ const trailingColumns = helper.columns([
   }),
 ]);
 
-export function getEntryColumns(mode: EntityMode) {
+export function getEntryColumns(mode: OperationalMode) {
   return helper.columns([
-    ...leadingColumns,
-    ...(mode === "manual" ? creatorColumns : []),
-    photosColumn,
-    ...trailingColumns,
+    ...LEADING_COLUMNS,
+    ...(mode === "manual" ? CREATOR_COLUMNS : []),
+    PHOTOS_COLUMN,
+    ...TRAILING_COLUMNS,
   ]);
 }

@@ -117,7 +117,7 @@ export const useDataTableStore = create<DataTableStoreState>()(
       resetTableFilters: (tableId) =>
         set((state) => {
           const table = tableDraft(state, tableId);
-          table.search = "";
+          // The search box has its own clear button, so clearing filters keeps the search.
           table.filters = {};
           table.dateRange = undefined;
           table.pagination.pageIndex = 0;

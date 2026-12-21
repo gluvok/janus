@@ -1,95 +1,57 @@
 "use client";
 
-import { useState } from "react";
 import dynamic from "next/dynamic";
 import { DataTableLayout, useDataTable, endpointFetcher } from "@/components/data-table";
 import { AddManualButton } from "@/components/records/table/add-manual-button";
 import { RecordTableDialogs } from "@/components/records/table/record-table-dialogs";
 import { recordRowClassName } from "@/components/records/table/record-row-class-name";
-import {
-  useRecordTableDialogs,
-  type VoidBlock,
-} from "@/components/records/table/use-record-table-dialogs";
-import {
-  canCorrectPlate,
-  evaluateEntryPlateEdit,
-  isEntryChanged,
-  hasRoleAccess,
-  RBAC_MATRIX,
-} from "@/lib/rbac";
+import { useRecordTable } from "@/components/records/table/use-record-table";
+import type { VoidBlock } from "@/components/records/void/void-unavailable-copy";
+import { evaluateEntryPlateEdit, isEntryChanged, type OperationalMode } from "@/lib/rbac";
 import { useWeighmentPdfDownload } from "@/hooks/use-weighment-pdf-download";
 import { useFilterOptions } from "@/hooks/use-filter-options";
 import { formatCenterOptions } from "@/lib/table/filter-helpers";
-import type { EntityMode } from "@/stores/use-mode-store";
-import { useUserStore } from "@/stores/use-user-store";
-import type { AutomaticEntry } from "@/lib/schemas/entries";
-import type { Weighment } from "@/lib/schemas/weighments";
-import { getEntryColumns, type EntriesTableMeta, type EntryRow } from "./columns";
-import { CorrectEntryPlateDialog } from "./entry-action-dialogs";
+import { isManualEntry, type Entry } from "@/lib/schemas/entries";
+import { getEntryColumns, type EntriesTableMeta } from "./columns";
+import { CorrectEntryPlateDialog } from "./correct-entry-plate-dialog";
 import { entryFilterConfigs } from "./filter-configs";
-import { LinkedWeighmentDialog } from "./linked-weighment-dialog";
 
 const AddManualEntryDialog = dynamic(() =>
   import("./add-manual-entry-dialog").then((m) => m.AddManualEntryDialog),
 );
 
 /** An entry paired into a weighment is voided with it, never on its own. */
-function entryVoidBlock(entry: EntryRow, canVoid: boolean): VoidBlock | null {
+function entryVoidBlock(entry: Entry, canVoid: boolean): VoidBlock | null {
   if (entry.type === "void") return { reason: "already-void" };
   if (!canVoid) return { reason: "permission" };
   if (entry.weighment_id !== null) return { reason: "linked", weighmentId: entry.weighment_id };
   return null;
 }
 
-export function EntriesDataTable({ mode }: { mode: EntityMode }) {
+export function EntriesDataTable({ mode }: { mode: OperationalMode }) {
   const filterOptions = useFilterOptions({ includeUsers: mode === "manual" });
   const centerOptions = formatCenterOptions(filterOptions.centers, "Centers");
 
-  const currentUser = useUserStore((s) => s.user);
-  const canVoid = hasRoleAccess(currentUser?.role, RBAC_MATRIX.entries.void);
-  const canAddManual =
-    mode === "manual" && hasRoleAccess(currentUser?.role, RBAC_MATRIX.entries.createManual);
-  const [addManualOpen, setAddManualOpen] = useState(false);
-  const canEditPlate = canCorrectPlate(currentUser?.role, "entries", mode);
-
   const { downloadEntryReceipt, downloadingId } = useWeighmentPdfDownload();
+  // Its own instance: an entry and a weighment can share an id, and each tracks one download.
+  const weighmentPdf = useWeighmentPdfDownload();
 
-  // The record stays set while the dialog closes, so its title keeps the number.
-  const [linkedWeighment, setLinkedWeighment] = useState<Weighment | null>(null);
-  const [isLinkedWeighmentOpen, setIsLinkedWeighmentOpen] = useState(false);
-
-  const evaluatePlateEdit = (entry: EntryRow) =>
-    evaluateEntryPlateEdit({
-      role: currentUser?.role,
-      mode,
-      type: entry.type,
-      weighmentType: entry.weighment_type,
-      createdAt: entry.created_at,
-      updatedAt: entry.updated_at,
-    });
-
-  const dialogs = useRecordTableDialogs<EntryRow>({
+  const { role, canAddManual, canEditPlate, addManual, dialogs, meta } = useRecordTable<Entry>({
     kind: "entry",
-    getVoidBlock: (entry) => entryVoidBlock(entry, canVoid),
-    evaluatePlateEdit,
+    mode,
+    getVoidBlock: entryVoidBlock,
+    evaluatePlateEdit: evaluateEntryPlateEdit,
+    onDownloadPdf: (entry) => downloadEntryReceipt(entry, mode),
+    downloadingId,
   });
 
   const tableMeta: EntriesTableMeta = {
-    onViewPhotos: dialogs.onViewPhotos,
-    onDownloadPdf: (entry) => downloadEntryReceipt(entry, mode),
-    isDownloadingPdf: (id) => downloadingId === id,
-    canCorrectPlate: canEditPlate ? (entry) => evaluatePlateEdit(entry).allowed : undefined,
-    onCorrectPlate: canEditPlate ? dialogs.onCorrectPlate : undefined,
-    canVoid,
-    onVoid: dialogs.onVoid,
-    onViewChanges: dialogs.onViewChanges,
-    onViewWeighment: (weighment) => {
-      setLinkedWeighment(weighment);
-      setIsLinkedWeighmentOpen(true);
-    },
+    ...meta,
+    onDownloadWeighment: (weighment) => weighmentPdf.downloadReceipt(weighment, mode),
+    isDownloadingWeighment: (id) => weighmentPdf.downloadingId === id,
   };
 
-  const dataTable = useDataTable<EntryRow>({
+  const dataTable = useDataTable<Entry>({
     tableId: `${mode}_entries`,
     columns: getEntryColumns(mode),
     fetchData: endpointFetcher(`/api/entries/${mode}`),
@@ -97,6 +59,7 @@ export function EntriesDataTable({ mode }: { mode: EntityMode }) {
   });
 
   const filterConfigs = entryFilterConfigs(mode, centerOptions, filterOptions.users);
+  const { correctPlate } = dialogs;
 
   return (
     <DataTableLayout
@@ -107,14 +70,14 @@ export function EntriesDataTable({ mode }: { mode: EntityMode }) {
       getRowClassName={(entry) => recordRowClassName(entry, isEntryChanged(entry))}
       actions={
         canAddManual ? (
-          <AddManualButton label="Add Manual Entry" onClick={() => setAddManualOpen(true)} />
+          <AddManualButton label="Add Manual Entry" onClick={() => addManual.setOpen(true)} />
         ) : undefined
       }
     >
       {canAddManual && (
         <AddManualEntryDialog
-          open={addManualOpen}
-          onOpenChange={setAddManualOpen}
+          open={addManual.open}
+          onOpenChange={addManual.setOpen}
           centerOptions={centerOptions}
           onSuccess={dataTable.refresh}
         />
@@ -124,28 +87,19 @@ export function EntriesDataTable({ mode }: { mode: EntityMode }) {
         dialogs={dialogs}
         mode={mode}
         voidDescription={(entry) =>
-          `This will mark entry #${entry?.id ?? ""} (${entry?.vehicle_number ?? ""}) as void so it cannot be paired into a weighment.`
+          `This will mark entry #${entry.id} (${entry.vehicle_number}) as void so it cannot be paired into a weighment.`
         }
-        voidSuccessDescription={(entry) => `Entry #${entry?.id ?? ""} was marked as void.`}
+        voidSuccessDescription={(entry) => `Entry #${entry.id} was marked as void.`}
         onChanged={dataTable.refresh}
       />
 
-      {linkedWeighment && (
-        <LinkedWeighmentDialog
-          open={isLinkedWeighmentOpen}
-          onOpenChange={setIsLinkedWeighmentOpen}
-          weighment={linkedWeighment}
-          mode={mode}
-        />
-      )}
-
-      {canEditPlate && (
+      {canEditPlate && correctPlate.value && !isManualEntry(correctPlate.value.record) && (
         <CorrectEntryPlateDialog
-          open={dialogs.isCorrectPlateOpen}
-          onOpenChange={dialogs.setIsCorrectPlateOpen}
-          // Only automatic entries pass evaluatePlateEdit.
-          entry={dialogs.correctPlateRecord as AutomaticEntry | null}
-          userRole={currentUser?.role}
+          open={correctPlate.open}
+          onOpenChange={correctPlate.setOpen}
+          entry={correctPlate.value.record}
+          policy={correctPlate.value.policy}
+          userRole={role}
           onSuccess={dataTable.refresh}
         />
       )}

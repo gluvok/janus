@@ -1,4 +1,3 @@
-import type { AppIcon } from "@/lib/icons";
 import type { Column, RowData } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,20 +18,16 @@ import {
 } from "@hugeicons/core-free-icons";
 import { type DataTableFeatures } from "./features";
 
-interface DataTableColumnHeaderProps<TData extends RowData, TValue = unknown> {
-  column: Column<DataTableFeatures, TData, TValue>;
-  title: string;
-  icon?: AppIcon;
-}
-
+/** Every column's default header: the title and icon from its meta, with its sort menu. */
 export function DataTableColumnHeader<TData extends RowData, TValue = unknown>({
   column,
-  title,
-  icon: customIcon,
-}: DataTableColumnHeaderProps<TData, TValue>) {
+}: {
+  column: Column<DataTableFeatures, TData, TValue>;
+}) {
   // `column` never changes identity, so compiler memoization would freeze the sort state below.
   "use no memo";
-  const icon = customIcon ?? column.columnDef.meta?.icon;
+  const title = column.columnDef.meta?.title ?? column.id;
+  const icon = column.columnDef.meta?.icon;
 
   if (!column.getCanSort()) {
     return (

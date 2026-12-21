@@ -3,17 +3,12 @@
 import { http } from "@/lib/http";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Dialog, DialogContent, DialogDescription, DialogHeader } from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
-import {
-  FormRequiredNotice,
-  FormRootError,
-  ReasonField,
-  setFormServerError,
-} from "@/components/forms";
+import { FormRequiredNotice, reportFormServerError } from "@/components/forms";
 import { Callout } from "@/components/dialogs/callout";
-import { DialogSubmitFooter } from "@/components/dialogs/dialog-submit-footer";
-import { IconDialogTitle } from "@/components/dialogs/icon-dialog-title";
+import { IconDialogHeader } from "@/components/dialogs/icon-dialog-title";
+import { ReasonSubmitSection } from "@/components/records/reason-submit-section";
 import { voidRecordSchema } from "@/lib/validation/void";
 import { AlertCircleIcon, CircleMinusIcon } from "@hugeicons/core-free-icons";
 
@@ -27,7 +22,7 @@ interface VoidRecordDialogProps {
   description: string;
   /** POST endpoint that voids the record, e.g. "/api/entries/manual/void". */
   endpoint: string;
-  recordId: number | null;
+  recordId: number;
   successDescription: string;
   onSuccess: () => void;
 }
@@ -64,55 +59,47 @@ function VoidRecordForm({
   });
 
   const onSubmit = async ({ reason }: { reason: string }) => {
-    if (recordId === null) return;
     try {
       await http.post(endpoint, { id: recordId, reason });
       toast.add({
         type: "success",
-        title: `${recordLabel} marked as void`,
+        title: `${recordLabel} Marked as Void`,
         description: successDescription,
       });
       onSuccess();
       onClose();
     } catch (err: unknown) {
-      toast.add({
-        type: "error",
-        title: "Void action failed",
-        description: setFormServerError(setError, err, "Failed to mark record as void."),
+      reportFormServerError(setError, err, {
+        title: "Void Action Failed",
+        fallback: "Failed to mark record as void.",
       });
     }
   };
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
-      <DialogHeader>
-        <IconDialogTitle icon={CircleMinusIcon} variant="destructive">
-          Mark {recordLabel} as Void
-        </IconDialogTitle>
-        <DialogDescription className="text-xs">{description}</DialogDescription>
-      </DialogHeader>
+      <IconDialogHeader
+        icon={CircleMinusIcon}
+        variant="destructive"
+        title={`Mark ${recordLabel} as Void`}
+        description={description}
+      />
 
       <Callout icon={AlertCircleIcon} iconClassName="text-warning">
         Voiding is permanent and cannot be undone.
       </Callout>
 
       <FormRequiredNotice />
-      <ReasonField
+      <ReasonSubmitSection
         control={control}
         name="reason"
         placeholder="e.g. Duplicate reading of the same truck."
-        disabled={isSubmitting}
-      />
-
-      <FormRootError control={control} />
-
-      <DialogSubmitFooter
-        onCancel={onClose}
         isSubmitting={isSubmitting}
+        onCancel={onClose}
         submitLabel="Mark as Void"
         submitIcon={CircleMinusIcon}
         variant="destructive"
-        className="pt-2"
+        footerClassName="pt-2"
       />
     </form>
   );

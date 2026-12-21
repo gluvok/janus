@@ -2,14 +2,14 @@
 
 import type * as React from "react";
 import { useState } from "react";
-import { Dialog, DialogContent, DialogDescription, DialogHeader } from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
 import type { AppIcon } from "@/lib/icons";
 import { getErrorMessage } from "@/lib/utils";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { AlertCircleIcon } from "@hugeicons/core-free-icons";
+import { Callout } from "./callout";
 import { DialogSubmitFooter } from "./dialog-submit-footer";
-import { IconDialogTitle } from "./icon-dialog-title";
+import { IconDialogHeader } from "./icon-dialog-title";
 
 interface ConfirmActionDialogProps {
   open: boolean;
@@ -53,40 +53,33 @@ export function ConfirmActionDialog({
   const handleConfirm = async () => {
     setActionError(null);
     setIsSubmitting(true);
-    const failure = await Promise.resolve()
-      .then(onConfirm)
-      .then(
-        () => null,
-        (err: unknown) => getErrorMessage(err, errorFallback),
-      );
-    setIsSubmitting(false);
-
-    if (failure === null) {
+    try {
+      await onConfirm();
       onOpenChange(false);
-      return;
+    } catch (err: unknown) {
+      const message = getErrorMessage(err, errorFallback);
+      setActionError(message);
+      toast.add({ type: "error", title: errorToastTitle, description: message });
+    } finally {
+      setIsSubmitting(false);
     }
-    setActionError(failure);
-    toast.add({ type: "error", title: errorToastTitle, description: failure });
   };
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md pb-3">
-        <DialogHeader>
-          <IconDialogTitle icon={icon} variant="destructive">
-            {title}
-          </IconDialogTitle>
-          <DialogDescription className="text-xs">{description}</DialogDescription>
-        </DialogHeader>
+        <IconDialogHeader
+          icon={icon}
+          variant="destructive"
+          title={title}
+          description={description}
+        />
 
         {actionError && (
-          <div className="flex items-start gap-2.5 rounded-md border border-destructive/20 bg-destructive/10 p-2.5 text-xs text-destructive">
-            <HugeiconsIcon icon={AlertCircleIcon} className="mt-0.5 size-3.5 shrink-0" />
-            <div className="flex flex-col gap-0.5">
-              <span className="font-medium">{errorTitle}</span>
-              <span className="text-2xs/relaxed">{actionError}</span>
-            </div>
-          </div>
+          <Callout tone="destructive" icon={AlertCircleIcon} className="flex flex-col gap-0.5">
+            <span className="font-medium">{errorTitle}</span>
+            <span className="text-2xs/relaxed">{actionError}</span>
+          </Callout>
         )}
 
         {children}

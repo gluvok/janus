@@ -6,11 +6,10 @@
  * 3. Centers for the new factory with dedicated API keys
  */
 
-import crypto from "node:crypto";
 import argon2 from "argon2";
 import * as z from "zod";
 import { SUPABASE_URL, supabase } from "./supabase.ts";
-import { sha256Hex } from "./crypto.ts";
+import { newApiKey, sha256Hex } from "../lib/auth/hash.ts";
 import { passwordSchema } from "../lib/schemas/users.ts";
 
 const cliOptionsSchema = z.strictObject({
@@ -34,7 +33,6 @@ const cliOptionsSchema = z.strictObject({
         .map((s) => s.trim())
         .filter(Boolean),
     )
-    // Checked here because the centers are inserted after the factory and admin.
     .pipe(
       z
         .array(
@@ -173,93 +171,52 @@ async function main() {
     `  • Existing Admins:    ${existingAdmins.length} → Next Admin:   '${adminUsername}'`,
   );
 
-  // Factory
+  const centers = Array.from({ length: args.centers }, (_, i) => ({
+    name: args.center_names?.[i] ?? `Center ${i + 1}`,
+    api_key: newApiKey(),
+  }));
+
   console.log(
-    `\n🏭 Creating factory '${factoryName}' (receipt images per row: ${args.receipt_images_per_row})...`,
+    `\n🏭 Creating factory '${factoryName}' with admin '${adminUsername}' and ${args.centers} center(s)...`,
   );
-  const { data: createdFactory, error: factoryError } = await supabase
-    .from("factories")
-    .insert({
-      name: factoryName,
-      receipt_images_per_row: args.receipt_images_per_row,
-      // The column is required and unique, but nothing authenticates with a factory key.
-      api_key_hash: sha256Hex(crypto.randomBytes(32)),
-    })
-    .select("id, name")
-    .single();
-
-  if (factoryError || !createdFactory) {
-    throw factoryError;
-  }
-  console.log(`  ✓ Factory created (ID: ${createdFactory.id}, Name: '${createdFactory.name}')`);
-
-  // Admin user
-  console.log(`\n👤 Provisioning admin user '${adminUsername}'...`);
-  const adminHash = await argon2.hash(args.admin_password);
-  const { data: createdAdmin, error: adminError } = await supabase
-    .from("users")
-    .insert({
-      username: adminUsername,
-      name: adminName,
-      role: "admin",
-      password_hash: adminHash,
-      factory_id: createdFactory.id,
-    })
-    .select("id, username")
-    .single();
-
-  if (adminError || !createdAdmin) {
-    throw adminError || new Error(`Failed to create admin user ${adminUsername}`);
-  }
-  console.log(
-    `  ✓ Admin user created (ID: ${createdAdmin.id}, Username: '${createdAdmin.username}')`,
-  );
-
-  // Centers with API keys, in one insert
-  console.log(`\n⚖️ Provisioning ${args.centers} center(s) with dedicated API keys...`);
-
-  const centersToInsert = Array.from({ length: args.centers }, (_, i) => {
-    const centerIndex = i + 1;
-    const centerName =
-      args.center_names && args.center_names[i] ? args.center_names[i] : `Center ${centerIndex}`;
-    const rawApiKey = crypto.randomBytes(32).toString("hex");
-    return {
-      name: centerName,
-      factory_id: createdFactory.id,
-      rawApiKey,
-      api_key_hash: sha256Hex(rawApiKey),
-    };
+  // One database function inserts the factory, the admin and the centers in a single
+  // transaction, so a failure leaves nothing half-made (records can't be deleted afterwards).
+  const { data: factory, error: factoryError } = await supabase.rpc("create_factory", {
+    p_name: factoryName,
+    p_api_key_hash: sha256Hex(newApiKey()),
+    p_admin_username: adminUsername,
+    p_admin_name: adminName,
+    p_admin_password_hash: await argon2.hash(args.admin_password),
+    p_centers: centers.map((center) => ({
+      name: center.name,
+      api_key_hash: sha256Hex(center.api_key),
+    })),
   });
+  if (factoryError) throw factoryError;
 
-  const { data: insertedCenters, error: centersError } = await supabase
-    .from("centers")
-    .insert(centersToInsert.map(({ rawApiKey: _rawApiKey, ...center }) => center))
-    .select("id, name");
-
-  if (centersError || !insertedCenters) {
-    throw centersError || new Error("Failed to bulk create centers");
+  // create_factory leaves receipt_images_per_row at the column default (2); the factory is
+  // already complete, so a failure here leaves nothing half-made.
+  if (args.receipt_images_per_row !== 2) {
+    const { error } = await supabase
+      .from("factories")
+      .update({ receipt_images_per_row: args.receipt_images_per_row })
+      .eq("id", factory.id);
+    if (error) throw error;
   }
 
-  // Only the SHA-256 hash is stored; the raw key is shown once here for device provisioning.
-  const rawKeyByName = new Map(centersToInsert.map((c) => [c.name, c.rawApiKey]));
-  const createdCenters = insertedCenters.map((c) => ({ ...c, api_key: rawKeyByName.get(c.name) }));
-
-  for (const center of createdCenters) {
-    console.log(`  ✓ Center '${center.name}' (ID: ${center.id}, API Key: ${center.api_key})`);
-  }
-
-  // Summary
+  // Summary. Only the SHA-256 hash of each center key is stored; the raw key is shown once here
+  // for device provisioning.
   console.log("\n=================================================");
   console.log("🎉 Client Onboarding Completed Successfully!");
   console.log("=================================================");
   console.log("📋 Summary of Provisioned Resources:");
-  console.log(`  • Factory:   ${createdFactory.name} (ID: ${createdFactory.id})`);
   console.log(
-    `  • Admin:     ${createdAdmin.username} / ${args.admin_password} (ID: ${createdAdmin.id})`,
+    `  • Factory:   ${factory.name} (ID: ${factory.id}, receipt images per row: ${args.receipt_images_per_row})`,
   );
+  console.log(`  • Admin:     ${adminUsername} / ${args.admin_password}`);
   console.log("  • Centers & Scale API Keys:");
-  for (const center of createdCenters) {
-    console.log(`    - ${center.name} (ID: ${center.id}) ➜ API Key: ${center.api_key}`);
+  for (const center of centers) {
+    console.log(`    - ${center.name} ➜ API Key: ${center.api_key}`);
   }
   console.log("=================================================");
 }

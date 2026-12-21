@@ -1,5 +1,6 @@
 import type * as React from "react";
-import type { EntityMode } from "@/stores/use-mode-store";
+import type { OperationalMode } from "@/lib/rbac";
+import { RECORD_KIND_META, recordLabel, type RecordKind } from "@/lib/record-kind";
 import { factoryStore } from "@/stores/use-factory-store";
 import { userStore } from "@/stores/use-user-store";
 import { http } from "@/lib/http";
@@ -22,23 +23,23 @@ import {
 
 interface DownloadWeighmentReceiptOptions {
   weighment: ReceiptRecordIdentity;
-  mode: EntityMode;
+  mode: OperationalMode;
 }
 
 interface DownloadEntryReceiptOptions {
   entry: ReceiptRecordIdentity;
-  mode: EntityMode;
+  mode: OperationalMode;
 }
 
 interface DownloadWeighmentsBatchReceiptOptions {
   weighments: ReceiptRecordIdentity[];
-  mode: EntityMode;
+  mode: OperationalMode;
 }
 
-const weighmentSchemaFor = (mode: EntityMode) =>
+const weighmentSchemaFor = (mode: OperationalMode) =>
   mode === "automatic" ? automaticWeighmentSchema : manualWeighmentSchema;
 
-const entrySchemaFor = (mode: EntityMode) =>
+const entrySchemaFor = (mode: OperationalMode) =>
   mode === "automatic" ? automaticEntrySchema : manualEntrySchema;
 
 async function rehydrateSession(): Promise<void> {
@@ -48,39 +49,41 @@ async function rehydrateSession(): Promise<void> {
   factoryStore.getState().setFactory(factory);
 }
 
+const endpointFor = (kind: RecordKind, mode: OperationalMode) =>
+  `/api/${RECORD_KIND_META[kind].path}/${mode}`;
+
 async function executeReceiptPdfDownload<T extends ReceiptRecordIdentity & { type: string }>({
-  endpoint,
-  entityLabel,
+  kind,
+  mode,
   record,
   parseRecord,
-  buildFileName,
   renderReceipt,
 }: {
-  endpoint: string;
-  entityLabel: string;
+  kind: RecordKind;
+  mode: OperationalMode;
   record: ReceiptRecordIdentity;
   parseRecord: (raw: unknown) => T;
-  buildFileName: (verified: T) => string;
   renderReceipt: (verified: T, factory: Factory) => React.ReactElement;
 }): Promise<void> {
+  const noun = RECORD_KIND_META[kind].label.toLowerCase();
   return runPdfPrintJob({
-    preparingDescription: `Preparing ${entityLabel.toLowerCase()} slip for ${record.vehicle_number}...`,
+    preparingDescription: `Preparing ${noun} slip for ${record.vehicle_number}...`,
     readyDescription: `Slip for ${record.vehicle_number} saved to your downloads.`,
-    errorFallback: `Failed to prepare the ${entityLabel.toLowerCase()} slip.`,
+    errorFallback: `Failed to prepare the ${noun} slip.`,
     render: async () => {
       const [byId] = await Promise.all([
-        fetchRecordsById(endpoint, [record.id]),
+        fetchRecordsById(endpointFor(kind, mode), [record.id]),
         rehydrateSession(),
       ]);
       const rawRecord = byId.get(record.id);
       if (!rawRecord) {
-        throw new Error(`${entityLabel} #${record.id} could not be found.`);
+        throw new Error(`${recordLabel(kind, record.id)} could not be found.`);
       }
 
-      const verified = parsePrintableRecord(rawRecord, parseRecord, entityLabel, record.id);
+      const verified = parsePrintableRecord(rawRecord, parseRecord, kind, record.id);
       const factory = getFactoryOrThrow();
       const { generateReceiptPdf } = await import("./generate-pdf");
-      await generateReceiptPdf(renderReceipt(verified, factory), buildFileName(verified));
+      await generateReceiptPdf(renderReceipt(verified, factory), receiptFileName(kind, verified));
     },
   });
 }
@@ -90,11 +93,10 @@ export async function downloadWeighmentReceipt({
   mode,
 }: DownloadWeighmentReceiptOptions): Promise<void> {
   return executeReceiptPdfDownload<WeighmentReceiptData>({
-    endpoint: `/api/weighments/${mode}`,
-    entityLabel: "Weighment",
+    kind: "weighment",
+    mode,
     record: weighment,
     parseRecord: (raw) => weighmentSchemaFor(mode).parse(raw),
-    buildFileName: (verified) => receiptFileName("weighment", verified),
     renderReceipt: (verified, factory) => (
       <WeighmentReceiptView weighment={verified} mode={mode} factory={factory} />
     ),
@@ -106,11 +108,10 @@ export async function downloadEntryReceipt({
   mode,
 }: DownloadEntryReceiptOptions): Promise<void> {
   return executeReceiptPdfDownload<EntryReceiptData>({
-    endpoint: `/api/entries/${mode}`,
-    entityLabel: "Entry",
+    kind: "entry",
+    mode,
     record: entry,
     parseRecord: (raw) => entrySchemaFor(mode).parse(raw),
-    buildFileName: (verified) => receiptFileName("entry", verified),
     renderReceipt: (verified, factory) => (
       <EntryReceiptView entry={verified} mode={mode} factory={factory} />
     ),
@@ -131,10 +132,9 @@ export async function downloadWeighmentsBatchReceipt({
     readyDescription: `${weighments.length} weighment slip${pluralSuffix} saved to your downloads.`,
     errorFallback: "Failed to prepare the weighment slips.",
     render: async () => {
-      const endpoint = `/api/weighments/${mode}`;
       const [byId] = await Promise.all([
         fetchRecordsById(
-          endpoint,
+          endpointFor("weighment", mode),
           weighments.map((w) => w.id),
         ),
         rehydrateSession(),
@@ -143,9 +143,9 @@ export async function downloadWeighmentsBatchReceipt({
       const verifiedItems: WeighmentReceiptData[] = weighments.map((w) => {
         const rawRecord = byId.get(w.id);
         if (!rawRecord) {
-          throw new Error(`Weighment #${w.id} could not be found.`);
+          throw new Error(`${recordLabel("weighment", w.id)} could not be found.`);
         }
-        return parsePrintableRecord(rawRecord, (raw) => schema.parse(raw), "Weighment", w.id);
+        return parsePrintableRecord(rawRecord, (raw) => schema.parse(raw), "weighment", w.id);
       });
 
       const factory = getFactoryOrThrow();

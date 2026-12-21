@@ -10,7 +10,8 @@ import { parseInput } from "../request";
 import type { TableQuery } from "../query/filters";
 import { formatPaginatedResponse, PAGE_PAST_END } from "../query/pagination";
 import { sanitizePostgrestSearch } from "../query/search";
-import { toPublicEntry, toPublicWeighment, type Mode } from "./serialize";
+import { toPublicEntry, toPublicWeighment } from "./serialize";
+import type { OperationalMode } from "@/lib/rbac";
 
 export const DEFAULT_PAGE_SIZE = 50;
 export const MAX_PAGE_SIZE = 100;
@@ -19,11 +20,11 @@ export const MAX_IDS = 100;
 
 /** One v1 list: the view it reads per mode and the filters it takes. */
 export interface RecordList<TRow> {
-  views: Record<Mode, `${Mode}_${"entries" | "weighments"}_view`>;
+  views: Record<OperationalMode, `${OperationalMode}_${"entries" | "weighments"}_view`>;
   /** Id columns, each filtered by a comma-separated list in the query param of the same name. */
   idFilters: readonly string[];
   types: readonly string[];
-  toPublic: (row: TRow, mode: Mode) => unknown;
+  toPublic: (row: TRow, mode: OperationalMode) => unknown;
 }
 
 export const weighmentsList: RecordList<Weighment> = {
@@ -147,7 +148,7 @@ function dayAfter(date: string): string {
 
 function filteredQuery(
   list: ListFilters,
-  mode: Mode,
+  mode: OperationalMode,
   params: Params,
   factoryId: number,
   now: string,
@@ -186,7 +187,7 @@ export async function readRecords<TRow>(
   request: Request,
   factoryId: number,
   list: RecordList<TRow>,
-  mode: Mode,
+  mode: OperationalMode,
 ): Promise<NextResponse> {
   const raw = singleValuedParams(new URL(request.url).searchParams);
   const params = parseInput(paramsSchema(list), raw) as Params;

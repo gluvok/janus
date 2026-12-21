@@ -1,28 +1,22 @@
 import { Building02Icon, Clock01Icon, UserEdit01Icon } from "@hugeicons/core-free-icons";
 import { appIcons } from "@/lib/icons";
 import { cn, formatDateTime } from "@/lib/utils";
-import { isManualEntry } from "@/lib/schemas/entries";
+import { entryCreator } from "@/lib/schemas/entries";
+import { recordLabel } from "@/lib/record-kind";
 import type { EntryReceiptData } from "../types";
-import { CreatorAttribution, type CreatorMeta } from "./creator-attribution";
+import { CreatorAttribution } from "./creator-attribution";
 import { ReceiptDetailsFrame } from "./details-frame";
 import { ReceiptIcon } from "./section";
 
 export function EntryReceiptDetails({ entry }: { entry: EntryReceiptData }) {
-  const creator: CreatorMeta | undefined = isManualEntry(entry)
-    ? {
-        id: entry.creator_id,
-        name: entry.creator_name,
-        username: entry.creator_username,
-        role: entry.creator_role,
-      }
-    : undefined;
+  const creator = entryCreator(entry);
 
   return (
     <ReceiptDetailsFrame
       title="Vehicle and Capture"
       icon={appIcons.entries}
       vehicleNumber={entry.vehicle_number}
-      referenceLabel={`Entry #${entry.id}`}
+      referenceLabel={recordLabel("entry", entry.id)}
     >
       <div
         className={cn(

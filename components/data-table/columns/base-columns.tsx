@@ -3,10 +3,9 @@
 import type { ColumnDef, ColumnHelper, Row, RowData, Table } from "@tanstack/react-table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatDateTime } from "@/lib/utils";
-import { DataTableColumnHeader } from "../column-header";
 import type { DataTableFeatures } from "../features";
 import { DetailsCellButton, type RowDetailsButtonProps } from "../row-actions";
-import { DEFAULT_COLUMN_METADATA } from "./column-metadata";
+import { COLUMN_META, columnLabel } from "./column-metadata";
 
 export function createSelectColumn<TData extends RowData>(
   columnHelper: ColumnHelper<DataTableFeatures, TData>,
@@ -47,19 +46,11 @@ export function createIdColumn<TData extends { id: number }>(
     table: Table<DataTableFeatures, TData>;
   }) => RowDetailsButtonProps,
 ) {
-  const meta = DEFAULT_COLUMN_METADATA.id;
   return columnHelper.accessor((row) => row.id, {
-    id: "id",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title={meta.label} icon={meta.icon} />
-    ),
+    ...columnLabel("id"),
     cell: ({ row, table }) => (
       <DetailsCellButton {...getDetails({ row, table })}>{row.original.id}</DetailsCellButton>
     ),
-    meta: {
-      title: meta.label,
-      icon: meta.icon,
-    },
   });
 }
 
@@ -67,39 +58,23 @@ export function createIdColumn<TData extends { id: number }>(
 export function createTimestampColumn<
   K extends "created_at" | "updated_at",
   TData extends Record<K, string>,
->(columnHelper: ColumnHelper<DataTableFeatures, TData>, key: K, label?: string) {
-  const meta = { ...DEFAULT_COLUMN_METADATA[key], ...(label && { label }) };
+>(columnHelper: ColumnHelper<DataTableFeatures, TData>, key: K, title?: string) {
   return columnHelper.accessor((row: TData) => row[key], {
     id: key,
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title={meta.label} icon={meta.icon} />
-    ),
     cell: ({ row }) => (
       <span className="text-xs text-muted-foreground whitespace-nowrap">
         {formatDateTime(row.original[key])}
       </span>
     ),
-    meta: {
-      title: meta.label,
-      icon: meta.icon,
-    },
+    meta: { ...COLUMN_META[key], ...(title && { title }) },
   });
 }
 
 export function createNameColumn<TData extends { name: string }>(
   columnHelper: ColumnHelper<DataTableFeatures, TData>,
 ) {
-  const meta = DEFAULT_COLUMN_METADATA.name;
-
   return columnHelper.accessor((row) => row.name, {
-    id: "name",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title={meta.label} icon={meta.icon} />
-    ),
+    ...columnLabel("name"),
     cell: ({ row }) => <span className="font-medium text-xs">{row.original.name}</span>,
-    meta: {
-      title: meta.label,
-      icon: meta.icon,
-    },
   });
 }

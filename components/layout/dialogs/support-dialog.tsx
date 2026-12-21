@@ -3,7 +3,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { SentIcon } from "@hugeicons/core-free-icons";
-import { Dialog, DialogContent, DialogDescription, DialogHeader } from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import {
@@ -11,10 +11,10 @@ import {
   FormField,
   FormRequiredNotice,
   FormRootError,
-  setFormServerError,
+  reportFormServerError,
 } from "@/components/forms";
 import { DialogSubmitFooter } from "@/components/dialogs/dialog-submit-footer";
-import { IconDialogTitle } from "@/components/dialogs/icon-dialog-title";
+import { IconDialogHeader } from "@/components/dialogs/icon-dialog-title";
 import { http } from "@/lib/http";
 import { appIcons } from "@/lib/icons";
 import {
@@ -61,23 +61,21 @@ function SupportForm({ onClose }: { onClose: () => void }) {
       });
       onClose();
     } catch (err: unknown) {
-      toast.add({
-        type: "error",
+      reportFormServerError(setError, err, {
         title: "Couldn't send your request",
-        description: setFormServerError(setError, err, "Failed to send your request."),
+        fallback: "Failed to send your request.",
       });
     }
   };
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-      <DialogHeader>
-        <IconDialogTitle icon={appIcons.support}>Contact Support</IconDialogTitle>
-        <DialogDescription>
-          Describe the problem. Include any entry or weighment numbers involved so we can look into
-          it quickly.
-        </DialogDescription>
-      </DialogHeader>
+      <IconDialogHeader
+        icon={appIcons.support}
+        title="Contact Support"
+        description="Describe the problem. Include any entry or weighment numbers involved so we can look into it quickly."
+        descriptionClassName=""
+      />
 
       <FormRootError control={control} />
       <FormRequiredNotice />

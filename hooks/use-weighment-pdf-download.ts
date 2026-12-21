@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/utils";
-import type { EntityMode } from "@/stores/use-mode-store";
+import type { OperationalMode } from "@/lib/rbac";
 
 // The receipt views, schemas and PDF code load on the first download, not with the table.
 const loadReceipts = () => import("@/components/weighment-receipt/pdf/download-receipt");
@@ -32,19 +32,19 @@ export function useWeighmentPdfDownload() {
     await task().catch(reportLoadFailure).finally(done);
   };
 
-  const downloadReceipt = (weighment: ReceiptRecord, mode: EntityMode) => {
+  const downloadReceipt = (weighment: ReceiptRecord, mode: OperationalMode) => {
     return runDownload(weighment.id, async () =>
       (await loadReceipts()).downloadWeighmentReceipt({ weighment, mode }),
     );
   };
 
-  const downloadEntryReceipt = (entry: ReceiptRecord, mode: EntityMode) => {
+  const downloadEntryReceipt = (entry: ReceiptRecord, mode: OperationalMode) => {
     return runDownload(entry.id, async () =>
       (await loadReceipts()).downloadEntryReceipt({ entry, mode }),
     );
   };
 
-  const downloadBatchReceipts = async (weighments: ReceiptRecord[], mode: EntityMode) => {
+  const downloadBatchReceipts = async (weighments: ReceiptRecord[], mode: OperationalMode) => {
     if (weighments.length === 0) return;
     setIsBatchDownloading(true);
     const done = () => setIsBatchDownloading(false);

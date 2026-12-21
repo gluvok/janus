@@ -1,3 +1,4 @@
+import { downloadFile } from "@/lib/download-file";
 import { factorySlug, type AddedCenters, type CreatedFactory } from "@/lib/schemas/onboarding";
 
 function csvCell(value: string): string {
@@ -28,15 +29,10 @@ export function downloadApiKeys({
     ...centers.map((center) => [center.name, center.api_key]),
   ];
   const csv = rows.map((row) => row.map(csvCell).join(",")).join("\n");
-  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-  const link = document.createElement("a");
-  link.href = url;
   const slug = factorySlug(factory.name);
-  link.download = admin
-    ? `${slug}_api_keys.csv`
-    : `${slug}_${centers.length}_new_centers_api_keys.csv`;
-  link.click();
-  // Revoking in the same task can cancel the download in some browsers, and these
-  // credentials can't be shown again.
-  setTimeout(() => URL.revokeObjectURL(url), 0);
+  downloadFile(
+    csv,
+    admin ? `${slug}_api_keys.csv` : `${slug}_${centers.length}_new_centers_api_keys.csv`,
+    "text/csv",
+  );
 }

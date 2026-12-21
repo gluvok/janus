@@ -54,8 +54,19 @@ test("a signed-out page request goes to login and keeps where it was going", asy
   expect(response.headers.get("set-cookie")).toMatch(/mesto_session=;/);
 });
 
-test("a signed-out API request is a 401, not a redirect", async () => {
-  const response = await signedOut("/api/centers");
+test("an API request without a session cookie is a 401, not a redirect", async () => {
+  const response = await proxy(
+    new NextRequest("http://localhost/api/centers", { headers: { "x-forwarded-for": "10.1.1.1" } }),
+  );
   expect(response.status).toBe(401);
   expect(getRedirectUrl(response)).toBeNull();
+});
+
+// The route looks the session up itself, so the proxy must not spend a second lookup on it.
+test("an API request with a session cookie passes through without a lookup", async () => {
+  const { supabase } = await import("@/lib/supabase");
+  const from = vi.spyOn(supabase, "from");
+  const response = await signedOut("/api/centers");
+  expect(response.status).toBe(200);
+  expect(from).not.toHaveBeenCalled();
 });

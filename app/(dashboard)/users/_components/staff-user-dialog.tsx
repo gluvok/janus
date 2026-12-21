@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { http } from "@/lib/http";
 import { toast } from "@/components/ui/toast";
-import { setFormServerError } from "@/components/forms";
+import { reportFormServerError } from "@/components/forms";
 import { UserAdd01Icon, UserEdit01Icon } from "@hugeicons/core-free-icons";
 import { FormDialogShell } from "@/components/dialogs/form-dialog-shell";
 import { UserForm, UserFormFields } from "./dialog-primitives";
@@ -65,10 +65,9 @@ function CreateUserForm({ onSuccess, onClose }: { onSuccess: () => void; onClose
       onSuccess();
       onClose();
     } catch (err: unknown) {
-      toast.add({
-        type: "error",
+      reportFormServerError(form.setError, err, {
         title: "Failed to create user",
-        description: setFormServerError(form.setError, err, "An unexpected error occurred."),
+        fallback: "An unexpected error occurred.",
       });
     }
   };
@@ -139,10 +138,9 @@ function EditUserForm({
       onSuccess();
       onClose();
     } catch (err: unknown) {
-      toast.add({
-        type: "error",
+      reportFormServerError(form.setError, err, {
         title: "Failed to update user",
-        description: setFormServerError(form.setError, err, "An unexpected error occurred."),
+        fallback: "An unexpected error occurred.",
       });
     }
   };

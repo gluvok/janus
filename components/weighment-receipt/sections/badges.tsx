@@ -9,8 +9,12 @@ import {
 import type { AppIcon } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 import type { WeighmentType } from "@/lib/schemas/weighments";
-import type { EntityMode } from "@/stores/use-mode-store";
+import type { OperationalMode } from "@/lib/rbac";
+import type { Direction } from "@/lib/schemas/weighments/sides";
 import { ReceiptIcon } from "./section";
+
+/** The slip's in and out colours, as hex because slip icons need a literal colour. */
+export const DIRECTION_HEX: Record<Direction, string> = { in: "#4a6741", out: "#9c4a2d" };
 
 interface BadgeConfig {
   label: string;
@@ -48,7 +52,7 @@ const DIRECTION_CONFIG: Record<WeighmentType, BadgeConfig> = {
   },
 };
 
-const MODE_CONFIG: Record<EntityMode, BadgeConfig> = {
+const MODE_CONFIG: Record<OperationalMode, BadgeConfig> = {
   automatic: {
     label: "Automatic",
     icon: CpuIcon,
@@ -81,6 +85,6 @@ export function ReceiptDirectionBadge({ type }: { type: WeighmentType }) {
   return <ReceiptBadge config={DIRECTION_CONFIG[type]} />;
 }
 
-export function ReceiptModeBadge({ mode }: { mode: EntityMode }) {
+export function ReceiptModeBadge({ mode }: { mode: OperationalMode }) {
   return <ReceiptBadge config={MODE_CONFIG[mode]} />;
 }

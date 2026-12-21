@@ -1,20 +1,19 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { InformationCircleIcon } from "@hugeicons/core-free-icons";
 import { ChangesDialog } from "@/components/changes/changes-dialog";
-import { PlateEditUnavailableDialog } from "@/components/records/plate/plate-edit-unavailable-dialog";
+import { UnavailableActionDialog } from "@/components/dialogs/unavailable-action-dialog";
 import { VoidRecordDialog } from "@/components/records/void/void-record-dialog";
-import { VoidUnavailableDialog } from "@/components/records/void/void-unavailable-dialog";
 import { DialogBoundary } from "@/components/app-shell/dialog-boundary";
-import type { EntityMode } from "@/stores/use-mode-store";
+import type { OperationalMode } from "@/lib/rbac";
+import { RECORD_KIND_META, recordLabel } from "@/lib/record-kind";
 import type { RecordBase } from "./types";
-import { RECORD_LABELS, type RecordTableDialogs as Dialogs } from "./use-record-table-dialogs";
+import type { RecordTableDialogs as Dialogs } from "./use-record-table-dialogs";
 
 const PhotosDialog = dynamic(() =>
   import("@/components/photos/photos-dialog/photos-dialog").then((m) => m.PhotosDialog),
 );
-
-const ENDPOINTS = { entry: "entries", weighment: "weighments" } as const;
 
 /** The photos, void, changes and "unavailable" dialogs of an entries or weighments table. */
 export function RecordTableDialogs<TRecord extends RecordBase>({
@@ -25,65 +24,59 @@ export function RecordTableDialogs<TRecord extends RecordBase>({
   onChanged,
 }: {
   dialogs: Dialogs<TRecord>;
-  mode: EntityMode;
+  mode: OperationalMode;
   /** What voiding this record does, shown in the void dialog. */
-  voidDescription: (record: TRecord | null) => string;
-  voidSuccessDescription: (record: TRecord | null) => string;
+  voidDescription: (record: TRecord) => string;
+  voidSuccessDescription: (record: TRecord) => string;
   /** Records were changed: the table should fetch again. */
   onChanged: () => void;
 }) {
-  const { kind, photos, voidRecord, voidBlocked, plateBlocked } = dialogs;
-  const label = RECORD_LABELS[kind];
-  const setPhotosOpen = (open: boolean) => dialogs.setPhotos((prev) => ({ ...prev, open }));
+  const { kind, photos, voidRecord, changes, unavailable } = dialogs;
 
   return (
     <>
-      <DialogBoundary open={photos.open} onOpenChange={setPhotosOpen}>
-        <PhotosDialog
-          open={photos.open}
-          onOpenChange={setPhotosOpen}
-          recordId={photos.recordId}
-          vehicleNumber={photos.vehicleNumber}
-          inCenter={photos.inCenter}
-          outCenter={photos.outCenter}
-          images={photos.images}
-          entityLabel={label}
+      {photos.value && (
+        <DialogBoundary open={photos.open} onOpenChange={photos.setOpen}>
+          <PhotosDialog
+            {...photos.value}
+            open={photos.open}
+            onOpenChange={photos.setOpen}
+            kind={kind}
+          />
+        </DialogBoundary>
+      )}
+
+      {voidRecord.value && (
+        <VoidRecordDialog
+          open={voidRecord.open}
+          onOpenChange={voidRecord.setOpen}
+          recordLabel={recordLabel(kind, voidRecord.value.id)}
+          description={voidDescription(voidRecord.value)}
+          endpoint={`/api/${RECORD_KIND_META[kind].path}/${mode}/void`}
+          recordId={voidRecord.value.id}
+          successDescription={voidSuccessDescription(voidRecord.value)}
+          onSuccess={onChanged}
         />
-      </DialogBoundary>
+      )}
 
-      <VoidRecordDialog
-        open={dialogs.isVoidOpen}
-        onOpenChange={dialogs.setIsVoidOpen}
-        recordLabel={`${label} #${voidRecord?.id ?? ""}`}
-        description={voidDescription(voidRecord)}
-        endpoint={`/api/${ENDPOINTS[kind]}/${mode}/void`}
-        recordId={voidRecord?.id ?? null}
-        successDescription={voidSuccessDescription(voidRecord)}
-        onSuccess={onChanged}
-      />
+      {changes.value && (
+        <DialogBoundary open={changes.open} onOpenChange={changes.setOpen}>
+          <ChangesDialog
+            open={changes.open}
+            record={changes.value}
+            onClose={() => changes.setOpen(false)}
+          />
+        </DialogBoundary>
+      )}
 
-      <DialogBoundary open={dialogs.isChangesOpen} onOpenChange={dialogs.setIsChangesOpen}>
-        <ChangesDialog
-          open={dialogs.isChangesOpen}
-          record={dialogs.changesRecord}
-          onClose={() => dialogs.setIsChangesOpen(false)}
+      {unavailable.value && (
+        <UnavailableActionDialog
+          open={unavailable.open}
+          onOpenChange={unavailable.setOpen}
+          icon={InformationCircleIcon}
+          {...unavailable.value}
         />
-      </DialogBoundary>
-
-      <VoidUnavailableDialog
-        open={voidBlocked.open}
-        onOpenChange={(open) => dialogs.setVoidBlocked((prev) => ({ ...prev, open }))}
-        reason={voidBlocked.reason}
-        recordLabel={voidBlocked.recordLabel}
-        weighmentId={voidBlocked.weighmentId}
-      />
-
-      <PlateEditUnavailableDialog
-        open={plateBlocked.open}
-        onOpenChange={(open) => dialogs.setPlateBlocked((prev) => ({ ...prev, open }))}
-        reason={plateBlocked.reason}
-        recordLabel={plateBlocked.recordLabel}
-      />
+      )}
     </>
   );
 }

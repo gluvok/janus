@@ -1,8 +1,10 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Clock01Icon, Message01Icon } from "@hugeicons/core-free-icons";
+import { DetailsSection } from "@/components/record-details";
 import { ChangeActionBadge } from "@/components/badges/change-action-badge";
 import { EntryTypeBadge } from "@/components/badges/weighment-type-badge";
 import type { RecordChange } from "@/lib/schemas/changes";
+import { appIcons } from "@/lib/icons";
 import { formatDateTime } from "@/lib/utils";
 import { ChangeActor } from "./change-actor";
 import { ChangePlate } from "./change-plate";
@@ -57,5 +59,15 @@ export function ChangeList({ changes }: { changes: RecordChange[] }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+/** A details view's Changes section; nothing when the record was never changed. */
+export function RecordChangesSection({ changes }: { changes: RecordChange[] }) {
+  if (changes.length === 0) return null;
+  return (
+    <DetailsSection icon={appIcons.changes} title="Changes">
+      <ChangeList changes={changes} />
+    </DetailsSection>
   );
 }

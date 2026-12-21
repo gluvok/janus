@@ -1,8 +1,5 @@
 import crypto from "node:crypto";
 
-export const sha256Hex = (value: string | Buffer) =>
-  crypto.createHash("sha256").update(value).digest("hex");
-
 /** UUIDv7 whose first 48 bits are `createdAt` in epoch ms, as janus's trigger expects */
 export function uuidv7At(createdAt: string): string {
   const bytes = crypto.randomBytes(16);

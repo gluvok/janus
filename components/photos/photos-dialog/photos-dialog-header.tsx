@@ -2,6 +2,9 @@ import { DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { DialogIconBadge } from "@/components/dialogs/dialog-icon-badge";
 import { Image01Icon } from "@hugeicons/core-free-icons";
+import { TONE_CLASSES } from "@/components/badges/tone-badge";
+import { DIRECTION_META } from "@/lib/record-types";
+import type { Direction } from "@/lib/schemas/weighments/sides";
 import { cn } from "@/lib/utils";
 
 export function PhotosDialogHeader({
@@ -14,7 +17,7 @@ export function PhotosDialogHeader({
   title: string;
   subtitle: string;
   /** Which entry the photo on screen belongs to; omitted for a single entry's photos. */
-  direction?: "In" | "Out";
+  direction?: Direction;
   current: number;
   count: number;
 }) {
@@ -30,12 +33,10 @@ export function PhotosDialogHeader({
                 variant="outline"
                 className={cn(
                   "text-2xs font-medium shrink-0",
-                  direction === "In"
-                    ? "text-primary border-primary/25 bg-primary/10"
-                    : "text-terracotta border-terracotta/25 bg-terracotta/10",
+                  TONE_CLASSES[DIRECTION_META[direction].tone],
                 )}
               >
-                {direction}
+                {DIRECTION_META[direction].label}
               </Badge>
             )}
           </div>

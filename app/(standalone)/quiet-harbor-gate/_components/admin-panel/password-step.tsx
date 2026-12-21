@@ -3,9 +3,8 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { SquareUnlock02Icon } from "@hugeicons/core-free-icons";
-import { FormField, FormRootError, setFormServerError, SubmitButton } from "@/components/forms";
+import { FormField, FormRootError, reportFormServerError, SubmitButton } from "@/components/forms";
 import { PasswordInput } from "@/components/ui/password-input";
-import { toast } from "@/components/ui/toast";
 import { ADMIN_PANEL_PATH } from "@/lib/auth/admin-panel-path";
 import { http } from "@/lib/http";
 import { adminPasswordSchema } from "@/lib/schemas/onboarding";
@@ -28,11 +27,7 @@ export function PasswordStep({ onUnlock }: { onUnlock: (password: string) => voi
       });
       onUnlock(password);
     } catch (err: unknown) {
-      toast.add({
-        type: "error",
-        title: "Access denied",
-        description: setFormServerError(setError, err, "Wrong password."),
-      });
+      reportFormServerError(setError, err, { title: "Access denied", fallback: "Wrong password." });
     }
   };
 

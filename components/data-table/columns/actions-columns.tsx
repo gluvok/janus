@@ -10,17 +10,10 @@ import {
   type RowDetailsButtonProps,
 } from "../row-actions";
 
-interface RowDetailsMeta {
-  detailsTitle: string;
-  detailsIcon?: RowDetailsButtonProps["icon"];
-  detailsCompact?: boolean;
-  renderDetails: (downloadAction?: ReactNode) => ReactNode;
-}
-
 type GetActionProps<TData extends RowData, TProps> = (props: {
   row: Row<DataTableFeatures, TData>;
   table: Table<DataTableFeatures, TData>;
-}) => TProps & RowDetailsMeta;
+}) => TProps & { details: RowDetailsButtonProps };
 
 /** The eye button that opens the row's details, then the row's actions menu. */
 function ActionsCell({
@@ -57,23 +50,26 @@ function actionsColumn<TData extends RowData>(
 /** Details, copy, and the record actions (download, changes, edit, void) for entries and weighments. */
 export function createCopyActionsColumn<TData extends RowData>(
   columnHelper: ColumnHelper<DataTableFeatures, TData>,
-  getActionProps: GetActionProps<TData, CopyRowActionProps>,
+  // The download and the void note come from the row's details.
+  getActionProps: GetActionProps<
+    TData,
+    Omit<
+      CopyRowActionProps,
+      "detailsTitle" | "onDownloadPdf" | "isDownloadingPdf" | "disableDownloadPdf"
+    >
+  >,
 ) {
   return actionsColumn(columnHelper, (context) => {
-    const { renderDetails, detailsIcon, detailsCompact, ...copyProps } = getActionProps(context);
+    const { details, ...copyProps } = getActionProps(context);
     return (
-      <ActionsCell
-        details={{
-          title: copyProps.detailsTitle,
-          icon: detailsIcon,
-          compact: detailsCompact,
-          renderDetails,
-          onDownload: copyProps.onDownloadPdf,
-          isDownloading: copyProps.isDownloadingPdf,
-          downloadUnavailable: copyProps.disableDownloadPdf,
-        }}
-      >
-        <CopyRowAction {...copyProps} />
+      <ActionsCell details={details}>
+        <CopyRowAction
+          {...copyProps}
+          detailsTitle={details.title}
+          onDownloadPdf={details.onDownload}
+          isDownloadingPdf={details.isDownloading}
+          disableDownloadPdf={details.downloadUnavailable}
+        />
       </ActionsCell>
     );
   });
@@ -86,12 +82,9 @@ export function createMenuActionsColumn<TData extends RowData, TProps extends ob
   getActionProps: GetActionProps<TData, TProps>,
 ) {
   return actionsColumn(columnHelper, (context) => {
-    const { detailsTitle, detailsIcon, detailsCompact, renderDetails, ...menuProps } =
-      getActionProps(context);
+    const { details, ...menuProps } = getActionProps(context);
     return (
-      <ActionsCell
-        details={{ title: detailsTitle, icon: detailsIcon, compact: detailsCompact, renderDetails }}
-      >
+      <ActionsCell details={details}>
         <Menu {...(menuProps as TProps)} />
       </ActionsCell>
     );

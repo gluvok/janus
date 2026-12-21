@@ -2,10 +2,9 @@
  * Creates the test factories and issues each a fresh API key, printed for testing /api/v1.
  */
 
-import crypto from "node:crypto";
 import { supabase } from "../supabase.ts";
 import type { FactoryConfig } from "./types.ts";
-import { sha256Hex } from "../crypto.ts";
+import { newApiKey, sha256Hex } from "../../lib/auth/hash.ts";
 
 export async function seedFactories(): Promise<{
   primaryFactoryId: number;
@@ -36,7 +35,7 @@ export async function seedFactories(): Promise<{
     const factoriesToInsert = missingFactories.map((f) => ({
       name: f.name,
       receipt_images_per_row: f.receipt_images_per_row,
-      api_key_hash: sha256Hex(crypto.randomBytes(32)),
+      api_key_hash: sha256Hex(newApiKey()),
     }));
 
     const { data: createdFactories, error: insertFactoriesErr } = await supabase
@@ -54,7 +53,7 @@ export async function seedFactories(): Promise<{
   // /api/v1 (see docs/api-v1.md).
   const factoryApiKeys = new Map<string, string>();
   for (const [name, id] of factoryMap) {
-    const rawKey = crypto.randomBytes(32).toString("hex");
+    const rawKey = newApiKey();
     const { error: keyErr } = await supabase
       .from("factories")
       .update({ api_key_hash: sha256Hex(rawKey) })

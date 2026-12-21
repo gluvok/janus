@@ -55,6 +55,28 @@ export const userSchema = z.strictObject({
 
 export type User = z.infer<typeof userSchema>;
 
+/** A user as another record names them, e.g. the creator of a manual entry. */
+export type UserReference = Pick<User, "id" | "name" | "username" | "role">;
+
+/** The user a row names through its `{prefix}_id`, `_name`, `_username` and `_role` fields. */
+export function userReference<P extends string>(
+  row: Record<`${P}_id`, number> &
+    Record<`${P}_name` | `${P}_username`, string> &
+    Record<`${P}_role`, UserRole>,
+  prefix: P,
+): UserReference {
+  // TypeScript can't index the intersection by a generic key, so each part is read on its own.
+  const id: Record<`${P}_id`, number> = row;
+  const text: Record<`${P}_name` | `${P}_username`, string> = row;
+  const role: Record<`${P}_role`, UserRole> = row;
+  return {
+    id: id[`${prefix}_id`],
+    name: text[`${prefix}_name`],
+    username: text[`${prefix}_username`],
+    role: role[`${prefix}_role`],
+  };
+}
+
 export const USER_SELECT_PROJECTION =
   "id, username, name, role, factory_id, created_at, updated_at" as const;
 

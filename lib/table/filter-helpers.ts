@@ -1,5 +1,6 @@
+import { Layers01Icon } from "@hugeicons/core-free-icons";
 import type { FacetedFilterOption } from "@/components/data-table";
-import { appIcons } from "@/lib/icons";
+import { appIcons, type AppIcon } from "@/lib/icons";
 import type { Center } from "@/lib/schemas/centers";
 import type { User } from "@/lib/schemas/users";
 
@@ -30,6 +31,18 @@ export function formatUserOptions(
   title: string,
 ): FacetedFilterOption[] {
   return formatEntityOptions(users, title, appIcons.users);
+}
+
+/** Options for an enum column, named and pictured as its badges are, after an "all" option. */
+export function formatTypeOptions<K extends string>(
+  meta: Record<K, { label: string; icon: AppIcon }>,
+  values: readonly K[],
+  allLabel: string,
+): FacetedFilterOption[] {
+  return [
+    { label: allLabel, value: "all", icon: Layers01Icon },
+    ...values.map((value) => ({ label: meta[value].label, value, icon: meta[value].icon })),
+  ];
 }
 
 /**

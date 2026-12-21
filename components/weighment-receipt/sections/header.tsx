@@ -3,7 +3,8 @@ import { Calendar01Icon } from "@hugeicons/core-free-icons";
 import { formatDateTime } from "@/lib/utils";
 import type { Factory } from "@/lib/schemas/factory";
 import type { WeighmentType } from "@/lib/schemas/weighments";
-import type { EntityMode } from "@/stores/use-mode-store";
+import type { OperationalMode } from "@/lib/rbac";
+import { recordLabel } from "@/lib/record-kind";
 import { ReceiptDirectionBadge, ReceiptModeBadge } from "./badges";
 import { ReceiptBranding } from "./branding";
 import { ReceiptIcon } from "./section";
@@ -57,7 +58,7 @@ interface WeighmentReceiptHeaderProps {
   type: WeighmentType;
   createdAt: string;
   factory: Factory;
-  mode: EntityMode;
+  mode: OperationalMode;
 }
 
 export function WeighmentReceiptHeader({
@@ -85,7 +86,7 @@ export function WeighmentReceiptHeader({
 
 interface EntryReceiptHeaderProps {
   id: number;
-  mode: EntityMode;
+  mode: OperationalMode;
   createdAt: string;
   factory: Factory;
 }
@@ -95,7 +96,7 @@ export function EntryReceiptHeader({ id, mode, createdAt, factory }: EntryReceip
     <BaseReceiptHeader
       factory={factory}
       documentTitle="Entry Slip"
-      titleLabel={`Entry #${id}`}
+      titleLabel={recordLabel("entry", id)}
       createdAt={createdAt}
       badges={<ReceiptModeBadge mode={mode} />}
     />

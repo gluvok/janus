@@ -1,26 +1,16 @@
 import type { DataTableFilterConfig, FacetedFilterOption } from "@/components/data-table";
-import {
-  ArrowDownRight01Icon,
-  ArrowUpRight01Icon,
-  Building02Icon,
-  CircleMinusIcon,
-  Layers01Icon,
-  UserIcon,
-} from "@hugeicons/core-free-icons";
+import { Building02Icon, Layers01Icon, UserIcon } from "@hugeicons/core-free-icons";
+import { ENTRY_TYPE_META } from "@/lib/record-types";
+import { ENTRY_TYPES } from "@/lib/schemas/entries";
 import type { User } from "@/lib/schemas/users";
-import { formatUserOptions } from "@/lib/table/filter-helpers";
-import type { EntityMode } from "@/stores/use-mode-store";
+import { formatTypeOptions, formatUserOptions } from "@/lib/table/filter-helpers";
+import type { OperationalMode } from "@/lib/rbac";
 
-const ENTRY_TYPE_OPTIONS: FacetedFilterOption[] = [
-  { label: "All types", value: "all", icon: Layers01Icon },
-  { label: "In", value: "in", icon: ArrowDownRight01Icon },
-  { label: "Out", value: "out", icon: ArrowUpRight01Icon },
-  { label: "Void", value: "void", icon: CircleMinusIcon },
-];
+const ENTRY_TYPE_OPTIONS = formatTypeOptions(ENTRY_TYPE_META, ENTRY_TYPES, "All types");
 
 /** The entries table's filters; manual entries can also be filtered by who created them. */
 export function entryFilterConfigs(
-  mode: EntityMode,
+  mode: OperationalMode,
   centerOptions: FacetedFilterOption[],
   users: Array<Pick<User, "id" | "name">>,
 ): DataTableFilterConfig[] {

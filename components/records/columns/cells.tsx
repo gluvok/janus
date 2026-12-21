@@ -9,7 +9,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Image01Icon } from "@hugeicons/core-free-icons";
 import { appIcons } from "@/lib/icons";
-import type { UserRole } from "@/lib/schemas/users";
+import type { UserReference } from "@/lib/schemas/users";
 import { cn, formatNumber } from "@/lib/utils";
 
 export function VehicleNumberCell({ value }: { value: string }) {
@@ -59,13 +59,6 @@ export function CenterIdCell({ id, name }: { id: number; name: string }) {
       #{id}
     </DetailsCellButton>
   );
-}
-
-export interface UserReference {
-  id: number;
-  name: string;
-  username: string;
-  role: UserRole;
 }
 
 /** A user's id, opening the user's details. */

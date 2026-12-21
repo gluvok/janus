@@ -12,22 +12,18 @@ import {
 } from "@/components/ui/carousel";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Image01Icon } from "@hugeicons/core-free-icons";
+import { recordLabel, type RecordKind } from "@/lib/record-kind";
 import { usePhotoZoom } from "../photo-zoom";
-import type { PhotoItem } from "../types";
+import type { PhotosPayload } from "../types";
 import { CarouselDots } from "./carousel-dots";
 import { PhotosDialogHeader } from "./photos-dialog-header";
 import { useCarouselPosition } from "./use-carousel-position";
 
-interface PhotosDialogProps {
+type PhotosDialogProps = PhotosPayload & {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  recordId: number;
-  vehicleNumber: string;
-  inCenter: { id: number; name: string };
-  outCenter?: { id: number; name: string } | null;
-  images: PhotoItem[];
-  entityLabel?: "Weighment" | "Entry";
-}
+  kind: RecordKind;
+};
 
 export function PhotosDialog({
   open,
@@ -37,7 +33,7 @@ export function PhotosDialog({
   inCenter,
   outCenter,
   images,
-  entityLabel = "Weighment",
+  kind,
 }: PhotosDialogProps) {
   const [api, setApi] = React.useState<CarouselApi>();
   const zoom = usePhotoZoom(images);
@@ -49,17 +45,16 @@ export function PhotosDialog({
   }, [open, api, images]);
 
   const activePhoto = images[current - 1] ?? images[0];
-  const directionLabel = activePhoto?.direction === "out" ? "Out" : "In";
-
-  const subtitle = `#${inCenter.id} ${inCenter.name}${outCenter ? ` ➔ #${outCenter.id} ${outCenter.name}` : ""}`;
+  const title = `${recordLabel(kind, recordId)} ${vehicleNumber}`;
+  const subtitle = `#${inCenter.id} ${inCenter.name}${outCenter ? ` → #${outCenter.id} ${outCenter.name}` : ""}`;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl">
         <PhotosDialogHeader
-          title={`${entityLabel} #${recordId} ${vehicleNumber}`}
+          title={title}
           subtitle={subtitle}
-          direction={entityLabel !== "Entry" ? directionLabel : undefined}
+          direction={activePhoto?.direction}
           current={current}
           count={count}
         />
@@ -84,7 +79,7 @@ export function PhotosDialog({
                         {/* oxlint-disable-next-line nextjs/no-img-element -- storage photos are served from the Supabase/R2 CDN; routing each through the image optimizer adds cost and no benefit */}
                         <img
                           src={item.url}
-                          alt={`${entityLabel} #${recordId} ${vehicleNumber}, ${idx + 1} of ${images.length}`}
+                          alt={`${title}, ${idx + 1} of ${images.length}`}
                           className="max-h-full max-w-full rounded-lg border border-border/75"
                           loading="lazy"
                         />

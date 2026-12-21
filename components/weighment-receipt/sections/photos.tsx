@@ -1,14 +1,11 @@
-import { ArrowDownRight01Icon, ArrowUpRight01Icon, Camera01Icon } from "@hugeicons/core-free-icons";
+import { Camera01Icon } from "@hugeicons/core-free-icons";
+import type { PhotoItem } from "@/components/photos/types";
+import { DIRECTION_META } from "@/lib/record-types";
 import { cn } from "@/lib/utils";
 import { ReceiptIcon } from "./section";
 
-export interface ReceiptPhotoItem {
-  url: string;
-  direction?: "in" | "out";
-}
-
 interface ReceiptPhotosProps {
-  photos: ReceiptPhotoItem[];
+  photos: PhotoItem[];
   imagesPerRow: number;
   totalPhotosCount: number;
   startIndex: number;
@@ -68,11 +65,8 @@ export function ReceiptPhotos({
                         : "bg-[#9c4a2d] text-[#f7f6f2]",
                     )}
                   >
-                    <ReceiptIcon
-                      icon={photo.direction === "in" ? ArrowDownRight01Icon : ArrowUpRight01Icon}
-                      color="#f7f6f2"
-                    />
-                    {photo.direction === "in" ? "In" : "Out"}
+                    <ReceiptIcon icon={DIRECTION_META[photo.direction].icon} color="#f7f6f2" />
+                    {DIRECTION_META[photo.direction].label}
                   </span>
                 </div>
               )}

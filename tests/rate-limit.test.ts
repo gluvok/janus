@@ -74,6 +74,7 @@ test("agreed limits", () => {
     [rateLimits.plateCorrectionLimiter, 5, MIN, 0],
     [rateLimits.centerUpdateLimiter, 5, MIN, 0],
     [rateLimits.factoryUpdateLimiter, 5, 10 * MIN, 0],
+    [rateLimits.factoryKeyRegenerateLimiter, 3, 10 * MIN, 0],
     [rateLimits.userWriteLimiter, 10, MIN, 0],
     [rateLimits.accountUpdateLimiter, 5, 15 * MIN, 0],
     [rateLimits.accountPasswordFailureLimiter, 5, 15 * MIN, 15 * MIN],

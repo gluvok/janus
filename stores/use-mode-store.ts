@@ -3,12 +3,11 @@ import { persist } from "zustand/middleware";
 import { browserStorage } from "./browser-storage";
 import type { OperationalMode } from "@/lib/rbac";
 
-export type EntityMode = OperationalMode;
 export type ModeEntity = "dashboard" | "entries" | "weighments" | "changes";
 
 interface ModeStoreState {
-  modes: Record<ModeEntity, EntityMode>;
-  setMode: (entity: ModeEntity, mode: EntityMode) => void;
+  modes: Record<ModeEntity, OperationalMode>;
+  setMode: (entity: ModeEntity, mode: OperationalMode) => void;
 }
 
 export const useModeStore = create<ModeStoreState>()(

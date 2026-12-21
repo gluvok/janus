@@ -1,38 +1,18 @@
-import { useState } from "react";
 import type { ChangesRecord } from "@/components/changes/changes-dialog";
 import type { PhotosPayload } from "@/components/photos/types";
-import type { VoidUnavailableReason } from "@/components/records/void/void-unavailable-dialog";
-import type { PlateEditEvaluation, PlateEditUnavailableReason } from "@/lib/rbac";
+import { plateUnavailableCopy } from "@/components/records/plate/plate-unavailable-copy";
+import {
+  voidUnavailableCopy,
+  type VoidBlock,
+} from "@/components/records/void/void-unavailable-copy";
+import { useRetainedDialog } from "@/hooks/use-retained-dialog";
+import type { AllowedPlateEditPolicy, PlateEditEvaluation } from "@/lib/rbac";
+import { recordLabel, type RecordKind } from "@/lib/record-kind";
 import type { RecordBase } from "./types";
-
-export const RECORD_LABELS = { entry: "Entry", weighment: "Weighment" } as const;
-
-export type RecordKind = keyof typeof RECORD_LABELS;
-
-/** Why a record can't be voided; `weighmentId` names the weighment an entry is paired into. */
-export interface VoidBlock {
-  reason: VoidUnavailableReason;
-  weighmentId?: number | null;
-}
-
-interface UnavailableState<R> {
-  open: boolean;
-  reason: R;
-  recordLabel: string;
-}
-
-const CLOSED_PHOTOS: PhotosPayload & { open: boolean } = {
-  open: false,
-  recordId: 0,
-  vehicleNumber: "",
-  inCenter: { id: 0, name: "" },
-  outCenter: null,
-  images: [],
-};
 
 /**
  * State and row actions for the dialogs the entries and weighments tables share: photos,
- * void (or why it's unavailable), plate correction (or why it's unavailable) and changes.
+ * void, plate correction, changes, and why a void or plate correction is unavailable.
  */
 export function useRecordTableDialogs<TRecord extends RecordBase>({
   kind,
@@ -43,65 +23,34 @@ export function useRecordTableDialogs<TRecord extends RecordBase>({
   getVoidBlock: (record: TRecord) => VoidBlock | null;
   evaluatePlateEdit: (record: TRecord) => PlateEditEvaluation;
 }) {
-  const labelOf = (record: TRecord) => `${RECORD_LABELS[kind]} #${record.id}`;
+  const labelOf = (record: TRecord) => recordLabel(kind, record.id);
 
-  const [photos, setPhotos] = useState(CLOSED_PHOTOS);
-  // Records stay set while their dialog closes, so the title keeps the number.
-  const [voidRecord, setVoidRecord] = useState<TRecord | null>(null);
-  const [isVoidOpen, setIsVoidOpen] = useState(false);
-  const [voidBlocked, setVoidBlocked] = useState<
-    UnavailableState<VoidUnavailableReason> & Pick<VoidBlock, "weighmentId">
-  >({ open: false, reason: "permission", recordLabel: "" });
-  const [plateBlocked, setPlateBlocked] = useState<UnavailableState<PlateEditUnavailableReason>>({
-    open: false,
-    reason: "permission",
-    recordLabel: "",
-  });
-  const [changesRecord, setChangesRecord] = useState<ChangesRecord | null>(null);
-  const [isChangesOpen, setIsChangesOpen] = useState(false);
-  // Kept after closing, like voidRecord, so the dialog's text doesn't blank during its exit animation.
-  const [correctPlateRecord, setCorrectPlateRecord] = useState<TRecord | null>(null);
-  const [isCorrectPlateOpen, setIsCorrectPlateOpen] = useState(false);
+  const photos = useRetainedDialog<PhotosPayload>();
+  const voidRecord = useRetainedDialog<TRecord>();
+  const changes = useRetainedDialog<ChangesRecord>();
+  const correctPlate = useRetainedDialog<{ record: TRecord; policy: AllowedPlateEditPolicy }>();
+  const unavailable = useRetainedDialog<{ title: string; description: string }>();
 
   return {
     kind,
     photos,
-    setPhotos,
     voidRecord,
-    isVoidOpen,
-    setIsVoidOpen,
-    voidBlocked,
-    setVoidBlocked,
-    plateBlocked,
-    setPlateBlocked,
-    changesRecord,
-    isChangesOpen,
-    setIsChangesOpen,
-    correctPlateRecord,
-    isCorrectPlateOpen,
-    setIsCorrectPlateOpen,
-    onViewPhotos: (payload: PhotosPayload) => setPhotos({ open: true, ...payload }),
+    changes,
+    correctPlate,
+    unavailable,
+    onViewPhotos: photos.show,
     onVoid: (record: TRecord) => {
       const block = getVoidBlock(record);
-      if (block) {
-        setVoidBlocked({ open: true, recordLabel: labelOf(record), ...block });
-        return;
-      }
-      setVoidRecord(record);
-      setIsVoidOpen(true);
+      if (block) unavailable.show(voidUnavailableCopy(block, labelOf(record)));
+      else voidRecord.show(record);
     },
     onCorrectPlate: (record: TRecord) => {
       const evaluation = evaluatePlateEdit(record);
-      if (!evaluation.allowed) {
-        setPlateBlocked({ open: true, reason: evaluation.reason, recordLabel: labelOf(record) });
-        return;
-      }
-      setCorrectPlateRecord(record);
-      setIsCorrectPlateOpen(true);
+      if (evaluation.allowed) correctPlate.show({ record, policy: evaluation.policy });
+      else unavailable.show(plateUnavailableCopy(evaluation.reason, labelOf(record)));
     },
     onViewChanges: (record: TRecord) => {
-      setChangesRecord({ kind, id: record.id, changes: record.changes });
-      setIsChangesOpen(true);
+      changes.show({ kind, id: record.id, changes: record.changes });
     },
   };
 }

@@ -6,12 +6,12 @@ export function hasTimestampBeenEdited(createdAt?: string, updatedAt?: string): 
   return Date.parse(createdAt) !== Date.parse(updatedAt);
 }
 
-interface EntryTimestamps {
+export interface EntryTimestamps {
   created_at: string;
   updated_at: string;
 }
 
-interface WeighmentTimestamps extends EntryTimestamps {
+export interface WeighmentTimestamps extends EntryTimestamps {
   in_entry_created_at?: string;
   in_entry_updated_at?: string;
   out_entry_created_at?: string;

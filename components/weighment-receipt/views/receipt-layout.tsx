@@ -2,10 +2,11 @@ import * as React from "react";
 import type { Factory } from "@/lib/schemas/factory";
 import { useUserStore } from "@/stores/use-user-store";
 import { ReceiptPageFooter } from "../sections/page-footer";
-import { ReceiptPhotos, type ReceiptPhotoItem } from "../sections/photos";
+import type { PhotoItem } from "@/components/photos/types";
+import { ReceiptPhotos } from "../sections/photos";
 
 interface CommonReceiptLayoutProps {
-  photos: ReceiptPhotoItem[];
+  photos: PhotoItem[];
   factory: Factory;
   header: React.ReactNode;
   continuationHeader: React.ReactNode;
@@ -14,10 +15,10 @@ interface CommonReceiptLayoutProps {
 }
 
 /** Splits the photos into pages. A receipt always has one page, even without photos. */
-function partitionPhotos(photos: ReceiptPhotoItem[], photosPerPage: number): ReceiptPhotoItem[][] {
+function partitionPhotos(photos: PhotoItem[], photosPerPage: number): PhotoItem[][] {
   if (photos.length === 0) return [[]];
 
-  const pages: ReceiptPhotoItem[][] = [];
+  const pages: PhotoItem[][] = [];
   for (let start = 0; start < photos.length; start += photosPerPage) {
     pages.push(photos.slice(start, start + photosPerPage));
   }

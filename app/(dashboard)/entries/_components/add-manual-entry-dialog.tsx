@@ -11,7 +11,7 @@ import {
   DialogActionFooter,
   FormRootError,
   FormRequiredNotice,
-  setFormServerError,
+  reportFormServerError,
   VehicleNumberField,
 } from "@/components/forms";
 import { FormDialogShell } from "@/components/dialogs/form-dialog-shell";
@@ -83,8 +83,10 @@ function AddManualEntryForm({
       );
       created = response.data.data;
     } catch (err: unknown) {
-      const message = setFormServerError(setError, err, "Failed to add manual entry.");
-      toast.add({ type: "error", title: "Failed to add manual entry", description: message });
+      reportFormServerError(setError, err, {
+        title: "Failed to add manual entry",
+        fallback: "Failed to add manual entry.",
+      });
       return;
     }
 

@@ -2,17 +2,11 @@
 
 import type * as React from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Tick02Icon } from "@hugeicons/core-free-icons";
 import type { AppIcon } from "@/lib/icons";
-import { IconDialogTitle } from "./icon-dialog-title";
+import { IconDialogHeader } from "./icon-dialog-title";
 
 /** Explains why a row action is unavailable; opened from its item in the "Not available" group. */
 export function UnavailableActionDialog({
@@ -34,10 +28,12 @@ export function UnavailableActionDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md pb-3">
-        <DialogHeader>
-          <IconDialogTitle icon={icon}>{title}</IconDialogTitle>
-          <DialogDescription className="text-xs leading-relaxed">{description}</DialogDescription>
-        </DialogHeader>
+        <IconDialogHeader
+          icon={icon}
+          title={title}
+          description={description}
+          descriptionClassName="text-xs leading-relaxed"
+        />
         {children}
         <DialogFooter className="pt-2">
           <Button

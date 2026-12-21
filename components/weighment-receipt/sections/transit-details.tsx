@@ -1,43 +1,36 @@
-import {
-  ArrowDownRight01Icon,
-  ArrowUpRight01Icon,
-  Building02Icon,
-  Clock01Icon,
-} from "@hugeicons/core-free-icons";
-import { appIcons, type AppIcon } from "@/lib/icons";
+import { Building02Icon, Clock01Icon } from "@hugeicons/core-free-icons";
+import { appIcons } from "@/lib/icons";
+import { DIRECTION_META } from "@/lib/record-types";
 import { cn, formatDateTime } from "@/lib/utils";
-import { isManualWeighment } from "@/lib/schemas/weighments";
+import { weighmentCreator, weighmentSide, type Direction } from "@/lib/schemas/weighments/sides";
 import type { WeighmentReceiptData } from "../types";
-import { CreatorAttribution, weighmentCreator, type CreatorMeta } from "./creator-attribution";
+import { DIRECTION_HEX } from "./badges";
+import { CreatorAttribution } from "./creator-attribution";
 import { ReceiptDetailsFrame } from "./details-frame";
 import { ReceiptIcon } from "./section";
 
 function ScaleLocationColumn({
-  label,
-  icon,
-  accentColor,
-  time,
-  centerId,
-  centerName,
-  creator,
-  isLast = false,
+  weighment,
+  direction,
 }: {
-  label: string;
-  icon: AppIcon;
-  /** Hex, because slip icons need a literal colour; the label text uses it too. */
-  accentColor: string;
-  time: string;
-  centerId: number;
-  centerName: string;
-  creator?: CreatorMeta;
-  isLast?: boolean;
+  weighment: WeighmentReceiptData;
+  direction: Direction;
 }) {
+  const { time, center } = weighmentSide(weighment, direction);
+  const creator = weighmentCreator(weighment, direction);
+  const accentColor = DIRECTION_HEX[direction];
+
   return (
-    <div className={cn("col-span-4 flex flex-col gap-1 min-w-0", isLast ? "pl-4" : "px-4")}>
+    <div
+      className={cn(
+        "col-span-4 flex flex-col gap-1 min-w-0",
+        direction === "out" ? "pl-4" : "px-4",
+      )}
+    >
       <div className="flex items-center gap-1">
-        <ReceiptIcon icon={icon} color={accentColor} />
+        <ReceiptIcon icon={DIRECTION_META[direction].icon} color={accentColor} />
         <span className="font-heading text-2xs font-semibold" style={{ color: accentColor }}>
-          {label}
+          Scale {DIRECTION_META[direction].label}
         </span>
       </div>
       <div className="flex flex-col gap-0.5 min-w-0">
@@ -48,7 +41,7 @@ function ScaleLocationColumn({
         <span className="flex items-center gap-1 text-2xs text-[#5f6558] min-w-0">
           <ReceiptIcon icon={Building02Icon} />
           <span className="truncate">
-            #{centerId} {centerName}
+            #{center.id} {center.name}
           </span>
         </span>
       </div>
@@ -58,10 +51,6 @@ function ScaleLocationColumn({
 }
 
 export function ReceiptTransitDetails({ weighment }: { weighment: WeighmentReceiptData }) {
-  const isManual = isManualWeighment(weighment);
-  const inCreator = isManual ? weighmentCreator(weighment, "in") : undefined;
-  const outCreator = isManual ? weighmentCreator(weighment, "out") : undefined;
-
   return (
     <ReceiptDetailsFrame
       title="Vehicle and Transit"
@@ -73,26 +62,8 @@ export function ReceiptTransitDetails({ weighment }: { weighment: WeighmentRecei
         </>
       }
     >
-      <ScaleLocationColumn
-        label="Scale In"
-        icon={ArrowDownRight01Icon}
-        accentColor="#4a6741"
-        time={weighment.in_time}
-        centerId={weighment.in_center_id}
-        centerName={weighment.in_center_name}
-        creator={inCreator}
-      />
-
-      <ScaleLocationColumn
-        label="Scale Out"
-        icon={ArrowUpRight01Icon}
-        accentColor="#9c4a2d"
-        time={weighment.out_time}
-        centerId={weighment.out_center_id}
-        centerName={weighment.out_center_name}
-        creator={outCreator}
-        isLast
-      />
+      <ScaleLocationColumn weighment={weighment} direction="in" />
+      <ScaleLocationColumn weighment={weighment} direction="out" />
     </ReceiptDetailsFrame>
   );
 }

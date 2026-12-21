@@ -1,9 +1,9 @@
 "use client";
 
 import type * as React from "react";
-import { Dialog, DialogContent, DialogDescription, DialogHeader } from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import type { AppIcon } from "@/lib/icons";
-import { IconDialogTitle } from "./icon-dialog-title";
+import { IconDialogHeader } from "./icon-dialog-title";
 
 interface FormDialogShellProps {
   open: boolean;
@@ -30,10 +30,12 @@ export function FormDialogShell({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={className}>
-        <DialogHeader>
-          <IconDialogTitle icon={icon}>{title}</IconDialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
+        <IconDialogHeader
+          icon={icon}
+          title={title}
+          description={description}
+          descriptionClassName=""
+        />
         {children}
       </DialogContent>
     </Dialog>

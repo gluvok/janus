@@ -55,7 +55,7 @@ Search queries across data tables dynamically evaluate type-aware multi-column m
 
 ## Authentication & Session Management
 
-- **Session Architecture**: `proxy.ts` checks the `mesto_session` cookie against an in-memory LRU cache backed by the PostgreSQL `sessions` table (joining `users` and `factories`), redirecting pages to `/login` and answering API calls with 401. It forwards no identity headers: every consumer re-reads the cookie itself.
+- **Session Architecture**: for pages, `proxy.ts` looks the `mesto_session` cookie up in the PostgreSQL `sessions` table (joining `users` and `factories`) and redirects to `/login` when it is missing or revoked. For API calls the proxy only turns away requests with no cookie (401, rate-limited per address); `handleApiRoute` does the one session lookup and answers 401 to a revoked session, counting it against the same signed-out limit. No identity headers are forwarded: every consumer re-reads the cookie itself.
 - **Auto-Guarded API Routes**: All protected route handlers wrapped with `handleApiRoute` re-verify the session cookie, check the caller's role, and inject the authenticated `{ user, factory }` context. Device uploads use `handleDeviceApiRoute`, which authenticates the center's API key instead.
 - **Automatic Factory Scoping**: All paginated queries (`executePaginatedEntityQuery` and `buildPaginatedEntityResult`) automatically enforce tenant isolation by `factory_id` across `centers`, `users`, `factories`, and `weighments` beforehand.
 - **Session Duration**: Fixed 7-day server-set HTTP-only cookie; it is not extended on use.
@@ -76,6 +76,7 @@ Search queries across data tables dynamically evaluate type-aware multi-column m
 | `PATCH`  | `/api/users/me`                    | Update profile details and password for current user.                                                      |
 | `GET`    | `/api/factories`                   | Retrieve factory configuration (served directly from memory session cache with 0 DB queries).              |
 | `PATCH`  | `/api/factories`                   | Update factory configuration for the authenticated user's factory.                                         |
+| `POST`   | `/api/factories/api-key`           | Regenerate the factory's `/api/v1` key (admins); returns the new key once, and the old one stops working.  |
 | `GET`    | `/api/centers`                     | List centers for authenticated factory (omits `api_key_hash` for security). Supports pagination & sorting. |
 | `PATCH`  | `/api/centers`                     | Update center details.                                                                                     |
 | `GET`    | `/api/dashboard`                   | Dashboard counts and chart series for a date range.                                                        |
@@ -92,8 +93,8 @@ Search queries across data tables dynamically evaluate type-aware multi-column m
 | `GET`    | `/api/weighments/manual`           | List manual weighments with creator relations.                                                             |
 | `POST`   | `/api/weighments/manual`           | Record a manual weighment with photos (multipart).                                                         |
 | `POST`   | `/api/weighments/manual/void`      | Void a manual weighment.                                                                                   |
-| `GET`    | `/api/changes/automatic`        | Change history of automatic entries and weighments.                                                        |
-| `GET`    | `/api/changes/manual`           | Change history of manual entries and weighments.                                                           |
+| `GET`    | `/api/changes/automatic`           | Change history of automatic entries and weighments.                                                        |
+| `GET`    | `/api/changes/manual`              | Change history of manual entries and weighments.                                                           |
 | `GET`    | `/api/users`                       | List staff users (Admin, Manager, Operator) for current factory.                                           |
 | `POST`   | `/api/users`                       | Create staff user accounts linked to current factory.                                                      |
 | `PATCH`  | `/api/users`                       | Update staff user accounts.                                                                                |

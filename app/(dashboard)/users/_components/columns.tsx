@@ -3,7 +3,6 @@
 import { appIcons } from "@/lib/icons";
 import { createColumnHelper } from "@tanstack/react-table";
 import {
-  DataTableColumnHeader,
   createTimestampColumn,
   createIdColumn,
   createNameColumn,
@@ -11,10 +10,13 @@ import {
   createMenuActionsColumn,
   FullRowActions,
   type DataTableFeatures,
+  type RowDetailsButtonProps,
 } from "@/components/data-table";
-import { RoleBadge } from "@/components/badges/role-badge";
+import {
+  createRoleColumn,
+  createUsernameColumn,
+} from "@/components/records/columns/reference-columns";
 import { getUserDeleteBlockedReason, getUserRowPermissions } from "@/lib/rbac";
-import { AtIcon, SecurityCheckIcon } from "@hugeicons/core-free-icons";
 import { type User, type UserRow } from "@/lib/schemas/users";
 import { UserDetails } from "./user-details";
 
@@ -26,40 +28,23 @@ export interface UsersTableMeta {
 
 const columnHelper = createColumnHelper<DataTableFeatures, UserRow>();
 
+/** The user's details dialog, shared by its ID cell and its eye button. */
+function userDetailsProps(user: UserRow): RowDetailsButtonProps {
+  return {
+    title: `User #${user.id}`,
+    icon: appIcons.users,
+    compact: true,
+    renderDetails: () => <UserDetails user={user} />,
+  };
+}
+
 export function getColumns({ canManage }: { canManage: boolean }) {
-  const allColumns = [
+  return columnHelper.columns([
     ...(canManage ? [createSelectColumn(columnHelper)] : []),
-    createIdColumn(columnHelper, ({ row }) => ({
-      title: `User #${row.original.id}`,
-      icon: appIcons.users,
-      compact: true,
-      renderDetails: () => <UserDetails user={row.original} />,
-    })),
-    columnHelper.accessor("username", {
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Username" icon={AtIcon} />
-      ),
-      cell: ({ row }) => (
-        <span className="font-mono text-xs font-medium text-foreground">
-          {row.getValue("username")}
-        </span>
-      ),
-      meta: {
-        title: "Username",
-        icon: AtIcon,
-      },
-    }),
+    createIdColumn(columnHelper, ({ row }) => userDetailsProps(row.original)),
+    createUsernameColumn(columnHelper, "username", (user) => user),
     createNameColumn(columnHelper),
-    columnHelper.accessor("role", {
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Role" icon={SecurityCheckIcon} />
-      ),
-      cell: ({ row }) => <RoleBadge role={row.getValue("role")} />,
-      meta: {
-        title: "Role",
-        icon: SecurityCheckIcon,
-      },
-    }),
+    createRoleColumn(columnHelper, "role", (user) => user),
     createTimestampColumn(columnHelper, "created_at"),
     createTimestampColumn(columnHelper, "updated_at"),
     createMenuActionsColumn(columnHelper, FullRowActions, ({ row, table }) => {
@@ -69,10 +54,7 @@ export function getColumns({ canManage }: { canManage: boolean }) {
       const deleteUnavailableReason = getUserDeleteBlockedReason(meta.currentUser, user);
 
       return {
-        detailsTitle: `User #${user.id}`,
-        detailsIcon: appIcons.users,
-        detailsCompact: true,
-        renderDetails: () => <UserDetails user={user} />,
+        details: userDetailsProps(user),
         copyText: user.username,
         copyLabel: "Copy Username",
         onEdit: canEdit ? () => meta.onEditUser(user) : undefined,
@@ -82,7 +64,5 @@ export function getColumns({ canManage }: { canManage: boolean }) {
         deleteUnavailableReason,
       };
     }),
-  ];
-
-  return columnHelper.columns(allColumns);
+  ]);
 }

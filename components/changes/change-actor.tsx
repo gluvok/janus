@@ -2,20 +2,10 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { UserEdit01Icon } from "@hugeicons/core-free-icons";
 import { IdName } from "@/components/record-details";
 import { RoleBadge } from "@/components/badges/role-badge";
-import type { UserRole } from "@/lib/schemas/users";
+import type { UserReference } from "@/lib/schemas/users";
 
 /** Who made a change: id and name, then username and role. */
-export function ChangeActor({
-  id,
-  name,
-  username,
-  role,
-}: {
-  id: number;
-  name: string;
-  username: string;
-  role: UserRole;
-}) {
+export function ChangeActor({ id, name, username, role }: UserReference) {
   return (
     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs text-muted-foreground">
       <HugeiconsIcon icon={UserEdit01Icon} className="size-3.5 shrink-0" />

@@ -1,5 +1,5 @@
 import * as z from "zod";
-import { userRoleEnum } from "../users.ts";
+import { userReference, userRoleEnum, type UserReference } from "../users.ts";
 import {
   automaticWeighmentSchema,
   manualWeighmentSchema,
@@ -61,4 +61,9 @@ export type Entry = AutomaticEntry | ManualEntry;
 
 export function isManualEntry(entry: Entry): entry is ManualEntry {
   return "creator_id" in entry;
+}
+
+/** Who typed a manual entry in; null for an automatic one. */
+export function entryCreator(entry: Entry): UserReference | null {
+  return isManualEntry(entry) ? userReference(entry, "creator") : null;
 }

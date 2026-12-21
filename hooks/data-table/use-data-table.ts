@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useTable, type RowData, type TableMeta, type TableOptions } from "@tanstack/react-table";
 import type { DateRange } from "react-day-picker";
+import { DataTableColumnHeader } from "@/components/data-table/column-header";
 import { features, type DataTableFeatures } from "@/components/data-table/features";
 import { useDebounce } from "@/hooks/use-debounce";
 import { queryKeys } from "@/lib/query-keys";
@@ -105,6 +106,8 @@ export function useDataTable<TData extends RowData>({
     features,
     data,
     columns,
+    // Columns that render their own header (select, actions) override this.
+    defaultColumn: { header: DataTableColumnHeader },
     getRowId,
     manualPagination: true,
     rowCount: totalCount,

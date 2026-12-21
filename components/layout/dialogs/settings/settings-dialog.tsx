@@ -12,24 +12,25 @@ import {
   DialogActionFooter,
   FormRequiredNotice,
   FormRootError,
-  setFormServerError,
+  reportFormServerError,
 } from "@/components/forms";
 import { FormDialogShell } from "@/components/dialogs/form-dialog-shell";
 import { getErrorMessage } from "@/lib/utils";
 import { type Factory, factoryFormSchema, type FactoryFormInput } from "@/lib/schemas/factory";
 import type { UserRole } from "@/lib/schemas/users";
 import { FactoryForm } from "@/components/layout/dialogs/settings/factory-form";
+import { ApiKeySection } from "@/components/layout/dialogs/settings/api-key-section";
 import { useMyProfile } from "@/components/layout/dialogs/account/use-my-profile";
 import { factoryStore } from "@/stores/use-factory-store";
 import { hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
 
 /**
  * The body keeps one height from loading to loaded, for admins and view-only users alike, so the
- * dialog never resizes. It is the tallest loaded state (the admin form with its footer) at each
+ * dialog never resizes. It is the tallest loaded state (the admin form with its API key row and footer) at each
  * width, plus the 8px of the inset that keeps focus rings unclipped. Longer content, such as a
  * save error, scrolls inside it.
  */
-const BODY_CLASS = "-m-1 flex h-[516px] flex-col overflow-y-auto p-1 sm:h-[401px]";
+const BODY_CLASS = "-m-1 flex h-[612px] flex-col overflow-y-auto p-1 sm:h-[481px]";
 
 interface SettingsDialogProps {
   open: boolean;
@@ -118,10 +119,9 @@ function SettingsForm({
 
       onClose();
     } catch (err: unknown) {
-      toast.add({
-        type: "error",
+      reportFormServerError(setError, err, {
         title: "Save Failed",
-        description: setFormServerError(setError, err, "Failed to update factory settings."),
+        fallback: "Failed to update factory settings.",
       });
     }
   };
@@ -142,6 +142,8 @@ function SettingsForm({
       )}
 
       <FactoryForm factory={factory} control={control} readOnly={!isAdmin} />
+
+      {isAdmin && <ApiKeySection factory={factory} />}
 
       {isAdmin && (
         <DialogActionFooter

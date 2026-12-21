@@ -5,7 +5,7 @@ import {
   FormField,
   FormRequiredNotice,
   FormRootError,
-  setFormServerError,
+  reportFormServerError,
   SubmitButton,
 } from "@/components/forms";
 import { useRouter } from "next/navigation";
@@ -63,10 +63,9 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
       // session) for the signed-in user. Router actions run in order, so this refreshes nextUrl.
       router.refresh();
     } catch (err: unknown) {
-      toast.add({
-        type: "error",
+      reportFormServerError(setError, err, {
         title: "Login failed",
-        description: setFormServerError(setError, err, "Invalid username or password."),
+        fallback: "Invalid username or password.",
       });
     }
   };

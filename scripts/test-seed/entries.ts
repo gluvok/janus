@@ -7,6 +7,7 @@ import { SAMPLE_PLATES, daysAgo, requireUserId } from "./constants.ts";
 import { buildStoragePath, uploadAndVerifyPhotos, type PhotoTarget } from "./photos.ts";
 import type { SeedContext } from "./types.ts";
 import { uuidv7At } from "../crypto.ts";
+import type { OperationalMode } from "../../lib/rbac/matrix.ts";
 
 export interface SeededAutomaticEntry {
   id: number;
@@ -42,7 +43,7 @@ interface SeededEntriesResult {
 }
 
 interface BaseEntrySpec {
-  kind: "automatic" | "manual";
+  kind: OperationalMode;
   center_id: number;
   creator_id?: number;
   vehicle_number: string;
@@ -109,7 +110,7 @@ export async function seedEntries(ctx: SeedContext): Promise<SeededEntriesResult
   };
 
   function addPairedAndStandalone(opts: {
-    kind: "automatic" | "manual";
+    kind: OperationalMode;
     factoryId: number;
     centerIds: number[];
     pairedCount: number;

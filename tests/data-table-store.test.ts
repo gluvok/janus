@@ -47,3 +47,14 @@ test("a change that changes nothing keeps the same state", () => {
   store().setTableFilter(TABLE_ID, "actor_id", "5,9");
   expect(store().tables).toBe(tables);
 });
+
+test("clearing filters keeps the search text", () => {
+  store().setTableSearch(TABLE_ID, "MH12");
+  store().setTableDateRange(TABLE_ID, { from: "2026-01-01T00:00:00.000Z", to: "2026-01-31T00:00:00.000Z" });
+  store().resetTableFilters(TABLE_ID);
+
+  expect(table()?.search).toBe("MH12");
+  expect(table()?.filters).toEqual({});
+  expect(table()?.dateRange).toBeUndefined();
+  expect(table()?.pagination.pageIndex).toBe(0);
+});

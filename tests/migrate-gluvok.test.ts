@@ -1,14 +1,10 @@
 import crypto from "node:crypto";
 import { describe, expect, it } from "vitest";
-import {
-  type GluvokData,
-  type GluvokEntry,
-  LOCKED_PASSWORD_HASH,
-  normalizePlate,
-  toSql,
-  transform,
-  uuidv7At,
-} from "@/scripts/migrate-gluvok/transform";
+import { normalizeVehicleNumber } from "@/lib/validation/helpers";
+import { uuidv7At } from "@/scripts/crypto";
+import { toSql } from "@/scripts/migrate-gluvok/to-sql";
+import { LOCKED_PASSWORD_HASH, transform } from "@/scripts/migrate-gluvok/transform";
+import type { GluvokData, GluvokEntry } from "@/scripts/migrate-gluvok/types";
 
 const T = "2026-01-01T10:00:00.123+00:00";
 const PREFIX = "https://old.supabase.co/storage/v1/object/public/gluvok/";
@@ -109,7 +105,7 @@ describe("migrate-gluvok transform", () => {
   });
 
   it("normalizes plates and fails on ones that are still the wrong length", () => {
-    expect(normalizePlate("od 02 ab-1234")).toBe("OD02AB1234");
+    expect(normalizeVehicleNumber("od 02 ab-1234")).toBe("OD02AB1234");
     const result = transform(
       data({ entries: [entry(1), entry(2, { vehicle_number: "AB 12" })] }),
       options,
@@ -189,14 +185,14 @@ describe("migrate-gluvok transform", () => {
   it("clamps images per row, creates missing keys and hashes center keys", () => {
     const result = transform(data(), options);
     expect(result.data.factories[0].receipt_images_per_row).toBe(2);
-    expect(result.newFactoryKeys[0].apiKey).toMatch(/^[a-f0-9]{32}$/);
+    expect(result.newFactoryKeys[0].apiKey).toMatch(/^[a-f0-9]{64}$/);
     expect(result.data.factories[0].api_key_hash).toMatch(/^[a-f0-9]{64}$/);
     expect(result.data.centers[0].api_key_hash).toMatch(/^[a-f0-9]{64}$/);
     expect(result.data.centers[0].api_key_hash).not.toBe(result.newCenterKeys[0].apiKey);
   });
 
   it("keeps an existing factory key by storing its SHA-256 hash", () => {
-    const key = "0123456789abcdef0123456789abcdef";
+    const key = "0123456789abcdef".repeat(4);
     const result = transform(
       data({ factories: [{ ...data().factories[0], api_key: key }] }),
       options,
@@ -206,6 +202,19 @@ describe("migrate-gluvok transform", () => {
       crypto.createHash("sha256").update(key).digest("hex"),
     );
   });
+
+  it.each(["0123456789abcdef0123456789abcdef", "0123456789ABCDEF".repeat(4), "not-a-key"])(
+    "fails on an existing factory key /api/v1 would reject: %s",
+    (key) => {
+      const result = transform(
+        data({ factories: [{ ...data().factories[0], api_key: key }] }),
+        options,
+      );
+      expect(result.errors).toEqual([
+        expect.stringContaining("factory 1: api_key is not 64 lowercase hex characters"),
+      ]);
+    },
+  );
 
   it("rewrites gluvok photo URLs and rejects foreign ones", () => {
     const result = transform(

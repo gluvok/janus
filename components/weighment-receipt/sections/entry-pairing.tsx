@@ -1,15 +1,11 @@
-import {
-  ArrowDownRight01Icon,
-  ArrowUpRight01Icon,
-  Building02Icon,
-  Clock01Icon,
-  ScaleIcon,
-} from "@hugeicons/core-free-icons";
+import { Building02Icon, Clock01Icon, ScaleIcon } from "@hugeicons/core-free-icons";
 import { appIcons } from "@/lib/icons";
+import { DIRECTION_META } from "@/lib/record-types";
 import { formatDateTime, formatNumber } from "@/lib/utils";
 import { NO_PLATE_DETECTED } from "@/lib/schemas/entries";
+import { partnerDirection, weighmentSide } from "@/lib/schemas/weighments/sides";
 import type { EntryReceiptData } from "../types";
-import { ReceiptDirectionBadge } from "./badges";
+import { DIRECTION_HEX, ReceiptDirectionBadge } from "./badges";
 import { ReceiptIcon, ReceiptSection } from "./section";
 
 const LABEL = "flex items-center gap-1 font-heading text-2xs text-[#5f6558] font-semibold";
@@ -30,24 +26,10 @@ export function EntryReceiptPairing({ entry }: { entry: EntryReceiptData }) {
     );
   }
 
-  // An in entry pairs with the weighment's out entry, and the other way round.
-  const pairedIsOut = entry.type === "in";
-  const paired = pairedIsOut
-    ? {
-        id: weighment.out_entry_id,
-        weight: weighment.out_weight,
-        time: weighment.out_time,
-        centerId: weighment.out_center_id,
-        centerName: weighment.out_center_name,
-      }
-    : {
-        id: weighment.in_entry_id,
-        weight: weighment.in_weight,
-        time: weighment.in_time,
-        centerId: weighment.in_center_id,
-        centerName: weighment.in_center_name,
-      };
-  const pairedHex = pairedIsOut ? "#9c4a2d" : "#4a6741";
+  const pairedDirection = partnerDirection(weighment, entry.id);
+  const paired = weighmentSide(weighment, pairedDirection);
+  const pairedMeta = DIRECTION_META[pairedDirection];
+  const pairedHex = DIRECTION_HEX[pairedDirection];
 
   return (
     <ReceiptSection title="Weighment" icon={appIcons.weighments}>
@@ -68,20 +50,17 @@ export function EntryReceiptPairing({ entry }: { entry: EntryReceiptData }) {
             className="flex items-center gap-1 font-heading text-2xs font-semibold"
             style={{ color: pairedHex }}
           >
-            <ReceiptIcon
-              icon={pairedIsOut ? ArrowUpRight01Icon : ArrowDownRight01Icon}
-              color={pairedHex}
-            />
-            Paired {pairedIsOut ? "Out" : "In"} Entry
+            <ReceiptIcon icon={pairedMeta.icon} color={pairedHex} />
+            Paired {pairedMeta.label} Entry
           </span>
           <span className="flex items-baseline gap-1.5 font-mono text-xs font-bold text-[#1f241d]">
-            #{paired.id}
+            #{paired.entryId}
             <span className="font-semibold text-[#5f6558]">{formatNumber(paired.weight)} kg</span>
           </span>
           <span className="flex items-center gap-1 text-2xs text-[#5f6558] min-w-0">
             <ReceiptIcon icon={Building02Icon} />
             <span className="truncate">
-              #{paired.centerId} {paired.centerName}
+              #{paired.center.id} {paired.center.name}
             </span>
           </span>
           <span className="flex items-center gap-1 font-mono text-2xs text-[#5f6558]">

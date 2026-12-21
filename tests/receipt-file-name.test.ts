@@ -41,13 +41,13 @@ test("a batch names its id range and count, and a batch of one is named like a s
 
 test("slips can't be downloaded for void or split weighments", () => {
   const parse = (raw: unknown) => raw as { type: string };
-  expect(parsePrintableRecord({ type: "inbound" }, parse, "Weighment", 1)).toEqual({
+  expect(parsePrintableRecord({ type: "inbound" }, parse, "weighment", 1)).toEqual({
     type: "inbound",
   });
-  expect(() => parsePrintableRecord({ type: "split" }, parse, "Weighment", 2)).toThrow(
+  expect(() => parsePrintableRecord({ type: "split" }, parse, "weighment", 2)).toThrow(
     "Cannot download the slip for split weighment #2.",
   );
-  expect(() => parsePrintableRecord({ type: "void" }, parse, "Weighment", 3)).toThrow(
+  expect(() => parsePrintableRecord({ type: "void" }, parse, "weighment", 3)).toThrow(
     "Cannot download the slip for voided weighment #3.",
   );
 });

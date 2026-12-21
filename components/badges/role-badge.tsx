@@ -1,28 +1,21 @@
-import { Badge } from "@/components/ui/badge";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { ROLE_META } from "@/lib/roles";
+import type { Tone } from "@/lib/record-types";
 import type { UserRole } from "@/lib/schemas/users";
-import { cn } from "@/lib/utils";
+import { ToneBadge } from "./tone-badge";
 
-const ROLE_CLASSES: Record<UserRole, string> = {
-  admin: "gap-1 text-2xs font-normal text-foreground border-border bg-secondary",
-  manager: "gap-1 text-2xs font-normal text-warning border-warning/25 bg-warning/10",
-  operator: "gap-1 text-2xs font-normal text-primary border-primary/25 bg-primary/10",
+const ROLE_TONES: Record<UserRole, Tone> = {
+  admin: "secondary",
+  manager: "warning",
+  operator: "primary",
 };
 
-interface RoleBadgeProps {
+export function RoleBadge({
+  role,
+  className,
+}: {
   role: UserRole;
   /** Size or shape overrides for tight spots. */
   className?: string;
-}
-
-export function RoleBadge({ role, className }: RoleBadgeProps) {
-  const { label, icon } = ROLE_META[role];
-
-  return (
-    <Badge variant="outline" className={cn(ROLE_CLASSES[role], className)}>
-      <HugeiconsIcon icon={icon} className="size-3" />
-      {label}
-    </Badge>
-  );
+}) {
+  return <ToneBadge tone={ROLE_TONES[role]} {...ROLE_META[role]} className={className} />;
 }

@@ -1,7 +1,6 @@
 import { appIcons, type AppIcon } from "@/lib/icons";
 import {
   AtIcon,
-  Building01Icon,
   Building02Icon,
   Building03Icon,
   Calendar01Icon,
@@ -9,6 +8,7 @@ import {
   ClockArrowDownIcon,
   ClockArrowUpIcon,
   HashtagIcon,
+  Image01Icon,
   Layers01Icon,
   NoteIcon,
   PackageOpenIcon,
@@ -21,53 +21,61 @@ import {
   UserEdit01Icon,
   WeightScale01Icon,
 } from "@hugeicons/core-free-icons";
-export interface ColumnMetaConfig {
-  label: string;
-  icon: AppIcon;
-}
 
-export const DEFAULT_COLUMN_METADATA: Record<string, ColumnMetaConfig> = {
-  id: { label: "ID", icon: HashtagIcon },
-  name: { label: "Name", icon: TextFontIcon },
-  created_at: { label: "Created At", icon: Calendar01Icon },
-  updated_at: { label: "Updated At", icon: Clock01Icon },
-  vehicle_number: { label: "Vehicle No.", icon: TruckIcon },
-  weight: { label: "Weight", icon: WeightScale01Icon },
-  center_id: { label: "Center ID", icon: Building01Icon },
-  center_name: { label: "Center", icon: Building01Icon },
-  creator_id: { label: "Creator ID", icon: UserEdit01Icon },
-  creator_name: { label: "Created By", icon: UserEdit01Icon },
-  in_entry_id: { label: "In Entry ID", icon: WeightScale01Icon },
-  out_entry_id: { label: "Out Entry ID", icon: WeightScale01Icon },
-  username: { label: "Username", icon: AtIcon },
-  role: { label: "Role", icon: SecurityCheckIcon },
-  type: { label: "Type", icon: Layers01Icon },
-  net: { label: "Net", icon: ScaleIcon },
-  gross: { label: "Gross", icon: appIcons.gross },
-  tare: { label: "Tare", icon: PackageOpenIcon },
-  in_center_id: { label: "In Center ID", icon: Building02Icon },
-  in_center_name: { label: "In Center", icon: Building02Icon },
-  out_center_id: { label: "Out Center ID", icon: Building03Icon },
-  out_center_name: { label: "Out Center", icon: Building03Icon },
-  in_creator_id: { label: "In Creator ID", icon: UserCheck01Icon },
-  in_creator_name: { label: "In Creator", icon: UserCheck01Icon },
-  in_creator_username: { label: "In Username", icon: AtIcon },
-  in_creator_role: { label: "In Creator Role", icon: SecurityCheckIcon },
-  out_creator_id: { label: "Out Creator ID", icon: UserArrowLeftRightIcon },
-  out_creator_name: { label: "Out Creator", icon: UserArrowLeftRightIcon },
-  out_creator_username: { label: "Out Username", icon: AtIcon },
-  out_creator_role: { label: "Out Creator Role", icon: SecurityCheckIcon },
-  old_vehicle_number: { label: "Old Vehicle No.", icon: TruckIcon },
-  new_vehicle_number: { label: "New Vehicle No.", icon: TruckIcon },
-  action: { label: "Action", icon: appIcons.changes },
-  entry_id: { label: "Entry", icon: appIcons.entries },
-  weighment_id: { label: "Weighment", icon: appIcons.weighments },
-  new_weighment_id: { label: "New Weighment", icon: appIcons.weighments },
-  entry_type: { label: "Entry Type", icon: Layers01Icon },
-  reason: { label: "Reason", icon: NoteIcon },
-  actor_name: { label: "Changed By", icon: UserEdit01Icon },
-  actor_id: { label: "Changed By ID", icon: UserEdit01Icon },
-  actor_role: { label: "Changed By Role", icon: SecurityCheckIcon },
-  in_time: { label: "In Time", icon: ClockArrowDownIcon },
-  out_time: { label: "Out Time", icon: ClockArrowUpIcon },
-};
+/**
+ * Each column's title and icon, keyed by column id. The header, the Columns menu and the sort
+ * chips all read them from the column's meta, so they never disagree.
+ */
+export const COLUMN_META = {
+  id: { title: "ID", icon: HashtagIcon },
+  name: { title: "Name", icon: TextFontIcon },
+  created_at: { title: "Created At", icon: Calendar01Icon },
+  updated_at: { title: "Updated At", icon: Clock01Icon },
+  vehicle_number: { title: "Vehicle No.", icon: TruckIcon },
+  weight: { title: "Weight", icon: ScaleIcon },
+  photos: { title: "Photos", icon: Image01Icon },
+  center_id: { title: "Center ID", icon: Building02Icon },
+  center_name: { title: "Center", icon: Building02Icon },
+  creator_id: { title: "Creator ID", icon: UserEdit01Icon },
+  creator_name: { title: "Created By", icon: UserEdit01Icon },
+  in_entry_id: { title: "In Entry ID", icon: WeightScale01Icon },
+  out_entry_id: { title: "Out Entry ID", icon: WeightScale01Icon },
+  username: { title: "Username", icon: AtIcon },
+  role: { title: "Role", icon: SecurityCheckIcon },
+  type: { title: "Type", icon: Layers01Icon },
+  net: { title: "Net", icon: ScaleIcon },
+  gross: { title: "Gross", icon: appIcons.gross },
+  tare: { title: "Tare", icon: PackageOpenIcon },
+  in_center_id: { title: "In Center ID", icon: Building02Icon },
+  in_center_name: { title: "In Center", icon: Building02Icon },
+  out_center_id: { title: "Out Center ID", icon: Building03Icon },
+  out_center_name: { title: "Out Center", icon: Building03Icon },
+  in_creator_id: { title: "In Creator ID", icon: UserCheck01Icon },
+  in_creator_name: { title: "In Creator", icon: UserCheck01Icon },
+  in_creator_username: { title: "In Username", icon: AtIcon },
+  in_creator_role: { title: "In Creator Role", icon: SecurityCheckIcon },
+  out_creator_id: { title: "Out Creator ID", icon: UserArrowLeftRightIcon },
+  out_creator_name: { title: "Out Creator", icon: UserArrowLeftRightIcon },
+  out_creator_username: { title: "Out Username", icon: AtIcon },
+  out_creator_role: { title: "Out Creator Role", icon: SecurityCheckIcon },
+  old_vehicle_number: { title: "Old Vehicle No.", icon: TruckIcon },
+  new_vehicle_number: { title: "New Vehicle No.", icon: TruckIcon },
+  action: { title: "Action", icon: appIcons.changes },
+  entry_id: { title: "Entry", icon: appIcons.entries },
+  weighment_id: { title: "Weighment", icon: appIcons.weighments },
+  new_weighment_id: { title: "New Weighment", icon: appIcons.weighments },
+  entry_type: { title: "Entry Type", icon: Layers01Icon },
+  reason: { title: "Reason", icon: NoteIcon },
+  actor_name: { title: "Changed By", icon: UserEdit01Icon },
+  actor_id: { title: "Changed By ID", icon: UserEdit01Icon },
+  actor_role: { title: "Changed By Role", icon: SecurityCheckIcon },
+  in_time: { title: "In Time", icon: ClockArrowDownIcon },
+  out_time: { title: "Out Time", icon: ClockArrowUpIcon },
+} satisfies Record<string, { title: string; icon: AppIcon }>;
+
+export type ColumnMetaKey = keyof typeof COLUMN_META;
+
+/** A column's id with its title and icon, to spread into a column definition. */
+export function columnLabel<K extends ColumnMetaKey>(id: K) {
+  return { id, meta: COLUMN_META[id] };
+}

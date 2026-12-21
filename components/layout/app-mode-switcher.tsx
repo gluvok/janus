@@ -6,11 +6,12 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { CpuIcon, UserEdit01Icon } from "@hugeicons/core-free-icons";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { getRouteTitle } from "@/lib/navigation";
-import { type EntityMode, useModeStore } from "@/stores/use-mode-store";
+import type { OperationalMode } from "@/lib/rbac";
+import { useModeStore } from "@/stores/use-mode-store";
 import { parseModeRoute } from "./app-breadcrumb";
 
 const MODE_OPTIONS: Array<{
-  value: EntityMode;
+  value: OperationalMode;
   label: string;
   /** What phones show, where the full label would crowd the header. */
   shortLabel: string;

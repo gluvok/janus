@@ -3,19 +3,14 @@
 import type * as React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Dialog, DialogContent, DialogDescription, DialogHeader } from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { toast } from "@/components/ui/toast";
-import {
-  FormField,
-  FormRequiredNotice,
-  FormRootError,
-  ReasonField,
-  setFormServerError,
-} from "@/components/forms";
+import { FormField, FormRequiredNotice, reportFormServerError } from "@/components/forms";
 import { Callout } from "@/components/dialogs/callout";
-import { DialogSubmitFooter } from "@/components/dialogs/dialog-submit-footer";
-import { IconDialogTitle } from "@/components/dialogs/icon-dialog-title";
+import { IconDialogHeader } from "@/components/dialogs/icon-dialog-title";
+import { ReasonSubmitSection } from "@/components/records/reason-submit-section";
+import type { AllowedPlateEditPolicy } from "@/lib/rbac";
+import { ROLE_META } from "@/lib/roles";
 import { correctPlateSchema, plateCorrectionSchema } from "@/lib/validation/helpers";
 import { NO_PLATE_DETECTED } from "@/lib/schemas/entries";
 import type { UserRole } from "@/lib/schemas/users";
@@ -38,7 +33,10 @@ interface CorrectPlateDialogShellProps {
   onOpenChange: (open: boolean) => void;
   currentPlate: string | null;
   description: string;
-  userRole?: UserRole | null;
+  /** From the plate-edit evaluation that let the dialog open. */
+  policy: AllowedPlateEditPolicy;
+  /** Names the role in the "once only" notice. */
+  userRole: UserRole | null | undefined;
   onSubmitPlate: (newPlate: string, reason: string) => Promise<void>;
   children?: React.ReactNode;
 }
@@ -62,6 +60,7 @@ export function CorrectPlateDialogShell({
 function CorrectPlateForm({
   currentPlate,
   description,
+  policy,
   userRole,
   onSubmitPlate,
   onClose,
@@ -80,38 +79,34 @@ function CorrectPlateForm({
     },
   });
 
-  const isOnceOnly = userRole === "operator" || userRole === "manager";
+  const onceOnlyRole = policy === "once" && userRole ? ROLE_META[userRole].label : null;
 
   const onSubmit = async (values: { vehicle_number: string; reason: string }) => {
     try {
       await onSubmitPlate(values.vehicle_number, values.reason);
       onClose();
     } catch (err: unknown) {
-      toast.add({
-        type: "error",
-        title: "Plate correction failed",
-        description: setFormServerError(setError, err, "Failed to update vehicle plate."),
+      reportFormServerError(setError, err, {
+        title: "Plate Correction Failed",
+        fallback: "Failed to update vehicle plate.",
       });
     }
   };
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-      <DialogHeader>
-        <IconDialogTitle icon={Edit01Icon}>Correct Vehicle Plate</IconDialogTitle>
-        <DialogDescription className="text-xs">{description}</DialogDescription>
-      </DialogHeader>
+      <IconDialogHeader icon={Edit01Icon} title="Correct Vehicle Plate" description={description} />
 
       {children}
 
-      {isOnceOnly && (
+      {onceOnlyRole && (
         <Callout
           icon={InformationCircleIcon}
           iconClassName="text-primary"
           className="text-2xs/relaxed"
         >
-          As {userRole === "manager" ? "a Manager" : "an Operator"}, you can only edit this plate
-          once. Further edits require an Administrator.
+          As {/^[AEIOU]/.test(onceOnlyRole) ? "an" : "a"} {onceOnlyRole}, you can only edit this
+          plate once. Further edits require an Administrator.
         </Callout>
       )}
 
@@ -128,18 +123,12 @@ function CorrectPlateForm({
         )}
       </FormField>
 
-      <ReasonField
+      <ReasonSubmitSection
         control={control}
         name="reason"
         placeholder="e.g. Camera misread the last digit."
-        disabled={isSubmitting}
-      />
-
-      <FormRootError control={control} />
-
-      <DialogSubmitFooter
-        onCancel={onClose}
         isSubmitting={isSubmitting}
+        onCancel={onClose}
         submitLabel="Update Plate"
         submitIcon={CheckmarkCircle02Icon}
       />

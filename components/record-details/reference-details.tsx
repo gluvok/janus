@@ -1,13 +1,25 @@
+import type { ReactNode } from "react";
 import { AtIcon, HashtagIcon, Tag01Icon, UserShield01Icon } from "@hugeicons/core-free-icons";
 import { DetailsHero } from "./headline";
 import { DetailLine, DetailsFieldGroup } from "./lines";
 import { RoleBadge } from "@/components/badges/role-badge";
 import { appIcons } from "@/lib/icons";
 import { getInitials } from "@/lib/utils";
-import type { UserRole } from "@/lib/schemas/users";
+import type { UserReference } from "@/lib/schemas/users";
 
-/** A center as another record refers to it: only the id and name that record carries. */
-export function CenterReferenceDetails({ id, name }: { id: number; name: string }) {
+/**
+ * A center as another record refers to it: only the id and name that record carries. The
+ * center's own details pass its timestamps as `children`.
+ */
+export function CenterReferenceDetails({
+  id,
+  name,
+  children,
+}: {
+  id: number;
+  name: string;
+  children?: ReactNode;
+}) {
   return (
     <div className="flex flex-col gap-3">
       <DetailsHero icon={appIcons.centers} title={name}>
@@ -21,22 +33,22 @@ export function CenterReferenceDetails({ id, name }: { id: number; name: string 
           {name}
         </DetailLine>
       </DetailsFieldGroup>
+      {children}
     </div>
   );
 }
 
-/** A user as another record refers to them: only the fields that record carries. */
+/**
+ * A user as another record refers to them: only the fields that record carries. The user's own
+ * details pass their timestamps as `children`.
+ */
 export function UserReferenceDetails({
   id,
   name,
   username,
   role,
-}: {
-  id: number;
-  name: string;
-  username: string;
-  role: UserRole;
-}) {
+  children,
+}: UserReference & { children?: ReactNode }) {
   return (
     <div className="flex flex-col gap-3">
       <DetailsHero initials={getInitials(name)} title={name}>
@@ -53,6 +65,7 @@ export function UserReferenceDetails({
           <RoleBadge role={role} />
         </DetailLine>
       </DetailsFieldGroup>
+      {children}
     </div>
   );
 }

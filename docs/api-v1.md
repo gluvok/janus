@@ -1,8 +1,9 @@
 # Factory API v1
 
 Read-only access to a factory's own weighments and entries, for its ERP, reports or other
-systems. Every request authenticates with the factory's API key (shown once, when the factory
-is set up in the onboarding panel).
+systems. Every request authenticates with the factory's API key. It is shown once, when the
+factory is set up in the onboarding panel. If it is lost, a factory admin regenerates it under
+Settings → API Key: the new key is shown once, and the old one stops working at once.
 
 ```
 GET /api/v1/weighments/automatic

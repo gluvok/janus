@@ -1,15 +1,19 @@
+import type * as React from "react";
 import { EntryTypeBadge, WeighmentTypeBadge } from "@/components/badges/weighment-type-badge";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Building02Icon } from "@hugeicons/core-free-icons";
 import { IdName, WeighmentWeights } from "@/components/record-details";
 import { appIcons } from "@/lib/icons";
-import {
-  NO_PLATE_DETECTED,
-  type AutomaticEntry,
-  type EntryType,
-  type ManualEntry,
-} from "@/lib/schemas/entries";
-import { formatNumber } from "@/lib/utils";
+import { NO_PLATE_DETECTED, type Entry, type EntryType } from "@/lib/schemas/entries";
+import { KgValue } from "./kg-value";
+
+function PairingNote({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="rounded-lg border border-dashed border-border/75 bg-muted/20 p-3 text-2xs text-muted-foreground">
+      {children}
+    </p>
+  );
+}
 
 function PairedEntryCard({
   label,
@@ -38,12 +42,7 @@ function PairedEntryCard({
         <EntryTypeBadge type={type} />
       </header>
       <p className="font-mono text-xs font-semibold text-foreground">{vehicleNumber}</p>
-      <p className="flex items-baseline gap-1">
-        <span className="font-mono text-base font-semibold tabular-nums text-foreground">
-          {formatNumber(weight)}
-        </span>
-        <span className="text-2xs text-muted-foreground">kg</span>
-      </p>
+      <KgValue value={weight} />
       <p className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-foreground">
         <HugeiconsIcon icon={Building02Icon} className="size-3.5 shrink-0 text-muted-foreground" />
         <span className="truncate">
@@ -59,18 +58,18 @@ function PairedEntryCard({
  * form with its weights. Shows a short note instead when the entry isn't paired. A split
  * weighment (opened from the weighments list) shows the pair it held, not a current pairing.
  */
-export function EntryPairing({ entry }: { entry: AutomaticEntry | ManualEntry }) {
+export function EntryPairing({ entry }: { entry: Entry }) {
   const { weighment } = entry;
 
   if (weighment === null) {
     return (
-      <p className="rounded-lg border border-dashed border-border/75 bg-muted/20 p-3 text-2xs text-muted-foreground">
+      <PairingNote>
         {entry.type === "void"
           ? "This entry is void and can't be paired."
           : entry.vehicle_number === NO_PLATE_DETECTED
             ? "Not paired yet. Assign a valid vehicle plate to allow weighment pairing."
             : "Not paired yet. It becomes part of a weighment when the vehicle's next reading arrives."}
-      </p>
+      </PairingNote>
     );
   }
 
@@ -81,10 +80,10 @@ export function EntryPairing({ entry }: { entry: AutomaticEntry | ManualEntry })
   return (
     <div className="flex flex-col gap-2">
       {isSplit && (
-        <p className="rounded-lg border border-dashed border-border/75 bg-muted/20 p-3 text-2xs text-muted-foreground">
+        <PairingNote>
           Weighment #{weighment.id} was split by a plate correction. These are the entries it held;
           open the entry from the Entries page to see how it is paired now.
-        </p>
+        </PairingNote>
       )}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <PairedEntryCard

@@ -12,7 +12,9 @@ import fs from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import * as z from "zod";
 import { supabase } from "../supabase.ts";
-import { type GluvokData, toSql, transform } from "./transform.ts";
+import { toSql } from "./to-sql.ts";
+import { transform } from "./transform.ts";
+import type { GluvokData } from "./types.ts";
 
 const GLUVOK_BUCKET = "gluvok";
 const JANUS_BUCKET = "mesto";

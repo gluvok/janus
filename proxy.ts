@@ -76,6 +76,13 @@ async function route(request: NextRequest): Promise<NextResponse> {
   }
 
   const sessionToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+
+  // API routes look the session up themselves (handleApiRoute), so here a cookie is enough:
+  // one database lookup per call. Only cookieless calls are turned away and rate-limited here.
+  if (pathname.startsWith("/api")) {
+    return sessionToken ? NextResponse.next() : handleUnauthenticatedRequest(request, undefined);
+  }
+
   let session = null;
   if (sessionToken) {
     try {
@@ -83,11 +90,10 @@ async function route(request: NextRequest): Promise<NextResponse> {
     } catch (err: unknown) {
       // The session store could not be read. Keep the cookie: the session may be fine.
       console.error("[proxy] Session lookup failed:", err);
-      const message = "Service temporarily unavailable. Please try again.";
-      const init = { status: StatusCodes.SERVICE_UNAVAILABLE, headers: { "Retry-After": "5" } };
-      return pathname.startsWith("/api")
-        ? NextResponse.json({ error: message }, init)
-        : new NextResponse(message, init);
+      return new NextResponse("Service temporarily unavailable. Please try again.", {
+        status: StatusCodes.SERVICE_UNAVAILABLE,
+        headers: { "Retry-After": "5" },
+      });
     }
   }
 

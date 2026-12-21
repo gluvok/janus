@@ -2,10 +2,9 @@
  * Provisions weighing centers with dedicated API keys partitioned by factory.
  */
 
-import crypto from "node:crypto";
 import { supabase } from "../supabase.ts";
 import type { CenterConfig } from "./types.ts";
-import { sha256Hex } from "../crypto.ts";
+import { newApiKey, sha256Hex } from "../../lib/auth/hash.ts";
 
 export async function seedCenters({
   primaryFactoryId,
@@ -51,7 +50,7 @@ export async function seedCenters({
   const missingCenters = centerConfigs
     .filter((c) => !centerMap.has(`${c.factory_id}:${c.name}`))
     .map((c) => {
-      const rawKey = crypto.randomBytes(32).toString("hex");
+      const rawKey = newApiKey();
       rawApiKeys.set(`${c.factory_id}:${c.name}`, rawKey);
       return {
         name: c.name,

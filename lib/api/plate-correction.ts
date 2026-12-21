@@ -4,6 +4,7 @@ import { StatusCodes } from "http-status-codes";
 import * as z from "zod";
 import { parseJson, rpcError, ServiceError, type ApiContext } from "@/lib/api";
 import { getPlateEditPolicy } from "@/lib/rbac";
+import type { RecordLabel } from "@/lib/record-kind";
 import { supabase } from "@/lib/supabase";
 import { plateCorrectionSchema } from "@/lib/validation/helpers";
 
@@ -18,7 +19,7 @@ const TARGET_CONFIG: Record<
   {
     rpcName: "correct_automatic_entry_plate" | "correct_automatic_weighment_plate";
     idParamName: "p_entry_id" | "p_weighment_id";
-    entityLabel: "Entry" | "Weighment";
+    entityLabel: RecordLabel;
     voidedClientMessage: string;
     logTag: string;
   }

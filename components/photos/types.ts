@@ -1,6 +1,17 @@
+import type { Direction } from "@/lib/schemas/weighments/sides";
+
+/** A photo, tagged with the reading it came from when the record has two. */
 export interface PhotoItem {
   url: string;
-  direction: "in" | "out";
+  direction?: Direction;
+}
+
+/** A weighment's in photos, then its out photos. */
+export function weighmentPhotos(weighment: { in_images: string[]; out_images: string[] }) {
+  return [
+    ...weighment.in_images.map((url): PhotoItem => ({ url, direction: "in" })),
+    ...weighment.out_images.map((url): PhotoItem => ({ url, direction: "out" })),
+  ];
 }
 
 /** What the photos dialog shows for one entry or weighment. */

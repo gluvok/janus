@@ -1,5 +1,7 @@
 import type { AutomaticEntry, ManualEntry } from "@/lib/schemas/entries";
+import { userReference } from "@/lib/schemas/users";
 import { isManualWeighment, type Weighment } from "@/lib/schemas/weighments";
+import { weighmentSide, type Direction } from "@/lib/schemas/weighments/sides";
 
 /**
  * One of a weighment's two entries, rebuilt from the weighment row as the entries views would
@@ -9,45 +11,45 @@ import { isManualWeighment, type Weighment } from "@/lib/schemas/weighments";
  */
 export function entryFromWeighment(
   weighment: Weighment,
-  direction: "in" | "out",
+  direction: Direction,
 ): AutomaticEntry | ManualEntry {
-  const isIn = direction === "in";
-  const isVoid = weighment.type === "void";
-  const id = isIn ? weighment.in_entry_id : weighment.out_entry_id;
+  const side = weighmentSide(weighment, direction);
+  const partner = weighmentSide(weighment, direction === "in" ? "out" : "in");
 
   const shared = {
-    id,
+    id: side.entryId,
     factory_id: weighment.factory_id,
-    center_id: isIn ? weighment.in_center_id : weighment.out_center_id,
-    center_name: isIn ? weighment.in_center_name : weighment.out_center_name,
+    center_id: side.center.id,
+    center_name: side.center.name,
     vehicle_number: weighment.vehicle_number,
-    weight: isIn ? weighment.in_weight : weighment.out_weight,
-    type: isVoid ? ("void" as const) : direction,
+    weight: side.weight,
+    type: weighment.type === "void" ? ("void" as const) : direction,
     weighment_id: weighment.id,
     weighment_type: weighment.type,
-    linked_entry_id: isIn ? weighment.out_entry_id : weighment.in_entry_id,
+    linked_entry_id: partner.entryId,
     weighment_created_at: weighment.created_at,
     weighment_updated_at: weighment.updated_at,
-    linked_entry_created_at: isIn ? weighment.out_time : weighment.in_time,
-    linked_entry_updated_at: isIn ? weighment.out_entry_updated_at : weighment.in_entry_updated_at,
+    linked_entry_created_at: partner.time,
+    linked_entry_updated_at: partner.entryUpdatedAt,
     linked_entry_vehicle_number: weighment.vehicle_number,
-    linked_entry_weight: isIn ? weighment.out_weight : weighment.in_weight,
-    linked_entry_center_id: isIn ? weighment.out_center_id : weighment.in_center_id,
-    linked_entry_center_name: isIn ? weighment.out_center_name : weighment.in_center_name,
-    images: isIn ? weighment.in_images : weighment.out_images,
-    changes: weighment.changes.filter((change) => change.entry_id === id),
-    created_at: isIn ? weighment.in_time : weighment.out_time,
-    updated_at: isIn ? weighment.in_entry_updated_at : weighment.out_entry_updated_at,
+    linked_entry_weight: partner.weight,
+    linked_entry_center_id: partner.center.id,
+    linked_entry_center_name: partner.center.name,
+    images: side.images,
+    changes: weighment.changes.filter((change) => change.entry_id === side.entryId),
+    created_at: side.time,
+    updated_at: side.entryUpdatedAt,
   };
 
   if (!isManualWeighment(weighment)) return { ...shared, weighment };
 
+  const creator = userReference(weighment, `${direction}_creator`);
   return {
     ...shared,
-    creator_id: isIn ? weighment.in_creator_id : weighment.out_creator_id,
-    creator_name: isIn ? weighment.in_creator_name : weighment.out_creator_name,
-    creator_username: isIn ? weighment.in_creator_username : weighment.out_creator_username,
-    creator_role: isIn ? weighment.in_creator_role : weighment.out_creator_role,
+    creator_id: creator.id,
+    creator_name: creator.name,
+    creator_username: creator.username,
+    creator_role: creator.role,
     weighment,
   };
 }

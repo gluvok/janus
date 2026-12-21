@@ -55,19 +55,24 @@ export function WeighmentSplitNote() {
   );
 }
 
-/** Small heading that separates groups inside a details view. */
-export function DetailsSectionTitle({
+/** A group inside a details view, under a small heading. */
+export function DetailsSection({
   icon,
+  title,
   children,
 }: {
   icon?: AppIcon;
+  title: string;
   children: React.ReactNode;
 }) {
   return (
-    <h3 className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-      {icon && <HugeiconsIcon icon={icon} className="size-3.5 shrink-0 text-muted-foreground" />}
+    <div className="flex flex-col gap-2">
+      <h3 className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+        {icon && <HugeiconsIcon icon={icon} className="size-3.5 shrink-0 text-muted-foreground" />}
+        {title}
+      </h3>
       {children}
-    </h3>
+    </div>
   );
 }
 

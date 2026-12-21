@@ -7,14 +7,14 @@ import {
 } from "@hugeicons/core-free-icons";
 import { ChangeActionBadge } from "@/components/badges/change-action-badge";
 import { ChangePlate } from "@/components/changes/change-plate";
-import { formatWeighmentMove, splitPartnerEntryId } from "@/components/changes/change-weighments";
+import { formatWeighmentMove } from "@/components/changes/change-weighments";
 import {
   DetailLine,
   DetailsFieldGroup,
   DetailsFooter,
   DetailsFooterItem,
   DetailsHeadline,
-  DetailsSectionTitle,
+  DetailsSection,
   IdName,
   StatTile,
 } from "@/components/record-details";
@@ -23,16 +23,21 @@ import { EntryTypeBadge } from "@/components/badges/weighment-type-badge";
 import { appIcons } from "@/lib/icons";
 import { formatDateTime } from "@/lib/utils";
 import type { Changes } from "@/lib/schemas/changes";
+import { recordLabel } from "@/lib/record-kind";
+import { partnerDirection, weighmentSide } from "@/lib/schemas/weighments/sides";
 
 function Headline({ change }: { change: Changes }) {
   switch (change.action) {
     case "void":
-      return `Entry #${change.entry_id}`;
+      return recordLabel("entry", change.entry_id);
     case "plate_correction":
       return <ChangePlate change={change} />;
     case "split": {
-      const partnerId = splitPartnerEntryId(change.entry_id, change.weighment);
-      return `Weighment #${change.weighment_id} split by a plate correction on its partner entry${partnerId === null ? "" : ` #${partnerId}`}`;
+      // The partner whose plate correction split the weighment, from the weighment's own entries.
+      const { weighment } = change;
+      const partnerId =
+        weighment && weighmentSide(weighment, partnerDirection(weighment, change.entry_id)).entryId;
+      return `Weighment #${change.weighment_id} split by a plate correction on its partner entry${partnerId ? ` #${partnerId}` : ""}`;
     }
   }
 }
@@ -70,12 +75,11 @@ export function ChangeDetails({ change }: { change: Changes }) {
         </DetailLine>
       </DetailsFieldGroup>
 
-      <div className="flex flex-col gap-2">
-        <DetailsSectionTitle icon={NoteIcon}>Reason</DetailsSectionTitle>
+      <DetailsSection icon={NoteIcon} title="Reason">
         <p className="rounded-lg border border-border/75 bg-muted/30 px-3 py-2 text-xs wrap-break-word text-foreground">
           {change.reason}
         </p>
-      </div>
+      </DetailsSection>
 
       <DetailsFooter>
         <DetailsFooterItem icon={ArrowLeftRightIcon} label="Type before change">

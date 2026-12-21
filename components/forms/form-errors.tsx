@@ -6,6 +6,7 @@ import {
 } from "react-hook-form";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AlertCircleIcon } from "@hugeicons/core-free-icons";
+import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/utils";
 
 export function FormRequiredNotice() {
@@ -27,20 +28,20 @@ function FormErrorBanner({ error }: { error: string | null }) {
 }
 
 /**
- * Stores a failed request's message as the form's own error. react-hook-form clears it on
- * the next submit, so forms don't keep a separate piece of state for it.
+ * Stores a failed request's message as the form's own error and toasts it. react-hook-form
+ * clears the error on the next submit, so forms don't keep a separate piece of state for it.
  */
-export function setFormServerError<T extends FieldValues>(
+export function reportFormServerError<T extends FieldValues>(
   setError: UseFormSetError<T>,
   err: unknown,
-  fallback: string,
-): string {
+  { title, fallback }: { title: string; fallback: string },
+): void {
   const message = getErrorMessage(err, fallback);
   setError("root.serverError", { type: "server", message });
-  return message;
+  toast.add({ type: "error", title, description: message });
 }
 
-/** Banner for the error set by `setFormServerError`. Omit `control` inside a FormProvider. */
+/** Banner for the error set by `reportFormServerError`. Omit `control` inside a FormProvider. */
 export function FormRootError<T extends FieldValues>({ control }: { control?: Control<T> }) {
   const { errors } = useFormState({ control });
   return <FormErrorBanner error={errors.root?.serverError?.message ?? null} />;

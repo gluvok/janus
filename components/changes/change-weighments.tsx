@@ -3,7 +3,7 @@ import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import type { RecordChange } from "@/lib/schemas/changes";
 
 /** "#12", or "Unlinked" for an entry that wasn't in a weighment. */
-export function weighmentLabel(id: number | null): string {
+function weighmentLabel(id: number | null): string {
   return id === null ? "Unlinked" : `#${id}`;
 }
 
@@ -43,16 +43,4 @@ export function ChangeWeighments({
       </span>
     </span>
   );
-}
-
-/**
- * The partner entry whose plate correction split a weighment, from the split weighment's own
- * entries; null when the weighment isn't known.
- */
-export function splitPartnerEntryId(
-  entryId: number,
-  weighment: { in_entry_id: number; out_entry_id: number } | null,
-): number | null {
-  if (weighment === null) return null;
-  return weighment.in_entry_id === entryId ? weighment.out_entry_id : weighment.in_entry_id;
 }

@@ -1,99 +1,110 @@
 import type { ColumnHelper, RowData } from "@tanstack/react-table";
-import {
-  DEFAULT_COLUMN_METADATA,
-  DataTableColumnHeader,
-  type DataTableFeatures,
-} from "@/components/data-table";
-import type { AppIcon } from "@/lib/icons";
-import {
-  CenterBadgeCell,
-  CenterIdCell,
-  IdNameCell,
-  UserIdCell,
-  VehicleNumberCell,
-  type UserReference,
-} from "./cells";
+import type { DataTableFeatures } from "@/components/data-table";
+import { RoleBadge } from "@/components/badges/role-badge";
+import { columnLabel, type ColumnMetaKey } from "@/components/data-table/columns/column-metadata";
+import type { UserReference } from "@/lib/schemas/users";
+import { CenterBadgeCell, CenterIdCell, IdNameCell, UserIdCell, VehicleNumberCell } from "./cells";
 
 type Helper<TData extends RowData> = ColumnHelper<DataTableFeatures, TData>;
-
-interface ColumnLabel {
-  id: string;
-  title: string;
-  icon: AppIcon;
-}
 
 export function createVehicleNumberColumn<TData extends { vehicle_number: string }>(
   helper: Helper<TData>,
 ) {
-  const { label, icon } = DEFAULT_COLUMN_METADATA.vehicle_number;
   return helper.accessor((row: TData) => row.vehicle_number, {
-    id: "vehicle_number",
-    header: ({ column }) => <DataTableColumnHeader column={column} title={label} icon={icon} />,
+    ...columnLabel("vehicle_number"),
     cell: ({ row }) => <VehicleNumberCell value={row.original.vehicle_number} />,
-    meta: { title: label, icon },
   });
 }
 
 /** A center as "#id name", from the record's center id and name columns. */
+/** The center keys of a row that has one center, such as an entry or a change. */
+export const CENTER_KEYS = { name: "center_name", id: "center_id" } as const;
+
 export function createCenterNameColumn<
-  N extends string,
-  I extends string,
+  N extends ColumnMetaKey,
+  I extends ColumnMetaKey,
   TData extends Record<N, string> & Record<I, number>,
->(helper: Helper<TData>, keys: { name: N; id: I }, title: string, icon: AppIcon) {
+>(helper: Helper<TData>, keys: { name: N; id: I }) {
   return helper.accessor((row: TData) => row[keys.name], {
-    id: keys.name,
-    header: ({ column }) => <DataTableColumnHeader column={column} title={title} icon={icon} />,
+    ...columnLabel(keys.name),
     cell: ({ row }) => (
       <CenterBadgeCell id={row.original[keys.id]} name={row.original[keys.name]} />
     ),
-    meta: { title, icon },
   });
 }
 
 /** A center's id, opening the center's details. */
 export function createCenterIdColumn<
-  N extends string,
-  I extends string,
+  N extends ColumnMetaKey,
+  I extends ColumnMetaKey,
   TData extends Record<N, string> & Record<I, number>,
->(helper: Helper<TData>, keys: { name: N; id: I }, title: string, icon: AppIcon) {
+>(helper: Helper<TData>, keys: { name: N; id: I }) {
   return helper.accessor((row: TData) => row[keys.id], {
-    id: keys.id,
-    header: ({ column }) => <DataTableColumnHeader column={column} title={title} icon={icon} />,
+    ...columnLabel(keys.id),
     cell: ({ row }) => <CenterIdCell id={row.original[keys.id]} name={row.original[keys.name]} />,
-    meta: { title, icon },
   });
 }
 
 /** "#id name" for a person; empty for rows that have none (automatic records). */
 export function createPersonColumn<TData extends RowData>(
   helper: Helper<TData>,
-  { id, title, icon }: ColumnLabel,
+  id: ColumnMetaKey,
   getPerson: (row: TData) => { id: number; name: string } | null,
 ) {
   return helper.accessor((row: TData) => getPerson(row)?.name ?? "", {
-    id,
-    header: ({ column }) => <DataTableColumnHeader column={column} title={title} icon={icon} />,
+    ...columnLabel(id),
     cell: ({ row }) => {
       const person = getPerson(row.original);
       return person && <IdNameCell id={person.id} name={person.name} />;
     },
-    meta: { title, icon },
   });
 }
 
 /** A user's id, opening the user's details; empty for rows that have none. */
 export function createUserIdColumn<TData extends RowData>(
   helper: Helper<TData>,
-  { id, title, icon }: ColumnLabel,
+  id: ColumnMetaKey,
   getUser: (row: TData) => UserReference | null,
 ) {
   return helper.accessor((row: TData) => getUser(row)?.id, {
-    id,
-    header: ({ column }) => <DataTableColumnHeader column={column} title={title} icon={icon} />,
+    ...columnLabel(id),
     cell: ({ row }) => {
       const user = getUser(row.original);
       return user && <UserIdCell user={user} />;
     },
-    meta: { title, icon },
+  });
+}
+
+/** A user's username; empty for rows that have none. */
+export function createUsernameColumn<TData extends RowData>(
+  helper: Helper<TData>,
+  id: ColumnMetaKey,
+  getUser: (row: TData) => Pick<UserReference, "username"> | null,
+) {
+  return helper.accessor((row: TData) => getUser(row)?.username ?? "", {
+    ...columnLabel(id),
+    cell: ({ row }) => {
+      const user = getUser(row.original);
+      return (
+        user && (
+          <span className="font-mono text-xs font-medium text-foreground">{user.username}</span>
+        )
+      );
+    },
+  });
+}
+
+/** A user's role; empty for rows that have none. */
+export function createRoleColumn<TData extends RowData>(
+  helper: Helper<TData>,
+  id: ColumnMetaKey,
+  getUser: (row: TData) => Pick<UserReference, "role"> | null,
+) {
+  return helper.accessor((row: TData) => getUser(row)?.role, {
+    ...columnLabel(id),
+    cell: ({ row }) => {
+      const user = getUser(row.original);
+      return user && <RoleBadge role={user.role} />;
+    },
   });
 }

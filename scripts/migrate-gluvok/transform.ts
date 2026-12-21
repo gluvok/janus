@@ -3,12 +3,18 @@
  * Every rule violation is collected in `errors`; the caller stops if there are any.
  */
 
-import crypto from "node:crypto";
-import { sha256Hex, uuidv7At } from "../crypto.ts";
-
-export { uuidv7At };
-
-const NO_PLATE = "NO_PLATE_DETECTED";
+import { newApiKey, sha256Hex } from "../../lib/auth/hash.ts";
+import { type EntryType, NO_PLATE_DETECTED } from "../../lib/schemas/entries/schemas.ts";
+import { apiKeySchema, normalizeVehicleNumber } from "../../lib/validation/helpers.ts";
+import { uuidv7At } from "../crypto.ts";
+import type {
+  GluvokData,
+  GluvokEntry,
+  JanusData,
+  TransformOptions,
+  TransformResult,
+  Weighment,
+} from "./types.ts";
 
 /**
  * Password hash for a user that was deleted but is kept because records reference it. It hashes
@@ -18,154 +24,10 @@ const NO_PLATE = "NO_PLATE_DETECTED";
 export const LOCKED_PASSWORD_HASH =
   "$argon2id$v=19$m=65536,t=3,p=4$EOiaJ3eSReZTkdLZGNg+tw$9t72VlFnNOzyfq6wapqZHoL747wT5lDhGQWAar3kJNY";
 
-// gluvok rows as PostgREST returns them
-type GluvokFactory = {
-  id: number;
-  name: string;
-  receipt_images_per_row: number;
-  api_key: string | null;
-  created_at: string;
-  updated_at: string;
-};
-type GluvokCenter = {
-  id: number;
-  name: string;
-  factory_id: number;
-  created_at: string;
-  updated_at: string;
-};
-type GluvokUser = {
-  id: number;
-  username: string;
-  password_hash: string;
-  name: string;
-  role: "admin" | "manager" | "operator" | "hardware";
-  factory_id: number;
-  created_at: string;
-  updated_at: string;
-  deleted_at: string | null;
-};
-export type GluvokEntry = {
-  id: number;
-  vehicle_number: string;
-  weight: number;
-  status: "pending" | "approved" | "rejected";
-  center_id: number;
-  created_by: number;
-  images: string[] | null;
-  created_at: string;
-  updated_at: string;
-  deleted_at: string | null;
-};
-type GluvokWeighment = {
-  id: number;
-  in_entry_id: number;
-  out_entry_id: number;
-  created_at: string;
-  updated_at: string;
-  deleted_at: string | null;
-};
-export type GluvokData = {
-  factories: GluvokFactory[];
-  centers: GluvokCenter[];
-  users: GluvokUser[];
-  entries: GluvokEntry[];
-  weighments: GluvokWeighment[];
-};
-
-type EntryType = "in" | "out" | "void";
-type WeighmentType = "inbound" | "outbound" | "void";
-
-type JanusData = {
-  factories: {
-    id: number;
-    name: string;
-    receipt_images_per_row: number;
-    api_key_hash: string;
-    created_at: string;
-    updated_at: string;
-  }[];
-  centers: {
-    id: number;
-    factory_id: number;
-    name: string;
-    api_key_hash: string;
-    created_at: string;
-    updated_at: string;
-  }[];
-  users: {
-    id: number;
-    factory_id: number;
-    username: string;
-    password_hash: string;
-    name: string;
-    role: "admin" | "manager" | "operator";
-    created_at: string;
-    updated_at: string;
-  }[];
-  automatic_entries: {
-    id: number;
-    center_id: number;
-    vehicle_number: string;
-    weight: number;
-    type: EntryType;
-    images: string[];
-    idempotency_key: string;
-    created_at: string;
-    updated_at: string;
-  }[];
-  manual_entries: {
-    id: number;
-    center_id: number;
-    creator_id: number;
-    vehicle_number: string;
-    weight: number;
-    type: EntryType;
-    images: string[];
-    created_at: string;
-    updated_at: string;
-  }[];
-  automatic_weighments: Weighment[];
-  manual_weighments: Weighment[];
-};
-type Weighment = {
-  id: number;
-  in_entry_id: number;
-  out_entry_id: number;
-  gross: number;
-  tare: number;
-  type: WeighmentType;
-  created_at: string;
-  updated_at: string;
-};
-
-type TransformOptions = {
-  /** e.g. https://<gluvok>.supabase.co/storage/v1/object/public/gluvok/ */
-  gluvokImagePrefix: string;
-  /** Public URL of a path in janus's bucket */
-  janusImageUrl: (path: string) => string;
-};
-
-type TransformResult = {
-  data: JanusData;
-  /** Storage paths to copy from the gluvok bucket to the janus bucket */
-  imagePaths: string[];
-  /** Keys created here, to show once (janus stores only their SHA-256 hash) */
-  newFactoryKeys: { factoryId: number; apiKey: string }[];
-  newCenterKeys: { centerId: number; centerName: string; apiKey: string }[];
-  /** Deleted gluvok users that no manual entry references, so they are left out */
-  skippedDeletedUsers: number;
-  errors: string[];
-};
-
 const nameOk = (value: string) => {
   const length = value.trim().length;
   return length >= 3 && length <= 50;
 };
-
-export function normalizePlate(raw: string): string {
-  return raw.toUpperCase().replace(/[\s-]/g, "");
-}
 
 export function transform(gluvok: GluvokData, options: TransformOptions): TransformResult {
   const errors: string[] = [];
@@ -175,11 +37,16 @@ export function transform(gluvok: GluvokData, options: TransformOptions): Transf
 
   const factories = gluvok.factories.map((f) => {
     if (!nameOk(f.name)) errors.push(`factory ${f.id}: name "${f.name}" is not 3-50 characters`);
-    // Hashing the existing key keeps it working for the factory's API clients
-    let apiKey = f.api_key ?? "";
-    if (apiKey.trim() === "") {
-      apiKey = crypto.randomBytes(16).toString("hex");
+    // Hashing the existing key keeps it working for the factory's API clients, but only if
+    // /api/v1 would accept it; it trims the key before hashing, so the hash is of the trimmed key.
+    let apiKey = f.api_key?.trim() ?? "";
+    if (apiKey === "") {
+      apiKey = newApiKey();
       newFactoryKeys.push({ factoryId: f.id, apiKey });
+    } else if (!apiKeySchema.safeParse(apiKey).success) {
+      errors.push(
+        `factory ${f.id}: api_key is not 64 lowercase hex characters, so /api/v1 would reject it`,
+      );
     }
     return {
       id: f.id,
@@ -199,7 +66,7 @@ export function transform(gluvok: GluvokData, options: TransformOptions): Transf
       errors.push(`center ${c.id}: name "${c.name}" is used twice in factory ${c.factory_id}`);
     }
     seenCenterNames.add(key);
-    const rawKey = crypto.randomBytes(32).toString("hex");
+    const rawKey = newApiKey();
     newCenterKeys.push({ centerId: c.id, centerName: c.name, apiKey: rawKey });
     return {
       id: c.id,
@@ -252,9 +119,9 @@ export function transform(gluvok: GluvokData, options: TransformOptions): Transf
   const plateById = new Map<number, string>();
   for (const e of gluvok.entries) {
     const automatic = isAutomatic(e);
-    let plate = normalizePlate(e.vehicle_number);
-    if (automatic && (plate === "" || plate === NO_PLATE)) plate = NO_PLATE;
-    if (plate !== NO_PLATE && (plate.length < 8 || plate.length > 11)) {
+    let plate = normalizeVehicleNumber(e.vehicle_number);
+    if (automatic && (plate === "" || plate === NO_PLATE_DETECTED)) plate = NO_PLATE_DETECTED;
+    if (plate !== NO_PLATE_DETECTED && (plate.length < 8 || plate.length > 11)) {
       errors.push(
         `entry ${e.id} (${automatic ? "automatic" : "manual"}): plate "${e.vehicle_number}" is not 8-11 characters after normalizing`,
       );
@@ -286,7 +153,8 @@ export function transform(gluvok: GluvokData, options: TransformOptions): Transf
       inWeight === outWeight;
     if (
       !isVoid &&
-      (plateById.get(inEntry.id) === NO_PLATE || plateById.get(outEntry.id) === NO_PLATE)
+      (plateById.get(inEntry.id) === NO_PLATE_DETECTED ||
+        plateById.get(outEntry.id) === NO_PLATE_DETECTED)
     ) {
       errors.push(`weighment ${w.id}: pairs an entry with no plate`);
     }
@@ -352,71 +220,4 @@ export function transform(gluvok: GluvokData, options: TransformOptions): Transf
     skippedDeletedUsers,
     errors,
   };
-}
-
-function sqlValue(value: unknown): string {
-  if (value === null || value === undefined) return "NULL";
-  if (typeof value === "number") return String(value);
-  if (Array.isArray(value)) {
-    return value.length === 0 ? "'{}'::text[]" : `ARRAY[${value.map(sqlValue).join(", ")}]::text[]`;
-  }
-  return `'${String(value).replace(/'/g, "''")}'`;
-}
-
-const TABLE_ORDER = [
-  "factories",
-  "centers",
-  "users",
-  "automatic_entries",
-  "manual_entries",
-  "automatic_weighments",
-  "manual_weighments",
-] as const;
-
-// Triggers that would overwrite created_at, gross/tare/type or entry types on insert
-const TRIGGER_TABLES = ["automatic_entries", "automatic_weighments", "manual_weighments"];
-
-/** One transaction that loads `data` into an empty janus database */
-export function toSql(data: JanusData): string {
-  const lines = [
-    "-- Generated by scripts/migrate-gluvok. Contains password hashes and API keys: do not commit.",
-    "BEGIN;",
-    "",
-    "DO $$",
-    "BEGIN",
-    `  IF EXISTS (SELECT 1 FROM factories) OR EXISTS (SELECT 1 FROM centers) OR EXISTS (SELECT 1 FROM users)`,
-    `     OR EXISTS (SELECT 1 FROM automatic_entries) OR EXISTS (SELECT 1 FROM manual_entries) THEN`,
-    "    RAISE EXCEPTION 'janus database is not empty; migration expects a fresh schema';",
-    "  END IF;",
-    "END $$;",
-    "",
-    ...TRIGGER_TABLES.map((t) => `ALTER TABLE ${t} DISABLE TRIGGER USER;`),
-  ];
-
-  for (const table of TABLE_ORDER) {
-    const rows = data[table] as Record<string, unknown>[];
-    if (rows.length === 0) continue;
-    const columns = Object.keys(rows[0]);
-    for (let i = 0; i < rows.length; i += 500) {
-      const values = rows
-        .slice(i, i + 500)
-        .map((row) => `  (${columns.map((c) => sqlValue(row[c])).join(", ")})`);
-      lines.push(
-        "",
-        `INSERT INTO ${table} (${columns.join(", ")}) VALUES`,
-        `${values.join(",\n")};`,
-      );
-    }
-  }
-
-  lines.push(
-    "",
-    ...TRIGGER_TABLES.map((t) => `ALTER TABLE ${t} ENABLE TRIGGER USER;`),
-    "",
-    "SELECT reset_all_sequences();",
-    "",
-    "COMMIT;",
-    "",
-  );
-  return lines.join("\n");
 }

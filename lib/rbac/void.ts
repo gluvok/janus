@@ -1,6 +1,9 @@
 import type { WeighmentType } from "../schemas/weighments/schemas.ts";
 
-export type WeighmentVoidUnavailableReason = "permission" | "already-void" | "split";
+export type VoidUnavailableReason = "permission" | "linked" | "already-void" | "split";
+
+/** Only an entry is linked: it is voided with the weighment it is paired into. */
+export type WeighmentVoidUnavailableReason = Exclude<VoidUnavailableReason, "linked">;
 
 /**
  * Why a weighment can't be voided, or null when it can. void_automatic_weighment refuses a

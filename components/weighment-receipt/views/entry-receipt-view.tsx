@@ -1,10 +1,10 @@
+import type { PhotoItem } from "@/components/photos/types";
 import type { Factory } from "@/lib/schemas/factory";
-import type { EntityMode } from "@/stores/use-mode-store";
+import type { OperationalMode } from "@/lib/rbac";
 import { ReceiptContinuationHeader } from "../sections/continuation-header";
 import { EntryReceiptHeader } from "../sections/header";
 import { EntryReceiptDetails } from "../sections/entry-details";
 import { EntryReceiptPairing } from "../sections/entry-pairing";
-import type { ReceiptPhotoItem } from "../sections/photos";
 import { EntryReceiptWeight } from "../sections/weights";
 import type { EntryReceiptData } from "../types";
 import { CommonReceiptLayout } from "./receipt-layout";
@@ -12,11 +12,11 @@ import { CommonReceiptLayout } from "./receipt-layout";
 interface EntryReceiptViewProps {
   entry: EntryReceiptData;
   factory: Factory;
-  mode: EntityMode;
+  mode: OperationalMode;
 }
 
 export function EntryReceiptView({ entry, factory, mode }: EntryReceiptViewProps) {
-  const allPhotos: ReceiptPhotoItem[] = entry.images.map((url) => ({
+  const allPhotos: PhotoItem[] = entry.images.map((url) => ({
     url,
     direction: entry.type === "void" ? undefined : entry.type,
   }));

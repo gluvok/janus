@@ -3,9 +3,7 @@ import type { RecordChange } from "@/lib/schemas/changes/record-change";
 import { isManualEntry, type Entry } from "@/lib/schemas/entries";
 import { isManualWeighment, type Weighment } from "@/lib/schemas/weighments";
 import type { UserRole } from "@/lib/schemas/users";
-
-export const MODES = ["automatic", "manual"] as const;
-export type Mode = (typeof MODES)[number];
+import type { OperationalMode } from "@/lib/rbac";
 
 /** A staff member as the factory's systems see them: no ids or usernames. */
 interface Person {
@@ -56,7 +54,7 @@ interface Timestamps {
 
 interface PublicWeighmentBody {
   id: number;
-  mode: Mode;
+  mode: OperationalMode;
   type: Weighment["type"];
   vehicle_number: string;
   gross: number;
@@ -72,7 +70,7 @@ export interface PublicWeighment extends PublicWeighmentBody, Timestamps {
 
 export interface PublicEntry extends Timestamps {
   id: number;
-  mode: Mode;
+  mode: OperationalMode;
   type: Entry["type"];
   vehicle_number: string;
   weight: number;
@@ -104,7 +102,7 @@ const timestamps = (row: Timestamps): Timestamps => ({
   updated_at: row.updated_at,
 });
 
-function toWeighmentBody(row: Weighment, mode: Mode): PublicWeighmentBody {
+function toWeighmentBody(row: Weighment, mode: OperationalMode): PublicWeighmentBody {
   const manual = isManualWeighment(row) ? row : null;
   return {
     id: row.id,
@@ -133,7 +131,7 @@ function toWeighmentBody(row: Weighment, mode: Mode): PublicWeighmentBody {
   };
 }
 
-export function toPublicWeighment(row: Weighment, mode: Mode): PublicWeighment {
+export function toPublicWeighment(row: Weighment, mode: OperationalMode): PublicWeighment {
   return {
     ...toWeighmentBody(row, mode),
     changes: row.changes.map(toPublicChange),
@@ -141,7 +139,7 @@ export function toPublicWeighment(row: Weighment, mode: Mode): PublicWeighment {
   };
 }
 
-export function toPublicEntry(row: Entry, mode: Mode): PublicEntry {
+export function toPublicEntry(row: Entry, mode: OperationalMode): PublicEntry {
   return {
     id: row.id,
     mode,

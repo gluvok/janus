@@ -7,7 +7,7 @@ import {
   DialogActionFooter,
   FormRequiredNotice,
   FormRootError,
-  setFormServerError,
+  reportFormServerError,
 } from "@/components/forms";
 import { FullNameField, UsernameField } from "@/components/forms/user-fields";
 import { DetailsTimestamps } from "@/components/record-details";
@@ -45,10 +45,9 @@ export function AccountForm({
       const res = await http.patch<{ data: User }>("/api/users/me", payload);
       updatedUser = res.data.data;
     } catch (err: unknown) {
-      toast.add({
-        type: "error",
+      reportFormServerError(setError, err, {
         title: "Update failed",
-        description: setFormServerError(setError, err, "Failed to update profile."),
+        fallback: "Failed to update profile.",
       });
       return;
     }

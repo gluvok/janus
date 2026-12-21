@@ -1,8 +1,10 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
+import { parseCookie } from "cookie";
 import {
   AuthError,
+  SESSION_COOKIE_NAME,
   authenticateCenter,
   authenticateFactory,
   getAuthSession,
@@ -12,8 +14,10 @@ import {
 } from "@/lib/auth";
 import { hasRoleAccess } from "@/lib/rbac";
 import {
+  RateLimitError,
   type RateLimiter,
   adminPanelLimiter,
+  anonymousLimiter,
   adminPasswordFailureLimiter,
   assertNotBlocked,
   clearFailures,
@@ -26,7 +30,7 @@ import {
 } from "@/lib/rate-limit";
 import type { User, UserRole } from "@/lib/schemas/users";
 import type { Factory } from "@/lib/schemas/factory";
-import { ServiceError, toErrorResponse } from "./errors";
+import { ServiceError, rateLimitResponse, toErrorResponse } from "./errors";
 import { assertSameOrigin } from "./request";
 
 export interface ApiContext {
@@ -53,13 +57,46 @@ export function handleApiRoute(
   return async (request: Request) => {
     try {
       assertSameOrigin(request);
-      const session = await getAuthSession(request);
+      let session;
+      try {
+        session = await getAuthSession(request);
+      } catch (err: unknown) {
+        return await sessionFailureResponse(request, err);
+      }
       await enforceRateLimit(limiter, session.user.id);
       return await handler(request, { user: session.user, factory: session.factory });
     } catch (err: unknown) {
       return toErrorResponse(err);
     }
   };
+}
+
+/**
+ * The proxy only checks that a session cookie is present, so this is the one session lookup
+ * per API call. A missing or revoked session counts against the signed-out limit, so a made-up
+ * cookie can't be used to hammer the session table.
+ */
+async function sessionFailureResponse(request: Request, err: unknown): Promise<NextResponse> {
+  if (!(err instanceof AuthError && err.statusCode === StatusCodes.UNAUTHORIZED)) {
+    // The session store could not be read. Keep the cookie: the session may be fine.
+    console.error("[handleApiRoute] Session lookup failed:", err);
+    return NextResponse.json(
+      { error: "Service temporarily unavailable. Please try again." },
+      { status: StatusCodes.SERVICE_UNAVAILABLE, headers: { "Retry-After": "5" } },
+    );
+  }
+  try {
+    await enforceRateLimit(anonymousLimiter, getClientIp(request));
+  } catch (limitErr: unknown) {
+    if (limitErr instanceof RateLimitError) return rateLimitResponse(limitErr);
+    throw limitErr;
+  }
+  const response = NextResponse.json({ error: err.message }, { status: err.statusCode });
+  // Clear the stale cookie so the next request is turned away by the proxy without a lookup.
+  if (parseCookie(request.headers.get("cookie") ?? "")[SESSION_COOKIE_NAME]) {
+    response.cookies.delete(SESSION_COOKIE_NAME);
+  }
+  return response;
 }
 
 /**

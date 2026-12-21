@@ -63,6 +63,9 @@ export const plateCorrectionLimiter = limiter("plate_correction", 5, MINUTE);
 export const centerUpdateLimiter = limiter("center_update", 5, MINUTE);
 export const factoryUpdateLimiter = limiter("factory_update", 5, 10 * MINUTE);
 
+/** Regenerating the factory's /api/v1 key in Factory Settings. */
+export const factoryKeyRegenerateLimiter = limiter("factory_key_regenerate", 3, 10 * MINUTE);
+
 /** Adding, editing and removing users. */
 export const userWriteLimiter = limiter("user_write", 10, MINUTE);
 

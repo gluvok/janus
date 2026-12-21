@@ -1,6 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
+import type { OperationalMode } from "@/lib/rbac";
 import {
   applyCommaSeparatedEnumFilter,
   applyCommaSeparatedIdFilter,
@@ -21,7 +22,7 @@ import { applySorting, applySortingAndPagination, parseSorting, type SortRule } 
 type TenantTable =
   | "centers"
   | "users_view"
-  | `${"automatic" | "manual"}_${"entries" | "weighments" | "changes"}_view`;
+  | `${OperationalMode}_${"entries" | "weighments" | "changes"}_view`;
 
 interface BaseEntityQueryConfig extends SearchColumns {
   table: TenantTable;

@@ -1,6 +1,7 @@
 import type { ChartConfig } from "@/components/ui/chart";
 import type { DashboardStats, ModeStats } from "@/lib/schemas/dashboard";
-import type { EntityMode } from "@/stores/use-mode-store";
+import type { OperationalMode } from "@/lib/rbac";
+import type { Direction } from "@/lib/schemas/weighments/sides";
 
 export type SeriesKey = "inAutomatic" | "inManual" | "outAutomatic" | "outManual";
 
@@ -27,14 +28,14 @@ export const SERIES_COLORS: Record<SeriesKey, string> = {
 };
 
 /** The series key for one direction in one mode, e.g. `inManual`. */
-function seriesKey(direction: "in" | "out", mode: EntityMode): SeriesKey {
+function seriesKey(direction: Direction, mode: OperationalMode): SeriesKey {
   return `${direction}${mode === "automatic" ? "Automatic" : "Manual"}`;
 }
 
 /** The two series (in and out) for one capture mode. */
 export function buildSeries(
   stats: DashboardStats,
-  mode: EntityMode,
+  mode: OperationalMode,
   /** Words for the two directions, drawn on the chart: "In"/"Out" or "Inbound"/"Outbound". */
   [inWord, outWord]: [string, string],
   inKey: keyof ModeStats,
@@ -57,7 +58,7 @@ export function buildSeries(
 }
 
 /** Chart config for one capture mode's two series. */
-export function buildConfig(inLabel: string, outLabel: string, mode: EntityMode): ChartConfig {
+export function buildConfig(inLabel: string, outLabel: string, mode: OperationalMode): ChartConfig {
   const inSeries = seriesKey("in", mode);
   const outSeries = seriesKey("out", mode);
   return {

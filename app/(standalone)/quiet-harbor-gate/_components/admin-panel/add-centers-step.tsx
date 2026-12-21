@@ -8,7 +8,7 @@ import {
   FormField,
   FormRequiredNotice,
   FormRootError,
-  setFormServerError,
+  reportFormServerError,
   SubmitButton,
 } from "@/components/forms";
 import { FieldGroup } from "@/components/ui/field";
@@ -55,10 +55,9 @@ export function AddCentersStep({
       addCentersToCache(queryClient, values.factory_id, res.data.data.centers.length);
       onAdded(res.data.data);
     } catch (err: unknown) {
-      toast.add({
-        type: "error",
+      reportFormServerError(setError, err, {
         title: "Could not add centers",
-        description: setFormServerError(setError, err, "Something went wrong."),
+        fallback: "Something went wrong.",
       });
     }
   };

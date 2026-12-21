@@ -35,3 +35,9 @@ export const factoryFormSchema = factorySchema.pick({ name: true, receipt_images
 
 export type Factory = z.infer<typeof factorySchema>;
 export type FactoryFormInput = z.infer<typeof factoryFormSchema>;
+
+/** A freshly regenerated /api/v1 key, shown once, with the factory as it now stands. */
+export interface RegeneratedApiKey {
+  api_key: string;
+  factory: Factory;
+}

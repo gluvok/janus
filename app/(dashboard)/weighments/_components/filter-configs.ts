@@ -1,32 +1,29 @@
 import type { DataTableFilterConfig, FacetedFilterOption } from "@/components/data-table";
 import {
-  ArrowDownRight01Icon,
-  ArrowUpRight01Icon,
   Building02Icon,
   Building03Icon,
-  CircleMinusIcon,
   Layers01Icon,
-  Unlink02Icon,
   UserArrowLeftRightIcon,
   UserCheck01Icon,
 } from "@hugeicons/core-free-icons";
+import { WEIGHMENT_TYPE_META } from "@/lib/record-types";
 import type { User } from "@/lib/schemas/users";
-import { formatUserOptions } from "@/lib/table/filter-helpers";
-import type { EntityMode } from "@/stores/use-mode-store";
+import { formatTypeOptions, formatUserOptions } from "@/lib/table/filter-helpers";
+import type { OperationalMode } from "@/lib/rbac";
 
-const WEIGHMENT_TYPE_OPTIONS: FacetedFilterOption[] = [
-  { label: "All types", value: "all", icon: Layers01Icon },
-  { label: "Inbound", value: "inbound", icon: ArrowDownRight01Icon },
-  { label: "Outbound", value: "outbound", icon: ArrowUpRight01Icon },
-  { label: "Void", value: "void", icon: CircleMinusIcon },
-];
-
-/** Only a plate correction on an automatic entry splits a weighment. */
-const SPLIT_OPTION: FacetedFilterOption = { label: "Split", value: "split", icon: Unlink02Icon };
+const WEIGHMENT_TYPE_OPTIONS = {
+  // Only a plate correction on an automatic entry splits a weighment.
+  automatic: formatTypeOptions(
+    WEIGHMENT_TYPE_META,
+    ["inbound", "outbound", "void", "split"],
+    "All types",
+  ),
+  manual: formatTypeOptions(WEIGHMENT_TYPE_META, ["inbound", "outbound", "void"], "All types"),
+};
 
 /** The weighments table's filters; manual weighments can also be filtered by their creators. */
 export function weighmentFilterConfigs(
-  mode: EntityMode,
+  mode: OperationalMode,
   inCenterOptions: FacetedFilterOption[],
   outCenterOptions: FacetedFilterOption[],
   users: Array<Pick<User, "id" | "name">>,
@@ -35,8 +32,7 @@ export function weighmentFilterConfigs(
     {
       key: "type",
       title: "Type",
-      options:
-        mode === "automatic" ? [...WEIGHMENT_TYPE_OPTIONS, SPLIT_OPTION] : WEIGHMENT_TYPE_OPTIONS,
+      options: WEIGHMENT_TYPE_OPTIONS[mode],
       categoryIcon: Layers01Icon,
     },
     {

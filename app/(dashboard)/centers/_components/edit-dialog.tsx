@@ -10,7 +10,7 @@ import {
   FormField,
   FormRequiredNotice,
   FormRootError,
-  setFormServerError,
+  reportFormServerError,
 } from "@/components/forms";
 import { FormDialogShell } from "@/components/dialogs/form-dialog-shell";
 import { Building01Icon } from "@hugeicons/core-free-icons";
@@ -62,10 +62,9 @@ function CenterEditForm({
       onClose();
       onSuccess();
     } catch (err: unknown) {
-      toast.add({
-        type: "error",
+      reportFormServerError(setError, err, {
         title: "Failed to update center",
-        description: setFormServerError(setError, err, "Failed to update center"),
+        fallback: "Failed to update center",
       });
     }
   };

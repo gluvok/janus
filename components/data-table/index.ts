@@ -1,7 +1,5 @@
 export { DataTableBulkActionsBar } from "./bulk-actions-bar";
 
-export { DataTableColumnHeader } from "./column-header";
-
 export {
   createSelectColumn,
   createIdColumn,
@@ -10,8 +8,6 @@ export {
 } from "./columns/base-columns";
 
 export { createCopyActionsColumn, createMenuActionsColumn } from "./columns/actions-columns";
-
-export { DEFAULT_COLUMN_METADATA } from "./columns/column-metadata";
 
 export { EDITED_ROW_CLASS, VOID_ROW_CLASS } from "./content";
 

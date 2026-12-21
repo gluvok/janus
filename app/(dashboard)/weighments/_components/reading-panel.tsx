@@ -5,12 +5,14 @@ import { FieldGroup } from "@/components/ui/field";
 import type { FacetedFilterOption } from "@/components/data-table";
 import { ReadingFields } from "@/components/records/reading-fields";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowDownRight01Icon, ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
+import { TONE_CLASSES } from "@/components/badges/tone-badge";
+import { DIRECTION_META } from "@/lib/record-types";
 import type { CreateManualWeighmentInput } from "@/lib/schemas/weighments";
+import type { Direction } from "@/lib/schemas/weighments/sides";
 import { cn } from "@/lib/utils";
 
 interface ReadingPanelProps {
-  direction: "in" | "out";
+  direction: Direction;
   control: Control<CreateManualWeighmentInput>;
   centerOptions: FacetedFilterOption[];
   disabled: boolean;
@@ -26,6 +28,7 @@ export function ReadingPanel({
   onCompressingChange,
 }: ReadingPanelProps) {
   const isIn = direction === "in";
+  const { label, icon, tone } = DIRECTION_META[direction];
   const titleId = `manual-${direction}-panel-title`;
 
   return (
@@ -37,19 +40,14 @@ export function ReadingPanel({
         <span
           className={cn(
             "flex size-7 shrink-0 items-center justify-center rounded-md border",
-            isIn
-              ? "border-primary/25 bg-primary/10 text-primary"
-              : "border-terracotta/25 bg-terracotta/10 text-terracotta",
+            TONE_CLASSES[tone],
           )}
         >
-          <HugeiconsIcon
-            icon={isIn ? ArrowDownRight01Icon : ArrowUpRight01Icon}
-            className="size-4"
-          />
+          <HugeiconsIcon icon={icon} className="size-4" />
         </span>
         <div className="flex min-w-0 flex-col">
           <h3 id={titleId} className="text-xs font-semibold text-foreground">
-            {isIn ? "In reading" : "Out reading"}
+            {label} reading
           </h3>
           <p className="text-2xs text-muted-foreground">
             {isIn ? "When the vehicle arrives" : "When the vehicle leaves"}

@@ -5,7 +5,7 @@ export {
   IdName,
   PlateEditedNote,
   WeighmentSplitNote,
-  DetailsSectionTitle,
+  DetailsSection,
   DetailsFieldGroup,
 } from "./lines";
 export { DetailsFooter, DetailsFooterItem, DetailsTimestamps } from "./footer";

@@ -1,22 +1,14 @@
 import { UserEdit01Icon } from "@hugeicons/core-free-icons";
-import type { UserRole } from "@/lib/schemas/users";
-import type { ManualWeighment } from "@/lib/schemas/weighments";
+import type { UserReference } from "@/lib/schemas/users";
 import { cn } from "@/lib/utils";
 import { ReceiptRolePill } from "./role-pill";
 import { ReceiptIcon } from "./section";
-
-export interface CreatorMeta {
-  id: number;
-  name: string;
-  username: string;
-  role: UserRole;
-}
 
 export function CreatorAttribution({
   creator,
   withDivider = false,
 }: {
-  creator: CreatorMeta;
+  creator: UserReference;
   withDivider?: boolean;
 }) {
   return (
@@ -45,14 +37,4 @@ export function CreatorAttribution({
       <span className="font-mono text-2xs text-[#5f6558] truncate">@{creator.username}</span>
     </div>
   );
-}
-
-/** Who recorded one of a manual weighment's two readings. */
-export function weighmentCreator(weighment: ManualWeighment, direction: "in" | "out"): CreatorMeta {
-  return {
-    id: weighment[`${direction}_creator_id`],
-    name: weighment[`${direction}_creator_name`],
-    username: weighment[`${direction}_creator_username`],
-    role: weighment[`${direction}_creator_role`],
-  };
 }

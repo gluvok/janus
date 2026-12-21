@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { DataTableLayout, useDataTable, endpointFetcher } from "@/components/data-table";
-import { columns } from "./columns";
+import { columns, type CentersTableMeta } from "./columns";
 import { CenterEditDialog } from "./edit-dialog";
 import { type Center } from "@/lib/schemas/centers";
 import { useUserStore } from "@/stores/use-user-store";
@@ -21,7 +21,7 @@ export function CentersDataTable() {
     fetchData: endpointFetcher("/api/centers"),
     meta: {
       onEditCenter: canEdit ? setEditingCenter : undefined,
-    },
+    } satisfies CentersTableMeta,
   });
 
   return (

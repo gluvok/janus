@@ -10,7 +10,7 @@ import {
   DialogActionFooter,
   FormRootError,
   FormRequiredNotice,
-  setFormServerError,
+  reportFormServerError,
   VehicleNumberField,
 } from "@/components/forms";
 import { FormDialogShell } from "@/components/dialogs/form-dialog-shell";
@@ -93,8 +93,10 @@ function AddManualWeighmentForm({
       onClose();
       onSuccess();
     } catch (err: unknown) {
-      const message = setFormServerError(setError, err, "Failed to add manual weighment.");
-      toast.add({ type: "error", title: "Failed to add manual weighment", description: message });
+      reportFormServerError(setError, err, {
+        title: "Failed to add manual weighment",
+        fallback: "Failed to add manual weighment.",
+      });
     }
   };
 
