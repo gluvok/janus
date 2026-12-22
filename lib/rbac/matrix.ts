@@ -3,49 +3,33 @@ import type { UserRole } from "../schemas/users.ts";
 export type PlateEditPolicy = "none" | "once" | "multiple";
 export type OperationalMode = "automatic" | "manual";
 
+const roles = (...allowed: UserRole[]): readonly UserRole[] => allowed;
+
+const AUTOMATIC_PLATE_POLICY = {
+  admin: "multiple",
+  manager: "once",
+  operator: "once",
+} as const satisfies Record<UserRole, PlateEditPolicy>;
+
+const MANUAL_PLATE_POLICY = {
+  admin: "none",
+  manager: "none",
+  operator: "none",
+} as const satisfies Record<UserRole, PlateEditPolicy>;
+
+const RECORD_POLICY = {
+  void: roles("admin", "manager"),
+  createManual: roles("admin", "manager", "operator"),
+  correctPlate: { automatic: AUTOMATIC_PLATE_POLICY, manual: MANUAL_PLATE_POLICY },
+};
+
 export const RBAC_MATRIX = {
   // Every authenticated role can read everything; only writes are gated below.
-  users: {
-    manage: ["admin"] as readonly UserRole[],
-  },
-  centers: {
-    update: ["admin"] as readonly UserRole[],
-  },
-  factories: {
-    update: ["admin"] as readonly UserRole[],
-  },
-  entries: {
-    void: ["admin", "manager"] as readonly UserRole[],
-    createManual: ["admin", "manager", "operator"] as readonly UserRole[],
-    correctPlate: {
-      automatic: {
-        admin: "multiple",
-        manager: "once",
-        operator: "once",
-      } satisfies Record<UserRole, PlateEditPolicy>,
-      manual: {
-        admin: "none",
-        manager: "none",
-        operator: "none",
-      } satisfies Record<UserRole, PlateEditPolicy>,
-    },
-  },
-  weighments: {
-    void: ["admin", "manager"] as readonly UserRole[],
-    createManual: ["admin", "manager", "operator"] as readonly UserRole[],
-    correctPlate: {
-      automatic: {
-        admin: "multiple",
-        manager: "once",
-        operator: "once",
-      } satisfies Record<UserRole, PlateEditPolicy>,
-      manual: {
-        admin: "none",
-        manager: "none",
-        operator: "none",
-      } satisfies Record<UserRole, PlateEditPolicy>,
-    },
-  },
+  users: { manage: roles("admin") },
+  centers: { update: roles("admin") },
+  factories: { update: roles("admin") },
+  entries: RECORD_POLICY,
+  weighments: RECORD_POLICY,
 } as const;
 
 export function hasRoleAccess(

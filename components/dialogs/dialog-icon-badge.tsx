@@ -4,9 +4,11 @@ import type { AppIcon } from "@/lib/icons";
 export function DialogIconBadge({
   icon,
   variant = "primary",
+  iconClassName = "size-4",
 }: {
   icon: AppIcon;
   variant?: "primary" | "destructive";
+  iconClassName?: string;
 }) {
   return (
     <div
@@ -16,7 +18,7 @@ export function DialogIconBadge({
           : "flex size-7 shrink-0 items-center justify-center rounded-md border border-primary/20 bg-primary/10 text-primary"
       }
     >
-      <HugeiconsIcon icon={icon} className="size-4" />
+      <HugeiconsIcon icon={icon} className={iconClassName} />
     </div>
   );
 }

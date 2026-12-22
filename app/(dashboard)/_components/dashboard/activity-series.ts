@@ -1,4 +1,5 @@
 import type { ChartConfig } from "@/components/ui/chart";
+import { appIcons, type AppIcon } from "@/lib/icons";
 import type { DashboardStats, ModeStats } from "@/lib/schemas/dashboard";
 import type { OperationalMode } from "@/lib/rbac";
 import type { Direction } from "@/lib/schemas/weighments/sides";
@@ -32,37 +33,86 @@ function seriesKey(direction: Direction, mode: OperationalMode): SeriesKey {
   return `${direction}${mode === "automatic" ? "Automatic" : "Manual"}`;
 }
 
-/** The two series (in and out) for one capture mode. */
+/** One dashboard card: which stats it draws and the words for its two directions. */
+export interface ActivityChart {
+  title: string;
+  icon: AppIcon;
+  variant: "radial" | "pie";
+  /** Words for the two directions, drawn on the chart: "In"/"Out" or "Inbound"/"Outbound". */
+  words: [string, string];
+  keys: [keyof ModeStats, keyof ModeStats];
+  /** Net weight per direction. Only weighments carry weights. */
+  netKeys?: [keyof ModeStats, keyof ModeStats];
+}
+
+export const ACTIVITY_CHARTS: ActivityChart[] = [
+  {
+    title: "Entries",
+    icon: appIcons.entries,
+    variant: "radial",
+    words: ["In", "Out"],
+    keys: ["inEntries", "outEntries"],
+  },
+  {
+    title: "Weighments",
+    icon: appIcons.weighments,
+    variant: "pie",
+    words: ["Inbound", "Outbound"],
+    keys: ["inbound", "outbound"],
+    netKeys: ["inboundNet", "outboundNet"],
+  },
+];
+
+/** The two series (in and out) of one chart for one capture mode. */
 export function buildSeries(
   stats: DashboardStats,
   mode: OperationalMode,
-  /** Words for the two directions, drawn on the chart: "In"/"Out" or "Inbound"/"Outbound". */
-  [inWord, outWord]: [string, string],
-  inKey: keyof ModeStats,
-  outKey: keyof ModeStats,
-  inNetKey?: keyof ModeStats,
-  outNetKey?: keyof ModeStats,
+  { words, keys, netKeys }: ActivityChart,
 ): Series[] {
   const modeStats = stats[mode];
-  const values: Array<[SeriesKey, string, keyof ModeStats, keyof ModeStats | undefined]> = [
-    [seriesKey("in", mode), inWord, inKey, inNetKey],
-    [seriesKey("out", mode), outWord, outKey, outNetKey],
-  ];
-  return values.map(([key, name, countKey, netKey]) => ({
-    key,
-    name,
-    value: modeStats[countKey],
-    net: netKey && modeStats[netKey],
-    fill: `var(--color-${key})`,
-  }));
+  return (["in", "out"] as const).map((direction, index) => {
+    const key = seriesKey(direction, mode);
+    const netKey = netKeys?.[index];
+    return {
+      key,
+      name: words[index],
+      value: modeStats[keys[index]],
+      net: netKey && modeStats[netKey],
+      fill: `var(--color-${key})`,
+    };
+  });
 }
 
 /** Chart config for one capture mode's two series. */
-export function buildConfig(inLabel: string, outLabel: string, mode: OperationalMode): ChartConfig {
+export function buildConfig(
+  [inLabel, outLabel]: [string, string],
+  mode: OperationalMode,
+): ChartConfig {
   const inSeries = seriesKey("in", mode);
   const outSeries = seriesKey("out", mode);
   return {
     [inSeries]: { label: inLabel, color: SERIES_COLORS[inSeries] },
     [outSeries]: { label: outLabel, color: SERIES_COLORS[outSeries] },
+  };
+}
+
+/**
+ * Everything one card draws. The totals are summed from the series, so a heading never
+ * disagrees with its chart. `netTotal` stays undefined for a chart without weights, and every
+ * number is null until the first load finishes.
+ */
+export function buildChart(
+  stats: DashboardStats | null,
+  mode: OperationalMode,
+  chart: ActivityChart,
+) {
+  const series = stats && buildSeries(stats, mode, chart);
+  const sum = (pick: (item: Series) => number) =>
+    series && series.reduce((total, item) => total + pick(item), 0);
+  return {
+    config: buildConfig(chart.words, mode),
+    series,
+    total: sum((item) => item.value),
+    netTotal: chart.netKeys ? sum((item) => item.net ?? 0) : undefined,
   };
 }

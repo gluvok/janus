@@ -4,9 +4,9 @@ import type { AppIcon } from "@/lib/icons";
 import * as React from "react";
 import type { RowData } from "@tanstack/react-table";
 import { DataTableSearchInput } from "./search-input";
-import { DataTableRefreshButton } from "./refresh-button";
+import { RefreshButton } from "./refresh-button";
 import { DataTableViewOptions } from "./view-options";
-import type { FacetedFilterOption } from "./faceted-filter";
+import type { FacetedFilterOption } from "@/lib/table/filter-helpers";
 import { DataTableFilterRow } from "./filter-row";
 import { HeaderSearch } from "@/components/layout/header-search-slot";
 import type { UseDataTableReturn } from "@/hooks/data-table/use-data-table";
@@ -17,6 +17,8 @@ export interface DataTableFilterConfig {
   options: FacetedFilterOption[];
   categoryIcon: AppIcon;
 }
+
+const NO_FILTERS: DataTableFilterConfig[] = [];
 
 interface DataTableToolbarProps<TData extends RowData> {
   instance: UseDataTableReturn<TData>;
@@ -31,12 +33,10 @@ export function DataTableToolbar<TData extends RowData>({
   instance,
   searchPlaceholder,
   actions,
-  filterConfigs = [],
+  filterConfigs = NO_FILTERS,
   filtersLoading = false,
 }: DataTableToolbarProps<TData>) {
   const { table, search, setSearch, loading, isRefreshing, refresh } = instance;
-
-  const filtersReady = !filtersLoading;
 
   return (
     // A container, so the row lays out by the room the table really has: beside the sidebar a
@@ -58,7 +58,7 @@ export function DataTableToolbar<TData extends RowData>({
         <DataTableFilterRow
           instance={instance}
           filterConfigs={filterConfigs}
-          filtersReady={filtersReady}
+          filtersLoading={filtersLoading}
           className="order-3 w-full min-w-0 @2xl:order-2 @2xl:w-auto @2xl:flex-1"
         />
 
@@ -69,7 +69,7 @@ export function DataTableToolbar<TData extends RowData>({
             </div>
           )}
           <div className="ml-auto flex shrink-0 items-center gap-2">
-            <DataTableRefreshButton onClick={refresh} loading={loading || isRefreshing} />
+            <RefreshButton onClick={refresh} loading={loading || isRefreshing} />
             <DataTableViewOptions table={table} />
           </div>
         </div>

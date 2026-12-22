@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { StatusCodes } from "http-status-codes";
 import { SESSION_COOKIE_NAME, sha256Hex } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { assertSameOrigin, toErrorResponse } from "@/lib/api";
@@ -20,21 +19,16 @@ export async function POST(request: Request) {
     const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
 
     if (token) {
-      const tokenHash = sha256Hex(token);
       // supabase-js reports a failed delete in `error` rather than throwing. The row would
       // stay valid until it expires, so it must at least be logged.
-      const { error } = await supabase.from("sessions").delete().eq("token_hash", tokenHash);
+      const { error } = await supabase.from("sessions").delete().eq("token_hash", sha256Hex(token));
       if (error) console.error("[POST /api/auth/logout] Session delete failed:", error);
     }
   } catch (err: unknown) {
     console.error("[POST /api/auth/logout] Cleanup error:", err);
   }
 
-  const response = NextResponse.json(
-    { message: "Logged out successfully" },
-    { status: StatusCodes.OK },
-  );
-
+  const response = NextResponse.json({ message: "Logged out successfully" });
   response.cookies.delete(SESSION_COOKIE_NAME);
 
   return response;

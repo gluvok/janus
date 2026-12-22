@@ -46,7 +46,7 @@ export function AccountForm({
       updatedUser = res.data.data;
     } catch (err: unknown) {
       reportFormServerError(setError, err, {
-        title: "Update failed",
+        title: "Update Failed",
         fallback: "Failed to update profile.",
       });
       return;
@@ -57,7 +57,7 @@ export function AccountForm({
     onSaved?.();
     toast.add({
       type: "success",
-      title: "Profile updated",
+      title: "Profile Updated",
       description: "Your profile details have been saved successfully.",
     });
     onClose();

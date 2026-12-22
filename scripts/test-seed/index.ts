@@ -1,7 +1,3 @@
-/**
- * Master orchestrator for the modular high-volume test database seeder.
- */
-
 import { SUPABASE_URL } from "../supabase.ts";
 import { clearDatabase } from "./clear.ts";
 import { cleanTarget } from "./confirm-clean.ts";
@@ -25,14 +21,11 @@ async function main() {
     await clearDatabase();
   }
 
-  // 1. Factories
   const { primaryFactoryId, secondaryFactoryId } = await seedFactories();
 
-  // 2. Users
   const userMap = await seedUsers({ primaryFactoryId, secondaryFactoryId });
 
-  // 3. Centers
-  const { primaryCenterIds, secondaryCenterIds, centerNameMap } = await seedCenters({
+  const { primaryCenterIds, secondaryCenterIds } = await seedCenters({
     primaryFactoryId,
     secondaryFactoryId,
   });
@@ -43,16 +36,12 @@ async function main() {
     userMap,
     primaryCenterIds,
     secondaryCenterIds,
-    centerNameMap,
   };
 
-  // 4. Raw Scale Entries (Automatic & Manual)
   const { automatic, manual } = await seedEntries(ctx);
 
-  // 5. Weighments Pairs (Trigger-driven gross/tare/type computation)
   const weighments = await seedWeighments({ automatic, manual });
 
-  // 6. Changes (voids & plate corrections on a few of the records above)
   await seedChanges({ ctx, entries: { automatic, manual }, weighments });
 
   console.log("\n=================================================");

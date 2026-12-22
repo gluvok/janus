@@ -11,20 +11,20 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
 } from "@/components/ui/sidebar";
 import { type NavItem } from "@/lib/navigation";
+import { openSystemDialog } from "@/stores/use-shell-dialog-store";
+import { useCloseMobileSidebar } from "./use-close-mobile-sidebar";
 
 interface NavGroupProps {
   label: string;
   items: NavItem[];
-  onItemClick?: (item: NavItem) => void;
   className?: string;
 }
 
-export function NavGroup({ label, items, onItemClick, className }: NavGroupProps) {
+export function NavGroup({ label, items, className }: NavGroupProps) {
   const pathname = usePathname();
-  const { isMobile, setOpenMobile } = useSidebar();
+  const closeMobileSidebar = useCloseMobileSidebar();
 
   return (
     <SidebarGroup className={className}>
@@ -42,8 +42,8 @@ export function NavGroup({ label, items, onItemClick, className }: NavGroupProps
               <SidebarMenuItem key={item.title}>
                 <SidebarMenuButton
                   onClick={() => {
-                    if (isMobile) setOpenMobile(false);
-                    if (isAction) onItemClick?.(item);
+                    closeMobileSidebar();
+                    if (isAction) openSystemDialog(item.url);
                   }}
                   {...(!isAction && { render: <Link href={item.url} /> })}
                   isActive={isActive}

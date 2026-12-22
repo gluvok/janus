@@ -1,52 +1,43 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, test, vi } from "vitest";
 import { ApiKeySection } from "@/components/layout/dialogs/settings/api-key-section";
 import { http } from "@/lib/http";
 import { downloadFile } from "@/lib/download-file";
-import { copyToClipboard } from "@/components/data-table/row-actions/copy-to-clipboard";
+import { copyToClipboard } from "@/lib/copy-to-clipboard";
 import { factoryStore } from "@/stores/use-factory-store";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
+import { newQueryClient, renderWithClient } from "./helpers/query-client.tsx";
+import { sampleFactory } from "./validation/fixtures.ts";
 
 vi.mock("@/lib/download-file", () => ({ downloadFile: vi.fn() }));
-vi.mock("@/components/data-table/row-actions/copy-to-clipboard", () => ({
+vi.mock("@/lib/copy-to-clipboard", () => ({
   copyToClipboard: vi.fn(),
 }));
 
-afterEach(cleanup);
-
-const factory = {
-  id: 7,
-  name: "Acme Sugar Mill",
-  receipt_images_per_row: 2,
-  created_at: "2026-12-01T00:00:00Z",
-  updated_at: "2026-12-01T00:00:00Z",
-};
+// The download's file name comes from the factory name.
+const factory = { ...sampleFactory, name: "Acme Sugar Mill" };
 const KEY = "a".repeat(64);
 
 let queryClient: QueryClient;
 beforeEach(() => {
   factoryStore.getState().setFactory(factory);
-  queryClient = new QueryClient();
+  queryClient = newQueryClient();
   queryClient.setQueryData(queryKeys.me, { user: { id: 1 }, factory });
 });
 
-const renderSection = () =>
-  render(
-    <QueryClientProvider client={queryClient}>
-      <ApiKeySection factory={factory} />
-    </QueryClientProvider>,
-  );
+async function openConfirm() {
+  renderWithClient(<ApiKeySection factory={factory} />, queryClient);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: /regenerate/i })));
+  return screen.findByRole("dialog", { name: /regenerate api key/i });
+}
 
 async function regenerate() {
-  renderSection();
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: /regenerate/i })));
-  const confirm = await screen.findByRole("dialog", { name: /regenerate api key/i });
-  const confirmButton = Array.from(confirm.querySelectorAll("button")).find(
-    (button) => button.textContent?.trim() === "Regenerate",
+  const confirm = await openConfirm();
+  await act(async () =>
+    fireEvent.click(within(confirm).getByRole("button", { name: "Regenerate" })),
   );
-  await act(async () => fireEvent.click(confirmButton as HTMLElement));
 }
 
 test("confirming shows the new key once, with copy and download", async () => {
@@ -87,9 +78,7 @@ test("a failed regeneration keeps the confirm dialog open with the reason, and s
 
 test("cancelling the confirm sends nothing", async () => {
   const post = vi.spyOn(http, "post");
-  renderSection();
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: /regenerate/i })));
-  await screen.findByRole("dialog", { name: /regenerate api key/i });
+  await openConfirm();
 
   await act(async () => fireEvent.click(screen.getByRole("button", { name: /cancel/i })));
 

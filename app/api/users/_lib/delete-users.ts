@@ -4,7 +4,8 @@ import { internalError, PG_FOREIGN_KEY_VIOLATION, ServiceError } from "@/lib/api
 import { ADMIN_ROLE } from "@/lib/schemas/users";
 
 /**
- * Hard-deletes user accounts in a single batch operation with ON DELETE RESTRICT protection.
+ * Deletes only accounts nothing points at: the RESTRICT foreign keys refuse the rest, so the
+ * records they made keep their author.
  */
 export async function deleteUserAccounts(targetIds: number[], factoryId: number) {
   const { data: adminTargets, error: adminLookupErr } = await supabase

@@ -6,12 +6,10 @@ import {
   accountPasswordFailureLimiter,
   accountReadLimiter,
   accountUpdateLimiter,
-  assertNotBlocked,
-  clearFailures,
-  recordFailure,
+  checkWithFailureLimit,
 } from "@/lib/rate-limit";
 import { supabase } from "@/lib/supabase";
-import { createSession, getSessionCookieOptions } from "@/lib/auth";
+import { startSession } from "@/lib/auth";
 import { updateUserAccount } from "@/app/api/users/_lib/update-user";
 import { createUpdateMeSchema } from "@/lib/schemas/users";
 
@@ -56,15 +54,14 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
     }
 
     // Five wrong current passwords lock credential changes for 15 minutes.
-    const failureKey = String(context.user.id);
-    await assertNotBlocked(accountPasswordFailureLimiter, failureKey);
-
-    const isCurrentPasswordValid = await argon2.verify(existingUser.password_hash, currentPassword);
+    const isCurrentPasswordValid = await checkWithFailureLimit(
+      accountPasswordFailureLimiter,
+      String(context.user.id),
+      () => argon2.verify(existingUser.password_hash, currentPassword),
+    );
     if (!isCurrentPasswordValid) {
-      await recordFailure(accountPasswordFailureLimiter, failureKey);
       throw new ServiceError("Current password is incorrect.", StatusCodes.BAD_REQUEST);
     }
-    await clearFailures(accountPasswordFailureLimiter, failureKey);
   }
 
   const updated = await updateUserAccount(
@@ -84,11 +81,7 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
   });
 
   if (isCredentialChange) {
-    const { token, expiresAt } = await createSession(updated.id);
-    response.cookies.set({
-      value: token,
-      ...getSessionCookieOptions(expiresAt),
-    });
+    await startSession(response, updated.id);
   }
 
   return response;

@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { Download01Icon, Loading03Icon } from "@hugeicons/core-free-icons";
+import { Download01Icon } from "@hugeicons/core-free-icons";
+import { BusyIcon } from "../busy-icon";
 
 /** The details dialog's Download PDF button; when downloading is unavailable it reads as muted. */
 export function DownloadPdfButton({
@@ -23,9 +23,10 @@ export function DownloadPdfButton({
       aria-disabled={unavailable || undefined}
       className={cn("h-8 gap-1.5 text-xs", unavailable && "text-muted-foreground")}
     >
-      <HugeiconsIcon
-        icon={isDownloading ? Loading03Icon : Download01Icon}
-        className={cn("size-3.5", !unavailable && "text-primary", isDownloading && "animate-spin")}
+      <BusyIcon
+        icon={Download01Icon}
+        busy={isDownloading}
+        className={cn(!unavailable && "text-primary")}
         data-icon="inline-start"
       />
       <span>{isDownloading ? "Preparing…" : "Download PDF"}</span>

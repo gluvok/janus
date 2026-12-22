@@ -6,7 +6,6 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "@/components/ui/toast";
 import { FieldGroup } from "@/components/ui/field";
-import type { FacetedFilterOption } from "@/components/data-table";
 import {
   DialogActionFooter,
   FormRootError,
@@ -15,6 +14,7 @@ import {
   VehicleNumberField,
 } from "@/components/forms";
 import { FormDialogShell } from "@/components/dialogs/form-dialog-shell";
+import type { AddManualDialogProps } from "@/components/records/table/types";
 import { ReadingFields } from "@/components/records/reading-fields";
 import { toFormData } from "@/lib/form-data";
 import { appIcons } from "@/lib/icons";
@@ -24,18 +24,7 @@ import {
   type EntryType,
 } from "@/lib/schemas/entries";
 
-interface AddManualEntryDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  centerOptions: FacetedFilterOption[];
-  onSuccess: () => void;
-}
-
-export function AddManualEntryDialog({
-  open,
-  onOpenChange,
-  ...formProps
-}: AddManualEntryDialogProps) {
+export function AddManualEntryDialog({ open, onOpenChange, ...formProps }: AddManualDialogProps) {
   return (
     <FormDialogShell
       open={open}
@@ -62,7 +51,7 @@ function AddManualEntryForm({
   centerOptions,
   onSuccess,
   onClose,
-}: Pick<AddManualEntryDialogProps, "centerOptions" | "onSuccess"> & { onClose: () => void }) {
+}: Pick<AddManualDialogProps, "centerOptions" | "onSuccess"> & { onClose: () => void }) {
   const {
     control,
     handleSubmit,
@@ -75,30 +64,26 @@ function AddManualEntryForm({
   const [isCompressing, setIsCompressing] = useState(false);
 
   const onSubmit = async (values: CreateManualEntryInput) => {
-    let created: { entry_id: number; type: EntryType; weighment_id: number | null };
     try {
-      const response = await http.post<{ data: typeof created }>(
-        "/api/entries/manual",
-        toFormData(values),
-      );
-      created = response.data.data;
+      const { data: response } = await http.post<{
+        data: { entry_id: number; type: EntryType; weighment_id: number | null };
+      }>("/api/entries/manual", toFormData(values));
+      const created = response.data;
+      toast.add({
+        type: "success",
+        title: "Manual Entry Added",
+        description: created.weighment_id
+          ? `Entry #${created.entry_id} recorded as out and paired into Weighment #${created.weighment_id}.`
+          : `Entry #${created.entry_id} recorded as an in entry for ${values.vehicle_number}.`,
+      });
+      onClose();
+      onSuccess();
     } catch (err: unknown) {
       reportFormServerError(setError, err, {
-        title: "Failed to add manual entry",
+        title: "Failed to Add Manual Entry",
         fallback: "Failed to add manual entry.",
       });
-      return;
     }
-
-    toast.add({
-      type: "success",
-      title: "Manual entry added",
-      description: created.weighment_id
-        ? `Entry #${created.entry_id} recorded as out and paired into Weighment #${created.weighment_id}.`
-        : `Entry #${created.entry_id} recorded as an in entry for ${values.vehicle_number}.`,
-    });
-    onClose();
-    onSuccess();
   };
 
   return (

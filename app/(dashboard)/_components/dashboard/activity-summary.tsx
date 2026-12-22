@@ -2,16 +2,13 @@
 
 import * as React from "react";
 import dynamic from "next/dynamic";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { RefreshIcon } from "@hugeicons/core-free-icons";
 import { ErrorBoundary } from "react-error-boundary";
-import { Button } from "@/components/ui/button";
 import { DatePickerWithRange } from "@/components/data-table/date-range-picker/date-range-picker";
-import { cn, getErrorMessage } from "@/lib/utils";
-import { appIcons } from "@/lib/icons";
+import { RefreshButton } from "@/components/data-table/toolbar/refresh-button";
+import { getErrorMessage } from "@/lib/utils";
 import { useModeStore } from "@/stores/use-mode-store";
 import { useDashboardRangeStore } from "@/stores/use-dashboard-range-store";
-import { buildConfig, buildSeries } from "./activity-series";
+import { ACTIVITY_CHARTS, buildChart } from "./activity-series";
 import { ActivityError } from "./activity-error";
 import { describeRange, formatLocalDay, parseLocalDay, rangeFromDays } from "./day-range";
 import { useDashboardStats } from "./use-dashboard-stats";
@@ -40,9 +37,8 @@ export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
 
   const mode = useModeStore((state) => state.modes.dashboard);
   const query = useDashboardStats(range);
-  const stats = query.data ?? null;
   // Both modes arrive in one response, so switching mode redraws without refetching.
-  const modeStats = stats?.[mode] ?? null;
+  const stats = query.data ?? null;
   const isLoading = query.isFetching;
   const error =
     query.isError && !isLoading
@@ -76,20 +72,13 @@ export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
                 )
               }
             />
-            <Button
-              variant="outline"
-              size="sm"
+            <RefreshButton
               onClick={reload}
-              disabled={isLoading}
-              aria-label="Refresh dashboard"
-              className="h-8 shrink-0 gap-1 px-2.5 text-2xs text-muted-foreground hover:text-foreground"
-            >
-              <HugeiconsIcon
-                icon={RefreshIcon}
-                className={cn("size-3.5 shrink-0", isLoading && "animate-spin text-primary")}
-              />
-              <span className="hidden sm:inline">Refresh</span>
-            </Button>
+              loading={isLoading}
+              ariaLabel="Refresh dashboard"
+              className="h-8 px-2.5"
+              labelClassName="hidden sm:inline"
+            />
           </div>
         </div>
       </div>
@@ -98,40 +87,17 @@ export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
         <ActivityError message={error} onRetry={reload} />
       ) : (
         <div aria-busy={isLoading} className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
-          <ErrorBoundary resetKeys={chartResetKeys} fallback={chartError}>
-            <ChartPanel
-              title="Entries"
-              icon={appIcons.entries}
-              variant="radial"
-              config={buildConfig("In", "Out", mode)}
-              series={stats && buildSeries(stats, mode, ["In", "Out"], "inEntries", "outEntries")}
-              total={modeStats && modeStats.inEntries + modeStats.outEntries}
-              loading={isLoading}
-            />
-          </ErrorBoundary>
-          <ErrorBoundary resetKeys={chartResetKeys} fallback={chartError}>
-            <ChartPanel
-              title="Weighments"
-              icon={appIcons.weighments}
-              variant="pie"
-              config={buildConfig("Inbound", "Outbound", mode)}
-              series={
-                stats &&
-                buildSeries(
-                  stats,
-                  mode,
-                  ["Inbound", "Outbound"],
-                  "inbound",
-                  "outbound",
-                  "inboundNet",
-                  "outboundNet",
-                )
-              }
-              total={modeStats && modeStats.inbound + modeStats.outbound}
-              netTotal={modeStats && modeStats.inboundNet + modeStats.outboundNet}
-              loading={isLoading}
-            />
-          </ErrorBoundary>
+          {ACTIVITY_CHARTS.map((chart) => (
+            <ErrorBoundary key={chart.title} resetKeys={chartResetKeys} fallback={chartError}>
+              <ChartPanel
+                title={chart.title}
+                icon={chart.icon}
+                variant={chart.variant}
+                {...buildChart(stats, mode, chart)}
+                loading={isLoading}
+              />
+            </ErrorBoundary>
+          ))}
         </div>
       )}
     </section>

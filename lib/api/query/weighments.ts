@@ -45,62 +45,64 @@ const ALLOWED_MANUAL_WEIGHMENT_SORT_COLUMNS = [
 
 type ManualWeighmentSortColumn = (typeof ALLOWED_MANUAL_WEIGHMENT_SORT_COLUMNS)[number];
 
-export async function executeAutomaticWeighmentsQuery(
+const AUTOMATIC_WEIGHMENT_QUERY = {
+  table: "automatic_weighments_view",
+  select: AUTOMATIC_WEIGHMENT_SELECT_PROJECTION,
+  allowedSortColumns: ALLOWED_AUTOMATIC_WEIGHMENT_SORT_COLUMNS,
+  defaultSort: { col: "created_at", ascending: false },
+  searchColumns: ["vehicle_number"],
+  relationSearch: [
+    { idColumn: "in_center_id", source: "centers" },
+    { idColumn: "out_center_id", source: "centers" },
+  ],
+  integerColumns: ["id"],
+  numericColumns: ["net", "gross", "tare"],
+  enumColumns: [{ column: "type", values: WEIGHMENT_TYPES }],
+  integerFilterColumns: ["id", "in_center_id", "out_center_id"],
+  enumFilterColumns: [{ column: "type", values: WEIGHMENT_TYPES }],
+} as const;
+
+/** The automatic read plus who typed each side in. */
+const MANUAL_WEIGHMENT_QUERY = {
+  ...AUTOMATIC_WEIGHMENT_QUERY,
+  table: "manual_weighments_view",
+  select: MANUAL_WEIGHMENT_SELECT_PROJECTION,
+  allowedSortColumns: ALLOWED_MANUAL_WEIGHMENT_SORT_COLUMNS,
+  relationSearch: [
+    ...AUTOMATIC_WEIGHMENT_QUERY.relationSearch,
+    { idColumn: "in_creator_id", source: "users" },
+    { idColumn: "out_creator_id", source: "users" },
+  ],
+  enumColumns: [
+    ...AUTOMATIC_WEIGHMENT_QUERY.enumColumns,
+    { column: "in_creator_role", values: USER_ROLES },
+    { column: "out_creator_role", values: USER_ROLES },
+  ],
+  integerFilterColumns: [
+    ...AUTOMATIC_WEIGHMENT_QUERY.integerFilterColumns,
+    "in_creator_id",
+    "out_creator_id",
+  ],
+} as const;
+
+export function executeAutomaticWeighmentsQuery(
   request: Request,
   factoryId: number,
 ): Promise<NextResponse> {
   return executePaginatedEntityQuery<AutomaticWeighmentSortColumn, AutomaticWeighment>({
     request,
     factoryId,
-    table: "automatic_weighments_view",
-    select: AUTOMATIC_WEIGHMENT_SELECT_PROJECTION,
-    allowedSortColumns: ALLOWED_AUTOMATIC_WEIGHMENT_SORT_COLUMNS,
-    defaultSort: { col: "created_at", ascending: false },
-    searchColumns: ["vehicle_number"],
-    relationSearch: [
-      { idColumn: "in_center_id", source: "centers" },
-      { idColumn: "out_center_id", source: "centers" },
-    ],
-    integerColumns: ["id"],
-    numericColumns: ["net", "gross", "tare"],
-    enumColumns: [{ column: "type", values: WEIGHMENT_TYPES }],
-    integerFilterColumns: ["id", "in_center_id", "out_center_id"],
-    enumFilterColumns: [{ column: "type", values: WEIGHMENT_TYPES }],
+    ...AUTOMATIC_WEIGHMENT_QUERY,
   });
 }
 
-export async function executeManualWeighmentsQuery(
+export function executeManualWeighmentsQuery(
   request: Request,
   factoryId: number,
 ): Promise<NextResponse> {
   return executePaginatedEntityQuery<ManualWeighmentSortColumn, ManualWeighment>({
     request,
     factoryId,
-    table: "manual_weighments_view",
-    select: MANUAL_WEIGHMENT_SELECT_PROJECTION,
-    allowedSortColumns: ALLOWED_MANUAL_WEIGHMENT_SORT_COLUMNS,
-    defaultSort: { col: "created_at", ascending: false },
-    searchColumns: ["vehicle_number"],
-    relationSearch: [
-      { idColumn: "in_center_id", source: "centers" },
-      { idColumn: "out_center_id", source: "centers" },
-      { idColumn: "in_creator_id", source: "users" },
-      { idColumn: "out_creator_id", source: "users" },
-    ],
-    integerColumns: ["id"],
-    numericColumns: ["net", "gross", "tare"],
-    enumColumns: [
-      { column: "type", values: WEIGHMENT_TYPES },
-      { column: "in_creator_role", values: USER_ROLES },
-      { column: "out_creator_role", values: USER_ROLES },
-    ],
-    integerFilterColumns: [
-      "id",
-      "in_center_id",
-      "out_center_id",
-      "in_creator_id",
-      "out_creator_id",
-    ],
-    enumFilterColumns: [{ column: "type", values: WEIGHMENT_TYPES }],
+    ...MANUAL_WEIGHMENT_QUERY,
   });
 }

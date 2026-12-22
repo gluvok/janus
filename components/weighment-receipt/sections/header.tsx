@@ -2,14 +2,10 @@ import type * as React from "react";
 import { Calendar01Icon } from "@hugeicons/core-free-icons";
 import { formatDateTime } from "@/lib/utils";
 import type { Factory } from "@/lib/schemas/factory";
-import type { WeighmentType } from "@/lib/schemas/weighments";
-import type { OperationalMode } from "@/lib/rbac";
-import { recordLabel } from "@/lib/record-kind";
-import { ReceiptDirectionBadge, ReceiptModeBadge } from "./badges";
 import { ReceiptBranding } from "./branding";
 import { ReceiptIcon } from "./section";
 
-interface BaseReceiptHeaderProps {
+interface ReceiptHeaderProps {
   factory: Factory;
   /** Kind of document, shown in the title band, e.g. "Weighment Slip". */
   documentTitle: string;
@@ -18,13 +14,13 @@ interface BaseReceiptHeaderProps {
   badges: React.ReactNode;
 }
 
-function BaseReceiptHeader({
+export function ReceiptHeader({
   factory,
   documentTitle,
   titleLabel,
   createdAt,
   badges,
-}: BaseReceiptHeaderProps) {
+}: ReceiptHeaderProps) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-start justify-between gap-4">
@@ -40,65 +36,13 @@ function BaseReceiptHeader({
       </div>
 
       <div className="flex items-end justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <span className="font-heading text-lg leading-tight font-bold tracking-tight text-[#1f241d]">
-            {documentTitle}
-          </span>
-        </div>
+        <span className="font-heading text-lg leading-tight font-bold tracking-tight text-[#1f241d]">
+          {documentTitle}
+        </span>
         <span className="font-mono text-sm font-bold text-[#4a6741] tabular-nums">
           {titleLabel}
         </span>
       </div>
     </div>
-  );
-}
-
-interface WeighmentReceiptHeaderProps {
-  id: number;
-  type: WeighmentType;
-  createdAt: string;
-  factory: Factory;
-  mode: OperationalMode;
-}
-
-export function WeighmentReceiptHeader({
-  id,
-  type,
-  createdAt,
-  factory,
-  mode,
-}: WeighmentReceiptHeaderProps) {
-  return (
-    <BaseReceiptHeader
-      factory={factory}
-      documentTitle="Weighment Slip"
-      titleLabel={`Slip #${id}`}
-      createdAt={createdAt}
-      badges={
-        <div className="flex items-center gap-1.5">
-          <ReceiptModeBadge mode={mode} />
-          <ReceiptDirectionBadge type={type} />
-        </div>
-      }
-    />
-  );
-}
-
-interface EntryReceiptHeaderProps {
-  id: number;
-  mode: OperationalMode;
-  createdAt: string;
-  factory: Factory;
-}
-
-export function EntryReceiptHeader({ id, mode, createdAt, factory }: EntryReceiptHeaderProps) {
-  return (
-    <BaseReceiptHeader
-      factory={factory}
-      documentTitle="Entry Slip"
-      titleLabel={recordLabel("entry", id)}
-      createdAt={createdAt}
-      badges={<ReceiptModeBadge mode={mode} />}
-    />
   );
 }

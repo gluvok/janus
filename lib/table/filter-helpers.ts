@@ -1,8 +1,37 @@
 import { Layers01Icon } from "@hugeicons/core-free-icons";
-import type { FacetedFilterOption } from "@/components/data-table";
 import { appIcons, type AppIcon } from "@/lib/icons";
 import type { Center } from "@/lib/schemas/centers";
 import type { User } from "@/lib/schemas/users";
+
+/** One choice of a filter or picker; `idPrefix` (e.g. "#12") is shown before the label. */
+export interface FacetedFilterOption {
+  label: string;
+  value: string;
+  icon?: AppIcon;
+  idPrefix?: string;
+}
+
+/** The value of a filter with nothing picked, and of the option that stands for it. */
+export const ALL_FILTER = "all";
+
+/** The options that can actually be picked, without the "all" one. */
+export function selectableOptions(options: FacetedFilterOption[]): FacetedFilterOption[] {
+  return options.filter((option) => option.value !== ALL_FILTER);
+}
+
+/** The ids picked in a saved multi-select value, a comma-separated list or `"all"`. */
+export function parseFilterIds(value: string | undefined): string[] {
+  return value && value !== ALL_FILTER ? value.split(",").filter(Boolean) : [];
+}
+
+/** How a combobox names, keys and compares options, so typing "#12" or a name finds it. */
+export const optionComboboxProps = {
+  itemToStringLabel: (option: FacetedFilterOption | null) =>
+    option ? (option.idPrefix ? `${option.idPrefix} ${option.label}` : option.label) : "",
+  itemToStringValue: (option: FacetedFilterOption | null) => (option ? option.value : ""),
+  isItemEqualToValue: (a: FacetedFilterOption | null, b: FacetedFilterOption | null) =>
+    a?.value === b?.value,
+};
 
 function formatEntityOptions<T extends { id: number; name: string }>(
   items: T[],
@@ -10,7 +39,7 @@ function formatEntityOptions<T extends { id: number; name: string }>(
   icon: FacetedFilterOption["icon"],
 ): FacetedFilterOption[] {
   return [
-    { label: `All ${title}`, value: "all", icon },
+    { label: `All ${title}`, value: ALL_FILTER, icon },
     ...items.map((item) => ({
       idPrefix: `#${item.id}`,
       label: item.name,
@@ -40,7 +69,7 @@ export function formatTypeOptions<K extends string>(
   allLabel: string,
 ): FacetedFilterOption[] {
   return [
-    { label: allLabel, value: "all", icon: Layers01Icon },
+    { label: allLabel, value: ALL_FILTER, icon: Layers01Icon },
     ...values.map((value) => ({ label: meta[value].label, value, icon: meta[value].icon })),
   ];
 }
@@ -51,11 +80,10 @@ export function formatTypeOptions<K extends string>(
  * removes nothing.
  */
 export function prunedFilterValue(value: string, options: FacetedFilterOption[]): string | null {
-  if (value === "all") return null;
-  const listed = new Set(options.filter((o) => o.value !== "all").map((o) => o.value));
-  if (listed.size === 0) return null;
-  const ids = value.split(",").filter(Boolean);
+  const ids = parseFilterIds(value);
+  const listed = new Set(selectableOptions(options).map((o) => o.value));
+  if (ids.length === 0 || listed.size === 0) return null;
   const kept = ids.filter((id) => listed.has(id));
   if (kept.length === ids.length) return null;
-  return kept.length ? kept.join(",") : "all";
+  return kept.length ? kept.join(",") : ALL_FILTER;
 }

@@ -1,30 +1,15 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { sha256Hex } from "../lib/auth/hash.ts";
 import { supabase } from "../lib/supabase.ts";
-import { centerNames, nextCenterNumber } from "../lib/schemas/onboarding.ts";
+import { ADMIN_PASSWORD, adminPanelRequest } from "./helpers/requests.ts";
 
-vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 vi.mock("@/lib/supabase", () => ({ supabase: { rpc: vi.fn(), from: vi.fn() } }));
 
 const { POST } = await import("../app/api/quiet-harbor-gate/factories/centers/route.ts");
 const { GET } = await import("../app/api/quiet-harbor-gate/factories/route.ts");
 
-let ip = 0;
-const request = (method: string, path: string, body?: unknown, password = "correct horse") =>
-  new Request(`http://mesto.example/api/quiet-harbor-gate/${path}`, {
-    method,
-    headers: {
-      host: "mesto.example",
-      origin: "http://mesto.example",
-      "content-type": "application/json",
-      "x-admin-password": password,
-      // Each request comes from its own address, so the admin limiter never trips.
-      "x-forwarded-for": `198.51.100.${++ip}`,
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
 const add = (body: unknown, password?: string) =>
-  POST(request("POST", "factories/centers", body, password));
+  POST(adminPanelRequest("POST", "factories/centers", body, password));
 
 type DbError = { code: string; message: string } | null;
 
@@ -57,47 +42,7 @@ function mockDb({
 }
 
 beforeEach(() => {
-  vi.stubEnv("ADMIN_PANEL_PASSWORD", "correct horse");
-});
-
-describe("nextCenterNumber", () => {
-  test("starts at 1 when no center is numbered", () => {
-    expect(nextCenterNumber("Acme", [])).toBe(1);
-    expect(nextCenterNumber("Acme", ["Main gate", "North yard"])).toBe(1);
-  });
-
-  test("continues after the highest number, in either name form", () => {
-    expect(nextCenterNumber("Acme", ["Center 1 of Acme", "Center 3 of Acme"])).toBe(4);
-    expect(nextCenterNumber("Acme", ["Center 2 of Acme", "Center 7"])).toBe(8);
-  });
-
-  test("ignores centers named after another factory and huge renamed numbers", () => {
-    expect(
-      nextCenterNumber("Acme", [
-        "Center 2 of Acme",
-        "Center 9 of Acme Old",
-        "Center 9007199254740993 of Acme",
-      ]),
-    ).toBe(3);
-  });
-
-  test("treats regex characters in the factory name literally", () => {
-    expect(nextCenterNumber("A.B (Pvt)", ["Center 4 of A.B (Pvt)", "Center 8 of AxB (Pvt)"])).toBe(
-      5,
-    );
-    expect(nextCenterNumber("C++ Mills", ["Center 2 of C++ Mills"])).toBe(3);
-  });
-});
-
-describe("centerNames", () => {
-  test("numbers from the given start", () => {
-    expect(centerNames("Acme", 2, 4)).toEqual(["Center 4 of Acme", "Center 5 of Acme"]);
-  });
-
-  test("drops the factory name when the full name would pass 50 characters", () => {
-    const longName = "A".repeat(40);
-    expect(centerNames(longName, 1, 1)).toEqual(["Center 1"]);
-  });
+  vi.stubEnv("ADMIN_PANEL_PASSWORD", ADMIN_PASSWORD);
 });
 
 describe("POST /api/quiet-harbor-gate/factories/centers", () => {
@@ -190,7 +135,7 @@ describe("GET /api/quiet-harbor-gate/factories", () => {
       }),
     })) as never);
 
-    const res = await GET(request("GET", "factories"));
+    const res = await GET(adminPanelRequest("GET", "factories"));
 
     expect(res.status).toBe(200);
     expect((await res.json()).data).toEqual([

@@ -1,4 +1,4 @@
-import { getDefaultTableState, type TableItemState } from "@/lib/table/strategy";
+import { getDefaultTableState, type TableItemState } from "@/lib/table/defaults";
 
 /**
  * Restores saved table state over the defaults, slice by slice, so a setting added since the

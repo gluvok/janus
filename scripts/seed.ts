@@ -7,107 +7,9 @@
  */
 
 import argon2 from "argon2";
-import * as z from "zod";
 import { SUPABASE_URL, supabase } from "./supabase.ts";
 import { newApiKey, sha256Hex } from "../lib/auth/hash.ts";
-import { passwordSchema } from "../lib/schemas/users.ts";
-
-const cliOptionsSchema = z.strictObject({
-  factory: z.string().trim().min(1).optional(),
-  receipt_images_per_row: z.coerce
-    .number()
-    .int({ error: "Images per row must be an integer" })
-    .min(1, { error: "Images per row must be at least 1" })
-    .max(2, { error: "Images per row must be at most 2" })
-    .default(2),
-  centers: z.coerce
-    .number()
-    .int({ error: "Centers count must be an integer" })
-    .min(1, { error: "Centers count must be at least 1" })
-    .default(1),
-  center_names: z
-    .string()
-    .transform((val) =>
-      val
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean),
-    )
-    .pipe(
-      z
-        .array(
-          z
-            .string()
-            .min(3, { error: "Center names must be at least 3 characters" })
-            .max(50, { error: "Center names must be at most 50 characters" }),
-        )
-        .refine((names) => new Set(names).size === names.length, {
-          error: "Center names must be unique",
-        }),
-    )
-    .optional(),
-  // The login form's own rule (trimmed, 6 to 128 characters), so the seeded admin can sign in.
-  admin_password: passwordSchema.default("admin123"),
-  help: z.boolean().default(false),
-});
-
-type CliOptions = z.infer<typeof cliOptionsSchema>;
-
-function parseCliArgs(argv: string[]): CliOptions {
-  const raw: Record<string, unknown> = {};
-
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (arg === "-h" || arg === "--help") {
-      raw.help = true;
-    } else if (arg.startsWith("--")) {
-      const key = arg.slice(2).replace(/-/g, "_");
-      const next = argv[i + 1];
-      if (next && !next.startsWith("--")) {
-        raw[key] = next;
-        i++;
-      } else {
-        raw[key] = true;
-      }
-    }
-  }
-
-  const result = cliOptionsSchema.safeParse(raw);
-  if (!result.success) {
-    console.error("❌ Invalid CLI arguments:");
-    console.error(z.prettifyError(result.error));
-    process.exit(1);
-  }
-
-  return result.data;
-}
-
-function printHelp() {
-  console.log(`
-Client Onboarding Seeder (scripts/seed.ts)
-
-Provisions the minimal entities to onboard a new client, following schema.sql:
-  • 1 New Factory (receipt_images_per_row: 1 to 2, auto-generated API key)
-  • 1 New Admin user (username auto-indexed from current admin count)
-  • N New Centers with dedicated API keys and unique factory constraints
-
-Usage:
-  pnpm run seed [options]
-
-Options:
-  --factory <name>                 Custom name for the factory (default: 'Factory <N>')
-  --receipt-images-per-row <1-2>   Images per row on receipts between 1 and 2 (default: 2)
-  --centers <count>                Number of centers to create (default: 1)
-  --center-names <names>           Comma-separated center names (e.g. 'Terminal A,Terminal B')
-  --admin-password <pass>          Admin password (default: 'admin123')
-  -h, --help                       Show this help guide
-
-Examples:
-  pnpm run seed
-  pnpm run seed --factory "Apex Agro" --centers 2
-  pnpm run seed --factory "Delta Grain" --center-names "Main Weighbridge,North Scale" --receipt-images-per-row 2
-`);
-}
+import { parseCliArgs, printHelp } from "./seed-cli.ts";
 
 function getNextSuffix(existingValues: string[], pattern: RegExp, fallbackCount: number): number {
   let max = 0;
@@ -134,7 +36,6 @@ async function main() {
   console.log(`📡 Supabase Endpoint: ${SUPABASE_URL}`);
   console.log("=================================================");
 
-  // Existing counts and name suffixes, in one batch
   console.log("\n🔍 Inspecting existing database state...");
 
   const [factoriesRes, adminsRes] = await Promise.all([
@@ -145,8 +46,8 @@ async function main() {
   if (factoriesRes.error) throw factoriesRes.error;
   if (adminsRes.error) throw adminsRes.error;
 
-  const existingFactories = factoriesRes.data ?? [];
-  const existingAdmins = adminsRes.data ?? [];
+  const existingFactories = factoriesRes.data;
+  const existingAdmins = adminsRes.data;
 
   const nextFactoryNum = getNextSuffix(
     existingFactories.map((f) => f.name),
@@ -171,13 +72,10 @@ async function main() {
     `  • Existing Admins:    ${existingAdmins.length} → Next Admin:   '${adminUsername}'`,
   );
 
-  const centers = Array.from({ length: args.centers }, (_, i) => ({
-    name: args.center_names?.[i] ?? `Center ${i + 1}`,
-    api_key: newApiKey(),
-  }));
+  const centers = args.center_names.map((name) => ({ name, api_key: newApiKey() }));
 
   console.log(
-    `\n🏭 Creating factory '${factoryName}' with admin '${adminUsername}' and ${args.centers} center(s)...`,
+    `\n🏭 Creating factory '${factoryName}' with admin '${adminUsername}' and ${centers.length} center(s)...`,
   );
   // One database function inserts the factory, the admin and the centers in a single
   // transaction, so a failure leaves nothing half-made (records can't be deleted afterwards).

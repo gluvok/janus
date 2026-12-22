@@ -4,16 +4,15 @@ import argon2 from "argon2";
 import { supabase } from "@/lib/supabase";
 import { USER_SELECT_PROJECTION, loginSchema } from "@/lib/schemas/users";
 import { FACTORY_SELECT_PROJECTION } from "@/lib/schemas/factory";
-import { AuthError, createSession, getSessionCookieOptions } from "@/lib/auth";
+import { AuthError, startSession } from "@/lib/auth";
 import { assertSameOrigin, internalError, parseJson, toErrorResponse } from "@/lib/api";
 import {
   assertNotBlocked,
-  clearFailures,
+  checkWithFailureLimit,
   enforceRateLimit,
   getClientIp,
   loginAttemptLimiter,
   loginFailureLimiter,
-  recordFailure,
 } from "@/lib/rate-limit";
 
 const INVALID_CREDENTIALS = "Invalid username or password.";
@@ -34,6 +33,7 @@ export async function POST(request: Request) {
 
     const { username, password } = await parseJson(request, loginSchema);
     const failureKey = `${username}_${ip}`;
+    // A locked username is refused before any database work.
     await assertNotBlocked(loginFailureLimiter, failureKey);
 
     const { data: user, error: userError } = await supabase
@@ -46,16 +46,19 @@ export async function POST(request: Request) {
       internalError("[POST /api/auth/login] User query failed", userError);
     }
 
-    if (!user) {
-      dummyPasswordHash ??= argon2.hash("mesto-no-such-user");
-      await argon2.verify(await dummyPasswordHash, password);
-    }
-    if (!user || !(await argon2.verify(user.password_hash, password))) {
-      await recordFailure(loginFailureLimiter, failureKey);
+    const passwordMatches = await checkWithFailureLimit(
+      loginFailureLimiter,
+      failureKey,
+      async () => {
+        if (user) return argon2.verify(user.password_hash, password);
+        dummyPasswordHash ??= argon2.hash("mesto-no-such-user");
+        await argon2.verify(await dummyPasswordHash, password);
+        return false;
+      },
+    );
+    if (!user || !passwordMatches) {
       throw new AuthError(INVALID_CREDENTIALS, StatusCodes.UNAUTHORIZED);
     }
-
-    await clearFailures(loginFailureLimiter, failureKey);
 
     const { data: factory, error: factoryError } = await supabase
       .from("factories")
@@ -67,15 +70,13 @@ export async function POST(request: Request) {
       internalError("[POST /api/auth/login] Factory lookup failed", factoryError);
     }
 
-    // Last, so a failure above never leaves a session nobody holds the token for.
-    const { token, expiresAt } = await createSession(user.id);
     const { password_hash: _, ...publicUser } = user;
-
-    const response = NextResponse.json(
-      { data: { user: publicUser, factory }, message: "Logged in successfully" },
-      { status: StatusCodes.OK },
-    );
-    response.cookies.set({ value: token, ...getSessionCookieOptions(expiresAt) });
+    const response = NextResponse.json({
+      data: { user: publicUser, factory },
+      message: "Logged in successfully",
+    });
+    // Last, so a failure above never leaves a session nobody holds the token for.
+    await startSession(response, user.id);
     return response;
   } catch (err: unknown) {
     return toErrorResponse(err);

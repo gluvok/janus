@@ -1,13 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Factory01Icon, PlusSignIcon } from "@hugeicons/core-free-icons";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SegmentedToggle } from "@/components/layout/segmented-toggle";
 import type { AppIcon } from "@/lib/icons";
 import type { AddedCenters, CreatedFactory } from "@/lib/schemas/onboarding";
-import { cn } from "@/lib/utils";
+import { StandaloneCard } from "@/app/(standalone)/_components/standalone-card";
 import { AddCentersStep } from "./add-centers-step";
 import { CreateFactoryStep } from "./create-factory-step";
 import { CreatedStep } from "./created-step";
@@ -15,96 +13,92 @@ import { PasswordStep } from "./password-step";
 
 type Mode = "factory" | "centers";
 
-const MODE_OPTIONS: Array<{ value: Mode; label: string; icon: AppIcon }> = [
-  { value: "factory", label: "New factory", icon: Factory01Icon },
-  { value: "centers", label: "Add centers", icon: PlusSignIcon },
+const MODE_OPTIONS: Array<{
+  value: Mode;
+  label: string;
+  icon: AppIcon;
+  description: string;
+}> = [
+  {
+    value: "factory",
+    label: "New factory",
+    icon: Factory01Icon,
+    description: "Creates the factory, its admin user and its centers.",
+  },
+  {
+    value: "centers",
+    label: "Add centers",
+    icon: PlusSignIcon,
+    description: "Adds centers to an existing factory, numbered after its current ones.",
+  },
 ];
 
-export function AdminPanel({ className, ...props }: React.ComponentProps<"div">) {
+export function AdminPanel({ className }: { className?: string }) {
   // The password lives only in this component, so reloading the page asks for it again.
   const [password, setPassword] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>("factory");
   const [created, setCreated] = useState<CreatedFactory | null>(null);
   const [added, setAdded] = useState<AddedCenters | null>(null);
 
-  let title = "Admin";
-  let description = "Enter the admin password to continue.";
-  if (created) {
-    title = created.factory.name;
-    description = `Factory created. Its admin signs in as ${created.admin.username}.`;
-  } else if (added) {
-    title = added.factory.name;
-    description = "Centers added. The factory's admin and existing centers are unchanged.";
-  } else if (password && mode === "factory") {
-    title = "New factory";
-    description = "Creates the factory, its admin user and its centers.";
-  } else if (password) {
-    title = "Add centers";
-    description = "Adds centers to an existing factory, numbered after its current ones.";
+  if (password === null) {
+    return (
+      <StandaloneCard
+        className={className}
+        title="Admin"
+        description="Enter the admin password to continue."
+      >
+        <PasswordStep onUnlock={setPassword} />
+      </StandaloneCard>
+    );
   }
 
-  // A toggle group lets the pressed item be clicked off; keep one mode always selected.
-  const handleModeChange = (value: unknown[]) => {
-    const next = value[0];
-    if (next === "factory" || next === "centers") setMode(next);
-  };
+  if (created) {
+    return (
+      <StandaloneCard
+        className={className}
+        title={created.factory.name}
+        description={`Factory created. Its admin signs in as ${created.admin.username}.`}
+      >
+        <CreatedStep
+          result={created}
+          resetLabel="Create another factory"
+          onReset={() => setCreated(null)}
+        />
+      </StandaloneCard>
+    );
+  }
 
-  let step: React.ReactNode;
-  if (password === null) {
-    step = <PasswordStep onUnlock={setPassword} />;
-  } else if (created) {
-    step = (
-      <CreatedStep
-        result={created}
-        resetLabel="Create another factory"
-        onReset={() => setCreated(null)}
-      />
+  if (added) {
+    return (
+      <StandaloneCard
+        className={className}
+        title={added.factory.name}
+        description="Centers added. The factory's admin and existing centers are unchanged."
+      >
+        <CreatedStep result={added} resetLabel="Add more centers" onReset={() => setAdded(null)} />
+      </StandaloneCard>
     );
-  } else if (added) {
-    step = (
-      <CreatedStep result={added} resetLabel="Add more centers" onReset={() => setAdded(null)} />
-    );
-  } else {
-    step = (
+  }
+
+  const current = MODE_OPTIONS.find((option) => option.value === mode) ?? MODE_OPTIONS[0];
+  return (
+    <StandaloneCard className={className} title={current.label} description={current.description}>
       <div className="flex flex-col gap-4">
-        <ToggleGroup
-          variant="outline"
-          size="sm"
-          spacing={0}
-          value={[mode]}
-          onValueChange={handleModeChange}
-          aria-label="Onboarding workflow"
+        <SegmentedToggle
+          value={mode}
+          onValueChange={setMode}
+          options={MODE_OPTIONS}
+          ariaLabel="Onboarding workflow"
           className="w-full"
-        >
-          {MODE_OPTIONS.map((option) => (
-            <ToggleGroupItem
-              key={option.value}
-              value={option.value}
-              className="flex-1 text-xs data-pressed:border-primary data-pressed:bg-primary data-pressed:text-primary-foreground data-pressed:hover:bg-primary data-pressed:hover:text-primary-foreground"
-            >
-              <HugeiconsIcon icon={option.icon} data-icon="inline-start" />
-              <span>{option.label}</span>
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+          itemClassName="flex-1 text-xs"
+          renderLabel={(option) => <span>{option.label}</span>}
+        />
         {mode === "factory" ? (
           <CreateFactoryStep password={password} onCreated={setCreated} />
         ) : (
           <AddCentersStep password={password} onAdded={setAdded} />
         )}
       </div>
-    );
-  }
-
-  return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card className="border border-border/75 bg-card/95 shadow-xs rounded-xl">
-        <CardHeader className="flex flex-col gap-1.5">
-          <CardTitle className="text-lg font-bold tracking-tight">{title}</CardTitle>
-          <CardDescription className="text-xs text-muted-foreground">{description}</CardDescription>
-        </CardHeader>
-        <CardContent>{step}</CardContent>
-      </Card>
-    </div>
+    </StandaloneCard>
   );
 }

@@ -4,6 +4,8 @@ import { automaticWeighmentSchema, manualWeighmentSchema } from "../weighments/s
 import { recordChangeSchema } from "./record-change.ts";
 import { selectColumns } from "../select-columns.ts";
 
+const weighmentSchema = z.union([automaticWeighmentSchema, manualWeighmentSchema]);
+
 export const changeSchema = recordChangeSchema.extend({
   factory_id: z.int32().positive(),
   center_id: z.int32().positive(),
@@ -13,9 +15,9 @@ export const changeSchema = recordChangeSchema.extend({
   /** The changed entry as its entries view returns it, with its current weighment embedded. */
   entry: z.union([automaticEntrySchema, manualEntrySchema]),
   /** The weighment the entry was in before the change, as its weighments view returns it. */
-  weighment: z.union([automaticWeighmentSchema, manualWeighmentSchema]).nullable(),
+  weighment: weighmentSchema.nullable(),
   /** The weighment the entry is in after the change, as its weighments view returns it. */
-  new_weighment: z.union([automaticWeighmentSchema, manualWeighmentSchema]).nullable(),
+  new_weighment: weighmentSchema.nullable(),
 });
 
 export type Changes = z.infer<typeof changeSchema>;

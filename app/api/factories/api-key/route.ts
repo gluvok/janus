@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabase";
 import { newApiKey, sha256Hex } from "@/lib/auth";
 import { FACTORY_SELECT_PROJECTION, type RegeneratedApiKey } from "@/lib/schemas/factory";
 import { handleApiRoute, internalError, requireRoles, type ApiContext } from "@/lib/api";
+import { PRIVATE_NO_STORE } from "@/lib/api/key-route-handlers";
 import { factoryKeyRegenerateLimiter } from "@/lib/rate-limit";
 import { RBAC_MATRIX } from "@/lib/rbac";
 
@@ -26,5 +27,5 @@ export const POST = handleApiRoute(async (_request: Request, context: ApiContext
   }
 
   const body: { data: RegeneratedApiKey } = { data: { api_key: apiKey, factory: data } };
-  return NextResponse.json(body, { headers: { "Cache-Control": "private, no-store" } });
+  return NextResponse.json(body, { headers: { "Cache-Control": PRIVATE_NO_STORE } });
 }, factoryKeyRegenerateLimiter);

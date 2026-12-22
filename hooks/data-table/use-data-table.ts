@@ -1,30 +1,23 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useTable, type RowData, type TableMeta, type TableOptions } from "@tanstack/react-table";
-import type { DateRange } from "react-day-picker";
 import { DataTableColumnHeader } from "@/components/data-table/column-header";
 import { features, type DataTableFeatures } from "@/components/data-table/features";
 import { useDebounce } from "@/hooks/use-debounce";
-import { queryKeys } from "@/lib/query-keys";
-import { getDefaultTableState } from "@/lib/table/strategy";
+import { fromStoredRange } from "@/lib/table/date-range";
+import { getDefaultTableState } from "@/lib/table/defaults";
 import { useDataTableStore } from "@/stores/data-table";
 import { buildQueryParams } from "./build-query-params";
-import { tableActions } from "./table-actions";
 import { getRowId } from "./get-row-id";
+import { tableActions } from "./table-actions";
 import { useClampPage } from "./use-clamp-page";
 import { useSelectionReset } from "./use-selection-reset";
-import { useTableFetchState } from "./use-table-fetch-state";
+import { useTableQuery, type TableFetcher } from "./use-table-query";
 
 interface UseDataTableOptions<TData extends RowData> {
   tableId: string;
   columns: TableOptions<DataTableFeatures, TData>["columns"];
-  fetchData: (
-    params: Record<string, unknown>,
-    signal: AbortSignal,
-  ) => Promise<{ data: TData[]; totalCount: number }>;
+  fetchData: TableFetcher<TData>;
   meta?: TableMeta<DataTableFeatures, TData>;
 }
-
-const NO_ROWS: never[] = [];
 
 export function useDataTable<TData extends RowData>({
   tableId,
@@ -34,26 +27,18 @@ export function useDataTable<TData extends RowData>({
 }: UseDataTableOptions<TData>) {
   const storedTableState = useDataTableStore((s) => s.tables[tableId]);
   const tableState = storedTableState ?? getDefaultTableState(tableId);
-
-  const search = tableState.search;
+  const { search, sorting, pagination, columnVisibility, filters } = tableState;
   const fromIso = tableState.dateRange?.from;
   const toIso = tableState.dateRange?.to;
-
-  const dateRange: DateRange | undefined = fromIso
-    ? { from: new Date(fromIso), to: toIso ? new Date(toIso) : undefined }
-    : undefined;
-
-  const sorting = tableState.sorting;
-  const pagination = tableState.pagination;
-  const columnVisibility = tableState.columnVisibility;
+  const dateRange = fromStoredRange(tableState.dateRange);
 
   // The filters are serialized, so the selection resets when their values change, not their
   // object's identity.
   const [rowSelection, setRowSelection] = useSelectionReset(
-    `${pagination.pageIndex}\0${search}\0${JSON.stringify(tableState.filters)}\0${fromIso ?? ""}\0${toIso ?? ""}`,
+    `${pagination.pageIndex}\0${search}\0${JSON.stringify(filters)}\0${fromIso ?? ""}\0${toIso ?? ""}`,
   );
 
-  const debouncedSearch = useDebounce(search, 300);
+  const debouncedSearch = useDebounce(search);
 
   const {
     setSearch,
@@ -67,40 +52,23 @@ export function useDataTable<TData extends RowData>({
     resetAllFilters,
   } = tableActions(tableId);
 
-  // Typing resets the page at once but the search itself is debounced: wait for it, or a page
-  // past the first would fetch twice (old search, then new).
-  const isSearchSettled = search === debouncedSearch;
-
-  const queryParams = buildQueryParams({
-    pagination,
-    sorting,
-    search: debouncedSearch,
-    from: fromIso,
-    to: toIso,
-    filters: tableState.filters,
+  const { data, totalCount, freshCount, loading, isRefreshing, error, refresh } = useTableQuery({
+    tableId,
+    fetchData,
+    queryParams: buildQueryParams({
+      pagination,
+      sorting,
+      search: debouncedSearch,
+      from: fromIso,
+      to: toIso,
+      filters,
+    }),
+    // Typing resets the page at once but the search itself is debounced: wait for it, or a page
+    // past the first would fetch twice (old search, then new).
+    enabled: search === debouncedSearch,
   });
 
-  // The key carries every parameter, so a response is only ever shown for the state that asked
-  // for it, and a request nobody is waiting for any more is aborted.
-  const query = useQuery({
-    queryKey: [...queryKeys.dataTable(tableId), queryParams],
-    queryFn: ({ signal }) => fetchData(queryParams, signal),
-    enabled: isSearchSettled,
-    // The last page's rows and count stay in place until the next page arrives.
-    placeholderData: keepPreviousData,
-  });
-
-  const data = query.data?.data ?? NO_ROWS;
-  const totalCount = query.data?.totalCount ?? 0;
-  const { loading, isRefreshing, error, refresh } = useTableFetchState(
-    query,
-    JSON.stringify(queryParams),
-  );
-
-  // Only a count that was just fetched for this page says rows were removed; one cached from an
-  // earlier visit may be old.
-  const isCountFresh = query.isSuccess && !query.isFetching && !query.isPlaceholderData;
-  useClampPage(tableId, pagination, isCountFresh ? query.data.totalCount : undefined);
+  useClampPage(pagination, freshCount, setPagination);
 
   const table = useTable({
     features,
@@ -126,12 +94,6 @@ export function useDataTable<TData extends RowData>({
     },
   });
 
-  // On one sort or zero sort, never show sort chips (header arrow handles single sort)
-  const hasActiveSorts = sorting.length > 1;
-  const hasActiveFilters = Boolean(
-    dateRange?.from || Object.values(tableState.filters).some((v) => v !== "all" && v !== ""),
-  );
-
   const selectedRows = table.getSelectedRowModel().rows.map((r) => r.original);
 
   return {
@@ -150,8 +112,9 @@ export function useDataTable<TData extends RowData>({
     resetSorting,
     setRowSelection,
     selectedRows,
-    hasActiveSorts,
-    hasActiveFilters,
+    hasMultipleSorts: sorting.length > 1,
+    // The store drops a filter set back to "all", so any saved one is active.
+    hasActiveFilters: Boolean(dateRange?.from) || Object.keys(filters).length > 0,
     resetAllFilters,
     setFilter,
     refresh,

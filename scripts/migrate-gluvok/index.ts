@@ -11,32 +11,26 @@
 import fs from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import * as z from "zod";
-import { supabase } from "../supabase.ts";
+import { parseEnv } from "../parse-or-exit.ts";
+import { STORAGE_BUCKET, supabase } from "../supabase.ts";
 import { toSql } from "./to-sql.ts";
 import { transform } from "./transform.ts";
 import type { GluvokData } from "./types.ts";
 
 const GLUVOK_BUCKET = "gluvok";
-const JANUS_BUCKET = "mesto";
 const SQL_FILE = "gluvok-migration.sql";
 const KEYS_FILE = "gluvok-migration-keys.txt";
 
-const env = z
-  .object({
+const env = parseEnv(
+  z.object({
     GLUVOK_SUPABASE_URL: z.url({ error: "GLUVOK_SUPABASE_URL must be a valid URL" }),
     GLUVOK_SUPABASE_SECRET_KEY: z
       .string()
       .min(1, { error: "GLUVOK_SUPABASE_SECRET_KEY is required" }),
-  })
-  .safeParse(process.env);
+  }),
+);
 
-if (!env.success) {
-  console.error("❌ Environment configuration error:");
-  console.error(z.prettifyError(env.error));
-  process.exit(1);
-}
-
-const gluvok = createClient(env.data.GLUVOK_SUPABASE_URL, env.data.GLUVOK_SUPABASE_SECRET_KEY);
+const gluvok = createClient(env.GLUVOK_SUPABASE_URL, env.GLUVOK_SUPABASE_SECRET_KEY);
 
 async function fetchAll<T>(table: string, columns: string): Promise<T[]> {
   const rows: T[] = [];
@@ -62,7 +56,7 @@ async function copyImages(paths: string[]) {
         .download(path);
       if (downloadError) throw new Error(`download ${path}: ${downloadError.message}`);
       const { error: uploadError } = await supabase.storage
-        .from(JANUS_BUCKET)
+        .from(STORAGE_BUCKET)
         .upload(path, file, { contentType: file.type, upsert: true });
       if (uploadError) throw new Error(`upload ${path}: ${uploadError.message}`);
       done++;
@@ -102,9 +96,9 @@ async function main() {
   const result = transform(
     { factories, centers, users, entries, weighments },
     {
-      gluvokImagePrefix: `${env.data!.GLUVOK_SUPABASE_URL.replace(/\/$/, "")}/storage/v1/object/public/${GLUVOK_BUCKET}/`,
+      gluvokImagePrefix: `${env.GLUVOK_SUPABASE_URL.replace(/\/$/, "")}/storage/v1/object/public/${GLUVOK_BUCKET}/`,
       janusImageUrl: (path) =>
-        supabase.storage.from(JANUS_BUCKET).getPublicUrl(path).data.publicUrl,
+        supabase.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl,
     },
   );
 
@@ -126,7 +120,7 @@ async function main() {
 
   if (dryRun) return;
 
-  console.log(`\n🖼  Copying photos to the '${JANUS_BUCKET}' bucket...`);
+  console.log(`\n🖼  Copying photos to the '${STORAGE_BUCKET}' bucket...`);
   await copyImages(result.imagePaths);
 
   fs.writeFileSync(SQL_FILE, toSql(result.data));

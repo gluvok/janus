@@ -1,13 +1,13 @@
 import { format, isSameDay, isSameYear } from "date-fns";
 import type { DateRange } from "react-day-picker";
-import { findPreset } from "./presets";
+import { DAY_FORMAT, findPreset } from "./presets";
 
 /** The picked range's dates, e.g. "Mar 01 - Mar 07, 2026", or one date for a single day. */
 function formatRange(from: Date, to: Date | undefined): string {
-  if (!to || isSameDay(from, to)) return format(from, "LLL dd, y");
+  if (!to || isSameDay(from, to)) return format(from, DAY_FORMAT);
   // The year is said once when both ends share it, so the range fits the half-width cell it
   // gets on phones.
-  return `${format(from, isSameYear(from, to) ? "LLL dd" : "LLL dd, y")} - ${format(to, "LLL dd, y")}`;
+  return `${format(from, isSameYear(from, to) ? "LLL dd" : DAY_FORMAT)} - ${format(to, DAY_FORMAT)}`;
 }
 
 /** The trigger's text: the preset's name when the range matches one, then its dates. */

@@ -4,6 +4,7 @@ import type { Control } from "react-hook-form";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { FormField } from "@/components/forms";
+import { DialogIconBadge } from "@/components/dialogs/dialog-icon-badge";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Calendar01Icon,
@@ -115,9 +116,7 @@ export function FactoryForm({ factory, control, readOnly = false }: FactoryFormP
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg bg-muted/30 p-3.5 text-xs border border-border/60">
         <div className="flex items-center gap-2.5">
-          <div className="flex size-7 items-center justify-center rounded-md bg-primary/10 border border-primary/20 text-primary">
-            <HugeiconsIcon icon={Calendar01Icon} className="size-3.5" />
-          </div>
+          <DialogIconBadge icon={Calendar01Icon} iconClassName="size-3.5" />
           <div className="flex flex-col">
             <span className="text-2xs text-muted-foreground">Created On</span>
             <span className="font-medium text-foreground">
@@ -126,9 +125,7 @@ export function FactoryForm({ factory, control, readOnly = false }: FactoryFormP
           </div>
         </div>
         <div className="flex items-center gap-2.5">
-          <div className="flex size-7 items-center justify-center rounded-md bg-primary/10 border border-primary/20 text-primary">
-            <HugeiconsIcon icon={Clock01Icon} className="size-3.5" />
-          </div>
+          <DialogIconBadge icon={Clock01Icon} iconClassName="size-3.5" />
           <div className="flex flex-col">
             <span className="text-2xs text-muted-foreground">Last Modified</span>
             <span className="font-medium text-foreground">

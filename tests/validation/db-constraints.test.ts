@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import crypto from "node:crypto";
 import { test } from "vitest";
+import { newApiKey } from "../../lib/auth/hash.ts";
 import { apiKeySchema } from "../../lib/validation/helpers.ts";
 import { nameSchema, usernameSchema } from "../../lib/schemas/users.ts";
 import { centerNameSchema } from "../../lib/schemas/centers.ts";
@@ -9,26 +9,23 @@ import {
   factorySchema,
   updateFactorySchema,
 } from "../../lib/schemas/factory.ts";
+import { sampleFactory } from "./fixtures.ts";
 
-test("Schema constraint invariants", () => {
-  const sampleDeviceKey = crypto.randomBytes(32).toString("hex");
+test("an API key is 64 lowercase hex characters, trimmed", () => {
+  const sampleDeviceKey = newApiKey();
   assert.ok(apiKeySchema.safeParse(sampleDeviceKey).success);
   assert.equal(apiKeySchema.parse(`  ${sampleDeviceKey}  `), sampleDeviceKey);
   assert.ok(!apiKeySchema.safeParse(sampleDeviceKey.toUpperCase().replace(/^./, "A")).success);
   assert.ok(!apiKeySchema.safeParse(sampleDeviceKey.slice(0, 63)).success);
   assert.ok(!apiKeySchema.safeParse(`${sampleDeviceKey}a`).success);
   assert.ok(!apiKeySchema.safeParse(null).success);
+});
 
+test("center, user and factory names take 3-50 characters after trimming", () => {
   const validNames = ["Mesto Alpha", "abc", "a".repeat(50), "  abc  ", `  ${"a".repeat(50)}  `];
   const invalidNames = ["", "   ", "ab", "a".repeat(51), "   ab   ", `  ${"a".repeat(51)}  `];
 
-  const baseFactory = {
-    id: 1,
-    name: "Mesto Alpha",
-    receipt_images_per_row: 2,
-    created_at: "2026-11-30T10:00:00.000Z",
-    updated_at: "2026-11-30T10:00:00.000Z",
-  };
+  const baseFactory = { ...sampleFactory, id: 1, name: "Mesto Alpha" };
 
   for (const candidate of validNames) {
     const trimmed = candidate.trim();
@@ -52,7 +49,9 @@ test("Schema constraint invariants", () => {
     assert.ok(!updateFactorySchema.safeParse({ name: candidate }).success);
     assert.ok(!factoryFormSchema.safeParse({ name: candidate, receipt_images_per_row: 2 }).success);
   }
+});
 
+test("a username takes 3-50 characters", () => {
   assert.ok(usernameSchema.safeParse("abc").success);
   assert.ok(usernameSchema.safeParse("a".repeat(50)).success);
   assert.ok(!usernameSchema.safeParse("ab").success);

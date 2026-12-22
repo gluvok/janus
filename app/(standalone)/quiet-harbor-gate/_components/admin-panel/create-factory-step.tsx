@@ -14,14 +14,13 @@ import {
 import { FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
-import { ADMIN_PANEL_PATH } from "@/lib/auth/admin-panel-path";
-import { http } from "@/lib/http";
 import {
-  MAX_CENTERS_PER_FACTORY,
   createFactorySchema,
   type CreateFactoryInput,
   type CreatedFactory,
 } from "@/lib/schemas/onboarding";
+import { adminPost } from "./admin-api";
+import { CentersInput } from "./centers-input";
 import { addFactoryToCache } from "./use-admin-factories";
 
 export function CreateFactoryStep({
@@ -44,18 +43,18 @@ export function CreateFactoryStep({
 
   const onSubmit = async (values: CreateFactoryInput) => {
     try {
-      const res = await http.post<{ data: CreatedFactory; message: string }>(
-        `/api${ADMIN_PANEL_PATH}/factories`,
+      const res = await adminPost<{ data: CreatedFactory; message: string }>(
+        "/factories",
         values,
-        { headers: { "x-admin-password": password } },
+        password,
       );
-      toast.add({ type: "success", title: "Factory created", description: res.data.message });
+      toast.add({ type: "success", title: "Factory Created", description: res.data.message });
       const { factory, centers } = res.data.data;
       addFactoryToCache(queryClient, { ...factory, center_count: centers.length });
       onCreated(res.data.data);
     } catch (err: unknown) {
       reportFormServerError(setError, err, {
-        title: "Could not create factory",
+        title: "Couldn't Create Factory",
         fallback: "Something went wrong.",
       });
     }
@@ -78,18 +77,7 @@ export function CreateFactoryStep({
         </FormField>
 
         <FormField control={control} name="centers" label="Centers" className="col-span-2">
-          {({ value, onChange, ...field }) => (
-            <Input
-              {...field}
-              type="number"
-              min={1}
-              max={MAX_CENTERS_PER_FACTORY}
-              step={1}
-              value={Number.isNaN(value) ? "" : value}
-              onChange={(event) => onChange(event.target.valueAsNumber)}
-              className="h-8 text-xs"
-            />
-          )}
+          {(field) => <CentersInput {...field} />}
         </FormField>
       </FieldGroup>
 

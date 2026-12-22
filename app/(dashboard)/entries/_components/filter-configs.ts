@@ -1,9 +1,13 @@
-import type { DataTableFilterConfig, FacetedFilterOption } from "@/components/data-table";
+import type { DataTableFilterConfig } from "@/components/data-table";
 import { Building02Icon, Layers01Icon, UserIcon } from "@hugeicons/core-free-icons";
 import { ENTRY_TYPE_META } from "@/lib/record-types";
 import { ENTRY_TYPES } from "@/lib/schemas/entries";
 import type { User } from "@/lib/schemas/users";
-import { formatTypeOptions, formatUserOptions } from "@/lib/table/filter-helpers";
+import {
+  formatTypeOptions,
+  formatUserOptions,
+  type FacetedFilterOption,
+} from "@/lib/table/filter-helpers";
 import type { OperationalMode } from "@/lib/rbac";
 
 const ENTRY_TYPE_OPTIONS = formatTypeOptions(ENTRY_TYPE_META, ENTRY_TYPES, "All types");

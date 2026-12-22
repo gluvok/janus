@@ -1,6 +1,5 @@
 import "server-only";
-import * as z from "zod";
-import type { PaginationParams } from "./pagination";
+import { pageRange, type PaginationParams } from "./pagination";
 
 export interface SortRule<T extends string = string> {
   col: T;
@@ -8,50 +7,22 @@ export interface SortRule<T extends string = string> {
 }
 
 /**
- * Parses "col.asc,col.desc", keeping only the allowed columns.
- */
-function createSortRulesSchema<T extends string>(allowedColumns: readonly T[]) {
-  const allowedSet = new Set<string>(allowedColumns);
-  return z.string().transform((val) => {
-    const rules: SortRule<T>[] = [];
-    const parts = val.split(",");
-    for (const part of parts) {
-      const [colName, dir] = part.split(/[.:]/);
-      const trimmedCol = colName?.trim() as T;
-      if (allowedSet.has(trimmedCol)) {
-        const isAsc = dir?.trim().toLowerCase() !== "desc";
-        rules.push({
-          col: trimmedCol,
-          ascending: isAsc,
-        });
-      }
-    }
-    return rules;
-  });
-}
-
-/**
- * Parses multi-column sorting parameters from URL search params (e.g. "?sort=col1.asc,col2.desc") using Zod.
- * Validates each requested column against an allowed whitelist and applies the explicit default fallback if empty.
+ * Reads `sort=col.asc,col.desc`. Unknown columns are dropped rather than rejected, so stale saved
+ * table state still loads; `none` means unsorted, and nothing usable means `defaultSort`.
  */
 export function parseSorting<T extends string>(
   searchParams: URLSearchParams,
   allowedColumns: readonly T[],
   defaultSort: SortRule<T>,
 ): SortRule<T>[] {
-  const requestedSort = searchParams.get("sort")?.trim();
-  if (requestedSort === "none") {
-    return [];
-  }
-  if (requestedSort) {
-    const schema = createSortRulesSchema(allowedColumns);
-    const parsed = schema.safeParse(requestedSort);
-    if (parsed.success && parsed.data.length > 0) {
-      return parsed.data;
-    }
-  }
-
-  return [defaultSort];
+  const requested = searchParams.get("sort")?.trim();
+  if (requested === "none") return [];
+  const isAllowed = (col: string): col is T => (allowedColumns as readonly string[]).includes(col);
+  const rules = (requested ?? "").split(",").flatMap((part) => {
+    const [col = "", dir] = part.split(/[.:]/).map((piece) => piece.trim());
+    return isAllowed(col) ? [{ col, ascending: dir?.toLowerCase() !== "desc" }] : [];
+  });
+  return rules.length > 0 ? rules : [defaultSort];
 }
 
 export function applySorting<
@@ -78,8 +49,5 @@ export function applySortingAndPagination<
   const stableRules = sortRules.some((rule) => rule.col === "id")
     ? sortRules
     : [...sortRules, { col: "id", ascending: false }];
-  return applySorting(query, stableRules).range(
-    pagination.offset,
-    pagination.offset + pagination.pageSize - 1,
-  );
+  return applySorting(query, stableRules).range(...pageRange(pagination));
 }

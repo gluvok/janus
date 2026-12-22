@@ -1,17 +1,22 @@
-import { Building02Icon, Clock01Icon, ScaleIcon } from "@hugeicons/core-free-icons";
+import { Building02Icon, Clock01Icon } from "@hugeicons/core-free-icons";
 import { appIcons } from "@/lib/icons";
 import { DIRECTION_META } from "@/lib/record-types";
 import { formatDateTime, formatNumber } from "@/lib/utils";
-import { NO_PLATE_DETECTED } from "@/lib/schemas/entries";
+import { NO_PLATE_DETECTED, type Entry } from "@/lib/schemas/entries";
 import { partnerDirection, weighmentSide } from "@/lib/schemas/weighments/sides";
-import type { EntryReceiptData } from "../types";
-import { DIRECTION_HEX, ReceiptDirectionBadge } from "./badges";
-import { ReceiptIcon, ReceiptSection } from "./section";
-
-const LABEL = "flex items-center gap-1 font-heading text-2xs text-[#5f6558] font-semibold";
+import { ReceiptDirectionBadge } from "./badges";
+import {
+  DIRECTION_HEX,
+  ReceiptColumn,
+  ReceiptColumns,
+  ReceiptFieldLabel,
+  ReceiptIcon,
+  ReceiptSection,
+} from "./section";
+import { ReceiptNetWeight } from "./weights";
 
 /** The weighment this entry belongs to: its partner entry and the resulting net weight. */
-export function EntryReceiptPairing({ entry }: { entry: EntryReceiptData }) {
+export function EntryReceiptPairing({ entry }: { entry: Entry }) {
   const { weighment } = entry;
 
   if (weighment === null) {
@@ -29,30 +34,22 @@ export function EntryReceiptPairing({ entry }: { entry: EntryReceiptData }) {
   const pairedDirection = partnerDirection(weighment, entry.id);
   const paired = weighmentSide(weighment, pairedDirection);
   const pairedMeta = DIRECTION_META[pairedDirection];
-  const pairedHex = DIRECTION_HEX[pairedDirection];
 
   return (
     <ReceiptSection title="Weighment" icon={appIcons.weighments}>
-      <div className="grid grid-cols-12 divide-x divide-[#dfddd2] items-start">
-        <div className="col-span-4 pr-4 flex flex-col gap-1 min-w-0">
-          <span className={LABEL}>
-            <ReceiptIcon icon={appIcons.weighments} />
-            Weighment
-          </span>
+      <ReceiptColumns>
+        <ReceiptColumn position="first">
+          <ReceiptFieldLabel icon={appIcons.weighments}>Weighment</ReceiptFieldLabel>
           <span className="font-mono text-lg font-bold text-[#1f241d]">#{weighment.id}</span>
           <span className="flex">
             <ReceiptDirectionBadge type={weighment.type} />
           </span>
-        </div>
+        </ReceiptColumn>
 
-        <div className="col-span-4 px-4 flex flex-col gap-1 min-w-0">
-          <span
-            className="flex items-center gap-1 font-heading text-2xs font-semibold"
-            style={{ color: pairedHex }}
-          >
-            <ReceiptIcon icon={pairedMeta.icon} color={pairedHex} />
+        <ReceiptColumn position="middle">
+          <ReceiptFieldLabel icon={pairedMeta.icon} color={DIRECTION_HEX[pairedDirection]}>
             Paired {pairedMeta.label} Entry
-          </span>
+          </ReceiptFieldLabel>
           <span className="flex items-baseline gap-1.5 font-mono text-xs font-bold text-[#1f241d]">
             #{paired.entryId}
             <span className="font-semibold text-[#5f6558]">{formatNumber(paired.weight)} kg</span>
@@ -67,24 +64,10 @@ export function EntryReceiptPairing({ entry }: { entry: EntryReceiptData }) {
             <ReceiptIcon icon={Clock01Icon} />
             {formatDateTime(paired.time)}
           </span>
-        </div>
+        </ReceiptColumn>
 
-        <div className="col-span-4 pl-4 flex flex-col gap-1 min-w-0">
-          <span className="flex items-center gap-1 font-heading text-2xs text-[#4a6741] font-bold">
-            <ReceiptIcon icon={ScaleIcon} color="#4a6741" />
-            Net Weight
-          </span>
-          <div className="flex items-baseline gap-1">
-            <span className="font-mono text-lg font-bold text-[#4a6741]">
-              {formatNumber(weighment.net)}
-            </span>
-            <span className="text-2xs font-semibold text-[#4a6741]/85">kg</span>
-          </div>
-          <span className="text-2xs text-[#5f6558]">
-            Gross {formatNumber(weighment.gross)} &minus; Tare {formatNumber(weighment.tare)} kg
-          </span>
-        </div>
-      </div>
+        <ReceiptNetWeight weighment={weighment} size="lg" />
+      </ReceiptColumns>
     </ReceiptSection>
   );
 }

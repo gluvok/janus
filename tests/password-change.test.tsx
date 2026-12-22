@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
-import { afterEach, expect, test } from "vitest";
+import { expect, test } from "vitest";
 import { AccountPasswordFields } from "@/components/layout/dialogs/account/account-password-fields";
-import { UserFormFields } from "@/app/(dashboard)/users/_components/dialog-primitives";
-
-afterEach(cleanup);
+import { UserFormFields } from "@/app/(dashboard)/users/_components/user-form";
 
 function AccountHarness() {
   const form = useForm({

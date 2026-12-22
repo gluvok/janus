@@ -1,5 +1,5 @@
-import Image from "next/image";
 import { Spinner } from "@/components/ui/spinner";
+import { BrandLogo } from "./brand-logo";
 
 /** Full-screen placeholder shown until the session and the browser's saved state are loaded. */
 export function BootSplash() {
@@ -10,15 +10,7 @@ export function BootSplash() {
       aria-busy
     >
       <div className="flex flex-col items-center gap-3">
-        <Image
-          src="/logo.png"
-          alt="Mesto Logo"
-          width={44}
-          height={44}
-          loading="eager"
-          fetchPriority="high"
-          className="size-11 rounded-lg object-contain drop-shadow-xs dark:bg-[#f4efe4]/90 dark:p-1"
-        />
+        <BrandLogo size={44} priority className="size-11 rounded-lg drop-shadow-xs" />
         <div className="flex flex-col items-center gap-0.5">
           <span className="font-heading text-sm font-semibold tracking-tight text-foreground">
             Mesto

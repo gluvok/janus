@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
+import type { AppIcon } from "@/lib/icons";
+import { BusyIcon } from "./busy-icon";
+import { DataTableClearButton } from "./clear-button";
 
 interface DataTableBulkActionsBarProps {
   selectedCount: number;
@@ -26,18 +27,28 @@ export function DataTableBulkActionsBar({
         {selectedCount} {selectedCount === 1 ? entityLabel : `${entityLabel}s`} selected
       </span>
       <div className="flex items-center gap-1.5">
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          onClick={onClearSelection}
-          className="h-6 gap-1 px-2 text-2xs text-muted-foreground hover:text-foreground"
-        >
-          <HugeiconsIcon icon={Cancel01Icon} className="size-3" />
-          <span>Cancel</span>
-        </Button>
+        <DataTableClearButton label="Cancel" onClick={onClearSelection} className="h-6" />
         {children}
       </div>
     </div>
+  );
+}
+
+/** An action inside the bulk actions bar. `loading` swaps the icon for a spinner. */
+export function BulkActionButton({
+  icon,
+  label,
+  loading = false,
+  ...buttonProps
+}: Omit<React.ComponentProps<typeof Button>, "size" | "className" | "children"> & {
+  icon: AppIcon;
+  label: string;
+  loading?: boolean;
+}) {
+  return (
+    <Button size="xs" className="h-6 gap-1.5 text-2xs" {...buttonProps}>
+      <BusyIcon icon={icon} busy={loading} />
+      <span>{label}</span>
+    </Button>
   );
 }

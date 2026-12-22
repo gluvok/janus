@@ -40,8 +40,7 @@ test("Entry types, weighment types and voids", () => {
   assert.ok(!voidRecordSchema.safeParse({ id: 42 }).success);
 });
 
-test("changeReasonSchema, change rows and embedded changes", () => {
-  // changeReasonSchema: mandatory, trimmed, 5-500 characters
+test("changeReasonSchema takes 5-500 characters after trimming", () => {
   assert.ok(!changeReasonSchema.safeParse(null).success);
   assert.ok(!changeReasonSchema.safeParse("").success);
   assert.ok(!changeReasonSchema.safeParse("  abc   ").success);
@@ -52,7 +51,9 @@ test("changeReasonSchema, change rows and embedded changes", () => {
   assert.ok(changeReasonSchema.safeParse("👍".repeat(CHANGE_REASON_MAX_LENGTH)).success);
   assert.ok(!changeReasonSchema.safeParse("👍".repeat(CHANGE_REASON_MAX_LENGTH + 1)).success);
   assert.ok(!changeReasonSchema.safeParse("a".repeat(CHANGE_REASON_MAX_LENGTH + 1)).success);
+});
 
+test("change rows embed their entry and the weighments before and after", () => {
   const sampleChange = {
     id: 1,
     factory_id: 1,
@@ -107,8 +108,9 @@ test("changeReasonSchema, change rows and embedded changes", () => {
   assert.ok(!changeSchema.safeParse({ ...sampleChange, action: "delete" }).success);
   // A voided entry can't be changed again, so "void" is never the type before a change.
   assert.ok(!changeSchema.safeParse({ ...sampleChange, entry_type: "void" }).success);
+});
 
-  // Entry and weighment rows embed their changes without the center and factory columns
+test("entry and weighment rows embed their changes without the center and factory columns", () => {
   const sampleRecordChange = {
     id: 1,
     entry_id: 7,

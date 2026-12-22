@@ -2,13 +2,11 @@
 
 import type { AppIcon } from "@/lib/icons";
 import { usePathname } from "next/navigation";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { CpuIcon, UserEdit01Icon } from "@hugeicons/core-free-icons";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { getRouteTitle } from "@/lib/navigation";
+import { getRouteTitle, modeEntityForPath } from "@/lib/navigation";
 import type { OperationalMode } from "@/lib/rbac";
 import { useModeStore } from "@/stores/use-mode-store";
-import { parseModeRoute } from "./app-breadcrumb";
+import { SegmentedToggle } from "./segmented-toggle";
 
 const MODE_OPTIONS: Array<{
   value: OperationalMode;
@@ -23,43 +21,26 @@ const MODE_OPTIONS: Array<{
 
 export function AppModeSwitcher() {
   const pathname = usePathname();
-  const modeRoute = parseModeRoute(pathname);
-  const currentMode = useModeStore((state) =>
-    modeRoute ? state.modes[modeRoute.entity] : "automatic",
-  );
+  const entity = modeEntityForPath(pathname);
+  const currentMode = useModeStore((state) => (entity ? state.modes[entity] : "automatic"));
   const setMode = useModeStore((state) => state.setMode);
 
-  if (!modeRoute) {
+  if (!entity) {
     return null;
   }
 
-  // A toggle group lets the pressed item be clicked off; keep one mode always selected.
-  const handleModeChange = (value: unknown[]) => {
-    const next = value[0];
-    if (next !== "automatic" && next !== "manual") return;
-    setMode(modeRoute.entity, next);
-  };
-
   return (
-    <ToggleGroup
-      variant="outline"
-      size="sm"
-      spacing={0}
-      value={[currentMode]}
-      onValueChange={handleModeChange}
-      aria-label={`${getRouteTitle(pathname)} mode`}
-    >
-      {MODE_OPTIONS.map((option) => (
-        <ToggleGroupItem
-          key={option.value}
-          value={option.value}
-          className="data-pressed:border-primary data-pressed:bg-primary data-pressed:text-primary-foreground data-pressed:hover:bg-primary data-pressed:hover:text-primary-foreground"
-        >
-          <HugeiconsIcon icon={option.icon} data-icon="inline-start" />
+    <SegmentedToggle
+      value={currentMode}
+      onValueChange={(mode) => setMode(entity, mode)}
+      options={MODE_OPTIONS}
+      ariaLabel={`${getRouteTitle(pathname)} mode`}
+      renderLabel={(option) => (
+        <>
           <span className="sm:hidden">{option.shortLabel}</span>
           <span className="hidden sm:inline">{option.label}</span>
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
+        </>
+      )}
+    />
   );
 }

@@ -1,76 +1,71 @@
 "use client";
 
-import type * as React from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
-  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Copy01Icon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
-import { copyToClipboard } from "./copy-to-clipboard";
-
-function ActionsTrigger() {
-  return (
-    <DropdownMenuTrigger
-      render={
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          className="size-7 text-muted-foreground hover:text-foreground"
-        >
-          <HugeiconsIcon icon={MoreHorizontalIcon} className="size-3.5" />
-          <span className="sr-only">Open actions menu</span>
-        </Button>
-      }
-    />
-  );
-}
+import { copyToClipboard } from "@/lib/copy-to-clipboard";
+import { RowMenuItem, type RowMenuAction } from "./menu-items";
+import { ROW_ICON_BUTTON_CLASS } from "./row-details";
 
 interface RowActionsMenuProps {
   copyText: string;
   copyLabel: string;
   contentClassName?: string;
-  children?: React.ReactNode;
-  unavailableItems?: React.ReactNode[];
+  /** After Copy; unavailable ones move to a "Not available" group below. */
+  actions?: Array<RowMenuAction | false | null | undefined>;
 }
 
 export function RowActionsMenu({
   copyText,
   copyLabel,
   contentClassName = "w-44",
-  children,
-  unavailableItems,
+  actions = [],
 }: RowActionsMenuProps) {
+  const present = actions.filter((action): action is RowMenuAction => Boolean(action));
+  const available = present.filter((action) => !action.unavailable);
+  const unavailable = present.filter((action) => action.unavailable);
+
   return (
     <div className="flex items-center justify-end">
       <DropdownMenu>
-        <ActionsTrigger />
+        <DropdownMenuTrigger
+          render={
+            <Button variant="ghost" size="icon-xs" className={ROW_ICON_BUTTON_CLASS}>
+              <HugeiconsIcon icon={MoreHorizontalIcon} className="size-3.5" />
+              <span className="sr-only">Open actions menu</span>
+            </Button>
+          }
+        />
         <DropdownMenuContent align="end" className={contentClassName}>
           <DropdownMenuGroup>
             <DropdownMenuLabel className="text-xs">Actions</DropdownMenuLabel>
-            <DropdownMenuItem
+            <RowMenuItem
+              icon={Copy01Icon}
+              label={copyLabel}
               onClick={() => copyToClipboard(copyText, copyLabel)}
-              className="gap-2 text-xs cursor-pointer"
-            >
-              <HugeiconsIcon icon={Copy01Icon} className="size-3.5 text-muted-foreground" />
-              <span>{copyLabel}</span>
-            </DropdownMenuItem>
-            {children}
+            />
+            {available.map(({ key, ...action }) => (
+              <RowMenuItem key={key} {...action} />
+            ))}
           </DropdownMenuGroup>
-          {unavailableItems && unavailableItems.length > 0 && (
+          {unavailable.length > 0 && (
             <>
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
                 <DropdownMenuLabel className="text-2xs font-normal text-muted-foreground">
                   Not available
                 </DropdownMenuLabel>
-                {unavailableItems}
+                {unavailable.map(({ key, ...action }) => (
+                  <RowMenuItem key={key} {...action} />
+                ))}
               </DropdownMenuGroup>
             </>
           )}

@@ -1,5 +1,5 @@
 -- ----------------------------------------------------------------------------
--- 8. Storage Bucket & Policies Setup
+-- 9. Storage Bucket & Policies Setup
 -- Target Bucket: 'mesto'
 -- ----------------------------------------------------------------------------
 INSERT INTO storage.buckets (id, name, public)

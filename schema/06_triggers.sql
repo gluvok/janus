@@ -1,6 +1,38 @@
 -- ----------------------------------------------------------------------------
--- 6. Triggers & Stored Procedures
+-- 6. Triggers
 -- ----------------------------------------------------------------------------
+
+-- An automatic entry is timestamped by its reading: created_at comes from its UUIDv7 idempotency key
+CREATE OR REPLACE FUNCTION set_created_at_from_uuidv7()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+DECLARE
+  raw bytea;
+  ms_epoch bigint;
+BEGIN
+  -- First 48 bits of a UUIDv7 = Unix epoch milliseconds. Works on PG < 18,
+  -- where uuid_extract_timestamp() returns NULL for v7.
+  raw := uuid_send(NEW.idempotency_key);
+  ms_epoch := (get_byte(raw, 0)::bigint << 40)
+            | (get_byte(raw, 1)::bigint << 32)
+            | (get_byte(raw, 2)::bigint << 24)
+            | (get_byte(raw, 3)::bigint << 16)
+            | (get_byte(raw, 4)::bigint << 8)
+            |  get_byte(raw, 5)::bigint;
+  NEW.created_at := to_timestamp(ms_epoch / 1000.0);
+  IF TG_OP = 'INSERT' THEN
+    NEW.updated_at := NEW.created_at;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_automatic_entries_created_at_from_uuidv7
+BEFORE INSERT OR UPDATE OF idempotency_key ON automatic_entries
+FOR EACH ROW
+EXECUTE FUNCTION set_created_at_from_uuidv7();
 
 -- Automatically update updated_at timestamp
 CREATE OR REPLACE FUNCTION trigger_set_timestamp()
@@ -69,33 +101,28 @@ DECLARE
   entry_table text := TG_ARGV[0];
   in_rec RECORD;
   out_rec RECORD;
+  v_entry_sql text;
 BEGIN
   IF entry_table NOT IN ('automatic_entries', 'manual_entries') THEN
     RAISE EXCEPTION 'Invalid entry table argument: %', entry_table;
   END IF;
 
-  EXECUTE format(
+  v_entry_sql := format(
     'SELECT e.weight, e.vehicle_number, e.type, c.factory_id
        FROM public.%I e
        JOIN public.centers c ON c.id = e.center_id
       WHERE e.id = $1',
     entry_table
-  ) INTO in_rec USING NEW.in_entry_id;
-
-  EXECUTE format(
-    'SELECT e.weight, e.vehicle_number, e.type, c.factory_id
-       FROM public.%I e
-       JOIN public.centers c ON c.id = e.center_id
-      WHERE e.id = $1',
-    entry_table
-  ) INTO out_rec USING NEW.out_entry_id;
+  );
+  EXECUTE v_entry_sql INTO in_rec USING NEW.in_entry_id;
+  EXECUTE v_entry_sql INTO out_rec USING NEW.out_entry_id;
 
   IF in_rec IS NULL OR out_rec IS NULL THEN
     RAISE EXCEPTION 'Referenced in_entry (%) or out_entry (%) not found', NEW.in_entry_id, NEW.out_entry_id;
   END IF;
 
   IF in_rec.factory_id <> out_rec.factory_id THEN
-    RAISE EXCEPTION 'Cross-factory pairing rejected: in_center factory % <> out_center factory %', 
+    RAISE EXCEPTION 'Cross-factory pairing rejected: in_center factory % <> out_center factory %',
       in_rec.factory_id, out_rec.factory_id;
   END IF;
 
@@ -146,4 +173,3 @@ CREATE TRIGGER trg_automatic_weighments_auto_populate
 CREATE TRIGGER trg_manual_weighments_auto_populate
   BEFORE INSERT OR UPDATE OF in_entry_id, out_entry_id ON manual_weighments
   FOR EACH ROW EXECUTE FUNCTION trigger_weighments_auto_populate('manual_entries');
-

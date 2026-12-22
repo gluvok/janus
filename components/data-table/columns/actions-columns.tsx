@@ -4,9 +4,9 @@ import type { ComponentType, ReactNode } from "react";
 import type { ColumnHelper, Row, RowData, Table } from "@tanstack/react-table";
 import type { DataTableFeatures } from "../features";
 import {
-  CopyRowAction,
+  RecordRowActions,
   RowDetailsButton,
-  type CopyRowActionProps,
+  type RecordRowActionsProps,
   type RowDetailsButtonProps,
 } from "../row-actions";
 
@@ -48,23 +48,23 @@ function actionsColumn<TData extends RowData>(
 }
 
 /** Details, copy, and the record actions (download, changes, edit, void) for entries and weighments. */
-export function createCopyActionsColumn<TData extends RowData>(
+export function createRecordRowActionsColumn<TData extends RowData>(
   columnHelper: ColumnHelper<DataTableFeatures, TData>,
   // The download and the void note come from the row's details.
   getActionProps: GetActionProps<
     TData,
     Omit<
-      CopyRowActionProps,
+      RecordRowActionsProps,
       "detailsTitle" | "onDownloadPdf" | "isDownloadingPdf" | "disableDownloadPdf"
     >
   >,
 ) {
   return actionsColumn(columnHelper, (context) => {
-    const { details, ...copyProps } = getActionProps(context);
+    const { details, ...recordProps } = getActionProps(context);
     return (
       <ActionsCell details={details}>
-        <CopyRowAction
-          {...copyProps}
+        <RecordRowActions
+          {...recordProps}
           detailsTitle={details.title}
           onDownloadPdf={details.onDownload}
           isDownloadingPdf={details.isDownloading}

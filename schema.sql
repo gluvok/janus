@@ -5,8 +5,8 @@
 
 -- ----------------------------------------------------------------------------
 -- 0. Cleanup (Reverse Dependency Order)
--- DESTRUCTIVE: drops every table and its data. Use this file only to build a fresh
--- database; change a live one with the files in migrations/.
+-- DESTRUCTIVE: drops every table and its data. Rebuild the database from this file after
+-- every schema change.
 -- ----------------------------------------------------------------------------
 -- pg_cron may not be installed yet on a fresh database.
 DO $$
@@ -40,6 +40,7 @@ DROP TABLE IF EXISTS public.sessions CASCADE;
 DROP TABLE IF EXISTS public.users CASCADE;
 DROP TABLE IF EXISTS public.centers CASCADE;
 DROP TABLE IF EXISTS public.factories CASCADE;
+-- The old migration ledger: the schema no longer has it, but databases built before still do.
 DROP TABLE IF EXISTS public.schema_migrations CASCADE;
 
 DROP FUNCTION IF EXISTS public.correct_automatic_weighment_plate(int, int, text, role_enum) CASCADE;
@@ -49,6 +50,7 @@ DROP FUNCTION IF EXISTS public.create_factory(text, text, text, text, text, json
 DROP FUNCTION IF EXISTS public.lock_automatic_plates(int, text[]) CASCADE;
 DROP FUNCTION IF EXISTS public.lock_manual_plates(int, text[]) CASCADE;
 DROP FUNCTION IF EXISTS public.create_automatic_entry(int, text, numeric, text[], uuid) CASCADE;
+DROP FUNCTION IF EXISTS public.automatic_entry_replay(uuid, int) CASCADE;
 DROP FUNCTION IF EXISTS public.correct_automatic_entry_plate(int, int, text, role_enum) CASCADE;
 DROP FUNCTION IF EXISTS public.correct_automatic_entry_plate(int, int, text, role_enum, int, text) CASCADE;
 DROP FUNCTION IF EXISTS public.create_manual_weighment(int, int, text, int, int, numeric, numeric) CASCADE;
@@ -157,30 +159,6 @@ CREATE TABLE support_requests (
 );
 CREATE INDEX idx_support_requests_created_by ON support_requests (created_by);
 CREATE INDEX idx_support_requests_created_at ON support_requests (created_at DESC);
-
-
--- Migration ledger: each file in migrations/ inserts its own name first, so applying one twice
--- fails on the primary key and rolls back. A database built from schema.sql already holds every
--- migration, so they are all recorded here; add each new migration's name to this list too.
-CREATE TABLE schema_migrations (
-  name TEXT PRIMARY KEY,
-  applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-INSERT INTO schema_migrations (name) VALUES
-  ('2026-12-01_changelog_views'),
-  ('2026-12-01_drop_unused_constraints'),
-  ('2026-12-01_entry_weighment_column'),
-  ('2026-12-02_changelog_vehicle_number'),
-  ('2026-12-02_entry_weights_and_write_guards'),
-  ('2026-12-03_api_key_hash'),
-  ('2026-12-03_changelog_entry_details'),
-  ('2026-12-03_dashboard_net_weight'),
-  ('2026-12-03_users_hard_delete'),
-  ('2026-12-06_01_migration_ledger'),
-  ('2026-12-06_02_default_privileges'),
-  ('2026-12-06_03_plate_correction_locks'),
-  ('2026-12-06_04_create_factory_rpc'),
-  ('2026-12-06_05_session_cleanup');
 -- ----------------------------------------------------------------------------
 -- 4. Weighment Tables: Automatic & Manual Entries, Weighments
 -- ----------------------------------------------------------------------------
@@ -205,36 +183,7 @@ CREATE INDEX idx_automatic_entries_vehicle_latest ON automatic_entries (vehicle_
 CREATE INDEX idx_automatic_entries_type ON automatic_entries (type);
 CREATE INDEX idx_automatic_entries_created_at ON automatic_entries (created_at DESC);
 CREATE INDEX idx_automatic_entries_vehicle_trgm ON automatic_entries USING gin (vehicle_number gin_trgm_ops);
-CREATE OR REPLACE FUNCTION set_created_at_from_uuidv7()
-RETURNS TRIGGER
-LANGUAGE plpgsql
-SET search_path = public
-AS $$
-DECLARE
-  raw bytea;
-  ms_epoch bigint;
-BEGIN
-  -- First 48 bits of a UUIDv7 = Unix epoch milliseconds. Works on PG < 18,
-  -- where uuid_extract_timestamp() returns NULL for v7.
-  raw := uuid_send(NEW.idempotency_key);
-  ms_epoch := (get_byte(raw, 0)::bigint << 40)
-            | (get_byte(raw, 1)::bigint << 32)
-            | (get_byte(raw, 2)::bigint << 24)
-            | (get_byte(raw, 3)::bigint << 16)
-            | (get_byte(raw, 4)::bigint << 8)
-            |  get_byte(raw, 5)::bigint;
-  NEW.created_at := to_timestamp(ms_epoch / 1000.0);
-  IF TG_OP = 'INSERT' THEN
-    NEW.updated_at := NEW.created_at;
-  END IF;
-  RETURN NEW;
-END;
-$$;
 
-CREATE TRIGGER trg_automatic_entries_created_at_from_uuidv7
-BEFORE INSERT OR UPDATE OF idempotency_key ON automatic_entries
-FOR EACH ROW
-EXECUTE FUNCTION set_created_at_from_uuidv7();
 -- Manual Entries table (raw operator-entered scale readings at centers)
 CREATE TABLE manual_entries (
   id SERIAL PRIMARY KEY,
@@ -434,22 +383,8 @@ SELECT
   oe.updated_at AS out_entry_updated_at,
   COALESCE((
     SELECT jsonb_agg(
-      jsonb_build_object(
-        'id', l.id,
-        'entry_id', l.entry_id,
-        'weighment_id', l.weighment_id,
-        'new_weighment_id', l.new_weighment_id,
-        'action', l.action,
-        'entry_type', l.entry_type,
-        'old_vehicle_number', l.old_vehicle_number,
-        'new_vehicle_number', l.new_vehicle_number,
-        'reason', l.reason,
-        'actor_id', l.actor_id,
-        'actor_name', lu.name,
-        'actor_username', lu.username,
-        'actor_role', lu.role,
-        'created_at', l.created_at
-      )
+      to_jsonb(l)
+        || jsonb_build_object('actor_name', lu.name, 'actor_username', lu.username, 'actor_role', lu.role)
       ORDER BY l.created_at DESC, l.id DESC
     )
     FROM public.automatic_changes l
@@ -518,22 +453,8 @@ SELECT
   ou.role AS out_creator_role,
   COALESCE((
     SELECT jsonb_agg(
-      jsonb_build_object(
-        'id', l.id,
-        'entry_id', l.entry_id,
-        'weighment_id', l.weighment_id,
-        'new_weighment_id', l.new_weighment_id,
-        'action', l.action,
-        'entry_type', l.entry_type,
-        'old_vehicle_number', l.old_vehicle_number,
-        'new_vehicle_number', l.new_vehicle_number,
-        'reason', l.reason,
-        'actor_id', l.actor_id,
-        'actor_name', lu.name,
-        'actor_username', lu.username,
-        'actor_role', lu.role,
-        'created_at', l.created_at
-      )
+      to_jsonb(l)
+        || jsonb_build_object('actor_name', lu.name, 'actor_username', lu.username, 'actor_role', lu.role)
       ORDER BY l.created_at DESC, l.id DESC
     )
     FROM public.manual_changes l
@@ -579,7 +500,8 @@ JOIN public.users ou ON ou.id = oe.creator_id;
 -- lo/li are the partner entry in each case. Every LEFT JOIN is a plain equality on a unique key,
 -- so the planner drops the ones a query doesn't read (notably the row count behind each page).
 -- changes is the record's own history, newest first, so the tables know which rows have one
--- without a second request. A weighment's history is every change whose weighment_id or
+-- without a second request. Each item is the whole *_changes row plus its actor, so a column
+-- added to those tables also reaches recordChangeSchema, which must accept it. A weighment's history is every change whose weighment_id or
 -- new_weighment_id is the weighment (so a split weighment keeps the correction that split it, and
 -- a weighment formed by a re-match shows the correction that formed it), plus the changes made to
 -- its entries before they were paired (rows with neither id, up to the weighment's creation).
@@ -615,22 +537,8 @@ SELECT
   e.images,
   COALESCE((
     SELECT jsonb_agg(
-      jsonb_build_object(
-        'id', l.id,
-        'entry_id', l.entry_id,
-        'weighment_id', l.weighment_id,
-        'new_weighment_id', l.new_weighment_id,
-        'action', l.action,
-        'entry_type', l.entry_type,
-        'old_vehicle_number', l.old_vehicle_number,
-        'new_vehicle_number', l.new_vehicle_number,
-        'reason', l.reason,
-        'actor_id', l.actor_id,
-        'actor_name', lu.name,
-        'actor_username', lu.username,
-        'actor_role', lu.role,
-        'created_at', l.created_at
-      )
+      to_jsonb(l)
+        || jsonb_build_object('actor_name', lu.name, 'actor_username', lu.username, 'actor_role', lu.role)
       ORDER BY l.created_at DESC, l.id DESC
     )
     FROM public.automatic_changes l
@@ -681,22 +589,8 @@ SELECT
   e.images,
   COALESCE((
     SELECT jsonb_agg(
-      jsonb_build_object(
-        'id', l.id,
-        'entry_id', l.entry_id,
-        'weighment_id', l.weighment_id,
-        'new_weighment_id', l.new_weighment_id,
-        'action', l.action,
-        'entry_type', l.entry_type,
-        'old_vehicle_number', l.old_vehicle_number,
-        'new_vehicle_number', l.new_vehicle_number,
-        'reason', l.reason,
-        'actor_id', l.actor_id,
-        'actor_name', lu.name,
-        'actor_username', lu.username,
-        'actor_role', lu.role,
-        'created_at', l.created_at
-      )
+      to_jsonb(l)
+        || jsonb_build_object('actor_name', lu.name, 'actor_username', lu.username, 'actor_role', lu.role)
       ORDER BY l.created_at DESC, l.id DESC
     )
     FROM public.manual_changes l
@@ -830,8 +724,40 @@ SELECT
   ) AS is_linked
 FROM public.users u;
 -- ----------------------------------------------------------------------------
--- 6. Triggers & Stored Procedures
+-- 6. Triggers
 -- ----------------------------------------------------------------------------
+
+-- An automatic entry is timestamped by its reading: created_at comes from its UUIDv7 idempotency key
+CREATE OR REPLACE FUNCTION set_created_at_from_uuidv7()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+DECLARE
+  raw bytea;
+  ms_epoch bigint;
+BEGIN
+  -- First 48 bits of a UUIDv7 = Unix epoch milliseconds. Works on PG < 18,
+  -- where uuid_extract_timestamp() returns NULL for v7.
+  raw := uuid_send(NEW.idempotency_key);
+  ms_epoch := (get_byte(raw, 0)::bigint << 40)
+            | (get_byte(raw, 1)::bigint << 32)
+            | (get_byte(raw, 2)::bigint << 24)
+            | (get_byte(raw, 3)::bigint << 16)
+            | (get_byte(raw, 4)::bigint << 8)
+            |  get_byte(raw, 5)::bigint;
+  NEW.created_at := to_timestamp(ms_epoch / 1000.0);
+  IF TG_OP = 'INSERT' THEN
+    NEW.updated_at := NEW.created_at;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_automatic_entries_created_at_from_uuidv7
+BEFORE INSERT OR UPDATE OF idempotency_key ON automatic_entries
+FOR EACH ROW
+EXECUTE FUNCTION set_created_at_from_uuidv7();
 
 -- Automatically update updated_at timestamp
 CREATE OR REPLACE FUNCTION trigger_set_timestamp()
@@ -900,33 +826,28 @@ DECLARE
   entry_table text := TG_ARGV[0];
   in_rec RECORD;
   out_rec RECORD;
+  v_entry_sql text;
 BEGIN
   IF entry_table NOT IN ('automatic_entries', 'manual_entries') THEN
     RAISE EXCEPTION 'Invalid entry table argument: %', entry_table;
   END IF;
 
-  EXECUTE format(
+  v_entry_sql := format(
     'SELECT e.weight, e.vehicle_number, e.type, c.factory_id
        FROM public.%I e
        JOIN public.centers c ON c.id = e.center_id
       WHERE e.id = $1',
     entry_table
-  ) INTO in_rec USING NEW.in_entry_id;
-
-  EXECUTE format(
-    'SELECT e.weight, e.vehicle_number, e.type, c.factory_id
-       FROM public.%I e
-       JOIN public.centers c ON c.id = e.center_id
-      WHERE e.id = $1',
-    entry_table
-  ) INTO out_rec USING NEW.out_entry_id;
+  );
+  EXECUTE v_entry_sql INTO in_rec USING NEW.in_entry_id;
+  EXECUTE v_entry_sql INTO out_rec USING NEW.out_entry_id;
 
   IF in_rec IS NULL OR out_rec IS NULL THEN
     RAISE EXCEPTION 'Referenced in_entry (%) or out_entry (%) not found', NEW.in_entry_id, NEW.out_entry_id;
   END IF;
 
   IF in_rec.factory_id <> out_rec.factory_id THEN
-    RAISE EXCEPTION 'Cross-factory pairing rejected: in_center factory % <> out_center factory %', 
+    RAISE EXCEPTION 'Cross-factory pairing rejected: in_center factory % <> out_center factory %',
       in_rec.factory_id, out_rec.factory_id;
   END IF;
 
@@ -977,6 +898,12 @@ CREATE TRIGGER trg_automatic_weighments_auto_populate
 CREATE TRIGGER trg_manual_weighments_auto_populate
   BEFORE INSERT OR UPDATE OF in_entry_id, out_entry_id ON manual_weighments
   FOR EACH ROW EXECUTE FUNCTION trigger_weighments_auto_populate('manual_entries');
+-- ----------------------------------------------------------------------------
+-- 7. Functions
+-- ----------------------------------------------------------------------------
+
+-- automatic_* and manual_* functions are deliberate twins: a table name can't be a parameter
+-- without dynamic SQL, and their bodies differ in small real ways. Edit both.
 
 -- Sequence reset procedures for database testing and seed isolation
 CREATE OR REPLACE FUNCTION reset_table_sequence(p_table text)
@@ -1297,6 +1224,7 @@ BEGIN
 
     SELECT e.vehicle_number INTO v_plate FROM public.automatic_entries e WHERE e.id = v_id;
 
+    -- The nearest earlier entry, else the nearest later one (false sorts before true)
     SELECT e.id
     INTO v_candidate_id
     FROM public.automatic_entries e
@@ -1304,30 +1232,13 @@ BEGIN
     WHERE c.factory_id = p_factory_id
       AND e.vehicle_number = v_plate
       AND e.type <> 'void'::entry_type
-      AND e.id < v_id
+      AND e.id <> v_id
       AND NOT EXISTS (
         SELECT 1 FROM public.automatic_weighments w
         WHERE (w.active_in_entry_id = e.id OR w.active_out_entry_id = e.id)
       )
-    ORDER BY e.id DESC
+    ORDER BY e.id > v_id, abs(e.id - v_id)
     LIMIT 1;
-
-    IF v_candidate_id IS NULL THEN
-      SELECT e.id
-      INTO v_candidate_id
-      FROM public.automatic_entries e
-      JOIN public.centers c ON c.id = e.center_id
-      WHERE c.factory_id = p_factory_id
-        AND e.vehicle_number = v_plate
-        AND e.type <> 'void'::entry_type
-        AND e.id > v_id
-        AND NOT EXISTS (
-          SELECT 1 FROM public.automatic_weighments w
-          WHERE (w.active_in_entry_id = e.id OR w.active_out_entry_id = e.id)
-        )
-      ORDER BY e.id ASC
-      LIMIT 1;
-    END IF;
 
     IF v_candidate_id IS NOT NULL THEN
       -- trg_automatic_weighments_auto_populate computes gross/tare/type and syncs entry types
@@ -1683,6 +1594,41 @@ BEGIN
 END;
 $$;
 
+-- The response to a reading whose idempotency key is already stored (a device retry), or NULL
+-- when the key is new. create_automatic_entry checks before and again after taking the plate
+-- lock, in case a concurrent duplicate committed in between.
+CREATE OR REPLACE FUNCTION automatic_entry_replay(p_idempotency_key uuid, p_center_id int)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+  v_existing RECORD;
+BEGIN
+  SELECT e.id, e.center_id, e.type, w.id AS weighment_id
+  INTO v_existing
+  FROM public.automatic_entries e
+  LEFT JOIN public.automatic_weighments w
+    ON w.active_in_entry_id = e.id OR w.active_out_entry_id = e.id
+  WHERE e.idempotency_key = p_idempotency_key;
+
+  IF NOT FOUND THEN
+    RETURN NULL;
+  END IF;
+
+  IF v_existing.center_id <> p_center_id THEN
+    RAISE EXCEPTION 'Idempotency key conflict';
+  END IF;
+  RETURN jsonb_build_object(
+    'entry_id', v_existing.id,
+    'type', v_existing.type,
+    'weighment_id', v_existing.weighment_id,
+    'created', false
+  );
+END;
+$$;
+
 -- Atomically ingest a hardware reading: idempotent on idempotency_key; pairs it as an
 -- out entry (creating the weighment) when the vehicle's latest non-void entry in the
 -- factory is unlinked, otherwise records it as an in entry
@@ -1700,30 +1646,16 @@ SET search_path = public
 AS $$
 DECLARE
   v_vehicle_number text := COALESCE(p_vehicle_number, 'NO_PLATE_DETECTED');
-  v_existing RECORD;
+  v_replay jsonb;
   v_factory_id int;
   v_candidate_id int;
   v_is_out boolean;
   v_entry_id int;
   v_weighment_id int;
 BEGIN
-  SELECT e.id, e.center_id, e.type, w.id AS weighment_id
-  INTO v_existing
-  FROM public.automatic_entries e
-  LEFT JOIN public.automatic_weighments w
-    ON w.active_in_entry_id = e.id OR w.active_out_entry_id = e.id
-  WHERE e.idempotency_key = p_idempotency_key;
-
-  IF FOUND THEN
-    IF v_existing.center_id <> p_center_id THEN
-      RAISE EXCEPTION 'Idempotency key conflict';
-    END IF;
-    RETURN jsonb_build_object(
-      'entry_id', v_existing.id,
-      'type', v_existing.type,
-      'weighment_id', v_existing.weighment_id,
-      'created', false
-    );
+  v_replay := automatic_entry_replay(p_idempotency_key, p_center_id);
+  IF v_replay IS NOT NULL THEN
+    RETURN v_replay;
   END IF;
 
   SELECT c.factory_id INTO v_factory_id FROM public.centers c WHERE c.id = p_center_id;
@@ -1741,24 +1673,9 @@ BEGIN
     PERFORM lock_automatic_plates(v_factory_id, ARRAY[v_vehicle_number]);
   END IF;
 
-  -- Re-check idempotency key after acquiring lock in case a concurrent duplicate committed
-  SELECT e.id, e.center_id, e.type, w.id AS weighment_id
-  INTO v_existing
-  FROM public.automatic_entries e
-  LEFT JOIN public.automatic_weighments w
-    ON w.active_in_entry_id = e.id OR w.active_out_entry_id = e.id
-  WHERE e.idempotency_key = p_idempotency_key;
-
-  IF FOUND THEN
-    IF v_existing.center_id <> p_center_id THEN
-      RAISE EXCEPTION 'Idempotency key conflict';
-    END IF;
-    RETURN jsonb_build_object(
-      'entry_id', v_existing.id,
-      'type', v_existing.type,
-      'weighment_id', v_existing.weighment_id,
-      'created', false
-    );
+  v_replay := automatic_entry_replay(p_idempotency_key, p_center_id);
+  IF v_replay IS NOT NULL THEN
+    RETURN v_replay;
   END IF;
 
   IF v_vehicle_number = 'NO_PLATE_DETECTED' THEN
@@ -1868,9 +1785,6 @@ BEGIN
   );
 END;
 $$;
-
-REVOKE ALL ON FUNCTION public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[]) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[]) TO service_role;
 
 -- Record one manual reading. Pairs it as an out entry (creating the manual weighment) when the
 -- plate's latest non-void manual entry in the factory is unlinked, otherwise records an in entry.
@@ -2064,6 +1978,11 @@ GRANT EXECUTE ON FUNCTION public.create_manual_entry(int, int, int, text, numeri
 
 REVOKE ALL ON FUNCTION public.create_automatic_entry(int, text, numeric, text[], uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.create_automatic_entry(int, text, numeric, text[], uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.automatic_entry_replay(uuid, int) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.automatic_entry_replay(uuid, int) TO service_role;
+
+REVOKE ALL ON FUNCTION public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[]) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[]) TO service_role;
 
 REVOKE ALL ON FUNCTION public.lock_automatic_plates(int, text[]) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.lock_automatic_plates(int, text[]) TO service_role;
@@ -2094,7 +2013,7 @@ GRANT EXECUTE ON FUNCTION public.create_factory(text, text, text, text, text, js
 REVOKE ALL ON FUNCTION public.delete_expired_sessions() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.delete_expired_sessions() TO service_role;
 -- ----------------------------------------------------------------------------
--- 7. Row Level Security (Deny-All for anon/authenticated; server uses service_role)
+-- 8. Row Level Security (Deny-All for anon/authenticated; server uses service_role)
 -- ----------------------------------------------------------------------------
 ALTER TABLE public.factories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.centers ENABLE ROW LEVEL SECURITY;
@@ -2107,19 +2026,17 @@ ALTER TABLE public.automatic_weighments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.manual_weighments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.automatic_changes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.manual_changes ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.schema_migrations ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated;
 
-
--- Objects created later (by migrations run as postgres) get no grants for anon or authenticated,
+-- Objects created later (by SQL run as postgres) get no grants for anon or authenticated,
 -- and new functions are not executable by PUBLIC: each one grants service_role explicitly.
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated;
 -- ----------------------------------------------------------------------------
--- 8. Storage Bucket & Policies Setup
+-- 9. Storage Bucket & Policies Setup
 -- Target Bucket: 'mesto'
 -- ----------------------------------------------------------------------------
 INSERT INTO storage.buckets (id, name, public)
@@ -2155,9 +2072,8 @@ USING (bucket_id = 'mesto');
 
 -- Notify PostgREST to reload schema
 NOTIFY pgrst, 'reload schema';
-
 -- ----------------------------------------------------------------------------
--- 9. Scheduled Jobs (pg_cron)
+-- 10. Scheduled Jobs (pg_cron)
 -- ----------------------------------------------------------------------------
 -- Hourly; scheduling by name replaces an existing job of that name.
 SELECT cron.schedule(

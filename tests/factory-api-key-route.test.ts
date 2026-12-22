@@ -3,8 +3,9 @@ import { getAuthSession } from "../lib/auth/index.ts";
 import { sha256Hex } from "../lib/auth/hash.ts";
 import { supabase } from "../lib/supabase.ts";
 import type { UserRole } from "../lib/schemas/users.ts";
+import { sameOriginRequest } from "./helpers/requests.ts";
+import { sampleFactory } from "./validation/fixtures.ts";
 
-vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 vi.mock("@/lib/supabase", () => ({ supabase: { from: vi.fn() } }));
 vi.mock("@/lib/auth", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/auth/index.ts")>()),
@@ -13,13 +14,7 @@ vi.mock("@/lib/auth", async (importOriginal) => ({
 
 const { POST } = await import("../app/api/factories/api-key/route.ts");
 
-const factory = {
-  id: 7,
-  name: "Acme",
-  receipt_images_per_row: 2,
-  created_at: "2026-12-01T00:00:00Z",
-  updated_at: "2026-12-18T00:00:00Z",
-};
+const factory = { ...sampleFactory, updated_at: "2026-12-18T00:00:00Z" };
 
 let userId = 0;
 function signInAs(role: UserRole) {
@@ -30,13 +25,7 @@ function signInAs(role: UserRole) {
   });
 }
 
-const regenerate = () =>
-  POST(
-    new Request("http://mesto.example/api/factories/api-key", {
-      method: "POST",
-      headers: { host: "mesto.example", origin: "http://mesto.example" },
-    }),
-  );
+const regenerate = () => POST(sameOriginRequest("/api/factories/api-key"));
 
 let update: ReturnType<typeof vi.fn>;
 let eq: ReturnType<typeof vi.fn>;

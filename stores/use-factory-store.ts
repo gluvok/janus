@@ -1,5 +1,6 @@
-import { create, useStore } from "zustand";
+import { create } from "zustand";
 import type { Factory } from "@/lib/schemas/factory";
+import { storeHook } from "./store-hook";
 
 interface FactoryState {
   factory: Factory | null;
@@ -12,7 +13,4 @@ export const factoryStore = create<FactoryState>()((set) => ({
   setFactory: (factory) => set({ factory }),
 }));
 
-export function useFactoryStore<T>(selector: (state: FactoryState) => T): T {
-  // Through useStore, so the call is recognisably a hook to React Compiler.
-  return useStore(factoryStore, selector);
-}
+export const useFactoryStore = storeHook(factoryStore);

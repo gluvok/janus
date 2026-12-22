@@ -1,7 +1,7 @@
 "use client";
 
+import { Edit01Icon } from "@hugeicons/core-free-icons";
 import { RowActionsMenu } from "./actions-menu";
-import { EditMenuItem } from "./menu-items";
 
 export interface EditableRowActionsProps {
   copyText: string;
@@ -14,11 +14,13 @@ export function EditableRowActions({
   copyText,
   copyLabel,
   onEdit,
-  editLabel,
+  editLabel = "Edit",
 }: EditableRowActionsProps) {
   return (
-    <RowActionsMenu copyText={copyText} copyLabel={copyLabel}>
-      {onEdit && <EditMenuItem onClick={onEdit} label={editLabel} />}
-    </RowActionsMenu>
+    <RowActionsMenu
+      copyText={copyText}
+      copyLabel={copyLabel}
+      actions={[onEdit && { key: "edit", icon: Edit01Icon, label: editLabel, onClick: onEdit }]}
+    />
   );
 }

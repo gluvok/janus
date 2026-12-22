@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { createSupportRequestSchema } from "../../lib/schemas/support.ts";
 
-test("createSupportRequestSchema", () => {
-  // createSupportRequestSchema: trimmed, 1-2000 chars, strict
+test("createSupportRequestSchema trims the message, takes 1-2000 characters and no extra keys", () => {
   assert.equal(
     createSupportRequestSchema.parse({ message: "  Weighment #37 is wrong  " }).message,
     "Weighment #37 is wrong",

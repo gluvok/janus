@@ -1,3 +1,10 @@
+-- ----------------------------------------------------------------------------
+-- 7. Functions
+-- ----------------------------------------------------------------------------
+
+-- automatic_* and manual_* functions are deliberate twins: a table name can't be a parameter
+-- without dynamic SQL, and their bodies differ in small real ways. Edit both.
+
 -- Sequence reset procedures for database testing and seed isolation
 CREATE OR REPLACE FUNCTION reset_table_sequence(p_table text)
 RETURNS void
@@ -317,6 +324,7 @@ BEGIN
 
     SELECT e.vehicle_number INTO v_plate FROM public.automatic_entries e WHERE e.id = v_id;
 
+    -- The nearest earlier entry, else the nearest later one (false sorts before true)
     SELECT e.id
     INTO v_candidate_id
     FROM public.automatic_entries e
@@ -324,30 +332,13 @@ BEGIN
     WHERE c.factory_id = p_factory_id
       AND e.vehicle_number = v_plate
       AND e.type <> 'void'::entry_type
-      AND e.id < v_id
+      AND e.id <> v_id
       AND NOT EXISTS (
         SELECT 1 FROM public.automatic_weighments w
         WHERE (w.active_in_entry_id = e.id OR w.active_out_entry_id = e.id)
       )
-    ORDER BY e.id DESC
+    ORDER BY e.id > v_id, abs(e.id - v_id)
     LIMIT 1;
-
-    IF v_candidate_id IS NULL THEN
-      SELECT e.id
-      INTO v_candidate_id
-      FROM public.automatic_entries e
-      JOIN public.centers c ON c.id = e.center_id
-      WHERE c.factory_id = p_factory_id
-        AND e.vehicle_number = v_plate
-        AND e.type <> 'void'::entry_type
-        AND e.id > v_id
-        AND NOT EXISTS (
-          SELECT 1 FROM public.automatic_weighments w
-          WHERE (w.active_in_entry_id = e.id OR w.active_out_entry_id = e.id)
-        )
-      ORDER BY e.id ASC
-      LIMIT 1;
-    END IF;
 
     IF v_candidate_id IS NOT NULL THEN
       -- trg_automatic_weighments_auto_populate computes gross/tare/type and syncs entry types
@@ -703,6 +694,41 @@ BEGIN
 END;
 $$;
 
+-- The response to a reading whose idempotency key is already stored (a device retry), or NULL
+-- when the key is new. create_automatic_entry checks before and again after taking the plate
+-- lock, in case a concurrent duplicate committed in between.
+CREATE OR REPLACE FUNCTION automatic_entry_replay(p_idempotency_key uuid, p_center_id int)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+  v_existing RECORD;
+BEGIN
+  SELECT e.id, e.center_id, e.type, w.id AS weighment_id
+  INTO v_existing
+  FROM public.automatic_entries e
+  LEFT JOIN public.automatic_weighments w
+    ON w.active_in_entry_id = e.id OR w.active_out_entry_id = e.id
+  WHERE e.idempotency_key = p_idempotency_key;
+
+  IF NOT FOUND THEN
+    RETURN NULL;
+  END IF;
+
+  IF v_existing.center_id <> p_center_id THEN
+    RAISE EXCEPTION 'Idempotency key conflict';
+  END IF;
+  RETURN jsonb_build_object(
+    'entry_id', v_existing.id,
+    'type', v_existing.type,
+    'weighment_id', v_existing.weighment_id,
+    'created', false
+  );
+END;
+$$;
+
 -- Atomically ingest a hardware reading: idempotent on idempotency_key; pairs it as an
 -- out entry (creating the weighment) when the vehicle's latest non-void entry in the
 -- factory is unlinked, otherwise records it as an in entry
@@ -720,30 +746,16 @@ SET search_path = public
 AS $$
 DECLARE
   v_vehicle_number text := COALESCE(p_vehicle_number, 'NO_PLATE_DETECTED');
-  v_existing RECORD;
+  v_replay jsonb;
   v_factory_id int;
   v_candidate_id int;
   v_is_out boolean;
   v_entry_id int;
   v_weighment_id int;
 BEGIN
-  SELECT e.id, e.center_id, e.type, w.id AS weighment_id
-  INTO v_existing
-  FROM public.automatic_entries e
-  LEFT JOIN public.automatic_weighments w
-    ON w.active_in_entry_id = e.id OR w.active_out_entry_id = e.id
-  WHERE e.idempotency_key = p_idempotency_key;
-
-  IF FOUND THEN
-    IF v_existing.center_id <> p_center_id THEN
-      RAISE EXCEPTION 'Idempotency key conflict';
-    END IF;
-    RETURN jsonb_build_object(
-      'entry_id', v_existing.id,
-      'type', v_existing.type,
-      'weighment_id', v_existing.weighment_id,
-      'created', false
-    );
+  v_replay := automatic_entry_replay(p_idempotency_key, p_center_id);
+  IF v_replay IS NOT NULL THEN
+    RETURN v_replay;
   END IF;
 
   SELECT c.factory_id INTO v_factory_id FROM public.centers c WHERE c.id = p_center_id;
@@ -761,24 +773,9 @@ BEGIN
     PERFORM lock_automatic_plates(v_factory_id, ARRAY[v_vehicle_number]);
   END IF;
 
-  -- Re-check idempotency key after acquiring lock in case a concurrent duplicate committed
-  SELECT e.id, e.center_id, e.type, w.id AS weighment_id
-  INTO v_existing
-  FROM public.automatic_entries e
-  LEFT JOIN public.automatic_weighments w
-    ON w.active_in_entry_id = e.id OR w.active_out_entry_id = e.id
-  WHERE e.idempotency_key = p_idempotency_key;
-
-  IF FOUND THEN
-    IF v_existing.center_id <> p_center_id THEN
-      RAISE EXCEPTION 'Idempotency key conflict';
-    END IF;
-    RETURN jsonb_build_object(
-      'entry_id', v_existing.id,
-      'type', v_existing.type,
-      'weighment_id', v_existing.weighment_id,
-      'created', false
-    );
+  v_replay := automatic_entry_replay(p_idempotency_key, p_center_id);
+  IF v_replay IS NOT NULL THEN
+    RETURN v_replay;
   END IF;
 
   IF v_vehicle_number = 'NO_PLATE_DETECTED' THEN
@@ -888,9 +885,6 @@ BEGIN
   );
 END;
 $$;
-
-REVOKE ALL ON FUNCTION public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[]) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[]) TO service_role;
 
 -- Record one manual reading. Pairs it as an out entry (creating the manual weighment) when the
 -- plate's latest non-void manual entry in the factory is unlinked, otherwise records an in entry.
@@ -1084,6 +1078,11 @@ GRANT EXECUTE ON FUNCTION public.create_manual_entry(int, int, int, text, numeri
 
 REVOKE ALL ON FUNCTION public.create_automatic_entry(int, text, numeric, text[], uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.create_automatic_entry(int, text, numeric, text[], uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.automatic_entry_replay(uuid, int) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.automatic_entry_replay(uuid, int) TO service_role;
+
+REVOKE ALL ON FUNCTION public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[]) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[]) TO service_role;
 
 REVOKE ALL ON FUNCTION public.lock_automatic_plates(int, text[]) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.lock_automatic_plates(int, text[]) TO service_role;

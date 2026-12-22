@@ -18,10 +18,10 @@ import {
   CommandSeparator,
 } from "@/components/ui/command";
 import { CommandShortcutKbd } from "@/components/layout/command-shortcut";
-import { appIcons } from "@/lib/icons";
 import { isCommandMenuShortcut } from "@/lib/platform";
 import {
   auditNavItems,
+  homeNavItem,
   managementNavItems,
   operationsNavItems,
   systemNavItems,
@@ -29,20 +29,21 @@ import {
 } from "@/lib/navigation";
 import { useDataTableStore } from "@/stores/data-table";
 import { useModeStore } from "@/stores/use-mode-store";
-import { isSystemDialog, useShellDialogStore } from "@/stores/use-shell-dialog-store";
+import { openSystemDialog, useShellDialogStore } from "@/stores/use-shell-dialog-store";
 
 const PAGES: NavItem[] = [
-  { title: "Home", url: "/", icon: appIcons.home },
+  homeNavItem,
   ...operationsNavItems,
   ...auditNavItems,
   ...managementNavItems,
 ];
 
-/** Tables a vehicle number can be looked up in. */
-const VEHICLE_TABLES = [
-  { entity: "weighments", title: "Weighments", icon: appIcons.weighments },
-  { entity: "entries", title: "Entries", icon: appIcons.entries },
-] as const;
+/** Tables a vehicle number can be looked up in: the Operations pages. */
+const VEHICLE_TABLES = operationsNavItems.map((item) => ({
+  entity: item.url.slice(1) as "weighments" | "entries",
+  title: item.title,
+  icon: item.icon,
+}));
 
 /** Opens the command menu; Home shows it where table pages show their search. */
 export function CommandMenuTrigger() {
@@ -79,22 +80,21 @@ function CommandMenuDialog() {
   const router = useRouter();
   const open = useShellDialogStore((state) => state.commandOpen);
   const setOpen = useShellDialogStore((state) => state.setCommandOpen);
-  const setSystemDialog = useShellDialogStore((state) => state.setSystemDialog);
-  const modes = useModeStore((state) => state.modes);
   const setTableSearch = useDataTableStore((state) => state.setTableSearch);
   const [query, setQuery] = React.useState("");
+
+  // Every way of closing clears the query, so the menu always reopens empty.
+  const changeOpen = (next: boolean) => {
+    setOpen(next);
+    if (!next) setQuery("");
+  };
 
   // On window: a document ref can't be made during the server render.
   useEventListener("keydown", (event) => {
     if (!isCommandMenuShortcut(event)) return;
     event.preventDefault();
-    setOpen(!useShellDialogStore.getState().commandOpen);
+    changeOpen(!useShellDialogStore.getState().commandOpen);
   });
-
-  const changeOpen = (next: boolean) => {
-    setOpen(next);
-    if (!next) setQuery("");
-  };
 
   const run = (action: () => void) => {
     changeOpen(false);
@@ -136,11 +136,7 @@ function CommandMenuDialog() {
               <CommandItem
                 key={item.url}
                 value={item.title}
-                onSelect={() =>
-                  run(() => {
-                    if (isSystemDialog(item.url)) setSystemDialog(item.url);
-                  })
-                }
+                onSelect={() => run(() => openSystemDialog(item.url))}
               >
                 <HugeiconsIcon icon={item.icon} />
                 <span>{item.title}</span>
@@ -159,7 +155,10 @@ function CommandMenuDialog() {
                     value={`vehicle ${entity}`}
                     onSelect={() =>
                       run(() => {
-                        setTableSearch(`${modes[entity]}_${entity}`, vehicle);
+                        setTableSearch(
+                          `${useModeStore.getState().modes[entity]}_${entity}`,
+                          vehicle,
+                        );
                         router.push(`/${entity}`);
                       })
                     }

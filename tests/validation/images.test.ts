@@ -9,8 +9,7 @@ import {
 } from "../../lib/validation/images.ts";
 import { createManualWeighmentSchema } from "../../lib/schemas/weighments/index.ts";
 
-test("imageFilesSchema and detectImageType", () => {
-  // imageFilesSchema: <= 1 MB each, image MIME only, max 3 per reading
+test("imageFilesSchema takes up to 3 images of at most 1 MB each", () => {
   assert.ok(imageFilesSchema.safeParse([jpeg(MAX_IMAGE_BYTES)]).success);
   assert.ok(!imageFilesSchema.safeParse([jpeg(MAX_IMAGE_BYTES + 1)]).success);
   assert.ok(!imageFilesSchema.safeParse([jpeg(10), jpeg(10), jpeg(10), jpeg(10)]).success);
@@ -23,8 +22,9 @@ test("imageFilesSchema and detectImageType", () => {
       out_images: [jpeg(MAX_IMAGE_BYTES + 1)],
     }).success,
   );
+});
 
-  // detectImageType: identifies JPEG/PNG/WebP from magic bytes, rejects anything else
+test("detectImageType identifies JPEG, PNG and WebP from magic bytes, and nothing else", () => {
   const bytes = (...values: (number | string)[]) =>
     new Uint8Array(
       values.flatMap((v) => (typeof v === "string" ? [...v].map((c) => c.charCodeAt(0)) : [v])),

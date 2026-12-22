@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { ColumnHelper, RowData, Table } from "@tanstack/react-table";
 import {
-  createCopyActionsColumn,
+  createRecordRowActionsColumn,
   createIdColumn,
   type DataTableFeatures,
   type RowDetailsButtonProps,
@@ -80,7 +80,7 @@ export function createRecordActionsColumn<TRecord extends RecordBase>(
     isLinked?: (record: TRecord) => boolean;
   },
 ) {
-  return createCopyActionsColumn<TRecord>(helper, ({ row, table }) => {
+  return createRecordRowActionsColumn<TRecord>(helper, ({ row, table }) => {
     const meta = metaOf(table);
     const record = row.original;
     const { onCorrectPlate } = meta;

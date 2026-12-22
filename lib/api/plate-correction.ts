@@ -2,9 +2,15 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import * as z from "zod";
-import { parseJson, rpcError, ServiceError, type ApiContext } from "@/lib/api";
+import {
+  CONCURRENT_CHANGE_RULE,
+  parseJson,
+  recordNotFoundRule,
+  rpcError,
+  ServiceError,
+  type ApiContext,
+} from "@/lib/api";
 import { getPlateEditPolicy } from "@/lib/rbac";
-import type { RecordLabel } from "@/lib/record-kind";
 import { supabase } from "@/lib/supabase";
 import { plateCorrectionSchema } from "@/lib/validation/helpers";
 
@@ -12,18 +18,7 @@ const correctPlateBodySchema = plateCorrectionSchema.extend({
   id: z.int32().positive({ error: "Record ID must be a positive 32-bit integer." }),
 });
 
-type AutomaticPlateCorrectionTarget = "entries" | "weighments";
-
-const TARGET_CONFIG: Record<
-  AutomaticPlateCorrectionTarget,
-  {
-    rpcName: "correct_automatic_entry_plate" | "correct_automatic_weighment_plate";
-    idParamName: "p_entry_id" | "p_weighment_id";
-    entityLabel: RecordLabel;
-    voidedClientMessage: string;
-    logTag: string;
-  }
-> = {
+const TARGET_CONFIG = {
   entries: {
     rpcName: "correct_automatic_entry_plate",
     idParamName: "p_entry_id",
@@ -38,25 +33,19 @@ const TARGET_CONFIG: Record<
     voidedClientMessage: "Cannot correct plate on a voided weighment.",
     logTag: "PATCH /api/weighments/automatic",
   },
-};
+} as const;
 
-/**
- * Shared PATCH handler for correcting vehicle plates on automatic entries and weighments.
- * Enforces role-based edit policy, validates input, and maps RPC domain errors to HTTP status codes.
- */
 export async function handleAutomaticPlateCorrection(
   request: Request,
   context: ApiContext,
-  target: AutomaticPlateCorrectionTarget,
+  target: keyof typeof TARGET_CONFIG,
 ): Promise<NextResponse> {
   if (getPlateEditPolicy(context.user.role, target, "automatic") === "none") {
     throw new ServiceError("Forbidden", StatusCodes.FORBIDDEN);
   }
 
-  const input = await parseJson(request, correctPlateBodySchema);
-
+  const { id, vehicle_number, reason } = await parseJson(request, correctPlateBodySchema);
   const config = TARGET_CONFIG[target];
-  const { id, vehicle_number, reason } = input;
   const { data, error } = await supabase.rpc(config.rpcName, {
     [config.idParamName]: id,
     p_factory_id: context.factory.id,
@@ -71,11 +60,7 @@ export async function handleAutomaticPlateCorrection(
       error,
       [
         ["Forbidden", "Forbidden", StatusCodes.FORBIDDEN],
-        [
-          `${config.entityLabel} not found`,
-          `${config.entityLabel} not found.`,
-          StatusCodes.NOT_FOUND,
-        ],
+        recordNotFoundRule(config.entityLabel),
         ["Cannot correct plate on a voided", config.voidedClientMessage, StatusCodes.CONFLICT],
         ["Plate is unchanged", "The record already has this vehicle number.", StatusCodes.CONFLICT],
         [
@@ -83,11 +68,7 @@ export async function handleAutomaticPlateCorrection(
           "Plate has already been edited once. Only an administrator can update it again.",
           StatusCodes.CONFLICT,
         ],
-        [
-          "Record was changed by another request",
-          "This record was changed by someone else. Refresh and try again.",
-          StatusCodes.CONFLICT,
-        ],
+        CONCURRENT_CHANGE_RULE,
         [
           "Weighment was split by a plate correction",
           "This weighment was split by a plate correction on one of its entries. Refresh and correct the entry or its current weighment instead.",

@@ -1,21 +1,32 @@
 import type { PhotoItem } from "@/components/photos/types";
+import type { Entry } from "@/lib/schemas/entries";
 import type { Factory } from "@/lib/schemas/factory";
+import type { User } from "@/lib/schemas/users";
 import type { OperationalMode } from "@/lib/rbac";
+import { recordLabel } from "@/lib/record-kind";
 import { ReceiptContinuationHeader } from "../sections/continuation-header";
-import { EntryReceiptHeader } from "../sections/header";
+import { ReceiptModeBadge } from "../sections/badges";
+import { ReceiptHeader } from "../sections/header";
 import { EntryReceiptDetails } from "../sections/entry-details";
 import { EntryReceiptPairing } from "../sections/entry-pairing";
 import { EntryReceiptWeight } from "../sections/weights";
-import type { EntryReceiptData } from "../types";
 import { CommonReceiptLayout } from "./receipt-layout";
 
 interface EntryReceiptViewProps {
-  entry: EntryReceiptData;
+  entry: Entry;
   factory: Factory;
   mode: OperationalMode;
+  printedBy: User;
+  printedAt: string;
 }
 
-export function EntryReceiptView({ entry, factory, mode }: EntryReceiptViewProps) {
+export function EntryReceiptView({
+  entry,
+  factory,
+  mode,
+  printedBy,
+  printedAt,
+}: EntryReceiptViewProps) {
   const allPhotos: PhotoItem[] = entry.images.map((url) => ({
     url,
     direction: entry.type === "void" ? undefined : entry.type,
@@ -25,12 +36,15 @@ export function EntryReceiptView({ entry, factory, mode }: EntryReceiptViewProps
     <CommonReceiptLayout
       photos={allPhotos}
       factory={factory}
+      printedBy={printedBy}
+      printedAt={printedAt}
       header={
-        <EntryReceiptHeader
-          id={entry.id}
-          mode={mode}
-          createdAt={entry.created_at}
+        <ReceiptHeader
           factory={factory}
+          documentTitle="Entry Slip"
+          titleLabel={recordLabel("entry", entry.id)}
+          createdAt={entry.created_at}
+          badges={<ReceiptModeBadge mode={mode} />}
         />
       }
       continuationHeader={

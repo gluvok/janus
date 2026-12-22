@@ -1,21 +1,17 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { immer } from "zustand/middleware/immer";
-import type {
-  ColumnVisibilityState,
-  SortingState,
-  PaginationState,
-  Updater,
+import {
+  functionalUpdate,
+  type ColumnVisibilityState,
+  type PaginationState,
+  type SortingState,
+  type Updater,
 } from "@tanstack/react-table";
-import { getDefaultTableState, type TableItemState } from "@/lib/table/strategy";
+import { ALL_FILTER } from "@/lib/table/filter-helpers";
+import { getDefaultTableState, type TableItemState } from "@/lib/table/defaults";
 import { browserStorage } from "../browser-storage";
 import { mergePersistedTables } from "./merge-persisted";
-
-function resolveUpdater<T>(updaterOrValue: Updater<T>, previousValue: T): T {
-  return typeof updaterOrValue === "function"
-    ? (updaterOrValue as (old: T) => T)(previousValue)
-    : updaterOrValue;
-}
 
 interface DataTableStoreState {
   tables: Record<string, TableItemState>;
@@ -32,14 +28,11 @@ interface DataTableStoreState {
     tableId: string,
     dateRange: { from?: string; to?: string } | undefined,
   ) => void;
-  setTableSorting: (tableId: string, updaterOrValue: Updater<SortingState>) => void;
+  setTableSorting: (tableId: string, updater: Updater<SortingState>) => void;
   removeTableSort: (tableId: string, columnId: string) => void;
   resetTableSorting: (tableId: string) => void;
-  setTablePagination: (tableId: string, updaterOrValue: Updater<PaginationState>) => void;
-  setTableColumnVisibility: (
-    tableId: string,
-    updaterOrValue: Updater<ColumnVisibilityState>,
-  ) => void;
+  setTablePagination: (tableId: string, updater: Updater<PaginationState>) => void;
+  setTableColumnVisibility: (tableId: string, updater: Updater<ColumnVisibilityState>) => void;
   resetTableFilters: (tableId: string) => void;
 }
 
@@ -53,76 +46,73 @@ function tableDraft(state: DataTableStoreState, tableId: string): TableItemState
 
 export const useDataTableStore = create<DataTableStoreState>()(
   persist(
-    immer((set) => ({
-      tables: {},
-
-      setTableSearch: (tableId, search) =>
+    immer((set) => {
+      const update = (tableId: string, recipe: (table: TableItemState) => void) =>
         set((state) => {
-          const table = tableDraft(state, tableId);
-          table.search = search;
+          recipe(tableDraft(state, tableId));
+        });
+      // A change to which rows match, or to their order, starts again from the first page.
+      const updateFromFirstPage = (tableId: string, recipe: (table: TableItemState) => void) =>
+        update(tableId, (table) => {
+          recipe(table);
           table.pagination.pageIndex = 0;
-        }),
+        });
 
-      setTableFilter: (tableId, key, value, options) =>
-        set((state) => {
-          const table = tableDraft(state, tableId);
-          if (value === "all" || !value) {
-            delete table.filters[key];
-          } else {
-            table.filters[key] = value;
-          }
-          if (!options?.keepPage) table.pagination.pageIndex = 0;
-        }),
+      return {
+        tables: {},
 
-      setTableDateRange: (tableId, dateRange) =>
-        set((state) => {
-          const table = tableDraft(state, tableId);
-          table.dateRange = dateRange;
-          table.pagination.pageIndex = 0;
-        }),
+        setTableSearch: (tableId, search) =>
+          updateFromFirstPage(tableId, (table) => {
+            table.search = search;
+          }),
 
-      setTableSorting: (tableId, updaterOrValue) =>
-        set((state) => {
-          const table = tableDraft(state, tableId);
-          table.sorting = resolveUpdater(updaterOrValue, table.sorting);
-          table.pagination.pageIndex = 0;
-        }),
+        setTableFilter: (tableId, key, value, options) =>
+          (options?.keepPage ? update : updateFromFirstPage)(tableId, (table) => {
+            if (value === ALL_FILTER || !value) {
+              delete table.filters[key];
+            } else {
+              table.filters[key] = value;
+            }
+          }),
 
-      removeTableSort: (tableId, columnId) =>
-        set((state) => {
-          const table = tableDraft(state, tableId);
-          table.sorting = table.sorting.filter((s) => s.id !== columnId);
-          table.pagination.pageIndex = 0;
-        }),
+        setTableDateRange: (tableId, dateRange) =>
+          updateFromFirstPage(tableId, (table) => {
+            table.dateRange = dateRange;
+          }),
 
-      resetTableSorting: (tableId) =>
-        set((state) => {
-          const table = tableDraft(state, tableId);
-          table.sorting = [];
-          table.pagination.pageIndex = 0;
-        }),
+        setTableSorting: (tableId, updater) =>
+          updateFromFirstPage(tableId, (table) => {
+            table.sorting = functionalUpdate(updater, table.sorting);
+          }),
 
-      setTablePagination: (tableId, updaterOrValue) =>
-        set((state) => {
-          const table = tableDraft(state, tableId);
-          table.pagination = resolveUpdater(updaterOrValue, table.pagination);
-        }),
+        removeTableSort: (tableId, columnId) =>
+          updateFromFirstPage(tableId, (table) => {
+            table.sorting = table.sorting.filter((s) => s.id !== columnId);
+          }),
 
-      setTableColumnVisibility: (tableId, updaterOrValue) =>
-        set((state) => {
-          const table = tableDraft(state, tableId);
-          table.columnVisibility = resolveUpdater(updaterOrValue, table.columnVisibility);
-        }),
+        resetTableSorting: (tableId) =>
+          updateFromFirstPage(tableId, (table) => {
+            table.sorting = [];
+          }),
 
-      resetTableFilters: (tableId) =>
-        set((state) => {
-          const table = tableDraft(state, tableId);
-          // The search box has its own clear button, so clearing filters keeps the search.
-          table.filters = {};
-          table.dateRange = undefined;
-          table.pagination.pageIndex = 0;
-        }),
-    })),
+        setTablePagination: (tableId, updater) =>
+          update(tableId, (table) => {
+            table.pagination = functionalUpdate(updater, table.pagination);
+          }),
+
+        setTableColumnVisibility: (tableId, updater) =>
+          update(tableId, (table) => {
+            table.columnVisibility = functionalUpdate(updater, table.columnVisibility);
+          }),
+
+        resetTableFilters: (tableId) =>
+          updateFromFirstPage(tableId, (table) => {
+            // The search box has its own clear button, so clearing filters keeps the search.
+            table.filters = {};
+            table.dateRange = undefined;
+          }),
+      };
+    }),
     {
       name: "mesto_tables_state",
       storage: browserStorage(),

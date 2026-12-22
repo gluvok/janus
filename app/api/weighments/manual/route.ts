@@ -9,7 +9,7 @@ import {
   type ApiContext,
 } from "@/lib/api";
 import { manualWeighmentCreateLimiter, tableReadLimiters } from "@/lib/rate-limit";
-import { getFormFiles, removeEntryImages, uploadEntryImages } from "@/lib/api/entry-images";
+import { getFormFiles, withUploadedImages } from "@/lib/api/entry-images";
 import { RBAC_MATRIX } from "@/lib/rbac";
 import { supabase } from "@/lib/supabase";
 import { executeManualWeighmentsQuery } from "@/lib/api/query/weighments";
@@ -35,38 +35,34 @@ export const POST = handleApiRoute(async (request: Request, context: ApiContext)
   });
 
   const { vehicle_number, in_center_id, out_center_id, in_weight, out_weight } = input;
-  const inImageUrls = await uploadEntryImages(context.factory.id, input.in_images);
-  let outImageUrls: string[];
-  try {
-    outImageUrls = await uploadEntryImages(context.factory.id, input.out_images);
-  } catch (err: unknown) {
-    await removeEntryImages(inImageUrls);
-    throw err;
-  }
+  return withUploadedImages(
+    context.factory.id,
+    [input.in_images, input.out_images],
+    async ([inImageUrls, outImageUrls]) => {
+      const { data, error } = await supabase.rpc("create_manual_weighment", {
+        p_factory_id: context.factory.id,
+        p_creator_id: context.user.id,
+        p_vehicle_number: vehicle_number,
+        p_in_center_id: in_center_id,
+        p_out_center_id: out_center_id,
+        p_in_weight: in_weight,
+        p_out_weight: out_weight,
+        p_in_images: inImageUrls,
+        p_out_images: outImageUrls,
+      });
 
-  const { data, error } = await supabase.rpc("create_manual_weighment", {
-    p_factory_id: context.factory.id,
-    p_creator_id: context.user.id,
-    p_vehicle_number: vehicle_number,
-    p_in_center_id: in_center_id,
-    p_out_center_id: out_center_id,
-    p_in_weight: in_weight,
-    p_out_weight: out_weight,
-    p_in_images: inImageUrls,
-    p_out_images: outImageUrls,
-  });
+      if (error) {
+        rpcError(
+          error,
+          [["Center not found", "Center not found.", StatusCodes.BAD_REQUEST]],
+          "[POST /api/weighments/manual] RPC failed",
+        );
+      }
 
-  if (error) {
-    await removeEntryImages([...inImageUrls, ...outImageUrls]);
-    rpcError(
-      error,
-      [["Center not found", "Center not found.", StatusCodes.BAD_REQUEST]],
-      "[POST /api/weighments/manual] RPC failed",
-    );
-  }
-
-  return NextResponse.json(
-    { data, message: "Manual weighment recorded successfully." },
-    { status: StatusCodes.CREATED },
+      return NextResponse.json(
+        { data, message: "Manual weighment recorded successfully." },
+        { status: StatusCodes.CREATED },
+      );
+    },
   );
 }, manualWeighmentCreateLimiter);

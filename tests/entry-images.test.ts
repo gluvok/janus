@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { DeleteObjectsCommand, PutObjectCommand } from "@aws-sdk/client-s3";
-import { removeEntryImages, uploadEntryImages } from "@/lib/api/entry-images";
+import { removeEntryImages, uploadEntryImages, withUploadedImages } from "@/lib/api/entry-images";
 
 const send = vi.hoisted(() => vi.fn());
 
@@ -89,4 +89,25 @@ test("cleanup with nothing from R2 sends no request, and a failed cleanup doesn'
 
   send.mockRejectedValueOnce(new Error("R2 down"));
   await expect(removeEntryImages([`${PUBLIC_URL}/7/one.jpg`])).resolves.toBeUndefined();
+});
+
+test("a failed database write removes every photo uploaded for it, in every group", async () => {
+  await expect(
+    withUploadedImages(7, [[jpeg()], [png()]], async (urls) => {
+      expect(urls).toHaveLength(2);
+      throw new Error("insert failed");
+    }),
+  ).rejects.toThrow("insert failed");
+
+  const deletes = send.mock.calls
+    .map(([command]) => command)
+    .filter((command) => command instanceof DeleteObjectsCommand);
+  expect(deletes).toHaveLength(1);
+  expect(deletes[0]?.input.Delete?.Objects).toHaveLength(2);
+});
+
+test("a successful write keeps its photos and returns what the write returned", async () => {
+  const result = await withUploadedImages(7, [[jpeg()]], async ([urls]) => urls.length);
+  expect(result).toBe(1);
+  expect(send.mock.calls.some(([command]) => command instanceof DeleteObjectsCommand)).toBe(false);
 });

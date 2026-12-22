@@ -1,13 +1,9 @@
 import argon2 from "argon2";
-import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
-import { internalError, PG_UNIQUE_VIOLATION, ServiceError } from "@/lib/api";
+import { internalError } from "@/lib/api";
 import { USER_SELECT_PROJECTION, type CreateUserInput } from "@/lib/schemas/users";
+import { throwIfUsernameTaken } from "./username-taken";
 
-/**
- * Creates a staff user in the given factory. A taken username is caught by the UNIQUE
- * constraint and reported as a 409.
- */
 export async function createUserAccount(data: CreateUserInput, factoryId: number) {
   const { username, name, role, password } = data;
   const passwordHash = await argon2.hash(password);
@@ -25,9 +21,7 @@ export async function createUserAccount(data: CreateUserInput, factoryId: number
     .single();
 
   if (insertError) {
-    if (insertError.code === PG_UNIQUE_VIOLATION) {
-      throw new ServiceError(`Username "${username}" is already taken.`, StatusCodes.CONFLICT);
-    }
+    throwIfUsernameTaken(insertError, username);
     internalError("[createUserAccount] Insert failed", insertError);
   }
 

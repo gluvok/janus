@@ -12,16 +12,14 @@ import {
   SubmitButton,
 } from "@/components/forms";
 import { FieldGroup } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
-import { ADMIN_PANEL_PATH } from "@/lib/auth/admin-panel-path";
-import { http } from "@/lib/http";
 import {
-  MAX_CENTERS_PER_FACTORY,
   addCentersSchema,
   type AddCentersInput,
   type AddedCenters,
 } from "@/lib/schemas/onboarding";
+import { adminPost } from "./admin-api";
+import { CentersInput } from "./centers-input";
 import { FactoryCombobox } from "./factory-combobox";
 import { addCentersToCache, useAdminFactories } from "./use-admin-factories";
 
@@ -46,17 +44,17 @@ export function AddCentersStep({
 
   const onSubmit = async (values: AddCentersInput) => {
     try {
-      const res = await http.post<{ data: AddedCenters; message: string }>(
-        `/api${ADMIN_PANEL_PATH}/factories/centers`,
+      const res = await adminPost<{ data: AddedCenters; message: string }>(
+        "/factories/centers",
         values,
-        { headers: { "x-admin-password": password } },
+        password,
       );
-      toast.add({ type: "success", title: "Centers added", description: res.data.message });
+      toast.add({ type: "success", title: "Centers Added", description: res.data.message });
       addCentersToCache(queryClient, values.factory_id, res.data.data.centers.length);
       onAdded(res.data.data);
     } catch (err: unknown) {
       reportFormServerError(setError, err, {
-        title: "Could not add centers",
+        title: "Couldn't Add Centers",
         fallback: "Something went wrong.",
       });
     }
@@ -85,18 +83,7 @@ export function AddCentersStep({
         </FormField>
 
         <FormField control={control} name="centers" label="New centers" className="col-span-2">
-          {({ value, onChange, ...field }) => (
-            <Input
-              {...field}
-              type="number"
-              min={1}
-              max={MAX_CENTERS_PER_FACTORY}
-              step={1}
-              value={Number.isNaN(value) ? "" : value}
-              onChange={(event) => onChange(event.target.valueAsNumber)}
-              className="h-8 text-xs"
-            />
-          )}
+          {(field) => <CentersInput {...field} />}
         </FormField>
       </FieldGroup>
 

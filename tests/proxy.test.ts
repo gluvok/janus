@@ -1,15 +1,15 @@
 import { expect, test, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { getRedirectUrl, unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
+import { isFactoryApi } from "../lib/proxy/routes.ts";
+import { freshIp } from "./helpers/requests.ts";
 
-vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 // No session exists, so every token reads as signed out.
-vi.mock("@/lib/supabase", () => ({
-  supabase: {
-    from: () => ({
-      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }),
-    }),
-  },
+vi.mock("@/lib/supabase", async () => ({
+  supabase: (await import("./helpers/supabase.ts")).sessionLookupClient({
+    data: null,
+    error: null,
+  }),
 }));
 
 const { config, proxy } = await import("../proxy.ts");
@@ -38,12 +38,10 @@ test("prefetch headers don't let API routes skip the proxy", () => {
   expect(matches("/api/centers", { purpose: "prefetch" })).toBe(true);
 });
 
-// Each test calls from its own address, so the signed-out rate limit never trips.
-let ip = 0;
 const signedOut = (path: string) =>
   proxy(
     new NextRequest(`http://localhost${path}`, {
-      headers: { "x-forwarded-for": `10.1.0.${++ip}`, cookie: "mesto_session=stale" },
+      headers: { "x-forwarded-for": freshIp("10.1.0"), cookie: "mesto_session=stale" },
     }),
   );
 
@@ -69,4 +67,23 @@ test("an API request with a session cookie passes through without a lookup", asy
   const response = await signedOut("/api/centers");
   expect(response.status).toBe(200);
   expect(from).not.toHaveBeenCalled();
+});
+
+test("the proxy lets factory GETs under /api/v1 through to the route, which checks the key", () => {
+  for (const path of [
+    "weighments/automatic",
+    "weighments/manual",
+    "entries/automatic",
+    "entries/manual",
+  ]) {
+    expect(isFactoryApi(new NextRequest(`http://localhost/api/v1/${path}`))).toBe(true);
+  }
+  expect(
+    isFactoryApi(new NextRequest("http://localhost/api/v1/entries/manual", { method: "POST" })),
+  ).toBe(false);
+  // The mode is part of the path: the bare lists no longer exist.
+  expect(isFactoryApi(new NextRequest("http://localhost/api/v1/weighments"))).toBe(false);
+  expect(isFactoryApi(new NextRequest("http://localhost/api/v10/entries"))).toBe(false);
+  expect(isFactoryApi(new NextRequest("http://localhost/api/v1/anything"))).toBe(false);
+  expect(isFactoryApi(new NextRequest("http://localhost/api/weighments/automatic"))).toBe(false);
 });

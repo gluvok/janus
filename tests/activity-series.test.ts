@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
+  ACTIVITY_CHARTS,
+  buildChart,
   buildConfig,
   buildSeries,
 } from "../app/(dashboard)/_components/dashboard/activity-series.ts";
-import { parseModeRoute } from "../components/layout/app-breadcrumb.tsx";
 import type { DashboardStats } from "../lib/schemas/dashboard.ts";
+
+const [entriesChart, weighmentsChart] = ACTIVITY_CHARTS;
 
 const stats: DashboardStats = {
   automatic: {
@@ -21,15 +24,7 @@ const stats: DashboardStats = {
 };
 
 test("buildSeries keeps only the chosen mode's in and out series", () => {
-  const manual = buildSeries(
-    stats,
-    "manual",
-    ["Inbound", "Outbound"],
-    "inbound",
-    "outbound",
-    "inboundNet",
-    "outboundNet",
-  );
+  const manual = buildSeries(stats, "manual", weighmentsChart);
   assert.deepEqual(
     manual.map(({ key, name, value, net }) => ({ key, name, value, net })),
     [
@@ -38,7 +33,7 @@ test("buildSeries keeps only the chosen mode's in and out series", () => {
     ],
   );
 
-  const automatic = buildSeries(stats, "automatic", ["In", "Out"], "inEntries", "outEntries");
+  const automatic = buildSeries(stats, "automatic", entriesChart);
   assert.deepEqual(
     automatic.map(({ key, value, net }) => ({ key, value, net })),
     [
@@ -49,12 +44,20 @@ test("buildSeries keeps only the chosen mode's in and out series", () => {
 });
 
 test("buildConfig has one entry per series of the chosen mode", () => {
-  assert.deepEqual(Object.keys(buildConfig("In", "Out", "manual")), ["inManual", "outManual"]);
+  assert.deepEqual(Object.keys(buildConfig(["In", "Out"], "manual")), ["inManual", "outManual"]);
 });
 
-test("parseModeRoute matches Home and the mode pages by exact path", () => {
-  assert.equal(parseModeRoute("/")?.entity, "dashboard");
-  assert.equal(parseModeRoute("/weighments")?.entity, "weighments");
-  assert.equal(parseModeRoute("/entries/manual"), null);
-  assert.equal(parseModeRoute("/centers"), null);
+test("buildChart sums the totals from its series, with net weight only for weighments", () => {
+  const weighments = buildChart(stats, "automatic", weighmentsChart);
+  assert.equal(weighments.total, 5);
+  assert.equal(weighments.netTotal, 500);
+
+  const entries = buildChart(stats, "manual", entriesChart);
+  assert.equal(entries.total, 3);
+  assert.equal(entries.netTotal, undefined);
+
+  const loading = buildChart(null, "manual", weighmentsChart);
+  assert.equal(loading.series, null);
+  assert.equal(loading.total, null);
+  assert.equal(loading.netTotal, null);
 });

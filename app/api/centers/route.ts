@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
-import { executeEntityQuery } from "@/lib/api/query";
+import { executeEntityQuery } from "@/lib/api/query/entity-query";
 import { updateCenterSchema, type Center } from "@/lib/schemas/centers";
 import {
   handleApiRoute,

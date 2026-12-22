@@ -1,15 +1,14 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, test } from "vitest";
-import { getDefaultTableState } from "@/lib/table/strategy";
+import { getDefaultTableState } from "@/lib/table/defaults";
 import { useDataTableStore } from "@/stores/data-table";
+import { resetDataTableStore, TABLE_ID } from "./helpers/data-table.ts";
 
-const TABLE_ID = "test_table";
 const store = () => useDataTableStore.getState();
 const table = () => store().tables[TABLE_ID];
 
 beforeEach(() => {
-  localStorage.clear();
-  useDataTableStore.setState({ tables: {} });
+  resetDataTableStore();
   store().setTableFilter(TABLE_ID, "actor_id", "5,9");
   store().setTablePagination(TABLE_ID, (prev) => ({ ...prev, pageIndex: 3 }));
 });
@@ -50,7 +49,10 @@ test("a change that changes nothing keeps the same state", () => {
 
 test("clearing filters keeps the search text", () => {
   store().setTableSearch(TABLE_ID, "MH12");
-  store().setTableDateRange(TABLE_ID, { from: "2026-01-01T00:00:00.000Z", to: "2026-01-31T00:00:00.000Z" });
+  store().setTableDateRange(TABLE_ID, {
+    from: "2026-01-01T00:00:00.000Z",
+    to: "2026-01-31T00:00:00.000Z",
+  });
   store().resetTableFilters(TABLE_ID);
 
   expect(table()?.search).toBe("MH12");

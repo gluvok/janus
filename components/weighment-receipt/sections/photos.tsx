@@ -2,7 +2,7 @@ import { Camera01Icon } from "@hugeicons/core-free-icons";
 import type { PhotoItem } from "@/components/photos/types";
 import { DIRECTION_META } from "@/lib/record-types";
 import { cn } from "@/lib/utils";
-import { ReceiptIcon } from "./section";
+import { DIRECTION_HEX, ReceiptIcon } from "./section";
 
 interface ReceiptPhotosProps {
   photos: PhotoItem[];
@@ -27,12 +27,10 @@ export function ReceiptPhotos({
 
   return (
     <div className="flex flex-col gap-2.5">
-      <div className="flex flex-col gap-0.5">
-        <span className="flex items-center gap-1.5 font-heading text-xs font-bold text-[#1f241d]">
-          <ReceiptIcon icon={Camera01Icon} color="#4a6741" className="size-3.5" />
-          {heading} ({totalPhotosCount})
-        </span>
-      </div>
+      <span className="flex items-center gap-1.5 font-heading text-xs font-bold text-[#1f241d]">
+        <ReceiptIcon icon={Camera01Icon} color="#4a6741" className="size-3.5" />
+        {heading} ({totalPhotosCount})
+      </span>
 
       <div className={cn("grid gap-3", isSingleColumn ? "grid-cols-1" : "grid-cols-2")}>
         {photos.map((photo, idx) => {
@@ -58,12 +56,8 @@ export function ReceiptPhotos({
               {photo.direction !== undefined && (
                 <div className="absolute top-2 left-2 flex items-center gap-1">
                   <span
-                    className={cn(
-                      "flex items-center gap-1 font-heading text-2xs font-semibold px-2 py-0.5 rounded-md",
-                      photo.direction === "in"
-                        ? "bg-[#4a6741] text-[#f7f6f2]"
-                        : "bg-[#9c4a2d] text-[#f7f6f2]",
-                    )}
+                    className="flex items-center gap-1 font-heading text-2xs font-semibold px-2 py-0.5 rounded-md text-[#f7f6f2]"
+                    style={{ backgroundColor: DIRECTION_HEX[photo.direction] }}
                   >
                     <ReceiptIcon icon={DIRECTION_META[photo.direction].icon} color="#f7f6f2" />
                     {DIRECTION_META[photo.direction].label}

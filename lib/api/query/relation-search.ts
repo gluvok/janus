@@ -1,5 +1,6 @@
 import "server-only";
 import { supabase } from "@/lib/supabase";
+import { internalError } from "../errors";
 import { sanitizePostgrestSearch, type RelationIds, type RelationSearch } from "./search";
 
 /**
@@ -10,7 +11,7 @@ import { sanitizePostgrestSearch, type RelationIds, type RelationSearch } from "
 export async function resolveRelationIds(
   factoryId: number,
   searchParam: string | null,
-  relations: readonly RelationSearch[],
+  relations: readonly RelationSearch[] = [],
 ): Promise<RelationIds> {
   const search = sanitizePostgrestSearch(searchParam?.trim() ?? "");
   if (!search || relations.length === 0) return {};
@@ -32,7 +33,7 @@ export async function resolveRelationIds(
     await Promise.all(
       sources.map(async (source) => {
         const { data, error } = await lookups[source]();
-        if (error) throw new Error(`Search lookup on ${source} failed: ${error.message}`);
+        if (error) internalError(`[resolveRelationIds] ${source} lookup failed`, error);
         return [source, (data ?? []).map((row: { id: number }) => row.id)] as const;
       }),
     ),

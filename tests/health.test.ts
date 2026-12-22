@@ -1,17 +1,16 @@
 import { beforeEach, expect, test, vi } from "vitest";
+import { freshIp } from "./helpers/requests.ts";
 
 const { queryResult } = vi.hoisted(() => ({
   queryResult: { error: null as { message: string } | null },
 }));
 
-vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 vi.mock("@/lib/supabase", () => ({
   supabase: { from: () => ({ select: () => ({ limit: async () => queryResult }) }) },
 }));
 
 const { GET } = await import("../app/api/health/route.ts");
 
-let ip = 0;
 // Each test calls from its own address, so one test's requests never count against another's.
 let address = "";
 const check = () =>
@@ -19,7 +18,7 @@ const check = () =>
 
 beforeEach(() => {
   queryResult.error = null;
-  address = `203.0.113.${++ip}`;
+  address = freshIp("203.0.113");
 });
 
 test("a reachable database answers 200 ok and is never cached", async () => {

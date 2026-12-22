@@ -24,7 +24,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Sorting05Icon } from "@hugeicons/core-free-icons";
 import { SortableSortChip, SortChipOverlay } from "./sortable-sort-chip";
 import type { AppIcon } from "@/lib/icons";
-import { DataTableClearButton } from "./clear-button";
+import { DataTableClearButton } from "../clear-button";
 
 interface DataTableCriteriaBarProps {
   sorting: SortingState;
@@ -45,20 +45,9 @@ export function DataTableCriteriaBar({
   const [activeSortId, setActiveSortId] = React.useState<string | null>(null);
 
   const sensors = useSensors(
-    useSensor(MouseSensor, {
-      activationConstraint: {
-        distance: 5,
-      },
-    }),
-    useSensor(TouchSensor, {
-      activationConstraint: {
-        delay: 250,
-        tolerance: 5,
-      },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
   const handleDragStart = (event: DragStartEvent) => setActiveSortId(String(event.active.id));
@@ -82,53 +71,48 @@ export function DataTableCriteriaBar({
   const activeMeta = activeSortRule && getColumnMeta(activeSortRule.id);
 
   return (
-    <div className="flex flex-col gap-1 min-w-0">
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        onDragStart={handleDragStart}
-        onDragEnd={handleDragEnd}
-        onDragCancel={handleDragCancel}
-      >
-        <div className="flex flex-wrap items-center gap-1.5 py-0.5">
-          <div className="flex items-center gap-1 text-2xs font-medium text-primary shrink-0">
-            <HugeiconsIcon icon={Sorting05Icon} className="size-3 text-primary" />
-            <span>Sorts:</span>
-          </div>
-          <SortableContext
-            items={sorting.map((s) => s.id)}
-            strategy={horizontalListSortingStrategy}
-          >
-            {sorting.map((sortRule, index) => {
-              const meta = getColumnMeta(sortRule.id);
-              return (
-                <SortableSortChip
-                  key={sortRule.id}
-                  sortRule={sortRule}
-                  index={index}
-                  colTitle={meta.title}
-                  colIcon={meta.icon}
-                  isDraggable={sorting.length > 1}
-                  onRemove={onRemoveSort}
-                />
-              );
-            })}
-          </SortableContext>
-
-          <DataTableClearButton label="Clear sorts" onClick={onResetSorts} />
-
-          <DragOverlay>
-            {activeSortRule && activeMeta ? (
-              <SortChipOverlay
-                sortRule={activeSortRule}
-                index={activeSortIndex}
-                colTitle={activeMeta.title}
-                colIcon={activeMeta.icon}
-              />
-            ) : null}
-          </DragOverlay>
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
+      onDragCancel={handleDragCancel}
+    >
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5 py-0.5">
+        <div className="flex items-center gap-1 text-2xs font-medium text-primary shrink-0">
+          <HugeiconsIcon icon={Sorting05Icon} className="size-3 text-primary" />
+          <span>Sorts:</span>
         </div>
-      </DndContext>
-    </div>
+        <SortableContext items={sorting.map((s) => s.id)} strategy={horizontalListSortingStrategy}>
+          {sorting.map((sortRule, index) => {
+            const meta = getColumnMeta(sortRule.id);
+            return (
+              <SortableSortChip
+                key={sortRule.id}
+                sortRule={sortRule}
+                index={index}
+                colTitle={meta.title}
+                colIcon={meta.icon}
+                isDraggable={sorting.length > 1}
+                onRemove={onRemoveSort}
+              />
+            );
+          })}
+        </SortableContext>
+
+        <DataTableClearButton label="Clear sorts" onClick={onResetSorts} />
+
+        <DragOverlay>
+          {activeSortRule && activeMeta ? (
+            <SortChipOverlay
+              sortRule={activeSortRule}
+              index={activeSortIndex}
+              colTitle={activeMeta.title}
+              colIcon={activeMeta.icon}
+            />
+          ) : null}
+        </DragOverlay>
+      </div>
+    </DndContext>
   );
 }

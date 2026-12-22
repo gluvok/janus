@@ -2,13 +2,14 @@ import "server-only";
 import crypto from "node:crypto";
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { after, connection } from "next/server";
+import { after, connection, type NextResponse } from "next/server";
 import { parseCookie } from "cookie";
 import { StatusCodes } from "http-status-codes";
+import { internalError } from "@/lib/api/errors";
 import { supabase } from "@/lib/supabase";
 import { USER_SELECT_PROJECTION, type User } from "@/lib/schemas/users";
 import { FACTORY_SELECT_PROJECTION, type Factory } from "@/lib/schemas/factory";
-import { SESSION_COOKIE_NAME, SESSION_TTL_SECONDS } from "./cookies";
+import { SESSION_COOKIE_NAME, SESSION_TTL_SECONDS, getSessionCookieOptions } from "./cookies";
 import { AuthError } from "./errors";
 import { sha256Hex } from "./hash";
 
@@ -18,26 +19,21 @@ export interface SessionData {
 }
 
 /**
- * Creates a persistent database session for the given user ID with a 7-day expiration.
+ * Signs `userId` in on `response`: a new database session and its cookie. Only the token's
+ * digest is stored, so a leaked sessions table can't be replayed as cookies.
  */
-export async function createSession(userId: number): Promise<{ token: string; expiresAt: string }> {
+export async function startSession(response: NextResponse, userId: number): Promise<void> {
   const token = crypto.randomUUID();
-  const tokenHash = sha256Hex(token);
   const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000).toISOString();
 
   const { error } = await supabase.from("sessions").insert({
-    token_hash: tokenHash,
+    token_hash: sha256Hex(token),
     user_id: userId,
     expires_at: expiresAt,
   });
+  if (error) internalError("[startSession] Insert failed", error);
 
-  if (error) {
-    throw new AuthError("[createSession] Insert failed", StatusCodes.INTERNAL_SERVER_ERROR, {
-      cause: error,
-    });
-  }
-
-  return { token, expiresAt };
+  response.cookies.set({ value: token, ...getSessionCookieOptions(expiresAt) });
 }
 
 /**
@@ -50,16 +46,14 @@ export async function getSessionUser(token: string): Promise<SessionData | null>
   const { data, error } = await supabase
     .from("sessions")
     .select(
-      `id, token_hash, expires_at, created_at,
+      `expires_at,
       user:users!user_id(${USER_SELECT_PROJECTION}, factory:factories!factory_id(${FACTORY_SELECT_PROJECTION}))` as const,
     )
     .eq("token_hash", tokenHash)
     .maybeSingle();
 
   // A failed lookup says nothing about the session: report it instead of signing the user out.
-  if (error) {
-    throw new Error(`Session lookup failed: ${error.message}`);
-  }
+  if (error) internalError("[getSessionUser] Session lookup failed", error);
   if (!data) {
     return null;
   }

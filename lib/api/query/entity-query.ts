@@ -2,13 +2,15 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
 import type { OperationalMode } from "@/lib/rbac";
+import { internalError } from "../errors";
+import { applyDateRange } from "./date-range";
 import {
   applyCommaSeparatedEnumFilter,
   applyCommaSeparatedIdFilter,
-  applyDateRange,
   type TableQuery,
 } from "./filters";
 import {
+  emptyPageWithTotal,
   formatPaginatedResponse,
   PAGE_PAST_END,
   parsePagination,
@@ -48,19 +50,19 @@ function buildBaseEntityQuery({
   enumFilterColumns = [],
   factoryId,
   searchParams,
-  countExact,
+  count,
   relationIds,
   ...searchColumns
 }: BaseEntityQueryConfig & {
   factoryId: number;
   searchParams: URLSearchParams;
-  countExact: boolean;
+  /** "rows" reads the rows only, "page" also counts them, "total" only counts. */
+  count: "rows" | "page" | "total";
   relationIds: RelationIds;
 }) {
-  let query: TableQuery = countExact
-    ? supabase.from(table).select(select, { count: "exact" })
-    : supabase.from(table).select(select);
-
+  let query: TableQuery = supabase
+    .from(table)
+    .select(select, count === "rows" ? undefined : { count: "exact", head: count === "total" });
   query = query.eq("factory_id", factoryId);
 
   query = applySearch(query, searchParams.get("search"), { ...searchColumns, relationIds });
@@ -80,15 +82,6 @@ type EntityQueryArgs<TCol extends string> = Omit<PaginatedEntityQueryOptions<TCo
   searchParams: URLSearchParams;
 };
 
-/** The ids a search matches by center or user name, looked up once per request. */
-function searchRelationIds({
-  factoryId,
-  searchParams,
-  relationSearch = [],
-}: Pick<EntityQueryArgs<string>, "factoryId" | "searchParams" | "relationSearch">) {
-  return resolveRelationIds(factoryId, searchParams.get("search"), relationSearch);
-}
-
 async function buildPaginatedEntityResult<TCol extends string, TData = unknown>({
   allowedSortColumns,
   defaultSort,
@@ -96,23 +89,22 @@ async function buildPaginatedEntityResult<TCol extends string, TData = unknown>(
 }: EntityQueryArgs<TCol>): Promise<PaginatedResult<TData>> {
   const pagination = parsePagination(base.searchParams);
   const sortRules = parseSorting(base.searchParams, allowedSortColumns, defaultSort);
-  const queryArgs = { ...base, countExact: true, relationIds: await searchRelationIds(base) };
+  const search = base.searchParams.get("search");
+  const relationIds = await resolveRelationIds(base.factoryId, search, base.relationSearch);
 
-  const query = applySortingAndPagination(buildBaseEntityQuery(queryArgs), sortRules, pagination);
-
-  const { data, count, error } = await query;
+  const { data, count, error } = await applySortingAndPagination(
+    buildBaseEntityQuery({ ...base, count: "page", relationIds }),
+    sortRules,
+    pagination,
+  );
   if (error?.code === PAGE_PAST_END) {
-    // Rows were removed, or the page came from saved table state. Answer with an empty page
-    // and the real total so the client can move to the last page.
-    const total = await buildBaseEntityQuery(queryArgs).range(0, 0);
-    if (total.error) {
-      throw new Error(total.error.message);
-    }
-    return formatPaginatedResponse<TData>([], total.count ?? 0, pagination);
+    return emptyPageWithTotal<TData>(
+      buildBaseEntityQuery({ ...base, count: "total", relationIds }),
+      pagination,
+      `[${base.table}] Count failed`,
+    );
   }
-  if (error) {
-    throw new Error(error.message);
-  }
+  if (error) internalError(`[${base.table}] Query failed`, error);
 
   return formatPaginatedResponse<TData>(data as TData[], count ?? 0, pagination);
 }
@@ -123,16 +115,13 @@ async function buildAllEntityResult<TCol extends string, TData = unknown>({
   ...base
 }: EntityQueryArgs<TCol>): Promise<{ data: TData[] }> {
   const sortRules = parseSorting(base.searchParams, allowedSortColumns, defaultSort);
-  const relationIds = await searchRelationIds(base);
-  const query = applySorting(
-    buildBaseEntityQuery({ ...base, countExact: false, relationIds }),
+  const search = base.searchParams.get("search");
+  const relationIds = await resolveRelationIds(base.factoryId, search, base.relationSearch);
+  const { data, error } = await applySorting(
+    buildBaseEntityQuery({ ...base, count: "rows", relationIds }),
     sortRules.length > 0 ? sortRules : [defaultSort],
   );
-
-  const { data, error } = await query;
-  if (error) {
-    throw new Error(error.message);
-  }
+  if (error) internalError(`[${base.table}] Query failed`, error);
 
   return { data: data as TData[] };
 }

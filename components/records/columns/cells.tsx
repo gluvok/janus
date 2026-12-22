@@ -1,7 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DetailsCellButton } from "@/components/data-table";
-import { EmptyPhotosPill } from "@/components/photos/empty-photos-pill";
 import {
   CenterReferenceDetails,
   UserReferenceDetails,
@@ -75,16 +74,34 @@ export function UserIdCell({ user }: { user: UserReference }) {
   );
 }
 
+const PHOTO_PILL = "h-5 gap-1 rounded-full px-2 text-2xs";
+
 /** How many photos a record has; opens them, or reads as inert when there are none. */
 export function PhotoCountCell({ count, onOpen }: { count: number; onOpen: () => void }) {
-  if (count === 0) return <EmptyPhotosPill />;
+  if (count === 0) {
+    return (
+      <span
+        className={cn(
+          PHOTO_PILL,
+          "inline-flex items-center border border-border/75 text-muted-foreground/70",
+        )}
+        title="No photos"
+      >
+        <HugeiconsIcon icon={Image01Icon} className="size-3" />
+        <span>0</span>
+      </span>
+    );
+  }
   return (
     <Button
       type="button"
       variant="outline"
       size="xs"
       onClick={onOpen}
-      className="h-5 gap-1 rounded-full px-2 py-0 text-2xs text-muted-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary transition-colors cursor-pointer"
+      className={cn(
+        PHOTO_PILL,
+        "py-0 text-muted-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary transition-colors cursor-pointer",
+      )}
       title={`View ${count} photo${count > 1 ? "s" : ""}`}
     >
       <HugeiconsIcon icon={Image01Icon} className="size-3" />

@@ -12,7 +12,8 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { SecurityCheckIcon } from "@hugeicons/core-free-icons";
 import { FormField } from "@/components/forms";
-import { ROLE_OPTIONS } from "@/lib/roles";
+import type { AppIcon } from "@/lib/icons";
+import { ROLE_META, ROLE_OPTIONS } from "@/lib/roles";
 import type { UserRole } from "@/lib/schemas/users";
 
 /** Picks a user's role; each option shows the role's icon. */
@@ -28,7 +29,7 @@ export function SystemRoleSelect() {
       description="Permission tier for system access."
     >
       {({ value, onChange, onBlur, ref, ...trigger }) => {
-        const selected = ROLE_OPTIONS.find((option) => option.value === value) ?? ROLE_OPTIONS[0];
+        const selected = ROLE_META[value];
         return (
           <Select
             items={ROLE_OPTIONS}
@@ -41,11 +42,7 @@ export function SystemRoleSelect() {
               <SelectValue>
                 {() => (
                   <span className="flex items-center gap-1.5 truncate">
-                    <HugeiconsIcon
-                      icon={selected.icon}
-                      className="size-3.5 shrink-0 text-muted-foreground"
-                    />
-                    <span className="truncate">{selected.label}</span>
+                    <RoleOption {...selected} labelClassName="truncate" />
                   </span>
                 )}
               </SelectValue>
@@ -54,11 +51,7 @@ export function SystemRoleSelect() {
               <SelectGroup>
                 {ROLE_OPTIONS.map((option) => (
                   <SelectItem key={option.value} value={option.value} className="text-xs">
-                    <HugeiconsIcon
-                      icon={option.icon}
-                      className="size-3.5 shrink-0 text-muted-foreground"
-                    />
-                    <span>{option.label}</span>
+                    <RoleOption icon={option.icon} label={option.label} />
                   </SelectItem>
                 ))}
               </SelectGroup>
@@ -67,5 +60,22 @@ export function SystemRoleSelect() {
         );
       }}
     </FormField>
+  );
+}
+
+function RoleOption({
+  icon,
+  label,
+  labelClassName,
+}: {
+  icon: AppIcon;
+  label: string;
+  labelClassName?: string;
+}) {
+  return (
+    <>
+      <HugeiconsIcon icon={icon} className="size-3.5 shrink-0 text-muted-foreground" />
+      <span className={labelClassName}>{label}</span>
+    </>
   );
 }

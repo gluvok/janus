@@ -1,20 +1,9 @@
-import * as React from "react";
+import type * as React from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import html2canvas from "html2canvas-pro";
 import jsPDF from "jspdf";
-/** How long the file stays in memory after the download starts, so the browser can finish reading it. */
-const RELEASE_AFTER_MS = 60_000;
-
-/** Saves the slip straight to the computer under its file name, with no tab or viewer. */
-function saveSlip(blob: Blob, fileName: string): void {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), RELEASE_AFTER_MS);
-}
+import { downloadFile } from "@/lib/download-file";
 
 export async function generateReceiptPdf(
   receiptElement: React.ReactElement,
@@ -74,7 +63,7 @@ export async function generateReceiptPdf(
       pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight);
     }
 
-    saveSlip(pdf.output("blob"), fileName);
+    downloadFile(pdf.output("blob"), fileName);
   } finally {
     root.unmount();
     offscreenContainer.remove();

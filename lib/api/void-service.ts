@@ -1,7 +1,14 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
-import { parseJson, requireRoles, rpcError, type ApiContext } from "@/lib/api";
+import {
+  CONCURRENT_CHANGE_RULE,
+  parseJson,
+  recordNotFoundRule,
+  requireRoles,
+  rpcError,
+  type ApiContext,
+} from "@/lib/api";
 import { RBAC_MATRIX, type OperationalMode } from "@/lib/rbac";
 import { supabase } from "@/lib/supabase";
 import { voidRecordSchema } from "@/lib/validation/void";
@@ -45,17 +52,9 @@ export async function handleVoidRecord(
     rpcError(
       error,
       [
-        [
-          `${config.entityLabel} not found`,
-          `${config.entityLabel} not found.`,
-          StatusCodes.NOT_FOUND,
-        ],
+        recordNotFoundRule(config.entityLabel),
         ["already voided", `${config.entityLabel} is already voided.`, StatusCodes.CONFLICT],
-        [
-          "Record was changed by another request",
-          "This record was changed by someone else. Refresh and try again.",
-          StatusCodes.CONFLICT,
-        ],
+        CONCURRENT_CHANGE_RULE,
         [
           "linked to a weighment",
           "Entry is linked to a weighment and cannot be voided directly.",

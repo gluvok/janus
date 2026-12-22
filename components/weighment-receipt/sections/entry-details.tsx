@@ -1,14 +1,13 @@
 import { Building02Icon, Clock01Icon, UserEdit01Icon } from "@hugeicons/core-free-icons";
 import { appIcons } from "@/lib/icons";
-import { cn, formatDateTime } from "@/lib/utils";
-import { entryCreator } from "@/lib/schemas/entries";
+import { formatDateTime } from "@/lib/utils";
+import { entryCreator, type Entry } from "@/lib/schemas/entries";
 import { recordLabel } from "@/lib/record-kind";
-import type { EntryReceiptData } from "../types";
 import { CreatorAttribution } from "./creator-attribution";
 import { ReceiptDetailsFrame } from "./details-frame";
-import { ReceiptIcon } from "./section";
+import { ReceiptColumn, ReceiptFieldLabel, ReceiptIcon } from "./section";
 
-export function EntryReceiptDetails({ entry }: { entry: EntryReceiptData }) {
+export function EntryReceiptDetails({ entry }: { entry: Entry }) {
   const creator = entryCreator(entry);
 
   return (
@@ -18,16 +17,8 @@ export function EntryReceiptDetails({ entry }: { entry: EntryReceiptData }) {
       vehicleNumber={entry.vehicle_number}
       referenceLabel={recordLabel("entry", entry.id)}
     >
-      <div
-        className={cn(
-          "flex flex-col gap-1 min-w-0",
-          creator ? "col-span-4 px-4" : "col-span-8 pl-4",
-        )}
-      >
-        <span className="flex items-center gap-1 font-heading text-2xs text-[#5f6558] font-semibold">
-          <ReceiptIcon icon={Building02Icon} />
-          Scale Center
-        </span>
+      <ReceiptColumn position={creator ? "middle" : "last"} span={creator ? 4 : 8}>
+        <ReceiptFieldLabel icon={Building02Icon}>Scale Center</ReceiptFieldLabel>
         <span className="text-xs font-semibold text-[#1f241d] truncate">
           <span className="font-mono text-[#5f6558]">#{entry.center_id}</span> {entry.center_name}
         </span>
@@ -35,16 +26,13 @@ export function EntryReceiptDetails({ entry }: { entry: EntryReceiptData }) {
           <ReceiptIcon icon={Clock01Icon} />
           {formatDateTime(entry.created_at)}
         </span>
-      </div>
+      </ReceiptColumn>
 
       {creator && (
-        <div className="col-span-4 pl-4 flex flex-col gap-1 min-w-0">
-          <span className="flex items-center gap-1 font-heading text-2xs text-[#5f6558] font-semibold">
-            <ReceiptIcon icon={UserEdit01Icon} />
-            Recorded By
-          </span>
+        <ReceiptColumn position="last">
+          <ReceiptFieldLabel icon={UserEdit01Icon}>Recorded By</ReceiptFieldLabel>
           <CreatorAttribution creator={creator} />
-        </div>
+        </ReceiptColumn>
       )}
     </ReceiptDetailsFrame>
   );

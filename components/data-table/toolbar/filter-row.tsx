@@ -4,10 +4,11 @@ import { useEffect } from "react";
 import dynamic from "next/dynamic";
 import type { RowData } from "@tanstack/react-table";
 import type { UseDataTableReturn } from "@/hooks/data-table/use-data-table";
-import { prunedFilterValue } from "@/lib/table/filter-helpers";
+import { ALL_FILTER, prunedFilterValue } from "@/lib/table/filter-helpers";
 import { cn } from "@/lib/utils";
 import { DatePickerWithRange } from "../date-range-picker/date-range-picker";
-import { DataTableClearButton } from "./clear-button";
+import { DataTableClearButton } from "../clear-button";
+import { columnDisplay } from "../features";
 import { DataTableFacetedFilter } from "./faceted-filter";
 import type { DataTableFilterConfig } from "./toolbar";
 
@@ -20,13 +21,13 @@ const DataTableCriteriaBar = dynamic(() =>
 export function DataTableFilterRow<TData extends RowData>({
   instance,
   filterConfigs,
-  filtersReady,
+  filtersLoading,
   className,
 }: {
   instance: UseDataTableReturn<TData>;
   filterConfigs: DataTableFilterConfig[];
-  /** The filters' options have arrived; until then the row is held back, hidden. */
-  filtersReady: boolean;
+  /** The filters' options haven't arrived yet; until then the row is held back, hidden. */
+  filtersLoading: boolean;
   className?: string;
 }) {
   const {
@@ -37,7 +38,7 @@ export function DataTableFilterRow<TData extends RowData>({
     setFilter,
     hasActiveFilters,
     resetAllFilters,
-    hasActiveSorts,
+    hasMultipleSorts,
     sorting,
     setSorting,
     removeSort,
@@ -49,13 +50,13 @@ export function DataTableFilterRow<TData extends RowData>({
   // no longer hold, again whenever a re-fetch changes them, so the filter and its rows agree. A
   // removed user or center has no rows, so the page stays where it was.
   useEffect(() => {
-    if (!filtersReady) return;
+    if (filtersLoading) return;
     for (const config of filterConfigs) {
       const saved = filters[config.key];
       const next = saved ? prunedFilterValue(saved, config.options) : null;
       if (next !== null) setFilter(config.key, next, { keepPage: true });
     }
-  }, [filtersReady, filterConfigs, filters, setFilter]);
+  }, [filtersLoading, filterConfigs, filters, setFilter]);
 
   return (
     <div className={className}>
@@ -63,8 +64,8 @@ export function DataTableFilterRow<TData extends RowData>({
       stays hidden, so a saved choice never flashes as "All ..." and nothing below shifts.
       The table's own spinner is the only one on screen meanwhile. */}
       <div
-        inert={!filtersReady}
-        className={cn("flex flex-wrap items-center gap-2", !filtersReady && "invisible")}
+        inert={filtersLoading}
+        className={cn("flex flex-wrap items-center gap-2", filtersLoading && "invisible")}
       >
         <div className="grid w-full grid-cols-2 gap-2 sm:contents">
           <DatePickerWithRange date={dateRange} onDateChange={setDateRange} />
@@ -74,7 +75,7 @@ export function DataTableFilterRow<TData extends RowData>({
               title={config.title}
               icon={config.categoryIcon}
               options={config.options}
-              value={filters[config.key] ?? "all"}
+              value={filters[config.key] ?? ALL_FILTER}
               onValueChange={(val: string) => setFilter(config.key, val)}
             />
           ))}
@@ -84,13 +85,12 @@ export function DataTableFilterRow<TData extends RowData>({
           <DataTableClearButton label="Clear filters" onClick={resetAllFilters} />
         )}
 
-        {hasActiveSorts && (
+        {hasMultipleSorts && (
           <DataTableCriteriaBar
             sorting={sorting}
-            getColumnMeta={(columnId) => {
-              const meta = table.getAllFlatColumnsById()[columnId]?.columnDef.meta;
-              return { title: meta?.title ?? columnId.replace(/_/g, " "), icon: meta?.icon };
-            }}
+            getColumnMeta={(columnId) =>
+              columnDisplay(columnId, table.getAllFlatColumnsById()[columnId]?.columnDef.meta)
+            }
             onSortingChange={setSorting}
             onRemoveSort={removeSort}
             onResetSorts={resetSorting}

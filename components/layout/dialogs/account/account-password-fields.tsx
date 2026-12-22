@@ -2,11 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
-import {
-  CurrentPasswordField,
-  PasswordChangeSection,
-  PasswordField,
-} from "@/components/forms/user-fields";
+import { PasswordChangeSection } from "@/components/forms/password-change-section";
+import { CurrentPasswordField, PasswordField } from "@/components/forms/user-fields";
 import type { UpdateMeInput } from "@/lib/schemas/users";
 
 /**

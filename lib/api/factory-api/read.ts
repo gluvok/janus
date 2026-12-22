@@ -1,29 +1,25 @@
 import "server-only";
 import { NextResponse } from "next/server";
-import { StatusCodes } from "http-status-codes";
-import * as z from "zod";
 import { supabase } from "@/lib/supabase";
 import { ENTRY_TYPES, type Entry } from "@/lib/schemas/entries";
 import { WEIGHMENT_TYPES, type Weighment } from "@/lib/schemas/weighments";
-import { ServiceError } from "../errors";
-import { parseInput } from "../request";
-import type { TableQuery } from "../query/filters";
-import { formatPaginatedResponse, PAGE_PAST_END } from "../query/pagination";
-import { sanitizePostgrestSearch } from "../query/search";
-import { toPublicEntry, toPublicWeighment } from "./serialize";
 import type { OperationalMode } from "@/lib/rbac";
+import { internalError } from "../errors";
+import { parseInput } from "../request";
+import { dayAfter, isDateOnly } from "../query/date-range";
+import type { TableQuery } from "../query/filters";
+import {
+  emptyPageWithTotal,
+  formatPaginatedResponse,
+  PAGE_PAST_END,
+  pageRange,
+  toPagination,
+} from "../query/pagination";
+import { paramsSchema, singleValuedParams, type ListFilters, type Params } from "./params";
+import { toPublicEntry, toPublicWeighment } from "./serialize";
 
-export const DEFAULT_PAGE_SIZE = 50;
-export const MAX_PAGE_SIZE = 100;
-/** The most ids one id filter takes, keeping the query PostgREST receives a sane length. */
-export const MAX_IDS = 100;
-
-/** One v1 list: the view it reads per mode and the filters it takes. */
-export interface RecordList<TRow> {
-  views: Record<OperationalMode, `${OperationalMode}_${"entries" | "weighments"}_view`>;
-  /** Id columns, each filtered by a comma-separated list in the query param of the same name. */
-  idFilters: readonly string[];
-  types: readonly string[];
+/** One v1 list: the view it reads per mode, the filters it takes and how a row is shown. */
+export interface RecordList<TRow> extends ListFilters {
   toPublic: (row: TRow, mode: OperationalMode) => unknown;
 }
 
@@ -40,111 +36,6 @@ export const entriesList: RecordList<Entry> = {
   types: ENTRY_TYPES,
   toPublic: toPublicEntry,
 };
-
-const isoDate = (name: string) =>
-  z.union([z.iso.date(), z.iso.datetime({ offset: true })], {
-    error: `${name} must be an ISO 8601 date or date-time, such as 2026-12-14 or 2026-12-14T05:30:00Z.`,
-  });
-
-const commaList = <T extends z.ZodType>(item: T, message: string, max: number) =>
-  z.string().transform((value, ctx) => {
-    const parsed = z
-      .array(item)
-      .min(1)
-      .max(max)
-      .safeParse(value.split(",").map((part) => part.trim()));
-    if (parsed.success) return parsed.data;
-    ctx.addIssue({ code: "custom", message });
-    return z.NEVER;
-  });
-
-const wholeNumber = (message: string, max: number) =>
-  z.coerce
-    .number({ error: message })
-    .pipe(z.int({ error: message }).min(1, { error: message }).max(max, { error: message }));
-
-/** What the query helpers read of a list: everything but `toPublic`, which ties it to its row. */
-type ListFilters = Omit<RecordList<unknown>, "toPublic">;
-
-function paramsSchema(list: ListFilters) {
-  const shape: Record<string, z.ZodType> = {
-    sort: z.enum(["asc", "desc"], { error: "sort must be asc or desc." }).default("desc"),
-    from: isoDate("from").optional(),
-    to: isoDate("to").optional(),
-    page: wholeNumber("page must be a whole number from 1.", Number.MAX_SAFE_INTEGER).default(1),
-    page_size: wholeNumber(
-      `page_size must be a whole number from 1 to ${MAX_PAGE_SIZE}.`,
-      MAX_PAGE_SIZE,
-    ).default(DEFAULT_PAGE_SIZE),
-    vehicle_number: z
-      .string()
-      .max(20, { error: "vehicle_number must be at most 20 characters." })
-      // The search can't carry PostgREST's syntax characters, so a value of only those is empty.
-      .transform((value) => sanitizePostgrestSearch(value.trim()))
-      .refine((value) => value.length > 0, {
-        error: "vehicle_number must hold at least one letter or digit.",
-      })
-      .optional(),
-    type: commaList(
-      z.enum(list.types as [string, ...string[]]),
-      `type must be a comma-separated list of: ${list.types.join(", ")}.`,
-      // A repeated value is harmless, so only the values are checked, not how many.
-      Number.MAX_SAFE_INTEGER,
-    ).optional(),
-  };
-  for (const name of list.idFilters) {
-    shape[name] = commaList(
-      z
-        .string()
-        .regex(/^[1-9]\d{0,9}$/)
-        .transform(Number)
-        .pipe(z.int32()),
-      `${name} must be a comma-separated list of up to ${MAX_IDS} ids.`,
-      MAX_IDS,
-    ).optional();
-  }
-  return z.strictObject(shape, {
-    error: (issue) =>
-      issue.code === "unrecognized_keys"
-        ? `Unknown parameter: ${issue.keys.join(", ")}.`
-        : undefined,
-  });
-}
-
-interface Params {
-  sort: "asc" | "desc";
-  from?: string;
-  to?: string;
-  page: number;
-  page_size: number;
-  vehicle_number?: string;
-  type?: string[];
-  [idFilter: string]: unknown;
-}
-
-/** A query string as one value per name: a repeated parameter is the caller's mistake. */
-function singleValuedParams(searchParams: URLSearchParams): Record<string, string> {
-  const params: Record<string, string> = {};
-  for (const [name, value] of searchParams) {
-    if (Object.hasOwn(params, name)) {
-      throw new ServiceError(
-        `${name} was sent more than once: send it once, as a comma-separated list where it takes several values.`,
-        StatusCodes.BAD_REQUEST,
-      );
-    }
-    params[name] = value;
-  }
-  return params;
-}
-
-const isDateOnly = (value: string) => !value.includes("T");
-
-/** The first moment after a date-only `to`, so every microsecond of that day is inside it. */
-function dayAfter(date: string): string {
-  const next = new Date(`${date}T00:00:00Z`);
-  next.setUTCDate(next.getUTCDate() + 1);
-  return next.toISOString();
-}
 
 function filteredQuery(
   list: ListFilters,
@@ -192,28 +83,25 @@ export async function readRecords<TRow>(
   const raw = singleValuedParams(new URL(request.url).searchParams);
   const params = parseInput(paramsSchema(list), raw) as Params;
   const now = new Date().toISOString();
-  const pagination = {
-    page: params.page,
-    pageSize: params.page_size,
-    offset: (params.page - 1) * params.page_size,
-  };
+  const pagination = toPagination(params.page, params.page_size);
   const ascending = params.sort === "asc";
 
   const { data, count, error } = await filteredQuery(list, mode, params, factoryId, now)
     .order("created_at", { ascending })
     // Rows created at the same moment would otherwise come back in any order across pages.
     .order("id", { ascending })
-    .range(pagination.offset, pagination.offset + pagination.pageSize - 1);
+    .range(...pageRange(pagination));
 
   if (error?.code === PAGE_PAST_END) {
-    // The page is past the last row: an empty page, with the real total.
-    const total = await filteredQuery(list, mode, params, factoryId, now, true);
-    if (total.error) throw new Error(`[readRecords] ${total.error.message}`);
-    return NextResponse.json(formatPaginatedResponse([], total.count ?? 0, pagination));
+    return NextResponse.json(
+      await emptyPageWithTotal(
+        filteredQuery(list, mode, params, factoryId, now, true),
+        pagination,
+        `[readRecords] ${list.views[mode]} count failed`,
+      ),
+    );
   }
-  if (error) {
-    throw new Error(`[readRecords] ${list.views[mode]}: ${error.message}`);
-  }
+  if (error) internalError(`[readRecords] ${list.views[mode]} query failed`, error);
 
   const rows = (data ?? []) as unknown as TRow[];
   return NextResponse.json(

@@ -1,8 +1,7 @@
 import { useQuery, type QueryClient } from "@tanstack/react-query";
-import { ADMIN_PANEL_PATH } from "@/lib/auth/admin-panel-path";
-import { http } from "@/lib/http";
 import { queryKeys } from "@/lib/query-keys";
 import type { AdminFactory } from "@/lib/schemas/onboarding";
+import { adminGet } from "./admin-api";
 
 /**
  * Every factory, fetched once per visit: admin routes allow only 5 requests a minute, so
@@ -12,10 +11,7 @@ export function useAdminFactories(password: string) {
   return useQuery({
     queryKey: queryKeys.adminFactories,
     queryFn: async ({ signal }) => {
-      const res = await http.get<{ data: AdminFactory[] }>(`/api${ADMIN_PANEL_PATH}/factories`, {
-        headers: { "x-admin-password": password },
-        signal,
-      });
+      const res = await adminGet<{ data: AdminFactory[] }>("/factories", password, signal);
       return res.data.data;
     },
     staleTime: Infinity,

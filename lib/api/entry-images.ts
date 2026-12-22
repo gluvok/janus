@@ -2,15 +2,9 @@ import "server-only";
 import crypto from "node:crypto";
 import { DeleteObjectsCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { StatusCodes } from "http-status-codes";
-import { internalError, parseInput, ServiceError } from "@/lib/api";
+import { internalError, ServiceError } from "@/lib/api/errors";
 import { R2_BUCKET, R2_PUBLIC_URL, r2 } from "@/lib/api/r2";
-import {
-  type AllowedImageType,
-  detectImageType,
-  IMAGE_EXTENSIONS,
-  IMAGE_SIGNATURE_BYTES,
-  imageFilesSchema,
-} from "@/lib/validation/images";
+import { detectImageType, IMAGE_EXTENSIONS, IMAGE_SIGNATURE_BYTES } from "@/lib/validation/images";
 
 /** Reads all files under a multipart field name, ignoring empty file inputs. */
 export function getFormFiles(formData: FormData, field: string): File[] {
@@ -20,25 +14,24 @@ export function getFormFiles(formData: FormData, field: string): File[] {
 }
 
 /**
- * Validates (≤ 1 MB each, image MIME, max per reading, content matches the declared MIME)
- * and uploads entry photos to the factory's folder in the R2 bucket. Returns their public URLs,
- * the format stored in entries.images. Photos from before R2 stay in Supabase storage, under
- * the URLs already stored.
+ * Uploads photos the caller's schema already validated to the factory's folder in R2, and
+ * returns their public URLs, the format stored in entries.images. Photos from before R2 stay in
+ * Supabase storage, under the URLs already stored.
  */
 export async function uploadEntryImages(factoryId: number, files: File[]): Promise<string[]> {
-  const validFiles = parseInput(imageFilesSchema, files);
-
-  // Every photo is checked before any is uploaded, so a bad one leaves nothing behind.
+  // The declared MIME type is client-controlled, so the content must agree with it. Every
+  // photo is checked before any is uploaded, so a bad one leaves nothing behind.
   const photos = await Promise.all(
-    validFiles.map(async (file) => {
+    files.map(async (file) => {
       const body = Buffer.from(await file.arrayBuffer());
-      if (detectImageType(body.subarray(0, IMAGE_SIGNATURE_BYTES)) !== file.type) {
+      const type = detectImageType(body.subarray(0, IMAGE_SIGNATURE_BYTES));
+      if (!type || type !== file.type) {
         throw new ServiceError(
           "Photo content does not match its file type.",
           StatusCodes.BAD_REQUEST,
         );
       }
-      return { body, type: file.type as AllowedImageType };
+      return { body, type };
     }),
   );
 
@@ -58,6 +51,30 @@ export async function uploadEntryImages(factoryId: number, files: File[]): Promi
     internalError("[uploadEntryImages] Upload failed", failure.reason);
   }
   return urls;
+}
+
+/**
+ * Uploads each group of photos, then runs `write` with their URLs, one list per group. If any
+ * upload or `write` throws, every photo uploaded here is removed, so a failed request leaves no
+ * orphaned photos behind.
+ */
+export async function withUploadedImages<T>(
+  factoryId: number,
+  groups: File[][],
+  write: (urls: string[][]) => Promise<T>,
+): Promise<T> {
+  const results = await Promise.allSettled(
+    groups.map((files) => uploadEntryImages(factoryId, files)),
+  );
+  const urls = results.map((result) => (result.status === "fulfilled" ? result.value : []));
+  try {
+    const failure = results.find((result) => result.status === "rejected");
+    if (failure) throw failure.reason;
+    return await write(urls);
+  } catch (err: unknown) {
+    await removeEntryImages(urls.flat());
+    throw err;
+  }
 }
 
 /** Best-effort cleanup of photos just uploaded to R2, when the database write fails. */

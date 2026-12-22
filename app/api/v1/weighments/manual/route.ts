@@ -1,4 +1,4 @@
-import { handleFactoryApiRoute } from "@/lib/api";
+import { handleFactoryApiRoute } from "@/lib/api/key-route-handlers";
 import { weighmentsList, readRecords } from "@/lib/api/factory-api/read";
 import { factoryApiLimiter } from "@/lib/rate-limit";
 

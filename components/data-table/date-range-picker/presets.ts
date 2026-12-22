@@ -10,16 +10,12 @@ import {
 } from "date-fns";
 import type { DateRange } from "react-day-picker";
 
+/** How a single day of a range is written, e.g. "Mar 01, 2026". */
+export const DAY_FORMAT = "LLL dd, y";
+
 interface DatePreset {
   label: string;
-  getValue: () => DateRange;
-}
-
-function createNormalizedRange(from: Date, to: Date): DateRange {
-  return {
-    from: startOfDay(from),
-    to: endOfDay(to),
-  };
+  getValue: () => { from: Date; to: Date };
 }
 
 export function normalizeDateRange(range: DateRange | undefined): DateRange | undefined {
@@ -30,62 +26,48 @@ export function normalizeDateRange(range: DateRange | undefined): DateRange | un
   };
 }
 
+const lastDays = (days: number) => () => {
+  const today = new Date();
+  return { from: subDays(today, days - 1), to: today };
+};
+
 export const PRESETS: DatePreset[] = [
   {
     label: "Today",
     getValue: () => {
       const today = new Date();
-      return createNormalizedRange(today, today);
+      return { from: today, to: today };
     },
   },
   {
     label: "Yesterday",
     getValue: () => {
       const yesterday = subDays(new Date(), 1);
-      return createNormalizedRange(yesterday, yesterday);
+      return { from: yesterday, to: yesterday };
     },
   },
-  {
-    label: "Last 7 days",
-    getValue: () => {
-      const today = new Date();
-      return createNormalizedRange(subDays(today, 6), today);
-    },
-  },
-  {
-    label: "Last 30 days",
-    getValue: () => {
-      const today = new Date();
-      return createNormalizedRange(subDays(today, 29), today);
-    },
-  },
-  {
-    label: "Last 90 days",
-    getValue: () => {
-      const today = new Date();
-      return createNormalizedRange(subDays(today, 89), today);
-    },
-  },
-
+  { label: "Last 7 days", getValue: lastDays(7) },
+  { label: "Last 30 days", getValue: lastDays(30) },
+  { label: "Last 90 days", getValue: lastDays(90) },
   {
     label: "This month",
     getValue: () => {
       const today = new Date();
-      return createNormalizedRange(startOfMonth(today), endOfMonth(today));
+      return { from: startOfMonth(today), to: endOfMonth(today) };
     },
   },
   {
     label: "Last month",
     getValue: () => {
       const prevMonth = subMonths(new Date(), 1);
-      return createNormalizedRange(startOfMonth(prevMonth), endOfMonth(prevMonth));
+      return { from: startOfMonth(prevMonth), to: endOfMonth(prevMonth) };
     },
   },
   {
     label: "Last 3 months",
     getValue: () => {
       const today = new Date();
-      return createNormalizedRange(addDays(subMonths(today, 3), 1), today);
+      return { from: addDays(subMonths(today, 3), 1), to: today };
     },
   },
 ];
@@ -93,12 +75,7 @@ export const PRESETS: DatePreset[] = [
 export function isPresetSelected(preset: DatePreset, current: DateRange | undefined): boolean {
   if (!current?.from) return false;
   const p = preset.getValue();
-  if (!p.from) return false;
-
-  const currentTo = current.to ?? current.from;
-  const pTo = p.to ?? p.from;
-
-  return isSameDay(current.from, p.from) && isSameDay(currentTo, pTo);
+  return isSameDay(current.from, p.from) && isSameDay(current.to ?? current.from, p.to);
 }
 
 /** The preset a range matches, if any, so the trigger can name it. */

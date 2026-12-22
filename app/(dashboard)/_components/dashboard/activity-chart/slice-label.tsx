@@ -9,11 +9,11 @@ import {
   RADIAN,
 } from "./constants";
 
-export /**
+/**
  * Writes the series' short name, its count and share, and its net weight when it has one, in
  * the middle of its pie slice.
  */
-function renderSliceLabel(
+export function renderSliceLabel(
   { cx, cy, midAngle, outerRadius, percent, payload }: PieLabelRenderProps,
   compact: boolean,
 ) {

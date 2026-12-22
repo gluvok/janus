@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import { SESSION_COOKIE_NAME, getSessionUser } from "@/lib/auth";
-import { rateLimitResponse } from "@/lib/api";
+import { toErrorResponse } from "@/lib/api/errors";
 import { sanitizeRedirectPath } from "@/lib/redirect";
 import { RateLimitError, anonymousLimiter, enforceRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
@@ -37,7 +37,7 @@ async function handleUnauthenticatedRequest(
     await enforceRateLimit(anonymousLimiter, getClientIp(request));
   } catch (err: unknown) {
     if (!(err instanceof RateLimitError)) throw err;
-    return rateLimitResponse(err);
+    return toErrorResponse(err);
   }
 
   if (pathname.startsWith("/api")) {

@@ -5,7 +5,6 @@ import { http } from "@/lib/http";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "@/components/ui/toast";
-import type { FacetedFilterOption } from "@/components/data-table";
 import {
   DialogActionFooter,
   FormRootError,
@@ -14,6 +13,7 @@ import {
   VehicleNumberField,
 } from "@/components/forms";
 import { FormDialogShell } from "@/components/dialogs/form-dialog-shell";
+import type { AddManualDialogProps } from "@/components/records/table/types";
 import { toFormData } from "@/lib/form-data";
 import { appIcons } from "@/lib/icons";
 import {
@@ -22,18 +22,11 @@ import {
 } from "@/lib/schemas/weighments";
 import { ReadingPanel } from "./reading-panel";
 
-interface AddManualWeighmentDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  centerOptions: FacetedFilterOption[];
-  onSuccess: () => void;
-}
-
 export function AddManualWeighmentDialog({
   open,
   onOpenChange,
   ...formProps
-}: AddManualWeighmentDialogProps) {
+}: AddManualDialogProps) {
   return (
     <FormDialogShell
       open={open}
@@ -64,7 +57,7 @@ function AddManualWeighmentForm({
   centerOptions,
   onSuccess,
   onClose,
-}: Pick<AddManualWeighmentDialogProps, "centerOptions" | "onSuccess"> & { onClose: () => void }) {
+}: Pick<AddManualDialogProps, "centerOptions" | "onSuccess"> & { onClose: () => void }) {
   const {
     control,
     handleSubmit,
@@ -87,14 +80,14 @@ function AddManualWeighmentForm({
       );
       toast.add({
         type: "success",
-        title: "Manual weighment added",
+        title: "Manual Weighment Added",
         description: `Weighment #${response.data.weighment_id} recorded for ${values.vehicle_number}.`,
       });
       onClose();
       onSuccess();
     } catch (err: unknown) {
       reportFormServerError(setError, err, {
-        title: "Failed to add manual weighment",
+        title: "Failed to Add Manual Weighment",
         fallback: "Failed to add manual weighment.",
       });
     }

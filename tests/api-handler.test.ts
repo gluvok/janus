@@ -2,16 +2,12 @@ import { expect, test, vi } from "vitest";
 import { assertSameOrigin, parseJsonBody } from "../lib/api/request.ts";
 import { getSessionUser } from "../lib/auth/index.ts";
 
-vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 // Every session lookup fails, as it does when the database cannot be reached.
-vi.mock("@/lib/supabase", () => ({
-  supabase: {
-    from: () => ({
-      select: () => ({
-        eq: () => ({ maybeSingle: async () => ({ data: null, error: { message: "timeout" } }) }),
-      }),
-    }),
-  },
+vi.mock("@/lib/supabase", async () => ({
+  supabase: (await import("./helpers/supabase.ts")).sessionLookupClient({
+    data: null,
+    error: { message: "timeout" },
+  }),
 }));
 
 const post = (contentType: string | null, body: string) =>
@@ -78,7 +74,7 @@ test("a state-changing request must come from this site's own origin", () => {
 });
 
 test("a device key lookup that fails is a 500 and doesn't count as a wrong key", async () => {
-  const { handleDeviceApiRoute } = await import("../lib/api/route-handlers.ts");
+  const { handleDeviceApiRoute } = await import("../lib/api/key-route-handlers.ts");
   const { deviceKeyFailureLimiter } = await import("../lib/rate-limit/index.ts");
   const route = handleDeviceApiRoute(async () => {
     throw new Error("unreachable");

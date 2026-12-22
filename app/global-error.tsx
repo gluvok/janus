@@ -1,18 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
+import { errorDigest, useLogError } from "./error-digest";
 import "./globals.css";
 
 /** Shown when the root layout itself fails, so it brings its own document and global styles. */
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
-  useEffect(() => {
-    console.error(error);
-  }, [error]);
-
-  const digest =
-    error instanceof Error && "digest" in error && typeof error.digest === "string"
-      ? error.digest
-      : undefined;
+  useLogError(error);
+  const digest = errorDigest(error);
 
   return (
     <html lang="en" className="h-full antialiased">

@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { SlidersHorizontalIcon } from "@hugeicons/core-free-icons";
-import { type DataTableFeatures } from "../features";
+import { columnDisplay, type DataTableFeatures } from "../features";
 
 interface DataTableViewOptionsProps<TData extends RowData> {
   table: ReactTable<DataTableFeatures, TData>;
@@ -38,10 +38,7 @@ export function DataTableViewOptions<TData extends RowData>({
             .getAllColumns()
             .filter((column) => typeof column.accessorFn !== "undefined" && column.getCanHide())
             .map((column) => {
-              const meta = column.columnDef.meta;
-              const title = meta?.title ?? column.id.replace(/_/g, " ");
-              const icon = meta?.icon;
-
+              const { title, icon } = columnDisplay(column.id, column.columnDef.meta);
               return (
                 <DropdownMenuCheckboxItem
                   key={column.id}

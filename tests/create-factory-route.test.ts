@@ -1,32 +1,17 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { sha256Hex } from "../lib/auth/hash.ts";
 import { supabase } from "../lib/supabase.ts";
+import { ADMIN_PASSWORD, adminPanelRequest } from "./helpers/requests.ts";
 
-vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 vi.mock("@/lib/supabase", () => ({ supabase: { rpc: vi.fn(), from: vi.fn() } }));
 vi.mock("argon2", () => ({ default: { hash: async (password: string) => `argon2:${password}` } }));
 
 const { POST } = await import("../app/api/quiet-harbor-gate/factories/route.ts");
 
-let ip = 0;
-const create = (body: unknown) =>
-  POST(
-    new Request("http://mesto.example/api/quiet-harbor-gate/factories", {
-      method: "POST",
-      headers: {
-        host: "mesto.example",
-        origin: "http://mesto.example",
-        "content-type": "application/json",
-        "x-admin-password": "correct horse",
-        // Each request comes from its own address, so the admin limiter never trips.
-        "x-forwarded-for": `198.51.100.${++ip}`,
-      },
-      body: JSON.stringify(body),
-    }),
-  );
+const create = (body: unknown) => POST(adminPanelRequest("POST", "factories", body));
 
 beforeEach(() => {
-  vi.stubEnv("ADMIN_PANEL_PASSWORD", "correct horse");
+  vi.stubEnv("ADMIN_PANEL_PASSWORD", ADMIN_PASSWORD);
 });
 
 test("the factory, its admin and its centers are created in one database call", async () => {

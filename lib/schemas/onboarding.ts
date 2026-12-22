@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { boundedNameSchema } from "../validation/helpers.ts";
 
 export const MAX_CENTERS_PER_FACTORY = 50;
 
@@ -11,12 +12,9 @@ export const adminPasswordSchema = z.strictObject({
  * fit the 50-character limit on center and user names.
  */
 export const createFactorySchema = z.strictObject({
-  name: z
-    .string()
-    .trim()
-    .min(3, { error: "Factory name must be at least 3 characters" })
-    .max(37, { error: "Factory name must not exceed 37 characters" })
-    .regex(/[a-z0-9]/i, { error: "Factory name must contain a letter or a number" }),
+  name: boundedNameSchema("Factory name", 37).regex(/[a-z0-9]/i, {
+    error: "Factory name must contain a letter or a number",
+  }),
   centers: z
     .int({ error: "Number of centers must be a whole number" })
     .min(1, { error: "A factory needs at least 1 center" })

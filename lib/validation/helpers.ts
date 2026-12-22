@@ -48,6 +48,9 @@ export const apiKeySchema = z
   .trim()
   .regex(/^[a-f0-9]{64}$/);
 
+/** A device upload's Idempotency-Key header: a retried upload resends it and is recorded once. */
+export const idempotencyKeySchema = z.uuidv7({ error: "Idempotency-Key header must be a UUIDv7." });
+
 const INDIAN_PLATE_REGEX = /^([A-Z]{2})(\d{1,2})([A-Z]{0,3})(\d{1,4})$/i;
 
 export function normalizeVehicleNumber(val: string): string {
@@ -65,7 +68,6 @@ export function isValidIndianPlate(plate: string): boolean {
 
 export const vehicleNumberSchema = z
   .string()
-  .trim()
   .overwrite(normalizeVehicleNumber)
   .refine(isValidIndianPlate, {
     error: "Invalid Indian vehicle registration number format.",
@@ -96,3 +98,11 @@ export const plateCorrectionSchema = z.strictObject({
   vehicle_number: correctPlateSchema,
   reason: changeReasonSchema,
 });
+
+/** A trimmed display name of 3 to `max` characters, its errors naming the field as `label`. */
+export const boundedNameSchema = (label: string, max = 50) =>
+  z
+    .string()
+    .trim()
+    .min(3, { error: `${label} must be at least 3 characters` })
+    .max(max, { error: `${label} must not exceed ${max} characters` });

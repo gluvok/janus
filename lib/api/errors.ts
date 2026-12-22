@@ -2,7 +2,6 @@ import "server-only";
 import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
-import { AuthError } from "@/lib/auth";
 import { RateLimitError } from "@/lib/rate-limit";
 
 /** Postgres error codes the routes turn into 409s. */
@@ -34,6 +33,18 @@ export function internalError(context: string, cause: unknown): never {
  */
 export type RpcErrorRule = readonly [match: string, message: string, status: StatusCodes];
 
+export const recordNotFoundRule = (label: "Entry" | "Weighment"): RpcErrorRule => [
+  `${label} not found`,
+  `${label} not found.`,
+  StatusCodes.NOT_FOUND,
+];
+
+export const CONCURRENT_CHANGE_RULE: RpcErrorRule = [
+  "Record was changed by another request",
+  "This record was changed by someone else. Refresh and try again.",
+  StatusCodes.CONFLICT,
+];
+
 /** Answers a failed RPC with the first rule its message matches, or a masked 500. */
 export function rpcError(
   error: { message: string },
@@ -45,30 +56,31 @@ export function rpcError(
   internalError(context, error);
 }
 
-export function toErrorResponse(err: unknown): NextResponse {
+interface ErrorReply {
+  status: number;
+  message: string;
+  headers?: Record<string, string>;
+}
+
+/** What the client is told about `err`. Anything unexpected is logged here and masked as a 500. */
+export function describeError(err: unknown): ErrorReply {
   // Let Next's own control-flow errors (e.g. the build-time prerender bailout) through.
   unstable_rethrow(err);
   if (err instanceof RateLimitError) {
-    return rateLimitResponse(err);
+    return {
+      status: err.statusCode,
+      message: err.message,
+      headers: { "Retry-After": String(err.retryAfterSeconds) },
+    };
   }
-  const isKnown = err instanceof AuthError || err instanceof ServiceError;
-  if (isKnown && err.statusCode < StatusCodes.INTERNAL_SERVER_ERROR) {
-    return NextResponse.json({ error: err.message }, { status: err.statusCode });
+  if (err instanceof ServiceError && err.statusCode < StatusCodes.INTERNAL_SERVER_ERROR) {
+    return { status: err.statusCode, message: err.message };
   }
   console.error("[API Error]", err);
-  return NextResponse.json(
-    { error: "Internal Server Error" },
-    { status: StatusCodes.INTERNAL_SERVER_ERROR },
-  );
+  return { status: StatusCodes.INTERNAL_SERVER_ERROR, message: "Internal Server Error" };
 }
 
-/** 429 with the same `{ error }` body as other errors, plus Retry-After in seconds. */
-export function rateLimitResponse(err: RateLimitError): NextResponse {
-  return NextResponse.json(
-    { error: err.message },
-    {
-      status: err.statusCode,
-      headers: { "Retry-After": String(err.retryAfterSeconds) },
-    },
-  );
+export function toErrorResponse(err: unknown): NextResponse {
+  const { status, message, headers } = describeError(err);
+  return NextResponse.json({ error: message }, { status, headers });
 }

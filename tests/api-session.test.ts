@@ -2,8 +2,8 @@ import { expect, test, vi } from "vitest";
 import { NextResponse } from "next/server";
 import { AuthError, getAuthSession } from "../lib/auth/index.ts";
 import { anonymousLimiter } from "../lib/rate-limit/index.ts";
+import { freshIp } from "./helpers/requests.ts";
 
-vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 vi.mock("@/lib/auth", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/auth/index.ts")>()),
@@ -16,8 +16,7 @@ const handler = vi.fn(async () => NextResponse.json({ ok: true }));
 const route = handleApiRoute(handler, anonymousLimiter);
 
 // Each request comes from its own address, so the signed-out limit only trips where a test wants it.
-let ip = 0;
-const call = (address = `10.2.0.${++ip}`) =>
+const call = (address = freshIp("10.2.0")) =>
   route(
     new Request("http://mesto.example/api/centers", {
       headers: {

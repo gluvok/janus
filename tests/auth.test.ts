@@ -3,19 +3,12 @@ import { AuthError, SESSION_COOKIE_NAME, getAuthSession, sha256Hex } from "../li
 
 const { lookedUpHashes } = vi.hoisted(() => ({ lookedUpHashes: [] as string[] }));
 
-vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 // Every session lookup misses; the test only watches which token hash was asked for.
-vi.mock("@/lib/supabase", () => ({
-  supabase: {
-    from: () => ({
-      select: () => ({
-        eq: (_column: string, hash: string) => {
-          lookedUpHashes.push(hash);
-          return { maybeSingle: async () => ({ data: null, error: null }) };
-        },
-      }),
-    }),
-  },
+vi.mock("@/lib/supabase", async () => ({
+  supabase: (await import("./helpers/supabase.ts")).sessionLookupClient(
+    { data: null, error: null },
+    (_column, hash) => lookedUpHashes.push(hash as string),
+  ),
 }));
 
 const requestWithCookie = (cookie?: string) =>

@@ -1,10 +1,16 @@
-import { RateLimiterMemory } from "rate-limiter-flexible";
-import { vi } from "vitest";
+import { afterEach, vi } from "vitest";
 
 // Tests have no Upstash server: count every limit in this process's memory instead.
-vi.mock("@/lib/rate-limit/limiter", () => ({
-  limiter: (keyPrefix: string, points: number, duration: number, blockDuration = 0) => ({
-    memory: new RateLimiterMemory({ keyPrefix, points, duration, blockDuration }),
-    upstash: null,
-  }),
+vi.mock("@/lib/rate-limit/limiter", async () => ({
+  limiter: (await import("./helpers/memory-limiter.ts")).memoryLimiter,
 }));
+
+// No request scope under vitest: routes that read cookies() get a stub.
+vi.mock("next/headers", () => ({ cookies: vi.fn() }));
+
+// Without globals, Testing Library can't unmount on its own, and a component left mounted by
+// one test reacts to the next test's state. Node suites never load it.
+if (typeof document !== "undefined") {
+  const { cleanup } = await import("@testing-library/react");
+  afterEach(cleanup);
+}

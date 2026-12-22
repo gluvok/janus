@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { act, waitFor } from "@testing-library/react";
+import { beforeEach, expect, test, vi } from "vitest";
 import { useDataTable } from "@/hooks/data-table/use-data-table";
 import { useDataTableStore } from "@/stores/data-table";
 import { toast } from "@/components/ui/toast";
+import { resetDataTableStore, TABLE_ID } from "./helpers/data-table.ts";
+import { newQueryClient, renderHookWithClient } from "./helpers/query-client.tsx";
 
 vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
 
@@ -13,37 +14,18 @@ interface Row {
 }
 type Page = { data: Row[]; totalCount: number };
 
-const TABLE_ID = "test_table";
-
-const newClient = () =>
-  new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
-
-function renderWithClient<T>(hook: () => T, client = newClient()) {
-  return renderHook(hook, {
-    wrapper: ({ children }) => (
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
-    ),
-  });
-}
-
 const goToPage = (pageIndex: number) =>
   act(() =>
     useDataTableStore.getState().setTablePagination(TABLE_ID, (prev) => ({ ...prev, pageIndex })),
   );
 
-// Without this a table left mounted by one test reacts to the next test's page changes.
-afterEach(cleanup);
-
-beforeEach(() => {
-  localStorage.clear();
-  useDataTableStore.setState({ tables: {} });
-});
+beforeEach(resetDataTableStore);
 
 test("tables showing the same state share one request", async () => {
   const fetchData = vi.fn(async (): Promise<Page> => ({ data: [{ id: 1 }], totalCount: 1 }));
   const options = { tableId: TABLE_ID, columns: [], fetchData };
 
-  const { result } = renderWithClient(() => [
+  const { result } = renderHookWithClient(() => [
     useDataTable<Row>(options),
     useDataTable<Row>(options),
   ]);
@@ -63,7 +45,7 @@ test("a request for a page the user has left is aborted and never shown", async 
   const fetchData = (_params: Record<string, unknown>, signal: AbortSignal) =>
     new Promise<Page>((resolve) => requests.push({ signal, resolve }));
 
-  const { result } = renderWithClient(() =>
+  const { result } = renderHookWithClient(() =>
     useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
   );
   await waitFor(() => expect(requests).toHaveLength(1));
@@ -91,7 +73,7 @@ test("a page past the last one steps back to the last page", async () => {
     totalCount: 3,
   }));
 
-  renderWithClient(() => useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }));
+  renderHookWithClient(() => useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }));
 
   await waitFor(() => expect(fetchData).toHaveBeenCalledTimes(2));
   expect(fetchData.mock.calls.map(([params]) => params.page)).toEqual([6, 1]);
@@ -105,7 +87,7 @@ test("a page that exists again is not refused over an out-of-date cached count",
     totalCount,
   }));
   goToPage(2);
-  const { result } = renderWithClient(() =>
+  const { result } = renderHookWithClient(() =>
     useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
   );
   // Page 3 of 30 rows is past the end, so the table steps back and caches that count.
@@ -125,7 +107,7 @@ test("a failed request is reported and refresh asks again", async () => {
     .mockRejectedValueOnce(new Error("Too many requests."))
     .mockResolvedValue({ data: [{ id: 1 }], totalCount: 1 });
 
-  const { result } = renderWithClient(() =>
+  const { result } = renderHookWithClient(() =>
     useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
   );
   await waitFor(() => expect(result.current.error).toBe("Too many requests."));
@@ -144,7 +126,7 @@ test("the error stays on screen while a retry is running", async () => {
     .mockRejectedValueOnce(new Error("Too many requests."))
     .mockImplementationOnce(() => new Promise((resolve) => (resolveRetry = resolve)));
 
-  const { result } = renderWithClient(() =>
+  const { result } = renderHookWithClient(() =>
     useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
   );
   await waitFor(() => expect(result.current.error).toBe("Too many requests."));
@@ -165,7 +147,7 @@ test("a failed refresh keeps the rows on screen and says why in a toast", async 
     .mockResolvedValueOnce({ data: [{ id: 1 }], totalCount: 1 })
     .mockRejectedValueOnce(new Error("Too many requests."));
 
-  const { result } = renderWithClient(() =>
+  const { result } = renderHookWithClient(() =>
     useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
   );
   await waitFor(() => expect(result.current.data).toEqual([{ id: 1 }]));
@@ -192,16 +174,16 @@ function controlledFetch() {
 }
 
 test("a table opened again dims its last rows while it re-checks them", async () => {
-  const client = newClient();
+  const client = newQueryClient();
   const { fetchData, answer, pending } = controlledFetch();
   const options = { tableId: TABLE_ID, columns: [], fetchData };
-  const first = renderWithClient(() => useDataTable<Row>(options), client);
+  const first = renderHookWithClient(() => useDataTable<Row>(options), client);
   await waitFor(() => expect(pending).toHaveLength(1));
   answer({ data: [{ id: 1 }], totalCount: 1 });
   await waitFor(() => expect(first.result.current.data).toEqual([{ id: 1 }]));
   first.unmount();
 
-  const second = renderWithClient(() => useDataTable<Row>(options), client);
+  const second = renderHookWithClient(() => useDataTable<Row>(options), client);
 
   await waitFor(() => expect(fetchData).toHaveBeenCalledTimes(2));
   expect(second.result.current).toMatchObject({
@@ -216,7 +198,7 @@ test("a table opened again dims its last rows while it re-checks them", async ()
 
 test("the last page's rows are dimmed while the next page loads", async () => {
   const { fetchData, answer, pending } = controlledFetch();
-  const { result } = renderWithClient(() =>
+  const { result } = renderHookWithClient(() =>
     useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
   );
   await waitFor(() => expect(pending).toHaveLength(1));
@@ -234,7 +216,7 @@ test("the last page's rows are dimmed while the next page loads", async () => {
 
 test("Refresh dims the rows until the new ones arrive", async () => {
   const { fetchData, answer, pending } = controlledFetch();
-  const { result } = renderWithClient(() =>
+  const { result } = renderHookWithClient(() =>
     useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
   );
   await waitFor(() => expect(pending).toHaveLength(1));

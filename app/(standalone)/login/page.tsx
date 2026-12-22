@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import Image from "next/image";
 import { LoginForm } from "@/app/(standalone)/login/_components/login-form";
+import { BrandLogo } from "@/components/app-shell/brand-logo";
 import { Spinner } from "@/components/ui/spinner";
 
 // BootingScreen renders pages only in the browser, once saved table state has loaded, so the
@@ -15,36 +15,26 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   return (
-    <div className="flex min-h-svh w-full flex-col items-center justify-center p-6 md:p-10 bg-background">
-      <div className="w-full max-w-sm flex flex-col gap-6">
-        <div className="flex flex-col items-center gap-2 self-center text-center">
-          <Image
-            src="/logo.png"
-            alt="Mesto Logo"
-            width={48}
-            height={48}
-            loading="eager"
-            fetchPriority="high"
-            className="size-12 object-contain rounded-lg drop-shadow-xs dark:bg-[#f4efe4]/90 dark:p-1"
-          />
-          <div className="flex flex-col">
-            <span className="font-heading font-bold text-base tracking-tight text-foreground">
-              Mesto
-            </span>
-            <span className="text-2xs text-muted-foreground">Automations Platform</span>
-          </div>
+    <div className="flex w-full max-w-sm flex-col gap-6">
+      <div className="flex flex-col items-center gap-2 self-center text-center">
+        <BrandLogo size={48} priority className="size-12 rounded-lg drop-shadow-xs" />
+        <div className="flex flex-col">
+          <span className="font-heading font-bold text-base tracking-tight text-foreground">
+            Mesto
+          </span>
+          <span className="text-2xs text-muted-foreground">Automations Platform</span>
         </div>
-
-        <Suspense
-          fallback={
-            <div className="flex justify-center p-8">
-              <Spinner className="size-6 text-primary" />
-            </div>
-          }
-        >
-          <LoginForm />
-        </Suspense>
       </div>
+
+      <Suspense
+        fallback={
+          <div className="flex justify-center p-8">
+            <Spinner className="size-6 text-primary" />
+          </div>
+        }
+      >
+        <LoginForm />
+      </Suspense>
     </div>
   );
 }

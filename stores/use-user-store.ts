@@ -1,5 +1,6 @@
-import { create, useStore } from "zustand";
+import { create } from "zustand";
 import type { User } from "@/lib/schemas/users";
+import { storeHook } from "./store-hook";
 
 interface UserState {
   user: User | null;
@@ -12,7 +13,4 @@ export const userStore = create<UserState>()((set) => ({
   setUser: (user) => set({ user }),
 }));
 
-export function useUserStore<T>(selector: (state: UserState) => T): T {
-  // Through useStore, so the call is recognisably a hook to React Compiler.
-  return useStore(userStore, selector);
-}
+export const useUserStore = storeHook(userStore);

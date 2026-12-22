@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { setUnauthorizedHandler } from "@/lib/http";
-import { userStore } from "@/stores/use-user-store";
-import { factoryStore } from "@/stores/use-factory-store";
+import { setSession } from "@/stores/session";
 import { useDataTableStore } from "@/stores/data-table";
 import { useModeStore } from "@/stores/use-mode-store";
 import { useDashboardRangeStore } from "@/stores/use-dashboard-range-store";
@@ -31,8 +30,9 @@ export function BootingScreen({
 
   // Runs before the effect below, so the stores are filled before any page mounts.
   useEffect(() => {
-    userStore.getState().setUser(initialUser);
-    factoryStore.getState().setFactory(initialFactory);
+    setSession(
+      initialUser && initialFactory ? { user: initialUser, factory: initialFactory } : null,
+    );
   }, [initialUser, initialFactory]);
 
   // Load everything saved in the browser (table state, automatic/manual, Home's days) before any page
@@ -67,8 +67,7 @@ export function BootingScreen({
       const target = `${path}${search}`;
       const nextParam = target !== "/" ? `?next=${encodeURIComponent(target)}` : "";
 
-      userStore.getState().setUser(null);
-      factoryStore.getState().setFactory(null);
+      setSession(null);
       router.replace(`/login${nextParam}`);
     });
 

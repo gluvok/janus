@@ -1,8 +1,9 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { DataTableBulkActionsBar } from "@/components/data-table";
-import { HugeiconsIcon } from "@hugeicons/react";
+import {
+  BulkActionButton,
+  DataTableBulkActionsBar,
+} from "@/components/data-table/bulk-actions-bar";
 import { Delete02Icon } from "@hugeicons/core-free-icons";
 
 export function BulkDeleteBar({
@@ -20,10 +21,12 @@ export function BulkDeleteBar({
       entityLabel="user"
       onClearSelection={onClearSelection}
     >
-      <Button variant="destructive" size="xs" onClick={onDelete} className="h-6 gap-1.5 text-2xs">
-        <HugeiconsIcon icon={Delete02Icon} className="size-3.5" />
-        <span>Delete Selected</span>
-      </Button>
+      <BulkActionButton
+        variant="destructive"
+        icon={Delete02Icon}
+        label="Delete Selected"
+        onClick={onDelete}
+      />
     </DataTableBulkActionsBar>
   );
 }

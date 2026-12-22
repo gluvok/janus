@@ -5,9 +5,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { SquareUnlock02Icon } from "@hugeicons/core-free-icons";
 import { FormField, FormRootError, reportFormServerError, SubmitButton } from "@/components/forms";
 import { PasswordInput } from "@/components/ui/password-input";
-import { ADMIN_PANEL_PATH } from "@/lib/auth/admin-panel-path";
-import { http } from "@/lib/http";
 import { adminPasswordSchema } from "@/lib/schemas/onboarding";
+import { adminPost } from "./admin-api";
 
 export function PasswordStep({ onUnlock }: { onUnlock: (password: string) => void }) {
   const {
@@ -22,12 +21,10 @@ export function PasswordStep({ onUnlock }: { onUnlock: (password: string) => voi
 
   const onSubmit = async ({ password }: { password: string }) => {
     try {
-      await http.post(`/api${ADMIN_PANEL_PATH}/verify`, null, {
-        headers: { "x-admin-password": password },
-      });
+      await adminPost("/verify", null, password);
       onUnlock(password);
     } catch (err: unknown) {
-      reportFormServerError(setError, err, { title: "Access denied", fallback: "Wrong password." });
+      reportFormServerError(setError, err, { title: "Access Denied", fallback: "Wrong password." });
     }
   };
 

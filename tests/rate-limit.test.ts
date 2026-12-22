@@ -1,5 +1,3 @@
-import assert from "node:assert/strict";
-import { RateLimiterMemory } from "rate-limiter-flexible";
 import { expect, test, vi } from "vitest";
 import * as rateLimits from "../lib/rate-limit/index.ts";
 import {
@@ -11,55 +9,43 @@ import {
   getClientIp,
   recordFailure,
 } from "../lib/rate-limit/index.ts";
+import { memoryLimiter } from "./helpers/memory-limiter.ts";
 
-const memoryLimiter = (options: ConstructorParameters<typeof RateLimiterMemory>[0]) => ({
-  memory: new RateLimiterMemory(options),
-  upstash: null,
+test("a key past its budget is refused with a retry time; other keys keep theirs", async () => {
+  const limiter = memoryLimiter("test", 2, 60);
+  await enforceRateLimit(limiter, "u1");
+  await enforceRateLimit(limiter, "u1");
+  await expect(enforceRateLimit(limiter, "u1")).rejects.toSatisfy(
+    (error) =>
+      error instanceof RateLimitError && error.statusCode === 429 && error.retryAfterSeconds > 0,
+  );
+  await expect(enforceRateLimit(limiter, "u2")).resolves.toBeUndefined();
 });
 
-test("in-memory limiting, blocking and client address parsing", async () => {
-  const limiter = memoryLimiter({ keyPrefix: "test", points: 2, duration: 60 });
-  await enforceRateLimit(limiter, "u1");
-  await enforceRateLimit(limiter, "u1");
-  await assert.rejects(enforceRateLimit(limiter, "u1"), (err: unknown) => {
-    assert.ok(err instanceof RateLimitError);
-    assert.equal(err.statusCode, 429);
-    assert.ok(err.retryAfterSeconds > 0);
-    return true;
-  });
-  // Other keys have their own budget.
-  await enforceRateLimit(limiter, "u2");
-
-  const failures = memoryLimiter({
-    keyPrefix: "test_fail",
-    points: 2,
-    duration: 60,
-    blockDuration: 60,
-  });
+test("failures block a key until they are cleared", async () => {
+  const failures = memoryLimiter("test_fail", 2, 60, 60);
   await assertNotBlocked(failures, "k", 2);
   await recordFailure(failures, "k");
   await recordFailure(failures, "k");
-  await assert.rejects(assertNotBlocked(failures, "k", 2), RateLimitError);
+  await expect(assertNotBlocked(failures, "k", 2)).rejects.toBeInstanceOf(RateLimitError);
   // Past the limit, recording more failures doesn't throw.
   await recordFailure(failures, "k");
   await clearFailures(failures, "k");
-  await assertNotBlocked(failures, "k", 2);
+  await expect(assertNotBlocked(failures, "k", 2)).resolves.toBeUndefined();
+});
 
+test("the client address is the platform's x-real-ip, else the last forwarded hop", () => {
   const ipRequest = (headers: Record<string, string>) =>
     new Request("http://localhost/api", { headers });
   // The first x-forwarded-for entry is whatever the client sent; the last is the hop our own
   // proxy appended, so a forged entry can't pick the rate-limit key.
-  assert.equal(
-    getClientIp(ipRequest({ "x-forwarded-for": "1.2.3.4, 203.0.113.5" })),
-    "203.0.113.5",
-  );
-  assert.equal(getClientIp(ipRequest({ "x-real-ip": "198.51.100.7" })), "198.51.100.7");
+  expect(getClientIp(ipRequest({ "x-forwarded-for": "1.2.3.4, 203.0.113.5" }))).toBe("203.0.113.5");
+  expect(getClientIp(ipRequest({ "x-real-ip": "198.51.100.7" }))).toBe("198.51.100.7");
   // x-real-ip is set by the platform itself, so it wins over the forwarded list.
-  assert.equal(
+  expect(
     getClientIp(ipRequest({ "x-real-ip": "198.51.100.7", "x-forwarded-for": "1.2.3.4" })),
-    "198.51.100.7",
-  );
-  assert.equal(getClientIp(ipRequest({})), "unknown");
+  ).toBe("198.51.100.7");
+  expect(getClientIp(ipRequest({}))).toBe("unknown");
 });
 
 // The agreed limits: [limiter, requests, window in seconds, block in seconds].
@@ -96,19 +82,19 @@ test("agreed limits", () => {
     ),
   ];
   for (const [{ memory: l }, points, duration, blockDuration] of expected) {
-    assert.equal(l.points, points, l.keyPrefix);
-    assert.equal(l.duration, duration, l.keyPrefix);
-    assert.equal(l.blockDuration, blockDuration, l.keyPrefix);
+    expect(l.points, l.keyPrefix).toBe(points);
+    expect(l.duration, l.keyPrefix).toBe(duration);
+    expect(l.blockDuration, l.keyPrefix).toBe(blockDuration);
   }
   // Every exported limiter is pinned above, and limiters share one process, so each needs
   // its own key space.
   const all = Object.values(rateLimits).flatMap((v): RateLimiter[] =>
     typeof v !== "object" ? [] : "memory" in v ? [v] : Object.values(v),
   );
-  assert.equal(all.length, expected.length);
+  expect(all).toHaveLength(expected.length);
   const prefixes = all.map((l) => l.memory.keyPrefix);
-  assert.equal(new Set(prefixes).size, prefixes.length, `duplicate prefix in ${prefixes}`);
-  assert.equal(Object.keys(rateLimits.tableReadLimiters).length, 8);
+  expect(new Set(prefixes).size, `duplicate prefix in ${prefixes}`).toBe(prefixes.length);
+  expect(Object.keys(rateLimits.tableReadLimiters)).toHaveLength(8);
 });
 
 /** A limiter whose Upstash side answers with `usage`, or fails when given an Error. */
@@ -118,7 +104,7 @@ function upstashLimiter(usage: { limit: number; remaining: number; reset: number
     return { ...usage, success: usage.remaining > 0, pending: Promise.resolve() };
   });
   return {
-    memory: new RateLimiterMemory({ keyPrefix: "test_upstash", points: 2, duration: 60 }),
+    ...memoryLimiter("test_upstash", 2, 60),
     upstash: { limit: answer, getRemaining: answer, resetUsedTokens: vi.fn(async () => {}) },
   };
 }

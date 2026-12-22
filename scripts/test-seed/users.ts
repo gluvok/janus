@@ -3,8 +3,7 @@
  */
 
 import argon2 from "argon2";
-import { supabase } from "../supabase.ts";
-import type { UserConfig } from "./types.ts";
+import { ensureRows } from "./ensure-rows.ts";
 
 export async function seedUsers({
   primaryFactoryId,
@@ -21,7 +20,7 @@ export async function seedUsers({
     argon2.hash("operator123"),
   ]);
 
-  const userConfigs: UserConfig[] = [
+  const userConfigs = [
     // Factory 1 Users (Alpha)
     {
       username: "admin1",
@@ -75,31 +74,10 @@ export async function seedUsers({
     },
   ];
 
-  const targetUsernames = userConfigs.map((u) => u.username);
-  const { data: existingUsers, error: existingUsersErr } = await supabase
-    .from("users")
-    .select("id, username")
-    .in("username", targetUsernames);
-
-  if (existingUsersErr) throw existingUsersErr;
-
-  const userMap = new Map<string, number>();
-  for (const u of existingUsers ?? []) {
-    userMap.set(u.username, u.id);
-  }
-
-  const missingUsers = userConfigs.filter((u) => !userMap.has(u.username));
-  if (missingUsers.length > 0) {
-    const { data: createdUsers, error: insertUsersErr } = await supabase
-      .from("users")
-      .insert(missingUsers)
-      .select("id, username");
-
-    if (insertUsersErr || !createdUsers) throw insertUsersErr;
-    for (const u of createdUsers) {
-      userMap.set(u.username, u.id);
-    }
-  }
+  const { ids: userMap } = await ensureRows("users", userConfigs, {
+    column: "username",
+    keyOf: (u) => u.username,
+  });
 
   console.log(`  ✓ Users ready: ${userMap.size} users across 3 roles.`);
   return userMap;

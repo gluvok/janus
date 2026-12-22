@@ -1,22 +1,26 @@
 import type { Column, RowData } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  ArrowDown01Icon,
-  ArrowUp01Icon,
-  Cancel01Icon,
-  EyeIcon,
-  Sorting05Icon,
-} from "@hugeicons/core-free-icons";
-import { type DataTableFeatures } from "./features";
+import { ArrowDown01Icon, ArrowUp01Icon, Sorting05Icon } from "@hugeicons/core-free-icons";
+import type { AppIcon } from "@/lib/icons";
+import { ColumnSortMenu } from "./column-sort-menu";
+import { columnDisplay, type DataTableFeatures } from "./features";
+
+function HeaderLabel({ icon, title }: { icon?: AppIcon; title: string }) {
+  return (
+    <>
+      {icon && (
+        <HugeiconsIcon
+          icon={icon}
+          className="size-3.5 text-muted-foreground"
+          data-icon="inline-start"
+        />
+      )}
+      <span>{title}</span>
+    </>
+  );
+}
 
 /** Every column's default header: the title and icon from its meta, with its sort menu. */
 export function DataTableColumnHeader<TData extends RowData, TValue = unknown>({
@@ -26,20 +30,12 @@ export function DataTableColumnHeader<TData extends RowData, TValue = unknown>({
 }) {
   // `column` never changes identity, so compiler memoization would freeze the sort state below.
   "use no memo";
-  const title = column.columnDef.meta?.title ?? column.id;
-  const icon = column.columnDef.meta?.icon;
+  const { title, icon } = columnDisplay(column.id, column.columnDef.meta);
 
   if (!column.getCanSort()) {
     return (
       <div className="flex items-center gap-1.5 text-xs font-medium">
-        {icon ? (
-          <HugeiconsIcon
-            icon={icon}
-            className="size-3.5 text-muted-foreground"
-            data-icon="inline-start"
-          />
-        ) : null}
-        <span>{title}</span>
+        <HeaderLabel icon={icon} title={title} />
       </div>
     );
   }
@@ -47,7 +43,6 @@ export function DataTableColumnHeader<TData extends RowData, TValue = unknown>({
   const isSorted = column.getIsSorted();
   const sortIndex = column.getSortIndex();
   const sortCount = column.table.atoms.sorting.get().length;
-  const hasMultipleSorts = sortCount > 1;
 
   return (
     <div className="flex items-center gap-1">
@@ -66,14 +61,7 @@ export function DataTableColumnHeader<TData extends RowData, TValue = unknown>({
               size="sm"
               className="-ml-2 h-7 gap-1 px-2 text-xs data-popup-open:bg-accent"
             >
-              {icon ? (
-                <HugeiconsIcon
-                  icon={icon}
-                  className="size-3.5 text-muted-foreground"
-                  data-icon="inline-start"
-                />
-              ) : null}
-              <span>{title}</span>
+              <HeaderLabel icon={icon} title={title} />
               {isSorted === "desc" ? (
                 <HugeiconsIcon icon={ArrowDown01Icon} data-icon="inline-end" />
               ) : isSorted === "asc" ? (
@@ -85,60 +73,15 @@ export function DataTableColumnHeader<TData extends RowData, TValue = unknown>({
                   className="text-muted-foreground/70"
                 />
               )}
-              {hasMultipleSorts && sortIndex >= 0 ? (
+              {sortCount > 1 && sortIndex >= 0 && (
                 <span className="flex size-3.5 items-center justify-center rounded-full bg-primary/15 text-2xs font-semibold text-primary">
                   {sortIndex + 1}
                 </span>
-              ) : null}
+              )}
             </Button>
           }
         />
-        <DropdownMenuContent align="start" className="w-38">
-          <DropdownMenuGroup>
-            <DropdownMenuItem onClick={() => column.toggleSorting(false, false)}>
-              <HugeiconsIcon icon={ArrowUp01Icon} />
-              <span>{hasMultipleSorts ? "Sort only: Asc" : "Asc"}</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => column.toggleSorting(true, false)}>
-              <HugeiconsIcon icon={ArrowDown01Icon} />
-              <span>{hasMultipleSorts ? "Sort only: Desc" : "Desc"}</span>
-            </DropdownMenuItem>
-
-            {!isSorted && sortCount > 0 && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => column.toggleSorting(false, true)}>
-                  <HugeiconsIcon icon={ArrowUp01Icon} />
-                  <span>Add to sort (Asc)</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => column.toggleSorting(true, true)}>
-                  <HugeiconsIcon icon={ArrowDown01Icon} />
-                  <span>Add to sort (Desc)</span>
-                </DropdownMenuItem>
-              </>
-            )}
-
-            {isSorted && hasMultipleSorts ? (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => column.clearSorting()}>
-                  <HugeiconsIcon icon={Cancel01Icon} />
-                  <span>Remove from sort</span>
-                </DropdownMenuItem>
-              </>
-            ) : null}
-
-            {column.getCanHide() && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => column.toggleVisibility(false)}>
-                  <HugeiconsIcon icon={EyeIcon} />
-                  <span>Hide</span>
-                </DropdownMenuItem>
-              </>
-            )}
-          </DropdownMenuGroup>
-        </DropdownMenuContent>
+        <ColumnSortMenu column={column} sortCount={sortCount} />
       </DropdownMenu>
     </div>
   );

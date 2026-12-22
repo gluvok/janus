@@ -130,4 +130,4 @@ pnpm run test-seed --clean --confirm=<project>.supabase.co # Wipe that project, 
 
 ### Database changes
 
-`schema.sql` builds a fresh database and drops every table first. Edit `schema/*.sql`, then run `pnpm schema:build`. To change a live database, add a file to `migrations/` and run it in the Supabase SQL editor. Each migration must start with `INSERT INTO public.schema_migrations (name) VALUES ('<file name without .sql>');` inside its `BEGIN`/`COMMIT`. Running it twice then fails and rolls back. Add the same name to the list in `schema/03_core_tables.sql`.
+`schema.sql` builds a fresh database and drops every table first. Edit `schema/*.sql`, run `pnpm schema:build`, then apply `schema.sql` in the Supabase SQL editor.

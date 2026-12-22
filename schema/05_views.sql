@@ -48,22 +48,8 @@ SELECT
   oe.updated_at AS out_entry_updated_at,
   COALESCE((
     SELECT jsonb_agg(
-      jsonb_build_object(
-        'id', l.id,
-        'entry_id', l.entry_id,
-        'weighment_id', l.weighment_id,
-        'new_weighment_id', l.new_weighment_id,
-        'action', l.action,
-        'entry_type', l.entry_type,
-        'old_vehicle_number', l.old_vehicle_number,
-        'new_vehicle_number', l.new_vehicle_number,
-        'reason', l.reason,
-        'actor_id', l.actor_id,
-        'actor_name', lu.name,
-        'actor_username', lu.username,
-        'actor_role', lu.role,
-        'created_at', l.created_at
-      )
+      to_jsonb(l)
+        || jsonb_build_object('actor_name', lu.name, 'actor_username', lu.username, 'actor_role', lu.role)
       ORDER BY l.created_at DESC, l.id DESC
     )
     FROM public.automatic_changes l
@@ -132,22 +118,8 @@ SELECT
   ou.role AS out_creator_role,
   COALESCE((
     SELECT jsonb_agg(
-      jsonb_build_object(
-        'id', l.id,
-        'entry_id', l.entry_id,
-        'weighment_id', l.weighment_id,
-        'new_weighment_id', l.new_weighment_id,
-        'action', l.action,
-        'entry_type', l.entry_type,
-        'old_vehicle_number', l.old_vehicle_number,
-        'new_vehicle_number', l.new_vehicle_number,
-        'reason', l.reason,
-        'actor_id', l.actor_id,
-        'actor_name', lu.name,
-        'actor_username', lu.username,
-        'actor_role', lu.role,
-        'created_at', l.created_at
-      )
+      to_jsonb(l)
+        || jsonb_build_object('actor_name', lu.name, 'actor_username', lu.username, 'actor_role', lu.role)
       ORDER BY l.created_at DESC, l.id DESC
     )
     FROM public.manual_changes l
@@ -193,7 +165,8 @@ JOIN public.users ou ON ou.id = oe.creator_id;
 -- lo/li are the partner entry in each case. Every LEFT JOIN is a plain equality on a unique key,
 -- so the planner drops the ones a query doesn't read (notably the row count behind each page).
 -- changes is the record's own history, newest first, so the tables know which rows have one
--- without a second request. A weighment's history is every change whose weighment_id or
+-- without a second request. Each item is the whole *_changes row plus its actor, so a column
+-- added to those tables also reaches recordChangeSchema, which must accept it. A weighment's history is every change whose weighment_id or
 -- new_weighment_id is the weighment (so a split weighment keeps the correction that split it, and
 -- a weighment formed by a re-match shows the correction that formed it), plus the changes made to
 -- its entries before they were paired (rows with neither id, up to the weighment's creation).
@@ -229,22 +202,8 @@ SELECT
   e.images,
   COALESCE((
     SELECT jsonb_agg(
-      jsonb_build_object(
-        'id', l.id,
-        'entry_id', l.entry_id,
-        'weighment_id', l.weighment_id,
-        'new_weighment_id', l.new_weighment_id,
-        'action', l.action,
-        'entry_type', l.entry_type,
-        'old_vehicle_number', l.old_vehicle_number,
-        'new_vehicle_number', l.new_vehicle_number,
-        'reason', l.reason,
-        'actor_id', l.actor_id,
-        'actor_name', lu.name,
-        'actor_username', lu.username,
-        'actor_role', lu.role,
-        'created_at', l.created_at
-      )
+      to_jsonb(l)
+        || jsonb_build_object('actor_name', lu.name, 'actor_username', lu.username, 'actor_role', lu.role)
       ORDER BY l.created_at DESC, l.id DESC
     )
     FROM public.automatic_changes l
@@ -295,22 +254,8 @@ SELECT
   e.images,
   COALESCE((
     SELECT jsonb_agg(
-      jsonb_build_object(
-        'id', l.id,
-        'entry_id', l.entry_id,
-        'weighment_id', l.weighment_id,
-        'new_weighment_id', l.new_weighment_id,
-        'action', l.action,
-        'entry_type', l.entry_type,
-        'old_vehicle_number', l.old_vehicle_number,
-        'new_vehicle_number', l.new_vehicle_number,
-        'reason', l.reason,
-        'actor_id', l.actor_id,
-        'actor_name', lu.name,
-        'actor_username', lu.username,
-        'actor_role', lu.role,
-        'created_at', l.created_at
-      )
+      to_jsonb(l)
+        || jsonb_build_object('actor_name', lu.name, 'actor_username', lu.username, 'actor_role', lu.role)
       ORDER BY l.created_at DESC, l.id DESC
     )
     FROM public.manual_changes l

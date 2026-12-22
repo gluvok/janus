@@ -3,8 +3,8 @@
 
 -- ----------------------------------------------------------------------------
 -- 0. Cleanup (Reverse Dependency Order)
--- DESTRUCTIVE: drops every table and its data. Use this file only to build a fresh
--- database; change a live one with the files in migrations/.
+-- DESTRUCTIVE: drops every table and its data. Rebuild the database from this file after
+-- every schema change.
 -- ----------------------------------------------------------------------------
 -- pg_cron may not be installed yet on a fresh database.
 DO $$
@@ -38,6 +38,7 @@ DROP TABLE IF EXISTS public.sessions CASCADE;
 DROP TABLE IF EXISTS public.users CASCADE;
 DROP TABLE IF EXISTS public.centers CASCADE;
 DROP TABLE IF EXISTS public.factories CASCADE;
+-- The old migration ledger: the schema no longer has it, but databases built before still do.
 DROP TABLE IF EXISTS public.schema_migrations CASCADE;
 
 DROP FUNCTION IF EXISTS public.correct_automatic_weighment_plate(int, int, text, role_enum) CASCADE;
@@ -47,6 +48,7 @@ DROP FUNCTION IF EXISTS public.create_factory(text, text, text, text, text, json
 DROP FUNCTION IF EXISTS public.lock_automatic_plates(int, text[]) CASCADE;
 DROP FUNCTION IF EXISTS public.lock_manual_plates(int, text[]) CASCADE;
 DROP FUNCTION IF EXISTS public.create_automatic_entry(int, text, numeric, text[], uuid) CASCADE;
+DROP FUNCTION IF EXISTS public.automatic_entry_replay(uuid, int) CASCADE;
 DROP FUNCTION IF EXISTS public.correct_automatic_entry_plate(int, int, text, role_enum) CASCADE;
 DROP FUNCTION IF EXISTS public.correct_automatic_entry_plate(int, int, text, role_enum, int, text) CASCADE;
 DROP FUNCTION IF EXISTS public.create_manual_weighment(int, int, text, int, int, numeric, numeric) CASCADE;

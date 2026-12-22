@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { useState } from "react";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
 import { ImageUploadField } from "@/components/forms/image-upload/image-upload-field";
 import { compressImage } from "@/lib/compress-image";
 
@@ -17,8 +17,6 @@ let objectUrls = 0;
 URL.createObjectURL = () => `blob:photo-${objectUrls++}`;
 URL.revokeObjectURL = () => {};
 
-afterEach(cleanup);
-
 function Harness() {
   const [files, setFiles] = useState<File[]>([]);
   return <ImageUploadField id="photos" label="Photos" value={files} onChange={setFiles} />;
@@ -26,12 +24,24 @@ function Harness() {
 
 const file = (name: string, type: string) => new File(["x"], name, { type });
 
+async function drop(files: File[]) {
+  await act(async () => {
+    fireEvent.change(screen.getByLabelText("Photos"), { target: { files } });
+  });
+}
+
+/** Holds the next photo's compression until the returned function is called. */
+function holdNextCompression() {
+  let finish = () => {};
+  vi.mocked(compressImage).mockImplementationOnce(
+    (photo) => new Promise((resolve) => (finish = () => resolve(photo))),
+  );
+  return () => finish();
+}
+
 async function selectFiles(files: File[]) {
   render(<Harness />);
-  const input = document.getElementById("photos") as HTMLInputElement;
-  await act(async () => {
-    fireEvent.change(input, { target: { files } });
-  });
+  await drop(files);
   // The photos appear once compression has finished.
   await screen.findByRole("button", { name: "Remove photo 1" });
 }
@@ -62,10 +72,7 @@ test("photos past the third are skipped and the field locks", async () => {
 });
 
 test("the form is told while dropped photos are still being compressed", async () => {
-  let finishCompression = () => {};
-  vi.mocked(compressImage).mockImplementationOnce(
-    (photo) => new Promise((resolve) => (finishCompression = () => resolve(photo))),
-  );
+  const finishCompression = holdNextCompression();
   const onCompressingChange = vi.fn();
   render(
     <ImageUploadField
@@ -77,11 +84,7 @@ test("the form is told while dropped photos are still being compressed", async (
     />,
   );
 
-  await act(async () => {
-    fireEvent.change(document.getElementById("photos")!, {
-      target: { files: [file("truck.jpg", "image/jpeg")] },
-    });
-  });
+  await drop([file("truck.jpg", "image/jpeg")]);
   await waitFor(() => expect(onCompressingChange.mock.calls).toEqual([[true]]));
 
   await act(async () => finishCompression());
@@ -101,16 +104,9 @@ test("removing a photo clears the error and frees its slot", async () => {
 // The drop adds to the photos it started with, so a photo removed mid-compression would come back.
 test("photos can't be removed while new ones are being compressed", async () => {
   await selectFiles([file("a.png", "image/png")]);
-  let finishCompression = () => {};
-  vi.mocked(compressImage).mockImplementationOnce(
-    (photo) => new Promise((resolve) => (finishCompression = () => resolve(photo))),
-  );
+  const finishCompression = holdNextCompression();
 
-  await act(async () => {
-    fireEvent.change(document.getElementById("photos")!, {
-      target: { files: [file("b.png", "image/png")] },
-    });
-  });
+  await drop([file("b.png", "image/png")]);
   const remove = screen.getByRole("button", { name: "Remove photo 1" }) as HTMLButtonElement;
   expect(remove.disabled).toBe(true);
 

@@ -1,5 +1,5 @@
-import assert from "node:assert/strict";
-import { test } from "vitest";
+import { expect, test } from "vitest";
+import type * as z from "zod";
 import { deleteUserSchema, updateUserSchema, userSchema } from "../../lib/schemas/users.ts";
 import { centerSchema, updateCenterSchema } from "../../lib/schemas/centers.ts";
 import {
@@ -16,191 +16,94 @@ import {
 import {
   INT32_MAX,
   INT32_OVERFLOW,
-  isoNow,
   sampleAutomaticEntry,
   sampleAutomaticWeighment,
+  sampleCenter,
   sampleManualEntry,
   sampleManualWeighment,
+  sampleUser,
+  UNLINKED_ENTRY,
 } from "./fixtures.ts";
 
-test("Entry and weighment rows within PostgreSQL int32 bounds", () => {
-  // PostgreSQL int32 positive ID bounds across centers, users, entries, and weighments
+const valid = (schema: z.ZodType, value: unknown) => schema.safeParse(value).success;
 
-  assert.ok(
-    centerSchema.safeParse({
-      id: INT32_MAX,
-      factory_id: INT32_MAX,
-      name: "North Gate",
-      created_at: isoNow,
-      updated_at: isoNow,
-    }).success,
-  );
-  assert.ok(
-    !centerSchema.safeParse({
-      id: INT32_OVERFLOW,
-      name: "North Gate",
-      created_at: isoNow,
-      updated_at: isoNow,
-    }).success,
-  );
-  assert.ok(
-    !centerSchema.safeParse({
-      id: 1,
-      factory_id: INT32_OVERFLOW,
-      name: "North Gate",
-      created_at: isoNow,
-      updated_at: isoNow,
-    }).success,
-  );
-  assert.ok(updateCenterSchema.safeParse({ id: INT32_MAX, name: "North Gate" }).success);
-  assert.ok(!updateCenterSchema.safeParse({ id: INT32_OVERFLOW, name: "North Gate" }).success);
+test("center rows hold int32 ids", () => {
+  expect(valid(centerSchema, sampleCenter)).toBe(true);
+  expect(valid(centerSchema, { ...sampleCenter, id: INT32_OVERFLOW })).toBe(false);
+  expect(valid(centerSchema, { ...sampleCenter, id: 1, factory_id: INT32_OVERFLOW })).toBe(false);
+  expect(valid(updateCenterSchema, { id: INT32_MAX, name: "North Gate" })).toBe(true);
+  expect(valid(updateCenterSchema, { id: INT32_OVERFLOW, name: "North Gate" })).toBe(false);
+});
 
-  assert.ok(
-    userSchema.safeParse({
-      id: INT32_MAX,
-      username: "jane_op",
-      name: "Jane Doe",
-      role: "operator",
-      factory_id: INT32_MAX,
-      created_at: isoNow,
-      updated_at: isoNow,
-    }).success,
-  );
-  assert.ok(
-    !userSchema.safeParse({
-      id: INT32_OVERFLOW,
-      username: "jane_op",
-      name: "Jane Doe",
-      role: "operator",
-      factory_id: 1,
-      created_at: isoNow,
-      updated_at: isoNow,
-    }).success,
-  );
-  assert.ok(
-    !userSchema.safeParse({
-      id: 1,
-      username: "jane_op",
-      name: "Jane Doe",
-      role: "operator",
-      factory_id: INT32_OVERFLOW,
-      created_at: isoNow,
-      updated_at: isoNow,
-    }).success,
-  );
-  assert.ok(
-    !updateUserSchema.safeParse({
+test("user rows hold int32 ids", () => {
+  expect(valid(userSchema, sampleUser)).toBe(true);
+  expect(valid(userSchema, { ...sampleUser, id: INT32_OVERFLOW, factory_id: 1 })).toBe(false);
+  expect(valid(userSchema, { ...sampleUser, id: 1, factory_id: INT32_OVERFLOW })).toBe(false);
+  expect(
+    valid(updateUserSchema, {
       id: INT32_OVERFLOW,
       name: "Jane",
       role: "manager",
       username: "jane_op",
-    }).success,
-  );
-  assert.ok(deleteUserSchema.safeParse({ ids: [INT32_MAX] }).success);
-  assert.ok(!deleteUserSchema.safeParse({ ids: [INT32_OVERFLOW] }).success);
-  assert.ok(
-    !voidRecordSchema.safeParse({ id: INT32_OVERFLOW, reason: "Duplicate reading" }).success,
-  );
-  assert.ok(voidRecordSchema.safeParse({ id: INT32_MAX, reason: "Duplicate reading" }).success);
+    }),
+  ).toBe(false);
+  expect(valid(deleteUserSchema, { ids: [INT32_MAX] })).toBe(true);
+  expect(valid(deleteUserSchema, { ids: [INT32_OVERFLOW] })).toBe(false);
+});
 
-  assert.ok(automaticEntrySchema.safeParse(sampleAutomaticEntry).success);
-  assert.ok(
-    automaticEntrySchema.safeParse({
+test("void requests hold an int32 id", () => {
+  expect(valid(voidRecordSchema, { id: INT32_MAX, reason: "Duplicate reading" })).toBe(true);
+  expect(valid(voidRecordSchema, { id: INT32_OVERFLOW, reason: "Duplicate reading" })).toBe(false);
+});
+
+test("sample entry and weighment rows are valid; an unpaired entry without a plate is too", () => {
+  expect(valid(automaticEntrySchema, sampleAutomaticEntry)).toBe(true);
+  expect(
+    valid(automaticEntrySchema, {
       ...sampleAutomaticEntry,
+      ...UNLINKED_ENTRY,
       vehicle_number: NO_PLATE_DETECTED,
-      weighment_id: null,
-      weighment_type: null,
-      linked_entry_id: null,
-      weighment_created_at: null,
-      weighment_updated_at: null,
-      linked_entry_created_at: null,
-      linked_entry_updated_at: null,
-      linked_entry_vehicle_number: null,
-      linked_entry_weight: null,
-      linked_entry_center_id: null,
-      linked_entry_center_name: null,
-    }).success,
-  );
-  assert.ok(
-    !automaticEntrySchema.safeParse({ ...sampleAutomaticEntry, id: INT32_OVERFLOW }).success,
-  );
-  assert.ok(
-    !automaticEntrySchema.safeParse({ ...sampleAutomaticEntry, center_id: INT32_OVERFLOW }).success,
-  );
-  assert.ok(
-    !automaticEntrySchema.safeParse({ ...sampleAutomaticEntry, weighment_id: INT32_OVERFLOW })
-      .success,
-  );
-  assert.ok(
-    !automaticEntrySchema.safeParse({ ...sampleAutomaticEntry, linked_entry_id: INT32_OVERFLOW })
-      .success,
-  );
-  assert.ok(
-    !automaticEntrySchema.safeParse({ ...sampleAutomaticEntry, weight: MAX_WEIGHT + 0.01 }).success,
-  );
-  assert.ok(
-    !automaticEntrySchema.safeParse({
-      ...sampleAutomaticEntry,
-      linked_entry_weight: MAX_WEIGHT + 0.01,
-    }).success,
-  );
+    }),
+  ).toBe(true);
+  expect(valid(manualEntrySchema, sampleManualEntry)).toBe(true);
+  expect(valid(automaticWeighmentSchema, sampleAutomaticWeighment)).toBe(true);
+  expect(valid(manualWeighmentSchema, sampleManualWeighment)).toBe(true);
+});
 
-  assert.ok(manualEntrySchema.safeParse(sampleManualEntry).success);
-  assert.ok(
-    !manualEntrySchema.safeParse({ ...sampleManualEntry, creator_id: INT32_OVERFLOW }).success,
-  );
+test.each([
+  ["id", automaticEntrySchema, sampleAutomaticEntry],
+  ["center_id", automaticEntrySchema, sampleAutomaticEntry],
+  ["weighment_id", automaticEntrySchema, sampleAutomaticEntry],
+  ["linked_entry_id", automaticEntrySchema, sampleAutomaticEntry],
+  ["creator_id", manualEntrySchema, sampleManualEntry],
+  ["id", automaticWeighmentSchema, sampleAutomaticWeighment],
+  ["in_entry_id", automaticWeighmentSchema, sampleAutomaticWeighment],
+  ["out_center_id", automaticWeighmentSchema, sampleAutomaticWeighment],
+  ["in_creator_id", manualWeighmentSchema, sampleManualWeighment],
+  ["out_creator_id", manualWeighmentSchema, sampleManualWeighment],
+] as const)("%#: an int32 overflow in %s is rejected", (field, schema, row) => {
+  expect(valid(schema, { ...row, [field]: INT32_OVERFLOW })).toBe(false);
+});
 
-  assert.ok(automaticWeighmentSchema.safeParse(sampleAutomaticWeighment).success);
-  assert.ok(
-    !automaticWeighmentSchema.safeParse({ ...sampleAutomaticWeighment, id: INT32_OVERFLOW })
-      .success,
-  );
-  assert.ok(
-    !automaticWeighmentSchema.safeParse({
-      ...sampleAutomaticWeighment,
-      in_entry_id: INT32_OVERFLOW,
-    }).success,
-  );
-  assert.ok(
-    !automaticWeighmentSchema.safeParse({
-      ...sampleAutomaticWeighment,
-      out_center_id: INT32_OVERFLOW,
-    }).success,
-  );
-  assert.ok(
-    !automaticWeighmentSchema.safeParse({ ...sampleAutomaticWeighment, gross: MAX_WEIGHT + 0.01 })
-      .success,
-  );
-  assert.ok(
-    !automaticWeighmentSchema.safeParse({ ...sampleAutomaticWeighment, tare: MAX_WEIGHT + 0.01 })
-      .success,
-  );
-  assert.ok(
-    !automaticWeighmentSchema.safeParse({ ...sampleAutomaticWeighment, net: MAX_WEIGHT + 0.01 })
-      .success,
-  );
+test.each([
+  ["weight", automaticEntrySchema, sampleAutomaticEntry],
+  ["linked_entry_weight", automaticEntrySchema, sampleAutomaticEntry],
+  ["gross", automaticWeighmentSchema, sampleAutomaticWeighment],
+  ["tare", automaticWeighmentSchema, sampleAutomaticWeighment],
+  ["net", automaticWeighmentSchema, sampleAutomaticWeighment],
+] as const)("%#: a weight above the maximum in %s is rejected", (field, schema, row) => {
+  expect(valid(schema, { ...row, [field]: MAX_WEIGHT + 0.01 })).toBe(false);
+});
 
-  assert.ok(manualWeighmentSchema.safeParse(sampleManualWeighment).success);
-
-  // Entries embed their weighment: null when unlinked, otherwise their own mode's weighment row
-  assert.ok(
-    automaticEntrySchema.safeParse({ ...sampleAutomaticEntry, weighment: sampleAutomaticWeighment })
-      .success,
+test("entries embed their own mode's weighment, or null", () => {
+  expect(
+    valid(automaticEntrySchema, { ...sampleAutomaticEntry, weighment: sampleAutomaticWeighment }),
+  ).toBe(true);
+  expect(
+    valid(automaticEntrySchema, { ...sampleAutomaticEntry, weighment: sampleManualWeighment }),
+  ).toBe(false);
+  expect(valid(manualEntrySchema, { ...sampleManualEntry, weighment: sampleManualWeighment })).toBe(
+    true,
   );
-  assert.ok(
-    !automaticEntrySchema.safeParse({ ...sampleAutomaticEntry, weighment: sampleManualWeighment })
-      .success,
-  );
-  assert.ok(
-    manualEntrySchema.safeParse({ ...sampleManualEntry, weighment: sampleManualWeighment }).success,
-  );
-  assert.ok(!manualEntrySchema.safeParse({ ...sampleManualEntry, weighment: { id: 1 } }).success);
-  assert.ok(
-    !manualWeighmentSchema.safeParse({ ...sampleManualWeighment, in_creator_id: INT32_OVERFLOW })
-      .success,
-  );
-  assert.ok(
-    !manualWeighmentSchema.safeParse({ ...sampleManualWeighment, out_creator_id: INT32_OVERFLOW })
-      .success,
-  );
+  expect(valid(manualEntrySchema, { ...sampleManualEntry, weighment: { id: 1 } })).toBe(false);
 });

@@ -1,6 +1,6 @@
-import * as React from "react";
+import type * as React from "react";
 import type { Factory } from "@/lib/schemas/factory";
-import { useUserStore } from "@/stores/use-user-store";
+import type { User } from "@/lib/schemas/users";
 import { ReceiptPageFooter } from "../sections/page-footer";
 import type { PhotoItem } from "@/components/photos/types";
 import { ReceiptPhotos } from "../sections/photos";
@@ -8,6 +8,9 @@ import { ReceiptPhotos } from "../sections/photos";
 interface CommonReceiptLayoutProps {
   photos: PhotoItem[];
   factory: Factory;
+  /** Who downloaded the slip, and when; shown in every page's footer. */
+  printedBy: User;
+  printedAt: string;
   header: React.ReactNode;
   continuationHeader: React.ReactNode;
   summarySections: React.ReactNode;
@@ -28,6 +31,8 @@ function partitionPhotos(photos: PhotoItem[], photosPerPage: number): PhotoItem[
 export function CommonReceiptLayout({
   photos,
   factory,
+  printedBy,
+  printedAt,
   header,
   continuationHeader,
   summarySections,
@@ -35,8 +40,6 @@ export function CommonReceiptLayout({
 }: CommonReceiptLayoutProps) {
   const photosPerPage = factory.receipt_images_per_row === 1 ? 2 : 6;
   const photoPages = partitionPhotos(photos, photosPerPage);
-  const printedBy = useUserStore((state) => state.user);
-  const [printedAt] = React.useState(() => new Date().toISOString());
   const totalPages = photoPages.length;
 
   return (

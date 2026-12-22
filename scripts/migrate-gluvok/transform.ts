@@ -19,7 +19,6 @@ import type {
 /**
  * Password hash for a user that was deleted but is kept because records reference it. It hashes
  * a random secret that was thrown away, so no password matches it and nobody can sign in.
- * migrations/2026-12-03_users_hard_delete.sql uses the same value.
  */
 export const LOCKED_PASSWORD_HASH =
   "$argon2id$v=19$m=65536,t=3,p=4$EOiaJ3eSReZTkdLZGNg+tw$9t72VlFnNOzyfq6wapqZHoL747wT5lDhGQWAar3kJNY";

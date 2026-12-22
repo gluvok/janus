@@ -2,6 +2,10 @@ import type * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { cn } from "@/lib/utils";
 import type { AppIcon } from "@/lib/icons";
+import type { Direction } from "@/lib/schemas/weighments/sides";
+
+/** The slip's in and out colours (the app's matcha and terracotta) as literal hex; see ReceiptIcon. */
+export const DIRECTION_HEX: Record<Direction, string> = { in: "#4a6741", out: "#9c4a2d" };
 
 /**
  * An icon on the slip. The colour is a literal hex because html2canvas rasterises each SVG on
@@ -31,13 +35,97 @@ export function ReceiptSection({
 }) {
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-[#cfccbf] bg-[#fcfbf8] p-4">
-      <div className="flex flex-col gap-0.5">
-        <span className="flex items-center gap-1.5 font-heading text-xs font-bold text-[#1f241d]">
-          {icon && <ReceiptIcon icon={icon} color="#4a6741" className="size-3.5" />}
-          {title}
-        </span>
-      </div>
+      <span className="flex items-center gap-1.5 font-heading text-xs font-bold text-[#1f241d]">
+        {icon && <ReceiptIcon icon={icon} color="#4a6741" className="size-3.5" />}
+        {title}
+      </span>
       {children}
     </div>
+  );
+}
+
+/** A field's small heading, with its icon in the same colour. */
+export function ReceiptFieldLabel({
+  icon,
+  color = "#5f6558",
+  bold = false,
+  children,
+}: {
+  icon: AppIcon;
+  color?: string;
+  bold?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <span
+      className={cn(
+        "flex items-center gap-1 font-heading text-2xs",
+        bold ? "font-bold" : "font-semibold",
+      )}
+      style={{ color }}
+    >
+      <ReceiptIcon icon={icon} color={color} />
+      {children}
+    </span>
+  );
+}
+
+/** The 12-column band a section lays its fields out in, divided by rules. */
+export function ReceiptColumns({ children }: { children: React.ReactNode }) {
+  return <div className="grid grid-cols-12 items-start divide-x divide-[#dfddd2]">{children}</div>;
+}
+
+const COLUMN_PADDING = { first: "pr-4", middle: "px-4", last: "pl-4" } as const;
+const COLUMN_SPAN = { 4: "col-span-4", 8: "col-span-8" } as const;
+
+/** One column of a ReceiptColumns band; its position keeps the rules evenly padded. */
+export function ReceiptColumn({
+  position,
+  span = 4,
+  children,
+}: {
+  position: keyof typeof COLUMN_PADDING;
+  span?: keyof typeof COLUMN_SPAN;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={cn("flex min-w-0 flex-col gap-1", COLUMN_SPAN[span], COLUMN_PADDING[position])}>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * A small labelled pill tinted from one hex (inline styles, as html2canvas needs literal colours).
+ * `neutral` gives the grey pill used for void and split records instead of a tint.
+ */
+export function ReceiptPill({
+  icon,
+  label,
+  hex,
+  neutral = false,
+  className,
+}: {
+  icon: AppIcon;
+  label: string;
+  hex: string;
+  neutral?: boolean;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 font-heading text-2xs font-semibold leading-none",
+        className,
+      )}
+      style={{
+        color: hex,
+        backgroundColor: neutral ? "#efede5" : `${hex}1f`,
+        borderColor: neutral ? "#dfddd2" : `${hex}40`,
+      }}
+    >
+      <ReceiptIcon icon={icon} color={hex} />
+      {label}
+    </span>
   );
 }

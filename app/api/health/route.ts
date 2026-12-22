@@ -15,7 +15,7 @@ export async function GET(request: Request) {
     await enforceRateLimit(healthCheckLimiter, getClientIp(request));
   } catch (err: unknown) {
     const response = toErrorResponse(err);
-    response.headers.set("Cache-Control", "no-store");
+    response.headers.set("Cache-Control", NO_STORE["Cache-Control"]);
     return response;
   }
 

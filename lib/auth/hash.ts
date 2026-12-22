@@ -10,3 +10,15 @@ export function sha256Hex(value: string): string {
 export function newApiKey(): string {
   return crypto.randomBytes(32).toString("hex");
 }
+
+/** New centers' keys: `plain` to show once, `rows` (digests only) to store. */
+export function newCenterKeys(names: string[]): {
+  plain: { name: string; api_key: string }[];
+  rows: { name: string; api_key_hash: string }[];
+} {
+  const plain = names.map((name) => ({ name, api_key: newApiKey() }));
+  return {
+    plain,
+    rows: plain.map(({ name, api_key }) => ({ name, api_key_hash: sha256Hex(api_key) })),
+  };
+}

@@ -2,9 +2,19 @@
  * Provisions weighing centers with dedicated API keys partitioned by factory.
  */
 
-import { supabase } from "../supabase.ts";
-import type { CenterConfig } from "./types.ts";
+import { ensureRows, requireId } from "./ensure-rows.ts";
 import { newApiKey, sha256Hex } from "../../lib/auth/hash.ts";
+
+const PRIMARY_CENTERS = [
+  "North Weighbridge",
+  "South Inbound Scale",
+  "East Gate Outbound",
+  "Terminal 1 Bulk Scale",
+  "Terminal 2 Silo Platform",
+];
+const SECONDARY_CENTERS = ["Apex Central Scale", "Apex Dockside Weighbridge", "Apex West Gate"];
+
+const centerKey = (c: { factory_id: number; name: string }) => `${c.factory_id}:${c.name}`;
 
 export async function seedCenters({
   primaryFactoryId,
@@ -12,86 +22,36 @@ export async function seedCenters({
 }: {
   primaryFactoryId: number;
   secondaryFactoryId: number;
-}): Promise<{
-  primaryCenterIds: number[];
-  secondaryCenterIds: number[];
-  centerNameMap: Map<number, string>;
-}> {
+}): Promise<{ primaryCenterIds: number[]; secondaryCenterIds: number[] }> {
   console.log("\n⚖️ [3/6] Seeding Centers for each factory...");
 
-  const centerConfigs: CenterConfig[] = [
-    { name: "North Weighbridge", factory_id: primaryFactoryId },
-    { name: "South Inbound Scale", factory_id: primaryFactoryId },
-    { name: "East Gate Outbound", factory_id: primaryFactoryId },
-    { name: "Terminal 1 Bulk Scale", factory_id: primaryFactoryId },
-    { name: "Terminal 2 Silo Platform", factory_id: primaryFactoryId },
-    { name: "Apex Central Scale", factory_id: secondaryFactoryId },
-    { name: "Apex Dockside Weighbridge", factory_id: secondaryFactoryId },
-    { name: "Apex West Gate", factory_id: secondaryFactoryId },
-  ];
+  // Only the key's hash is stored, so a raw key can be printed only for a center created now.
+  const rawKeys = new Map<string, string>();
+  const centerConfigs = [
+    ...PRIMARY_CENTERS.map((name) => ({ name, factory_id: primaryFactoryId })),
+    ...SECONDARY_CENTERS.map((name) => ({ name, factory_id: secondaryFactoryId })),
+  ].map((c) => {
+    const rawKey = newApiKey();
+    rawKeys.set(centerKey(c), rawKey);
+    return { ...c, api_key_hash: sha256Hex(rawKey) };
+  });
 
-  const targetCenterNames = centerConfigs.map((c) => c.name);
-  const { data: existingCenters, error: existingCentersErr } = await supabase
-    .from("centers")
-    .select("id, name, factory_id")
-    .in("name", targetCenterNames);
-
-  if (existingCentersErr) throw existingCentersErr;
-
-  const centerMap = new Map<string, number>();
-  const centerNameMap = new Map<number, string>();
-
-  for (const c of existingCenters ?? []) {
-    centerMap.set(`${c.factory_id}:${c.name}`, c.id);
-    centerNameMap.set(c.id, c.name);
+  const { ids, created } = await ensureRows("centers", centerConfigs, {
+    column: "name",
+    keyOf: centerKey,
+  });
+  for (const c of created) {
+    console.log(`  ✓ Center '${c.name}' (ID: ${c.id}) API Key: ${rawKeys.get(centerKey(c))}`);
   }
 
-  const rawApiKeys = new Map<string, string>();
-  const missingCenters = centerConfigs
-    .filter((c) => !centerMap.has(`${c.factory_id}:${c.name}`))
-    .map((c) => {
-      const rawKey = newApiKey();
-      rawApiKeys.set(`${c.factory_id}:${c.name}`, rawKey);
-      return {
-        name: c.name,
-        factory_id: c.factory_id,
-        api_key_hash: sha256Hex(rawKey),
-      };
-    });
-
-  if (missingCenters.length > 0) {
-    const { data: createdCenters, error: insertCentersErr } = await supabase
-      .from("centers")
-      .insert(missingCenters)
-      .select("id, name, factory_id");
-
-    if (insertCentersErr || !createdCenters) throw insertCentersErr;
-    for (const c of createdCenters) {
-      centerMap.set(`${c.factory_id}:${c.name}`, c.id);
-      centerNameMap.set(c.id, c.name);
-      console.log(
-        `  ✓ Center '${c.name}' (ID: ${c.id}) API Key: ${rawApiKeys.get(`${c.factory_id}:${c.name}`)}`,
-      );
-    }
-  }
-
-  const primaryCenterIds = [
-    centerMap.get(`${primaryFactoryId}:North Weighbridge`)!,
-    centerMap.get(`${primaryFactoryId}:South Inbound Scale`)!,
-    centerMap.get(`${primaryFactoryId}:East Gate Outbound`)!,
-    centerMap.get(`${primaryFactoryId}:Terminal 1 Bulk Scale`)!,
-    centerMap.get(`${primaryFactoryId}:Terminal 2 Silo Platform`)!,
-  ];
-
-  const secondaryCenterIds = [
-    centerMap.get(`${secondaryFactoryId}:Apex Central Scale`)!,
-    centerMap.get(`${secondaryFactoryId}:Apex Dockside Weighbridge`)!,
-    centerMap.get(`${secondaryFactoryId}:Apex West Gate`)!,
-  ];
+  const idsFor = (factoryId: number, names: string[]) =>
+    names.map((name) => requireId(ids, centerKey({ factory_id: factoryId, name })));
+  const primaryCenterIds = idsFor(primaryFactoryId, PRIMARY_CENTERS);
+  const secondaryCenterIds = idsFor(secondaryFactoryId, SECONDARY_CENTERS);
 
   console.log(
     `  ✓ Centers ready: ${primaryCenterIds.length} for Alpha, ${secondaryCenterIds.length} for Apex.`,
   );
 
-  return { primaryCenterIds, secondaryCenterIds, centerNameMap };
+  return { primaryCenterIds, secondaryCenterIds };
 }

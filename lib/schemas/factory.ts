@@ -1,10 +1,7 @@
 import * as z from "zod";
+import { boundedNameSchema } from "../validation/helpers.ts";
 
-const factoryNameSchema = z
-  .string()
-  .trim()
-  .min(3, { error: "Factory name must be at least 3 characters" })
-  .max(50, { error: "Factory name must not exceed 50 characters" });
+const factoryNameSchema = boundedNameSchema("Factory name");
 
 const receiptImagesPerRowSchema = z
   .int({ error: "Must be an integer" })

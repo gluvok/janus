@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { boundedNameSchema } from "../validation/helpers.ts";
 
 export const USER_ROLES = ["admin", "manager", "operator"] as const;
 export type UserRole = (typeof USER_ROLES)[number];
@@ -6,21 +7,13 @@ export const ADMIN_ROLE = "admin" satisfies UserRole;
 
 export const userRoleEnum = z.enum(USER_ROLES);
 
-export const usernameSchema = z
-  .string()
-  .trim()
+export const usernameSchema = boundedNameSchema("Username")
   .toLowerCase()
-  .min(3, { error: "Username must be at least 3 characters" })
-  .max(50, { error: "Username must not exceed 50 characters" })
   .regex(/^[a-z0-9_.-]+$/, {
     error: "Username must contain only lowercase letters, numbers, dots, hyphens, or underscores",
   });
 
-export const nameSchema = z
-  .string()
-  .trim()
-  .min(3, { error: "Name must be at least 3 characters" })
-  .max(50, { error: "Name must not exceed 50 characters" });
+export const nameSchema = boundedNameSchema("Name");
 
 export const passwordSchema = z
   .string()

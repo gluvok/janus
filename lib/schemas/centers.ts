@@ -1,10 +1,7 @@
 import * as z from "zod";
+import { boundedNameSchema } from "../validation/helpers.ts";
 
-export const centerNameSchema = z
-  .string()
-  .trim()
-  .min(3, { error: "Center name must be at least 3 characters" })
-  .max(50, { error: "Center name must not exceed 50 characters" });
+export const centerNameSchema = boundedNameSchema("Center name");
 
 const centerIdSchema = z.int32().positive({ error: "Center ID must be a positive integer" });
 

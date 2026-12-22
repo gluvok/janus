@@ -1,3 +1,4 @@
+import type * as React from "react";
 import {
   useFormState,
   type Control,
@@ -7,7 +8,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AlertCircleIcon } from "@hugeicons/core-free-icons";
 import { toast } from "@/components/ui/toast";
-import { getErrorMessage } from "@/lib/utils";
+import { cn, getErrorMessage } from "@/lib/utils";
 
 export function FormRequiredNotice() {
   return (
@@ -17,12 +18,23 @@ export function FormRequiredNotice() {
   );
 }
 
-function FormErrorBanner({ error }: { error: string | null }) {
-  if (!error) return null;
+/** A destructive message pill, such as a form's request error. */
+export function ErrorBanner({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-2.5 text-xs text-destructive">
+    <div
+      className={cn(
+        "flex items-center gap-2 rounded-md bg-destructive/10 p-2.5 text-xs text-destructive",
+        className,
+      )}
+    >
       <HugeiconsIcon icon={AlertCircleIcon} className="size-4 shrink-0" data-icon="inline-start" />
-      <span>{error}</span>
+      <span>{children}</span>
     </div>
   );
 }
@@ -44,5 +56,6 @@ export function reportFormServerError<T extends FieldValues>(
 /** Banner for the error set by `reportFormServerError`. Omit `control` inside a FormProvider. */
 export function FormRootError<T extends FieldValues>({ control }: { control?: Control<T> }) {
   const { errors } = useFormState({ control });
-  return <FormErrorBanner error={errors.root?.serverError?.message ?? null} />;
+  const message = errors.root?.serverError?.message;
+  return message ? <ErrorBanner>{message}</ErrorBanner> : null;
 }

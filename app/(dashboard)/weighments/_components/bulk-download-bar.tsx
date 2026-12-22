@@ -1,9 +1,10 @@
 "use client";
 
-import { DataTableBulkActionsBar } from "@/components/data-table";
-import { Button } from "@/components/ui/button";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { Download01Icon, Loading03Icon } from "@hugeicons/core-free-icons";
+import {
+  BulkActionButton,
+  DataTableBulkActionsBar,
+} from "@/components/data-table/bulk-actions-bar";
+import { Download01Icon } from "@hugeicons/core-free-icons";
 import { isRetiredRecordType, type Weighment } from "@/lib/schemas/weighments";
 
 /** Shown while weighments are selected: downloads the slips of the ones that aren't void or split. */
@@ -26,9 +27,11 @@ export function BulkDownloadBar({
       entityLabel="weighment"
       onClearSelection={onClearSelection}
     >
-      <Button
+      <BulkActionButton
         variant="outline"
-        size="xs"
+        icon={Download01Icon}
+        label="Download PDF"
+        loading={isDownloading}
         disabled={isDownloading || downloadable.length === 0}
         onClick={() => onDownload(downloadable)}
         title={
@@ -36,14 +39,7 @@ export function BulkDownloadBar({
             ? "Slips can't be downloaded for void or split weighments"
             : undefined
         }
-        className="h-6 gap-1.5 text-2xs"
-      >
-        <HugeiconsIcon
-          icon={isDownloading ? Loading03Icon : Download01Icon}
-          className={isDownloading ? "size-3.5 animate-spin" : "size-3.5"}
-        />
-        <span>Download PDF</span>
-      </Button>
+      />
     </DataTableBulkActionsBar>
   );
 }

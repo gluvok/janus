@@ -38,7 +38,7 @@ export function useTableFetchState<TResult>(
       if (result.isError && hasCurrentRows) {
         toast.add({
           type: "error",
-          title: "Couldn't refresh",
+          title: "Couldn't Refresh",
           description: getErrorMessage(result.error, FALLBACK_ERROR),
         });
       }

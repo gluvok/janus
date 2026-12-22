@@ -1,10 +1,7 @@
 import "server-only";
-export class AuthError extends Error {
-  statusCode: number;
+import { ServiceError } from "@/lib/api/errors";
 
-  constructor(message: string, statusCode: number, options?: ErrorOptions) {
-    super(message, options);
-    this.name = "AuthError";
-    this.statusCode = statusCode;
-  }
+/** A rejected credential. Kept apart from ServiceError so key checks can count only these. */
+export class AuthError extends ServiceError {
+  override name = "AuthError";
 }

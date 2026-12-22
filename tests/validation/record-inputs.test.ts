@@ -10,8 +10,7 @@ import { MAX_IMAGE_BYTES } from "../../lib/validation/images.ts";
 import { createManualWeighmentSchema } from "../../lib/schemas/weighments/index.ts";
 import { INT32_MAX, INT32_OVERFLOW, manualWeighment, jpeg } from "./fixtures.ts";
 
-test("createManualWeighmentSchema", () => {
-  // createManualWeighmentSchema: plate normalized, weights must differ, centers required
+test("createManualWeighmentSchema normalizes the plate and needs centers and differing weights", () => {
   assert.equal(createManualWeighmentSchema.parse(manualWeighment).vehicle_number, "MH12AB1234");
   assert.ok(
     createManualWeighmentSchema.safeParse({
@@ -63,27 +62,22 @@ test("createManualWeighmentSchema", () => {
   assert.ok(createManualWeighmentSchema.safeParse({ ...manualWeighment, in_weight: 1.1 }).success);
 });
 
-test("postAutomaticEntrySchema and createManualEntrySchema", () => {
-  // postAutomaticEntrySchema: valid plate normalized, null/omitted -> NO_PLATE_DETECTED, blanks/invalid fail
+test("postAutomaticEntrySchema normalizes the plate; a missing plate is NO_PLATE_DETECTED", () => {
   assert.deepEqual(
     postAutomaticEntrySchema.parse({ vehicle_number: " mh-12 ab 1028 ", weight: 25000 }),
     { vehicle_number: "MH12AB1028", weight: 25000, images: [] },
   );
-  assert.deepEqual(postAutomaticEntrySchema.parse({ vehicle_number: null, weight: 25000 }), {
-    vehicle_number: NO_PLATE_DETECTED,
-    weight: 25000,
-    images: [],
-  });
-  assert.deepEqual(postAutomaticEntrySchema.parse({ weight: 25000 }), {
-    vehicle_number: NO_PLATE_DETECTED,
-    weight: 25000,
-    images: [],
-  });
-  assert.deepEqual(postAutomaticEntrySchema.parse({ vehicle_number: undefined, weight: 25000 }), {
-    vehicle_number: NO_PLATE_DETECTED,
-    weight: 25000,
-    images: [],
-  });
+  for (const body of [
+    { vehicle_number: null, weight: 25000 },
+    { weight: 25000 },
+    { vehicle_number: undefined, weight: 25000 },
+  ]) {
+    assert.deepEqual(postAutomaticEntrySchema.parse(body), {
+      vehicle_number: NO_PLATE_DETECTED,
+      weight: 25000,
+      images: [],
+    });
+  }
   assert.ok(!postAutomaticEntrySchema.safeParse({ vehicle_number: "", weight: 25000 }).success);
   assert.ok(!postAutomaticEntrySchema.safeParse({ vehicle_number: "   ", weight: 25000 }).success);
   assert.ok(
@@ -110,8 +104,9 @@ test("postAutomaticEntrySchema and createManualEntrySchema", () => {
   assert.ok(
     !postAutomaticEntrySchema.safeParse({ weight: 25000, images: ["entries/1.jpg"] }).success,
   );
+});
 
-  // createManualEntrySchema: plate normalized, center and positive weight required
+test("createManualEntrySchema normalizes the plate and needs a center and a weight in range", () => {
   const manualEntry = { vehicle_number: "ka 01 zz 1111", center_id: 1, weight: 30000, images: [] };
   assert.equal(createManualEntrySchema.parse(manualEntry).vehicle_number, "KA01ZZ1111");
   assert.ok(createManualEntrySchema.safeParse({ ...manualEntry, images: [jpeg(500_000)] }).success);

@@ -3,18 +3,17 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { SentIcon } from "@hugeicons/core-free-icons";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import {
-  CharacterCount,
+  DescriptionWithCount,
   FormField,
   FormRequiredNotice,
   FormRootError,
   reportFormServerError,
 } from "@/components/forms";
 import { DialogSubmitFooter } from "@/components/dialogs/dialog-submit-footer";
-import { IconDialogHeader } from "@/components/dialogs/icon-dialog-title";
+import { FormDialogShell } from "@/components/dialogs/form-dialog-shell";
 import { http } from "@/lib/http";
 import { appIcons } from "@/lib/icons";
 import {
@@ -31,11 +30,16 @@ interface SupportDialogProps {
 /** Sends a message to the Mesto team. */
 export function SupportDialog({ open, onOpenChange }: SupportDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg pb-3">
-        <SupportForm onClose={() => onOpenChange(false)} />
-      </DialogContent>
-    </Dialog>
+    <FormDialogShell
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Contact Support"
+      icon={appIcons.support}
+      className="sm:max-w-lg pb-3"
+      description="Describe the problem. Include any entry or weighment numbers involved so we can look into it quickly."
+    >
+      <SupportForm onClose={() => onOpenChange(false)} />
+    </FormDialogShell>
   );
 }
 
@@ -56,13 +60,13 @@ function SupportForm({ onClose }: { onClose: () => void }) {
       await http.post("/api/support", values);
       toast.add({
         type: "success",
-        title: "Request sent",
+        title: "Request Sent",
         description: "Our team will review your message.",
       });
       onClose();
     } catch (err: unknown) {
       reportFormServerError(setError, err, {
-        title: "Couldn't send your request",
+        title: "Couldn't Send Request",
         fallback: "Failed to send your request.",
       });
     }
@@ -70,13 +74,6 @@ function SupportForm({ onClose }: { onClose: () => void }) {
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-      <IconDialogHeader
-        icon={appIcons.support}
-        title="Contact Support"
-        description="Describe the problem. Include any entry or weighment numbers involved so we can look into it quickly."
-        descriptionClassName=""
-      />
-
       <FormRootError control={control} />
       <FormRequiredNotice />
 
@@ -85,10 +82,12 @@ function SupportForm({ onClose }: { onClose: () => void }) {
         name="message"
         label="Message"
         description={
-          <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
-            <span>Enter to send, Shift+Enter for a new line.</span>
-            <CharacterCount control={control} name="message" max={SUPPORT_MESSAGE_MAX_LENGTH} />
-          </span>
+          <DescriptionWithCount
+            hint="Enter to send, Shift+Enter for a new line."
+            control={control}
+            name="message"
+            max={SUPPORT_MESSAGE_MAX_LENGTH}
+          />
         }
       >
         {(field) => (

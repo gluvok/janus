@@ -3,14 +3,10 @@ import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import argon2 from "argon2";
 import { supabase } from "@/lib/supabase";
-import { newApiKey, sha256Hex } from "@/lib/auth";
-import {
-  handleAdminApiRoute,
-  internalError,
-  parseJson,
-  PG_UNIQUE_VIOLATION,
-  ServiceError,
-} from "@/lib/api";
+import { newApiKey, newCenterKeys, sha256Hex } from "@/lib/auth";
+import { handleAdminApiRoute } from "@/lib/api/admin-route-handler";
+import { internalError, PG_UNIQUE_VIOLATION, ServiceError } from "@/lib/api/errors";
+import { parseJson } from "@/lib/api/request";
 import {
   adminUsername,
   centerNames,
@@ -56,10 +52,7 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
 
   // The factory's own systems send this key to /api/v1.
   const apiKey = newApiKey();
-  const centers = centerNames(name, centerCount).map((centerName) => ({
-    name: centerName,
-    api_key: newApiKey(),
-  }));
+  const centers = newCenterKeys(centerNames(name, centerCount));
 
   // One database function inserts the factory, the admin and the centers in a single
   // transaction, so a failure leaves nothing half-made.
@@ -69,10 +62,7 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
     p_admin_username: admin.username,
     p_admin_name: `Admin ${name}`,
     p_admin_password_hash: await argon2.hash(admin.password),
-    p_centers: centers.map((center) => ({
-      name: center.name,
-      api_key_hash: sha256Hex(center.api_key),
-    })),
+    p_centers: centers.rows,
   });
 
   if (error) {
@@ -89,7 +79,7 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
     factory,
     api_key: apiKey,
     admin,
-    centers,
+    centers: centers.plain,
   };
   return NextResponse.json(
     { data, message: `Factory "${name}" created with ${centerCount} center(s).` },

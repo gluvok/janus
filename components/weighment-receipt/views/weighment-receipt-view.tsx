@@ -1,31 +1,48 @@
 import { weighmentPhotos } from "@/components/photos/types";
 import type { Factory } from "@/lib/schemas/factory";
+import type { Weighment } from "@/lib/schemas/weighments";
+import type { User } from "@/lib/schemas/users";
 import type { OperationalMode } from "@/lib/rbac";
 import { ReceiptContinuationHeader } from "../sections/continuation-header";
-import { WeighmentReceiptHeader } from "../sections/header";
+import { ReceiptDirectionBadge, ReceiptModeBadge } from "../sections/badges";
+import { ReceiptHeader } from "../sections/header";
 import { ReceiptTransitDetails } from "../sections/transit-details";
 import { WeighmentReceiptWeights } from "../sections/weights";
-import type { WeighmentReceiptData } from "../types";
 import { CommonReceiptLayout } from "./receipt-layout";
 
 interface WeighmentReceiptViewProps {
-  weighment: WeighmentReceiptData;
+  weighment: Weighment;
   factory: Factory;
   mode: OperationalMode;
+  printedBy: User;
+  printedAt: string;
 }
 
-export function WeighmentReceiptView({ weighment, factory, mode }: WeighmentReceiptViewProps) {
+export function WeighmentReceiptView({
+  weighment,
+  factory,
+  mode,
+  printedBy,
+  printedAt,
+}: WeighmentReceiptViewProps) {
   return (
     <CommonReceiptLayout
       photos={weighmentPhotos(weighment)}
       factory={factory}
+      printedBy={printedBy}
+      printedAt={printedAt}
       header={
-        <WeighmentReceiptHeader
-          id={weighment.id}
-          type={weighment.type}
-          createdAt={weighment.created_at}
+        <ReceiptHeader
           factory={factory}
-          mode={mode}
+          documentTitle="Weighment Slip"
+          titleLabel={`Slip #${weighment.id}`}
+          createdAt={weighment.created_at}
+          badges={
+            <div className="flex items-center gap-1.5">
+              <ReceiptModeBadge mode={mode} />
+              <ReceiptDirectionBadge type={weighment.type} />
+            </div>
+          }
         />
       }
       continuationHeader={

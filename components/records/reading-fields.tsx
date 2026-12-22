@@ -1,7 +1,7 @@
 "use client";
 
 import { Controller, type Control, type FieldPathByValue, type FieldValues } from "react-hook-form";
-import type { FacetedFilterOption } from "@/components/data-table";
+import type { FacetedFilterOption } from "@/lib/table/filter-helpers";
 import { FormField } from "@/components/forms";
 import { CenterCombobox } from "@/components/forms/center-combobox";
 import { ImageUploadField } from "@/components/forms/image-upload/image-upload-field";

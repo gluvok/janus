@@ -8,13 +8,13 @@ import {
 } from "../../lib/validation/helpers.ts";
 import { NO_PLATE_DETECTED } from "../../lib/schemas/entries/index.ts";
 
-test("Vehicle number normalization and validation", () => {
-  // Test normalization
+test("normalizeVehicleNumber drops spaces and dashes and upper-cases", () => {
   assert.equal(normalizeVehicleNumber("mh 12 ab 1028"), "MH12AB1028");
   assert.equal(normalizeVehicleNumber("  gj-03  ab  1234 "), "GJ03AB1234");
   assert.equal(normalizeVehicleNumber("MH-12-AB-1028"), "MH12AB1028");
+});
 
-  // Test valid commercial formats
+test("commercial plates are valid; unknown states and BH or VA series are not", () => {
   const validPlates = [
     "MH12AB1028",
     "GJ03AB1234",
@@ -32,7 +32,6 @@ test("Vehicle number normalization and validation", () => {
     assert.ok(parsed.success, `Expected zod schema to pass for ${plate}`);
   }
 
-  // Test invalid formats (including non-commercial BH and VA)
   const invalidPlates = [
     "XX12AB1028", // Invalid state code XX
     "12345", // Just numbers

@@ -22,36 +22,7 @@ CREATE INDEX idx_automatic_entries_vehicle_latest ON automatic_entries (vehicle_
 CREATE INDEX idx_automatic_entries_type ON automatic_entries (type);
 CREATE INDEX idx_automatic_entries_created_at ON automatic_entries (created_at DESC);
 CREATE INDEX idx_automatic_entries_vehicle_trgm ON automatic_entries USING gin (vehicle_number gin_trgm_ops);
-CREATE OR REPLACE FUNCTION set_created_at_from_uuidv7()
-RETURNS TRIGGER
-LANGUAGE plpgsql
-SET search_path = public
-AS $$
-DECLARE
-  raw bytea;
-  ms_epoch bigint;
-BEGIN
-  -- First 48 bits of a UUIDv7 = Unix epoch milliseconds. Works on PG < 18,
-  -- where uuid_extract_timestamp() returns NULL for v7.
-  raw := uuid_send(NEW.idempotency_key);
-  ms_epoch := (get_byte(raw, 0)::bigint << 40)
-            | (get_byte(raw, 1)::bigint << 32)
-            | (get_byte(raw, 2)::bigint << 24)
-            | (get_byte(raw, 3)::bigint << 16)
-            | (get_byte(raw, 4)::bigint << 8)
-            |  get_byte(raw, 5)::bigint;
-  NEW.created_at := to_timestamp(ms_epoch / 1000.0);
-  IF TG_OP = 'INSERT' THEN
-    NEW.updated_at := NEW.created_at;
-  END IF;
-  RETURN NEW;
-END;
-$$;
 
-CREATE TRIGGER trg_automatic_entries_created_at_from_uuidv7
-BEFORE INSERT OR UPDATE OF idempotency_key ON automatic_entries
-FOR EACH ROW
-EXECUTE FUNCTION set_created_at_from_uuidv7();
 -- Manual Entries table (raw operator-entered scale readings at centers)
 CREATE TABLE manual_entries (
   id SERIAL PRIMARY KEY,

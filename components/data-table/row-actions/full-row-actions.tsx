@@ -1,10 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { Delete02Icon } from "@hugeicons/core-free-icons";
+import { Delete02Icon, Edit01Icon } from "@hugeicons/core-free-icons";
 import { UnavailableActionDialog } from "@/components/dialogs/unavailable-action-dialog";
 import { RowActionsMenu } from "./actions-menu";
-import { DeleteMenuItem, EditMenuItem } from "./menu-items";
 
 export interface FullRowActionsProps {
   copyText: string;
@@ -28,27 +27,30 @@ export function FullRowActions({
 }: FullRowActionsProps) {
   const [deleteInfoOpen, setDeleteInfoOpen] = React.useState(false);
 
-  const unavailableDeleteItem = deleteUnavailableReason && (
-    <DeleteMenuItem
-      key="delete"
-      onClick={() => setDeleteInfoOpen(true)}
-      label={deleteLabel}
-      unavailable
-    />
-  );
-
   return (
     <>
       <RowActionsMenu
         copyText={copyText}
         copyLabel={copyLabel}
-        unavailableItems={unavailableDeleteItem ? [unavailableDeleteItem] : undefined}
-      >
-        {onEdit && <EditMenuItem onClick={onEdit} label={editLabel} />}
-        {onDelete && !deleteUnavailableReason && (
-          <DeleteMenuItem onClick={onDelete} label={deleteLabel} />
-        )}
-      </RowActionsMenu>
+        actions={[
+          onEdit && { key: "edit", icon: Edit01Icon, label: editLabel, onClick: onEdit },
+          deleteUnavailableReason
+            ? {
+                key: "delete",
+                icon: Delete02Icon,
+                label: deleteLabel,
+                onClick: () => setDeleteInfoOpen(true),
+                unavailable: true,
+              }
+            : onDelete && {
+                key: "delete",
+                icon: Delete02Icon,
+                label: deleteLabel,
+                onClick: onDelete,
+                tone: "destructive",
+              },
+        ]}
+      />
 
       {deleteUnavailableReason && (
         <UnavailableActionDialog

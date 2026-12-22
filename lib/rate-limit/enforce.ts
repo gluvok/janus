@@ -87,3 +87,18 @@ export async function clearFailures(limiter: RateLimiter, key: string): Promise<
   await limiter.memory.delete(key);
   await limiter.upstash?.resetUsedTokens(key).catch(reportUpstashFailure);
 }
+
+/**
+ * Runs a credential `check` for `key` behind a failure limit: refused while `key` is blocked,
+ * a failure recorded when the check fails, and the slate wiped when it passes.
+ */
+export async function checkWithFailureLimit(
+  limiter: RateLimiter,
+  key: string,
+  check: () => Promise<boolean> | boolean,
+): Promise<boolean> {
+  await assertNotBlocked(limiter, key);
+  const ok = await check();
+  await (ok ? clearFailures(limiter, key) : recordFailure(limiter, key));
+  return ok;
+}

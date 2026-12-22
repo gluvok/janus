@@ -1,6 +1,6 @@
 "use client";
 
-import { Enso } from "@/components/app-shell/ink";
+import { Enso } from "./enso";
 import { useFactoryStore } from "@/stores/use-factory-store";
 
 /** The signed-in factory's name above the dashboard. */

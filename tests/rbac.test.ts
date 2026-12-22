@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { test } from "vitest";
+import { expect, test } from "vitest";
 import { type UserRole } from "../lib/schemas/users.ts";
 import {
   RBAC_MATRIX,
@@ -13,200 +12,153 @@ import {
 } from "../lib/rbac/index.ts";
 import { isRetiredRecordType } from "../lib/schemas/weighments/index.ts";
 
-test("Centralized RBAC Matrix & Plate Editing Rules", () => {
-  // Every role can create manual records; other writes are gated
-  for (const role of ["admin", "manager", "operator"] as const) {
-    assert.ok(hasRoleAccess(role, RBAC_MATRIX.entries.createManual));
-    assert.ok(hasRoleAccess(role, RBAC_MATRIX.weighments.createManual));
-  }
-  assert.ok(hasRoleAccess("admin", RBAC_MATRIX.users.manage));
-  assert.ok(!hasRoleAccess("manager", RBAC_MATRIX.users.manage));
-  assert.ok(!hasRoleAccess("operator", RBAC_MATRIX.users.manage));
+const ROLES = ["admin", "manager", "operator"] as const;
+const t0 = "2026-11-30T10:00:00.000Z";
+const t1 = "2026-11-30T10:05:00.000Z";
+const unedited = { created_at: t0, updated_at: t0 };
+const edited = { created_at: t0, updated_at: t1 };
+const uneditedEntries = {
+  in_entry_created_at: t0,
+  in_entry_updated_at: t0,
+  out_entry_created_at: t0,
+  out_entry_updated_at: t0,
+};
 
-  // User row permissions: own row editable; admin manages managers/operators, never another admin
-  const rbacAdmin = { id: 1, role: "admin" } as const;
-  const rbacOtherAdmin = { id: 9, role: "admin" } as const;
-  const rbacManager = { id: 2, role: "manager" } as const;
-  const rbacOperator = { id: 3, role: "operator" } as const;
-  const rbacOtherOperator = { id: 4, role: "operator" } as const;
+const admin = { id: 1, role: "admin" } as const;
+const otherAdmin = { id: 9, role: "admin" } as const;
+const manager = { id: 2, role: "manager" } as const;
+const operator = { id: 3, role: "operator" } as const;
+const otherOperator = { id: 4, role: "operator" } as const;
+
+test("every role creates manual records; other writes are gated by role", () => {
+  for (const role of ROLES) {
+    expect(hasRoleAccess(role, RBAC_MATRIX.entries.createManual)).toBe(true);
+    expect(hasRoleAccess(role, RBAC_MATRIX.weighments.createManual)).toBe(true);
+  }
+  expect(hasRoleAccess("admin", RBAC_MATRIX.users.manage)).toBe(true);
+  expect(hasRoleAccess("manager", RBAC_MATRIX.users.manage)).toBe(false);
+  expect(hasRoleAccess("operator", RBAC_MATRIX.users.manage)).toBe(false);
+  expect(hasRoleAccess("manager", RBAC_MATRIX.entries.void)).toBe(true);
+  expect(hasRoleAccess("operator", RBAC_MATRIX.entries.void)).toBe(false);
+  expect(hasRoleAccess("admin", RBAC_MATRIX.centers.update)).toBe(true);
+  expect(hasRoleAccess("manager", RBAC_MATRIX.centers.update)).toBe(false);
+});
+
+test("everyone edits their own row; admins manage managers and operators, never another admin", () => {
   const none = { canEdit: false, canDelete: false };
   const selfOnly = { canEdit: true, canDelete: false };
   const full = { canEdit: true, canDelete: true };
-  assert.deepEqual(getUserRowPermissions(rbacOperator, rbacOperator), selfOnly);
-  assert.deepEqual(getUserRowPermissions(rbacOperator, rbacOtherOperator), none);
-  assert.deepEqual(getUserRowPermissions(rbacOperator, rbacAdmin), none);
-  assert.deepEqual(getUserRowPermissions(rbacManager, rbacManager), selfOnly);
-  assert.deepEqual(getUserRowPermissions(rbacManager, rbacOperator), none);
-  assert.deepEqual(getUserRowPermissions(rbacAdmin, rbacOperator), full);
-  assert.deepEqual(getUserRowPermissions(rbacAdmin, rbacManager), full);
-  assert.deepEqual(getUserRowPermissions(rbacAdmin, rbacOtherAdmin), none);
-  assert.deepEqual(getUserRowPermissions(rbacAdmin, rbacAdmin), selfOnly);
-  assert.deepEqual(getUserRowPermissions(null, rbacOperator), none);
+  expect(getUserRowPermissions(operator, operator)).toEqual(selfOnly);
+  expect(getUserRowPermissions(operator, otherOperator)).toEqual(none);
+  expect(getUserRowPermissions(operator, admin)).toEqual(none);
+  expect(getUserRowPermissions(manager, manager)).toEqual(selfOnly);
+  expect(getUserRowPermissions(manager, operator)).toEqual(none);
+  expect(getUserRowPermissions(admin, operator)).toEqual(full);
+  expect(getUserRowPermissions(admin, manager)).toEqual(full);
+  expect(getUserRowPermissions(admin, otherAdmin)).toEqual(none);
+  expect(getUserRowPermissions(admin, admin)).toEqual(selfOnly);
+  expect(getUserRowPermissions(null, operator)).toEqual(none);
+});
 
-  // Delete blocked reasons: only for admins, for themselves, other admins and linked accounts
+test("admins are told why they can't delete themselves, other admins or linked accounts", () => {
   const target = (user: { id: number; role: UserRole }, is_linked = false) => ({
     ...user,
     name: "Asha Rao",
     is_linked,
   });
-  assert.equal(getUserDeleteBlockedReason(rbacAdmin, target(rbacOperator)), null);
-  assert.match(getUserDeleteBlockedReason(rbacAdmin, target(rbacAdmin)) ?? "", /own account/);
-  assert.match(
-    getUserDeleteBlockedReason(rbacAdmin, target(rbacOtherAdmin)) ?? "",
-    /Administrator accounts/,
-  );
-  assert.match(
-    getUserDeleteBlockedReason(rbacAdmin, target(rbacOperator, true)) ?? "",
+  expect(getUserDeleteBlockedReason(admin, target(operator))).toBeNull();
+  expect(getUserDeleteBlockedReason(admin, target(admin))).toMatch(/own account/);
+  expect(getUserDeleteBlockedReason(admin, target(otherAdmin))).toMatch(/Administrator accounts/);
+  expect(getUserDeleteBlockedReason(admin, target(operator, true))).toMatch(
     /^Asha Rao has created/,
   );
-  assert.equal(getUserDeleteBlockedReason(rbacManager, target(rbacOperator, true)), null);
-  assert.equal(getUserDeleteBlockedReason(null, target(rbacOperator, true)), null);
-  assert.ok(hasRoleAccess("manager", RBAC_MATRIX.entries.void));
-  assert.ok(!hasRoleAccess("operator", RBAC_MATRIX.entries.void));
-  assert.ok(hasRoleAccess("admin", RBAC_MATRIX.centers.update));
-  assert.ok(!hasRoleAccess("manager", RBAC_MATRIX.centers.update));
+  expect(getUserDeleteBlockedReason(manager, target(operator, true))).toBeNull();
+  expect(getUserDeleteBlockedReason(null, target(operator, true))).toBeNull();
+});
 
-  const t0 = "2026-11-30T10:00:00.000Z";
-  const t1 = "2026-11-30T10:05:00.000Z";
-
-  // Operator & Manager can edit automatic entry/weighment once when unedited & non-void
-  for (const role of ["operator", "manager"] as const) {
-    assert.deepEqual(
-      evaluateEntryPlateEdit(role, "automatic", {
-        type: "in",
-        weighment_type: "inbound",
-        created_at: t0,
-        updated_at: t0,
-      }),
-      { allowed: true, policy: "once" },
-    );
-
+test.each(["operator", "manager"] as const)(
+  "a %s corrects an unedited automatic plate once",
+  (role) => {
+    const entry = { type: "in", weighment_type: "inbound" } as const;
+    expect(evaluateEntryPlateEdit(role, "automatic", { ...entry, ...unedited })).toEqual({
+      allowed: true,
+      policy: "once",
+    });
     // Blocked once the entry itself has been edited
-    assert.deepEqual(
-      evaluateEntryPlateEdit(role, "automatic", {
-        type: "in",
-        weighment_type: "inbound",
-        created_at: t0,
-        updated_at: t1,
-      }),
-      { allowed: false, reason: "already-edited" },
-    );
-    assert.deepEqual(
-      evaluateWeighmentPlateEdit(role, "automatic", {
-        type: "inbound",
-        created_at: t0,
-        updated_at: t0,
-        in_entry_created_at: t0,
-        in_entry_updated_at: t0,
-        out_entry_created_at: t0,
-        out_entry_updated_at: t0,
-      }),
-      { allowed: true, policy: "once" },
-    );
-    assert.deepEqual(
-      evaluateWeighmentPlateEdit(role, "automatic", {
-        type: "inbound",
-        created_at: t0,
-        updated_at: t1,
-        in_entry_created_at: t0,
-        in_entry_updated_at: t0,
-        out_entry_created_at: t0,
-        out_entry_updated_at: t0,
-      }),
-      { allowed: false, reason: "already-edited" },
-    );
-  }
+    expect(evaluateEntryPlateEdit(role, "automatic", { ...entry, ...edited })).toEqual({
+      allowed: false,
+      reason: "already-edited",
+    });
+    const weighment = { type: "inbound", ...uneditedEntries } as const;
+    expect(evaluateWeighmentPlateEdit(role, "automatic", { ...weighment, ...unedited })).toEqual({
+      allowed: true,
+      policy: "once",
+    });
+    expect(evaluateWeighmentPlateEdit(role, "automatic", { ...weighment, ...edited })).toEqual({
+      allowed: false,
+      reason: "already-edited",
+    });
+  },
+);
 
-  // Admin can edit multiple times on non-void automatic records
-  assert.deepEqual(
+test("an admin corrects automatic plates any number of times", () => {
+  expect(
     evaluateEntryPlateEdit("admin", "automatic", {
       type: "in",
       weighment_type: "inbound",
-      created_at: t0,
-      updated_at: t1,
+      ...edited,
     }),
-    { allowed: true, policy: "multiple" },
-  );
-  assert.deepEqual(
+  ).toEqual({ allowed: true, policy: "multiple" });
+  expect(
     evaluateWeighmentPlateEdit("admin", "automatic", {
       type: "outbound",
-      created_at: t0,
-      updated_at: t1,
+      ...edited,
       in_entry_created_at: t0,
       in_entry_updated_at: t1,
       out_entry_created_at: t0,
       out_entry_updated_at: t1,
     }),
-    { allowed: true, policy: "multiple" },
-  );
-
-  // Nobody (including admin) can edit voided records
-  for (const role of ["admin", "manager", "operator"] as const) {
-    assert.deepEqual(
-      evaluateEntryPlateEdit(role, "automatic", { type: "void", created_at: t0, updated_at: t0 }),
-      { allowed: false, reason: "voided" },
-    );
-    assert.deepEqual(
-      evaluateEntryPlateEdit(role, "automatic", {
-        type: "in",
-        weighment_type: "void",
-        created_at: t0,
-        updated_at: t0,
-      }),
-      { allowed: false, reason: "voided" },
-    );
-    assert.deepEqual(
-      evaluateWeighmentPlateEdit(role, "automatic", {
-        type: "void",
-        created_at: t0,
-        updated_at: t0,
-      }),
-      { allowed: false, reason: "voided" },
-    );
-    assert.deepEqual(
-      evaluateEntryPlateEdit(role, "manual", { type: "in", created_at: t0, updated_at: t0 }),
-      { allowed: false, reason: "unsupported-mode" },
-    );
-    assert.deepEqual(
-      evaluateWeighmentPlateEdit(role, "manual", {
-        type: "inbound",
-        created_at: t0,
-        updated_at: t0,
-      }),
-      { allowed: false, reason: "unsupported-mode" },
-    );
-  }
-
-  // A split weighment is kept only as a record: no one can correct its plate or void it
-  for (const role of ["admin", "manager", "operator"] as const) {
-    assert.deepEqual(
-      evaluateWeighmentPlateEdit(role, "automatic", {
-        type: "split",
-        created_at: t0,
-        updated_at: t0,
-      }),
-      { allowed: false, reason: "split" },
-    );
-  }
+  ).toEqual({ allowed: true, policy: "multiple" });
 });
 
-test("Split weighments are retired like void ones", () => {
-  assert.equal(getWeighmentVoidUnavailableReason("split", true), "split");
-  assert.equal(getWeighmentVoidUnavailableReason("split", false), "split");
-  assert.equal(getWeighmentVoidUnavailableReason("void", true), "already-void");
-  assert.equal(getWeighmentVoidUnavailableReason("inbound", false), "permission");
-  assert.equal(getWeighmentVoidUnavailableReason("outbound", true), null);
+test.each(ROLES)("a %s can't correct voided or manual records", (role) => {
+  const voided = { allowed: false, reason: "voided" };
+  const manual = { allowed: false, reason: "unsupported-mode" };
+  expect(evaluateEntryPlateEdit(role, "automatic", { type: "void", ...unedited })).toEqual(voided);
+  expect(
+    evaluateEntryPlateEdit(role, "automatic", { type: "in", weighment_type: "void", ...unedited }),
+  ).toEqual(voided);
+  expect(evaluateWeighmentPlateEdit(role, "automatic", { type: "void", ...unedited })).toEqual(
+    voided,
+  );
+  expect(evaluateEntryPlateEdit(role, "manual", { type: "in", ...unedited })).toEqual(manual);
+  expect(evaluateWeighmentPlateEdit(role, "manual", { type: "inbound", ...unedited })).toEqual(
+    manual,
+  );
+});
+
+// A split weighment is kept only as a record: no one can correct its plate or void it.
+test.each(ROLES)("a %s can't correct a split weighment", (role) => {
+  expect(evaluateWeighmentPlateEdit(role, "automatic", { type: "split", ...unedited })).toEqual({
+    allowed: false,
+    reason: "split",
+  });
+});
+
+test("split weighments are retired like void ones", () => {
+  expect(getWeighmentVoidUnavailableReason("split", true)).toBe("split");
+  expect(getWeighmentVoidUnavailableReason("split", false)).toBe("split");
+  expect(getWeighmentVoidUnavailableReason("void", true)).toBe("already-void");
+  expect(getWeighmentVoidUnavailableReason("inbound", false)).toBe("permission");
+  expect(getWeighmentVoidUnavailableReason("outbound", true)).toBeNull();
 
   // Slips can't be downloaded for retired records
-  assert.ok(isRetiredRecordType("split"));
-  assert.ok(isRetiredRecordType("void"));
-  assert.ok(!isRetiredRecordType("inbound"));
-  assert.ok(!isRetiredRecordType("in"));
+  expect(isRetiredRecordType("split")).toBe(true);
+  expect(isRetiredRecordType("void")).toBe(true);
+  expect(isRetiredRecordType("inbound")).toBe(false);
+  expect(isRetiredRecordType("in")).toBe(false);
 
   // A split weighment's own badge says it changed, so it isn't flagged as plate-edited
-  const t0 = "2026-11-30T10:00:00.000Z";
-  const t1 = "2026-11-30T11:00:00.000Z";
-  const changed = { created_at: t0, updated_at: t1 };
-  assert.ok(!isAutomaticWeighmentEdited({ ...changed, type: "split" }));
-  assert.ok(isAutomaticWeighmentEdited({ ...changed, type: "inbound" }));
+  expect(isAutomaticWeighmentEdited({ ...edited, type: "split" })).toBe(false);
+  expect(isAutomaticWeighmentEdited({ ...edited, type: "inbound" })).toBe(true);
 });

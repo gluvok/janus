@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import dynamic from "next/dynamic";
 import {
   DataTableLayout,
   type DataTableFilterConfig,
@@ -9,23 +9,31 @@ import {
   endpointFetcher,
 } from "@/components/data-table";
 import { SecurityCheckIcon, UserAdd01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { ToolbarActionButton } from "@/components/data-table/toolbar/toolbar-action-button";
 import { getColumns, type UsersTableMeta } from "./columns";
-import { CreateUserDialog, EditUserDialog } from "./staff-user-dialog";
 import { BulkDeleteBar } from "./bulk-delete-bar";
-import type { BlockedUser } from "./delete-dialog";
-import { UsersDeleteDialogs, type BatchDelete } from "./users-delete-dialogs";
+import type { BlockedUser } from "./blocked-users-list";
+import { DeleteUsersDialog, type DeleteTarget } from "./delete-users-dialog";
 import { ROLE_OPTIONS } from "@/lib/roles";
+import { ALL_FILTER } from "@/lib/table/filter-helpers";
 import { type User, type UserRow } from "@/lib/schemas/users";
+import { useRetainedDialog } from "@/hooks/use-retained-dialog";
 import { useUserStore } from "@/stores/use-user-store";
 import { getUserDeleteBlockedReason, hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
-import { AccountDialog } from "@/components/layout/dialogs/account/account-dialog";
+
+const CreateUserDialog = dynamic(() =>
+  import("./create-user-dialog").then((m) => m.CreateUserDialog),
+);
+const EditUserDialog = dynamic(() => import("./edit-user-dialog").then((m) => m.EditUserDialog));
+const AccountDialog = dynamic(() =>
+  import("@/components/layout/dialogs/account/account-dialog").then((m) => m.AccountDialog),
+);
 
 const FILTER_CONFIGS: DataTableFilterConfig[] = [
   {
     key: "role",
     title: "Role",
-    options: [{ value: "all", label: "All Roles" }, ...ROLE_OPTIONS],
+    options: [{ value: ALL_FILTER, label: "All Roles" }, ...ROLE_OPTIONS],
     categoryIcon: SecurityCheckIcon,
   },
 ];
@@ -33,11 +41,12 @@ const FILTER_CONFIGS: DataTableFilterConfig[] = [
 export function UsersDataTable() {
   const currentUser = useUserStore((s) => s.user);
   const [createUserOpen, setCreateUserOpen] = useState(false);
-  const [userToEdit, setUserToEdit] = useState<User | null>(null);
-  const [userToDelete, setUserToDelete] = useState<UserRow | null>(null);
-  const [batchDelete, setBatchDelete] = useState<BatchDelete | null>(null);
+  const editDialog = useRetainedDialog<User>();
+  const deleteDialog = useRetainedDialog<DeleteTarget>();
 
   const [accountOpen, setAccountOpen] = useState(false);
+  // Mounted on first open, so the account dialog's code isn't part of the page's first load.
+  const [accountMounted, setAccountMounted] = useState(false);
   const canManage = hasRoleAccess(currentUser?.role, RBAC_MATRIX.users.manage);
 
   const dataTable = useDataTable<UserRow>({
@@ -48,10 +57,13 @@ export function UsersDataTable() {
       currentUser,
       // Everyone, admins included, edits their own account in the account dialog.
       onEditUser: (user) => {
-        if (user.id === currentUser?.id) setAccountOpen(true);
-        else setUserToEdit(user);
+        if (user.id === currentUser?.id) {
+          setAccountMounted(true);
+          setAccountOpen(true);
+        }
+        else editDialog.show(user);
       },
-      onDeleteUser: setUserToDelete,
+      onDeleteUser: (user) => deleteDialog.show({ kind: "single", user }),
     } satisfies UsersTableMeta,
   });
 
@@ -63,7 +75,7 @@ export function UsersDataTable() {
       if (reason) blocked.push({ user, reason });
       else users.push(user);
     }
-    setBatchDelete({ users, blocked });
+    deleteDialog.show({ kind: "selection", users, blocked });
   };
 
   const handleMutationSuccess = () => {
@@ -78,14 +90,11 @@ export function UsersDataTable() {
       filterConfigs={FILTER_CONFIGS}
       actions={
         canManage ? (
-          <Button
-            size="sm"
+          <ToolbarActionButton
+            icon={UserAdd01Icon}
+            label="Add User"
             onClick={() => setCreateUserOpen(true)}
-            className="h-7 gap-1 px-2 text-2xs"
-          >
-            <HugeiconsIcon icon={UserAdd01Icon} data-icon="inline-start" />
-            <span>Add User</span>
-          </Button>
+          />
         ) : undefined
       }
       bulkActions={
@@ -98,32 +107,39 @@ export function UsersDataTable() {
         )
       }
     >
-      <CreateUserDialog
-        open={createUserOpen}
-        onOpenChange={setCreateUserOpen}
-        onSuccess={handleMutationSuccess}
-      />
-
-      {userToEdit && (
-        <EditUserDialog
-          open
-          onOpenChange={(open) => {
-            if (!open) setUserToEdit(null);
-          }}
-          user={userToEdit}
+      {canManage && (
+        <CreateUserDialog
+          open={createUserOpen}
+          onOpenChange={setCreateUserOpen}
           onSuccess={handleMutationSuccess}
         />
       )}
 
-      <AccountDialog open={accountOpen} onOpenChange={setAccountOpen} onSaved={dataTable.refresh} />
+      {editDialog.value && (
+        <EditUserDialog
+          open={editDialog.open}
+          onOpenChange={editDialog.setOpen}
+          user={editDialog.value}
+          onSuccess={handleMutationSuccess}
+        />
+      )}
 
-      <UsersDeleteDialogs
-        userToDelete={userToDelete}
-        onCloseSingle={() => setUserToDelete(null)}
-        batchDelete={batchDelete}
-        onCloseBatch={() => setBatchDelete(null)}
-        onSuccess={handleMutationSuccess}
-      />
+      {accountMounted && (
+        <AccountDialog
+          open={accountOpen}
+          onOpenChange={setAccountOpen}
+          onSaved={dataTable.refresh}
+        />
+      )}
+
+      {deleteDialog.value && (
+        <DeleteUsersDialog
+          open={deleteDialog.open}
+          onOpenChange={deleteDialog.setOpen}
+          target={deleteDialog.value}
+          onSuccess={handleMutationSuccess}
+        />
+      )}
     </DataTableLayout>
   );
 }

@@ -1,3 +1,4 @@
+import type { FacetedFilterOption } from "@/lib/table/filter-helpers";
 import type { PhotosPayload } from "@/components/photos/types";
 import type { RecordChange } from "@/lib/schemas/changes";
 
@@ -20,4 +21,12 @@ export interface RecordTableMeta<TRecord> {
   canVoid: boolean;
   onVoid: (record: TRecord) => void;
   onViewChanges: (record: TRecord) => void;
+}
+
+/** Props of the entries and weighments "Add Manual" dialogs. */
+export interface AddManualDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  centerOptions: FacetedFilterOption[];
+  onSuccess: () => void;
 }

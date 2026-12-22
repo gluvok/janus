@@ -5,6 +5,7 @@ import type {
   Updater,
 } from "@tanstack/react-table";
 import type { DateRange } from "react-day-picker";
+import { toStoredRange } from "@/lib/table/date-range";
 import { useDataTableStore } from "@/stores/data-table";
 
 /** Setters for one table's saved state (search, filters, sorting, paging), bound to its id. */
@@ -15,10 +16,7 @@ export function tableActions(tableId: string) {
     setFilter: (key: string, val: string, options?: { keepPage?: boolean }) =>
       store().setTableFilter(tableId, key, val, options),
     setDateRange: (range: DateRange | undefined) =>
-      store().setTableDateRange(
-        tableId,
-        range ? { from: range.from?.toISOString(), to: range.to?.toISOString() } : undefined,
-      ),
+      store().setTableDateRange(tableId, toStoredRange(range)),
     setSorting: (updater: Updater<SortingState>) => store().setTableSorting(tableId, updater),
     removeSort: (columnId: string) => store().removeTableSort(tableId, columnId),
     resetSorting: () => store().resetTableSorting(tableId),

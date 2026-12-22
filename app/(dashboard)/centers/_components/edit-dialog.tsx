@@ -56,14 +56,14 @@ function CenterEditForm({
       centerOptions.upsert(res.data.data);
       toast.add({
         type: "success",
-        title: "Center updated",
+        title: "Center Updated",
         description: `Center "${values.name}" updated successfully.`,
       });
       onClose();
       onSuccess();
     } catch (err: unknown) {
       reportFormServerError(setError, err, {
-        title: "Failed to update center",
+        title: "Failed to Update Center",
         fallback: "Failed to update center",
       });
     }

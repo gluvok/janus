@@ -1,5 +1,5 @@
-import crypto from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { sha256Hex } from "@/lib/auth/hash";
 import { normalizeVehicleNumber } from "@/lib/validation/helpers";
 import { uuidv7At } from "@/scripts/crypto";
 import { toSql } from "@/scripts/migrate-gluvok/to-sql";
@@ -198,9 +198,7 @@ describe("migrate-gluvok transform", () => {
       options,
     );
     expect(result.newFactoryKeys).toEqual([]);
-    expect(result.data.factories[0].api_key_hash).toBe(
-      crypto.createHash("sha256").update(key).digest("hex"),
-    );
+    expect(result.data.factories[0].api_key_hash).toBe(sha256Hex(key));
   });
 
   it.each(["0123456789abcdef0123456789abcdef", "0123456789ABCDEF".repeat(4), "not-a-key"])(

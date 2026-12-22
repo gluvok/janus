@@ -4,8 +4,8 @@
  */
 
 import { supabase } from "../supabase.ts";
-import { requireUserId } from "./constants.ts";
-import type { EntryGroup, SeededAutomaticEntry, SeededManualEntry } from "./entries.ts";
+import { requireId } from "./ensure-rows.ts";
+import type { EntryGroup, SeededEntry } from "./entries.ts";
 import type { SeededWeighmentRow } from "./weighments.ts";
 import type { SeedContext } from "./types.ts";
 
@@ -15,12 +15,12 @@ interface ChangeStep {
 }
 
 /** The changeable weighments and unpaired entries of one factory, picked out by its centers. */
-function forFactory<T extends { id: number; center_id: number }>(
+function forFactory(
   centerIds: number[],
-  group: EntryGroup<T>,
+  group: EntryGroup,
   weighments: SeededWeighmentRow[],
 ): { weighmentIds: number[]; pairedInEntryIds: number[]; standaloneIds: number[] } {
-  const inCenters = (entry: T) => centerIds.includes(entry.center_id);
+  const inCenters = (entry: SeededEntry) => centerIds.includes(entry.center_id);
   const inEntryIds = new Set(group.pairedInEntries.filter(inCenters).map((entry) => entry.id));
   // Pairs seeded with equal weights are created void, and a void or split record can't be
   // changed.
@@ -40,10 +40,7 @@ export async function seedChanges({
   weighments,
 }: {
   ctx: SeedContext;
-  entries: {
-    automatic: EntryGroup<SeededAutomaticEntry>;
-    manual: EntryGroup<SeededManualEntry>;
-  };
+  entries: { automatic: EntryGroup; manual: EntryGroup };
   weighments: { automatic: SeededWeighmentRow[]; manual: SeededWeighmentRow[] };
 }): Promise<void> {
   console.log("\n📝 [6/6] Seeding Changes (voids & plate corrections via the app's RPCs)...");
@@ -52,17 +49,17 @@ export async function seedChanges({
     {
       id: ctx.primaryFactoryId,
       centerIds: ctx.primaryCenterIds,
-      admin: requireUserId(ctx.userMap, "admin1"),
-      manager: requireUserId(ctx.userMap, "manager1"),
-      operator: requireUserId(ctx.userMap, "operator1"),
+      admin: requireId(ctx.userMap, "admin1"),
+      manager: requireId(ctx.userMap, "manager1"),
+      operator: requireId(ctx.userMap, "operator1"),
       plates: ["MH12ZZ9001", "MH12ZZ9002"],
     },
     {
       id: ctx.secondaryFactoryId,
       centerIds: ctx.secondaryCenterIds,
-      admin: requireUserId(ctx.userMap, "admin2"),
-      manager: requireUserId(ctx.userMap, "manager2"),
-      operator: requireUserId(ctx.userMap, "operatorApex1"),
+      admin: requireId(ctx.userMap, "admin2"),
+      manager: requireId(ctx.userMap, "manager2"),
+      operator: requireId(ctx.userMap, "operatorApex1"),
       plates: ["KA05ZZ9001", "KA05ZZ9002"],
     },
   ];

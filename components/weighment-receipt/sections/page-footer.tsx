@@ -12,7 +12,7 @@ export function ReceiptPageFooter({
   totalPages,
 }: {
   printedAt: string;
-  printedBy: User | null;
+  printedBy: User;
   page: number;
   totalPages: number;
 }) {
@@ -22,18 +22,14 @@ export function ReceiptPageFooter({
       <div className="flex items-center gap-1 min-w-0 whitespace-nowrap">
         <ReceiptIcon icon={PrinterIcon} />
         <span>Printed {formatDateTime(printedAt)}</span>
-        {printedBy && (
-          <>
-            <span aria-hidden>&middot;</span>
-            <span>By #{printedBy.id}</span>
-            <span className="font-semibold text-[#1f241d] truncate">{printedBy.name}</span>
-            <span>@{printedBy.username}</span>
-            <ReceiptRolePill
-              role={printedBy.role}
-              className="gap-0.5 px-1 py-px text-3xs leading-none [&_svg]:size-2.5"
-            />
-          </>
-        )}
+        <span aria-hidden>&middot;</span>
+        <span>By #{printedBy.id}</span>
+        <span className="font-semibold text-[#1f241d] truncate">{printedBy.name}</span>
+        <span>@{printedBy.username}</span>
+        <ReceiptRolePill
+          role={printedBy.role}
+          className="gap-0.5 px-1 py-px text-3xs leading-none [&_svg]:size-2.5"
+        />
       </div>
       <div className="flex items-center gap-1 shrink-0 whitespace-nowrap">
         <span>Computer-generated slip</span>

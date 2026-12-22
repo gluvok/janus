@@ -14,12 +14,49 @@ import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { cn, formatNumber } from "@/lib/utils";
 import { type DataTableFeatures } from "./features";
 
-const PAGE_SIZE_OPTIONS = [
-  { label: "15", value: 15 },
-  { label: "30", value: 30 },
-  { label: "45", value: 45 },
-  { label: "60", value: 60 },
-];
+const toOptions = (values: number[]) => values.map((n) => ({ label: String(n), value: n }));
+
+const PAGE_SIZE_OPTIONS = toOptions([15, 30, 45, 60]);
+
+function CompactSelect({
+  items,
+  value,
+  onValueChange,
+  disabled,
+  contentClassName,
+  align,
+}: {
+  items: Array<{ label: string; value: number }>;
+  value: number;
+  onValueChange: (value: number) => void;
+  disabled?: boolean;
+  contentClassName: string;
+  align: "start" | "center";
+}) {
+  return (
+    <Select
+      items={items}
+      value={value}
+      onValueChange={(val) => {
+        if (val != null) onValueChange(Number(val));
+      }}
+      disabled={disabled}
+    >
+      <SelectTrigger className="h-7 text-xs tabular-nums">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent align={align} className={contentClassName}>
+        <SelectGroup>
+          {items.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectGroup>
+      </SelectContent>
+    </Select>
+  );
+}
 
 interface DataTablePaginationProps<TData extends RowData> {
   table: ReactTable<DataTableFeatures, TData>;
@@ -35,10 +72,7 @@ export function DataTablePagination<TData extends RowData>({
   const currentPage = table.state.pagination.pageIndex + 1;
   const totalPages = Math.max(1, table.getPageCount());
 
-  const pageOptions = Array.from({ length: totalPages }, (_, i) => ({
-    label: String(i + 1),
-    value: i + 1,
-  }));
+  const pageOptions = toOptions(Array.from({ length: totalPages }, (_, i) => i + 1));
 
   return (
     <div
@@ -62,50 +96,24 @@ export function DataTablePagination<TData extends RowData>({
             <span className="sm:hidden">Rows</span>
             <span className="hidden sm:inline">Rows per page</span>
           </p>
-          <Select
+          <CompactSelect
             items={PAGE_SIZE_OPTIONS}
             value={table.state.pagination.pageSize}
-            onValueChange={(val) => {
-              if (val) table.setPageSize(Number(val));
-            }}
-          >
-            <SelectTrigger className="h-7 text-xs tabular-nums">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align="start" className="min-w-18">
-              <SelectGroup>
-                {PAGE_SIZE_OPTIONS.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+            onValueChange={(size) => table.setPageSize(size)}
+            align="start"
+            contentClassName="min-w-18"
+          />
         </div>
         <div className="flex items-center gap-1.5 text-xs font-medium">
           <span>Page</span>
-          <Select
+          <CompactSelect
             items={pageOptions}
             value={currentPage}
-            onValueChange={(val) => {
-              if (val != null) table.setPageIndex(Number(val) - 1);
-            }}
+            onValueChange={(page) => table.setPageIndex(page - 1)}
             disabled={totalPages <= 1}
-          >
-            <SelectTrigger className="h-7 text-xs tabular-nums">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align="center" className="min-w-16 max-h-48">
-              <SelectGroup>
-                {pageOptions.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+            align="center"
+            contentClassName="min-w-16 max-h-48"
+          />
           <span>of {totalPages}</span>
         </div>
         <ButtonGroup aria-label="Pagination navigation">

@@ -1,145 +1,10 @@
 /**
- * Curated Wikimedia Commons open-license transport photos with Supabase Storage
- * upload, live HTTP verification, and resilient fallback.
+ * Uploads a Wikimedia Commons photo for every seeded entry image, falling back to the
+ * Commons URL itself when Wikimedia or storage can't be reached.
  */
 
-import { SUPABASE_URL, supabase } from "../supabase.ts";
-
-interface CuratedAsset {
-  title: string;
-  url: string;
-}
-
-const COMMONS_PHOTOS: CuratedAsset[] = [
-  {
-    title: "Heavy Duty Commercial Tractor Trailer",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/DHL_semi-trailer_-_unloaded_from_ferry.JPG/960px-DHL_semi-trailer_-_unloaded_from_ferry.JPG",
-  },
-  {
-    title: "Freight Transport Semi Truck with Trailer",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Truck_with_trailer_in_Toronto.jpg/960px-Truck_with_trailer_in_Toronto.jpg",
-  },
-  {
-    title: "Kenworth Highway Tractor at Travel Plaza",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Bakersfield%2C_%28CA%29_Truck_Kenworth_at_Flying_J_Travel_%285%29.jpg/960px-Bakersfield%2C_%28CA%29_Truck_Kenworth_at_Flying_J_Travel_%285%29.jpg",
-  },
-  {
-    title: "Peterbilt Heavy Haul Transport",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Bakersfield%2C_%28CA%29_Truck_Peterbilt_at_Flying_J_Travel_Plaza_%28en2016%29_%284%29.JPG/960px-Bakersfield%2C_%28CA%29_Truck_Peterbilt_at_Flying_J_Travel_Plaza_%28en2016%29_%284%29.JPG",
-  },
-  {
-    title: "Shockwave Transport Alliance Truck",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/20141025_Shockwave_Truck_Alliance_Air_Show_2014-3.jpg/960px-20141025_Shockwave_Truck_Alliance_Air_Show_2014-3.jpg",
-  },
-  {
-    title: "Commercial Bulk Tanker Delivery Unit",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/Guida_Siebert_Dairy_Milk_Delivery_Truck_tractor_trailer%21.jpg/960px-Guida_Siebert_Dairy_Milk_Delivery_Truck_tractor_trailer%21.jpg",
-  },
-  {
-    title: "Kenworth Cabover Semi Truck & Cargo Trailer",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Kenworth_Cabover_Semi_Truck_%26_Trailer.jpg/960px-Kenworth_Cabover_Semi_Truck_%26_Trailer.jpg",
-  },
-  {
-    title: "Intermodal Logistics Cargo Trailer",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/Certco_Trailer_Semi_Truck.jpg/960px-Certco_Trailer_Semi_Truck.jpg",
-  },
-  {
-    title: "Enclosed Box Trailer Freight Carrier",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Con-way_Truckload_semi-trailer_at_truck_stop.jpg/960px-Con-way_Truckload_semi-trailer_at_truck_stop.jpg",
-  },
-  {
-    title: "Regional Freight Distribution Semi-Tractor",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Con-way_Freight_semi-tractor_trailer.jpg/960px-Con-way_Freight_semi-tractor_trailer.jpg",
-  },
-  {
-    title: "Fleet Box-Trailer Long Haul Semi",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/Walmart_box-trailer_semi.jpg/960px-Walmart_box-trailer_semi.jpg",
-  },
-  {
-    title: "Interstate Highway Intermodal Carrier",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/J.B_Hunt_semi-truck_trailer_on_Interstate_90_in_Spokane%2C_WA.jpg/960px-J.B_Hunt_semi-truck_trailer_on_Interstate_90_in_Spokane%2C_WA.jpg",
-  },
-  {
-    title: "Refrigerated Transport Peterbilt Semi-Trailer",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/PRIME_Inc_-_Peterbilt_Refrigerated_Semi-trailer_truck_-_I-90_Spokane%2C_WA.jpg/960px-PRIME_Inc_-_Peterbilt_Refrigerated_Semi-trailer_truck_-_I-90_Spokane%2C_WA.jpg",
-  },
-  {
-    title: "Logistics Dedicated Freightliner Transit",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Atech_Logistics_Inc._-_Freightliner_Semi-trailer_truck_-_I-90_Spokane%2C_WA.jpg/960px-Atech_Logistics_Inc._-_Freightliner_Semi-trailer_truck_-_I-90_Spokane%2C_WA.jpg",
-  },
-  {
-    title: "Heavy Haul Scania Commercial Semi",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/A_Scania_semi-trailer_truck_in_Taiwan.png/960px-A_Scania_semi-trailer_truck_in_Taiwan.png",
-  },
-  {
-    title: "Highway Scale Inspection Lane Transport",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Semi-trailer_truck_crash.jpg/960px-Semi-trailer_truck_crash.jpg",
-  },
-  {
-    title: "MAN TGS Industrial Port Terminal Truck",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/MAN_TGS_18.400_beim_Hansakai_in_Bremen-Walle_%282024%29.jpg/960px-MAN_TGS_18.400_beim_Hansakai_in_Bremen-Walle_%282024%29.jpg",
-  },
-  {
-    title: "Urban Logistics Freight Tractor",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/Ostend%2C_Frankfurt_am_Main_%28P1032703%29.jpg/960px-Ostend%2C_Frankfurt_am_Main_%28P1032703%29.jpg",
-  },
-  {
-    title: "Heavy Axle Highway Hauler",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/KW_K104_badge.jpg/960px-KW_K104_badge.jpg",
-  },
-  {
-    title: "Commercial Diesel Transport Unit",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/KenworthTruck.JPG/960px-KenworthTruck.JPG",
-  },
-  {
-    title: "Weighbridge Approach Tractor Unit",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Bakersfield%2C_%28CA%29_Truck_Kenworth_at_Flying_J_Travel_Plaza_%282012%29.jpg/960px-Bakersfield%2C_%28CA%29_Truck_Kenworth_at_Flying_J_Travel_Plaza_%282012%29.jpg",
-  },
-  {
-    title: "Digital Scale Dashboard Console",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Bakersfield%2C_%28CA%29_Tableau_de_bord_d%27un_truck_Kenworth_360.jpg/960px-Bakersfield%2C_%28CA%29_Tableau_de_bord_d%27un_truck_Kenworth_360.jpg",
-  },
-  {
-    title: "Industrial Heavy Transport Platform",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Model_1925_Kenworth_truck.jpg/960px-Model_1925_Kenworth_truck.jpg",
-  },
-  {
-    title: "Fleet Scale Equipment Unit",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Model_1925_Kenworth_Piggy_Bank.jpg/960px-Model_1925_Kenworth_Piggy_Bank.jpg",
-  },
-  {
-    title: "Distribution Center Gate Inspection",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Model_1925_Kenworth_Truck_Piggy_Bank.jpg/960px-Model_1925_Kenworth_Truck_Piggy_Bank.jpg",
-  },
-  {
-    title: "Scale Deck Calibration Transport",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Model_1925_Kenworth_Collectible_piggy_bank_sitting_on_a_shelf.jpg/960px-Model_1925_Kenworth_Collectible_piggy_bank_sitting_on_a_shelf.jpg",
-  },
-  {
-    title: "Heavy Equipment Towing Transit Truck",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/Kenworth_Truck_Towing_Heavy_Equipment_on_Spring_Mtn.jpg/960px-Kenworth_Truck_Towing_Heavy_Equipment_on_Spring_Mtn.jpg",
-  },
-  {
-    title: "Kenworth W900L Highway Tractor Unit",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Kenworth_W900L_truck_MD1.jpg/960px-Kenworth_W900L_truck_MD1.jpg",
-  },
-  {
-    title: "Kenworth K220 Modern Commercial Hauler",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Kenworth_K220_Truck.jpg/960px-Kenworth_K220_Truck.jpg",
-  },
-  {
-    title: "Intermodal Terminal Transit Vehicle",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/June_2007%2C_Kenworth_truck_in_Mexico_City.jpg/960px-June_2007%2C_Kenworth_truck_in_Mexico_City.jpg",
-  },
-  {
-    title: "Emergency Transport Equipment Unit",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Lafd_ladder_truck.jpg/960px-Lafd_ladder_truck.jpg",
-  },
-  {
-    title: "Commercial Transport Axle Scale Diagram",
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Conventional_18-wheeler_truck_diagram.svg/960px-Conventional_18-wheeler_truck_diagram.svg.png",
-  },
-];
+import { STORAGE_BUCKET, supabase } from "../supabase.ts";
+import { COMMONS_PHOTO_URLS } from "./photo-catalog.ts";
 
 export interface PhotoTarget {
   factoryId: number;
@@ -148,174 +13,119 @@ export interface PhotoTarget {
   photoIndex: number;
 }
 
-export function buildStoragePath({
-  factoryId,
-  entryIndex,
-  direction,
-  photoIndex,
-}: {
-  factoryId: number;
-  entryIndex: number;
-  direction: "in" | "out";
-  photoIndex: number;
-}): string {
-  return `${factoryId}/entry_${entryIndex}_${direction}_${photoIndex}.jpg`;
+export function buildStoragePath(target: PhotoTarget): string {
+  return `${target.factoryId}/entry_${target.entryIndex}_${target.direction}_${target.photoIndex}.jpg`;
 }
 
-// In-memory cache for downloaded base images to avoid repeated network calls
+// Each Commons photo is downloaded once and reused across the entries that cycle through it.
 const baseImagePromiseCache = new Map<number, Promise<Buffer | null>>();
 let wikimediaUnreachable = false;
 let consecutiveFetchFailures = 0;
 
-async function getBaseImageBuffer(assetIndex: number): Promise<Buffer | null> {
-  const normalizedIndex = assetIndex % COMMONS_PHOTOS.length;
-  if (baseImagePromiseCache.has(normalizedIndex)) {
-    return baseImagePromiseCache.get(normalizedIndex)!;
+function noteFetchFailure(message: string): null {
+  if (++consecutiveFetchFailures >= 3 && !wikimediaUnreachable) {
+    wikimediaUnreachable = true;
+    console.warn(message);
   }
+  return null;
+}
 
-  if (wikimediaUnreachable) {
-    return null;
-  }
+function getBaseImageBuffer(photoIndex: number): Promise<Buffer | null> {
+  const cached = baseImagePromiseCache.get(photoIndex);
+  if (cached) return cached;
+  if (wikimediaUnreachable) return Promise.resolve(null);
 
   const fetchPromise = (async () => {
-    const asset = COMMONS_PHOTOS[normalizedIndex];
     try {
-      const res = await fetch(asset.url, {
+      const res = await fetch(COMMONS_PHOTO_URLS[photoIndex], {
         headers: {
           "User-Agent":
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
         },
         signal: AbortSignal.timeout(4000),
       });
-
       if (!res.ok) {
-        consecutiveFetchFailures++;
-        if (consecutiveFetchFailures >= 3) {
-          wikimediaUnreachable = true;
-          console.warn(
-            "  ℹ️ Wikimedia rate-limited or unreachable; using direct open-license URLs.",
-          );
-        }
-        return null;
+        return noteFetchFailure(
+          "  ℹ️ Wikimedia rate-limited or unreachable; using direct open-license URLs.",
+        );
       }
-
       consecutiveFetchFailures = 0;
-      const arrayBuffer = await res.arrayBuffer();
-      return Buffer.from(arrayBuffer);
+      return Buffer.from(await res.arrayBuffer());
     } catch {
-      consecutiveFetchFailures++;
-      if (consecutiveFetchFailures >= 3) {
-        wikimediaUnreachable = true;
-        console.warn("  ℹ️ Wikimedia network timeout; switching to direct open-license URLs.");
-      }
-      return null;
+      return noteFetchFailure(
+        "  ℹ️ Wikimedia network timeout; switching to direct open-license URLs.",
+      );
     }
   })();
 
-  baseImagePromiseCache.set(normalizedIndex, fetchPromise);
+  baseImagePromiseCache.set(photoIndex, fetchPromise);
   return fetchPromise;
 }
 
-/**
- * Uploads photos directly into the Supabase Storage 'mesto' bucket and verifies
- * that each public URL returns HTTP 200 OK.
- */
-export async function uploadAndVerifyPhotos(targets: PhotoTarget[]): Promise<Map<string, string>> {
+/** Maps each target's storage path to the URL its entry should store. */
+export async function uploadPhotos(targets: PhotoTarget[]): Promise<Map<string, string>> {
   const urlMap = new Map<string, string>();
   if (targets.length === 0) return urlMap;
 
   console.log(
-    `\n📸 Processing ${targets.length} open-license transport photos for Supabase Storage ('mesto' bucket)...`,
+    `\n📸 Processing ${targets.length} open-license transport photos for Supabase Storage ('${STORAGE_BUCKET}' bucket)...`,
   );
 
   let rlsBlocked = false;
   let offline = false;
   let uploadSuccessCount = 0;
-  let verified200Count = 0;
 
-  // Process in parallel chunks of 8
   const CHUNK_SIZE = 8;
   for (let i = 0; i < targets.length; i += CHUNK_SIZE) {
     const chunk = targets.slice(i, i + CHUNK_SIZE);
 
-    const chunkPromises = chunk.map(async (target, idx) => {
-      const globalIndex = i + idx;
-      const storagePath = buildStoragePath(target);
-      const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/mesto/${storagePath}`;
-      const asset = COMMONS_PHOTOS[globalIndex % COMMONS_PHOTOS.length];
-      const fallbackUrl = `${asset.url}?transit=${target.factoryId}_${target.entryIndex}_${target.direction}_${target.photoIndex}`;
+    await Promise.all(
+      chunk.map(async (target, idx) => {
+        const photoIndex = (i + idx) % COMMONS_PHOTO_URLS.length;
+        const storagePath = buildStoragePath(target);
+        // The query string keeps each entry's fallback URL distinct.
+        const fallbackUrl = `${COMMONS_PHOTO_URLS[photoIndex]}?transit=${target.factoryId}_${target.entryIndex}_${target.direction}_${target.photoIndex}`;
 
-      if (rlsBlocked || offline) {
-        urlMap.set(storagePath, fallbackUrl);
-        return;
-      }
+        const buffer = rlsBlocked || offline ? null : await getBaseImageBuffer(photoIndex);
+        if (!buffer) {
+          urlMap.set(storagePath, fallbackUrl);
+          return;
+        }
 
-      // 1. Obtain base photo buffer
-      const buffer = await getBaseImageBuffer(globalIndex);
-      if (!buffer) {
-        urlMap.set(storagePath, fallbackUrl);
-        return;
-      }
-
-      // 2. Upload to Supabase Storage 'mesto' bucket
-      try {
-        const { error } = await supabase.storage.from("mesto").upload(storagePath, buffer, {
+        const bucket = supabase.storage.from(STORAGE_BUCKET);
+        const { error } = await bucket.upload(storagePath, buffer, {
           contentType: "image/jpeg",
           upsert: true,
         });
-
         if (error) {
           if (
             error.message.includes("row-level security") ||
-            (error as { statusCode?: string }).statusCode === "403"
+            ("statusCode" in error && error.statusCode === "403")
           ) {
             rlsBlocked = true;
+          } else {
+            offline = true;
           }
           urlMap.set(storagePath, fallbackUrl);
           return;
         }
 
         uploadSuccessCount++;
-        urlMap.set(storagePath, publicUrl);
-
-        // 3. Verify public URL returns HTTP 200 OK; this only feeds the count and the warning.
-        try {
-          const verifyRes = await fetch(publicUrl, {
-            method: "HEAD",
-            signal: AbortSignal.timeout(4000),
-          });
-
-          if (verifyRes.ok) {
-            verified200Count++;
-          } else {
-            console.warn(`  ⚠️ Public URL returned ${verifyRes.status}: ${publicUrl}`);
-          }
-        } catch {
-          // An unreachable HEAD check leaves the uploaded URL in place.
-        }
-      } catch {
-        offline = true;
-        urlMap.set(storagePath, fallbackUrl);
-      }
-    });
-
-    await Promise.all(chunkPromises);
+        urlMap.set(storagePath, bucket.getPublicUrl(storagePath).data.publicUrl);
+      }),
+    );
   }
 
   if (uploadSuccessCount > 0) {
-    console.log(
-      `  ✓ Uploaded ${uploadSuccessCount} photos to 'mesto' bucket (${verified200Count} verified HTTP 200 OK).`,
-    );
+    console.log(`  ✓ Uploaded ${uploadSuccessCount} photos to '${STORAGE_BUCKET}' bucket.`);
   } else if (rlsBlocked) {
     console.warn(
       "  ⚠️ Supabase Storage upload blocked by RLS policy. Please apply the updated policy from schema.sql in Supabase SQL Editor.",
     );
-    console.log(
-      "  ℹ️ Used verified direct open-license Wikimedia Commons photo URLs across all weighments.",
-    );
+    console.log("  ℹ️ Used direct open-license Wikimedia Commons photo URLs across all entries.");
   } else if (offline) {
     console.warn(
-      "  ⚠️ Supabase Storage is unreachable. Used verified direct open-license Wikimedia Commons photo URLs.",
+      "  ⚠️ Supabase Storage is unreachable. Used direct open-license Wikimedia Commons photo URLs.",
     );
   }
 

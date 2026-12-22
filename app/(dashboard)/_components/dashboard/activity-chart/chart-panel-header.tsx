@@ -8,14 +8,14 @@ export function ChartPanelHeader({
   icon,
   total,
   netTotal,
+  showNet,
 }: {
   title: string;
   icon: AppIcon;
   total: number | null;
-  /** Leave out for a chart without weights. */
   netTotal?: number | null;
+  showNet: boolean;
 }) {
-  const showNet = netTotal !== undefined;
   return (
     <div className="flex items-end justify-between gap-4 border-b border-border bg-muted/60 px-4 py-2.5">
       <div className="flex flex-col">

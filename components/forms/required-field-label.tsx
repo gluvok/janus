@@ -12,9 +12,6 @@ interface RequiredFieldLabelProps {
   children: React.ReactNode;
 }
 
-/**
- * Form field label with optional leading icon and required asterisk indicator.
- */
 export function RequiredFieldLabel({
   htmlFor,
   icon,

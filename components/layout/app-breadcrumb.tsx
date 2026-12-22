@@ -9,20 +9,6 @@ import {
   BreadcrumbPage,
 } from "@/components/ui/breadcrumb";
 import { getRouteIcon, getRouteTitle } from "@/lib/navigation";
-import type { ModeEntity } from "@/stores/use-mode-store";
-
-/** Pages that show the Automatic/Manual switch, by exact path. */
-const MODE_ROUTES: Record<string, ModeEntity> = {
-  "/": "dashboard",
-  "/entries": "entries",
-  "/weighments": "weighments",
-  "/changes": "changes",
-};
-
-export function parseModeRoute(pathname: string | null | undefined): { entity: ModeEntity } | null {
-  const entity = pathname ? MODE_ROUTES[pathname] : undefined;
-  return entity ? { entity } : null;
-}
 
 export function AppBreadcrumb() {
   const pathname = usePathname();

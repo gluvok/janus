@@ -1,6 +1,7 @@
 import type { ChartConfig } from "@/components/ui/chart";
 import { cn, formatNumber } from "@/lib/utils";
 import { SERIES_COLORS, type Series, type SeriesKey } from "../activity-series";
+import { sharePercent } from "./drawn-series";
 
 /** Every series with its exact count and share (and net weight), even when it is zero. */
 export function ChartLegend({
@@ -37,7 +38,7 @@ export function ChartLegend({
               {config[key].label}
             </span>
             <span className="w-8 text-right text-muted-foreground tabular-nums">
-              {value !== undefined && total ? `${Math.round((value / total) * 100)}%` : ""}
+              {value !== undefined && total ? `${sharePercent(value, total)}%` : ""}
             </span>
             <span className="w-8 text-right font-medium text-foreground tabular-nums">
               {value === undefined ? "–" : formatNumber(value)}

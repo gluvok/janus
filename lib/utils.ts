@@ -1,10 +1,7 @@
 import axios from "axios";
 export { cn } from "cn";
 
-/**
- * Extracts a user-facing error message from an unknown error, prioritizing
- * Axios response error payloads and Error message properties with a fallback.
- */
+/** Prefers the API's `{ error }` text, which is written for users, over Axios' generic message. */
 export function getErrorMessage(err: unknown, fallback: string): string {
   if (axios.isAxiosError(err)) {
     return err.response?.data?.error || err.message || fallback;

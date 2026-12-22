@@ -2,7 +2,7 @@
 
 import type { Control } from "react-hook-form";
 import { FieldGroup } from "@/components/ui/field";
-import type { FacetedFilterOption } from "@/components/data-table";
+import type { FacetedFilterOption } from "@/lib/table/filter-helpers";
 import { ReadingFields } from "@/components/records/reading-fields";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { TONE_CLASSES } from "@/components/badges/tone-badge";

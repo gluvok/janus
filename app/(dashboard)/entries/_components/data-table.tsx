@@ -2,7 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { DataTableLayout, useDataTable, endpointFetcher } from "@/components/data-table";
-import { AddManualButton } from "@/components/records/table/add-manual-button";
+import { PlusSignIcon } from "@hugeicons/core-free-icons";
+import { ToolbarActionButton } from "@/components/data-table/toolbar/toolbar-action-button";
 import { RecordTableDialogs } from "@/components/records/table/record-table-dialogs";
 import { recordRowClassName } from "@/components/records/table/record-row-class-name";
 import { useRecordTable } from "@/components/records/table/use-record-table";
@@ -70,7 +71,11 @@ export function EntriesDataTable({ mode }: { mode: OperationalMode }) {
       getRowClassName={(entry) => recordRowClassName(entry, isEntryChanged(entry))}
       actions={
         canAddManual ? (
-          <AddManualButton label="Add Manual Entry" onClick={() => addManual.setOpen(true)} />
+          <ToolbarActionButton
+            icon={PlusSignIcon}
+            label="Add Manual Entry"
+            onClick={() => addManual.setOpen(true)}
+          />
         ) : undefined
       }
     >

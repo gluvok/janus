@@ -1,20 +1,13 @@
 "use client";
 
-import { useEffect } from "react";
+import { errorDigest, useLogError } from "./error-digest";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AlertCircleIcon, RefreshIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
-  useEffect(() => {
-    console.error(error);
-  }, [error]);
-
-  // Server errors carry a digest that matches the server log; client errors may not be Errors.
-  const digest =
-    error instanceof Error && "digest" in error && typeof error.digest === "string"
-      ? error.digest
-      : undefined;
+  useLogError(error);
+  const digest = errorDigest(error);
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 py-16 text-center">

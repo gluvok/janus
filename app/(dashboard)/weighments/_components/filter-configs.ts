@@ -1,4 +1,4 @@
-import type { DataTableFilterConfig, FacetedFilterOption } from "@/components/data-table";
+import type { DataTableFilterConfig } from "@/components/data-table";
 import {
   Building02Icon,
   Building03Icon,
@@ -8,7 +8,11 @@ import {
 } from "@hugeicons/core-free-icons";
 import { WEIGHMENT_TYPE_META } from "@/lib/record-types";
 import type { User } from "@/lib/schemas/users";
-import { formatTypeOptions, formatUserOptions } from "@/lib/table/filter-helpers";
+import {
+  formatTypeOptions,
+  formatUserOptions,
+  type FacetedFilterOption,
+} from "@/lib/table/filter-helpers";
 import type { OperationalMode } from "@/lib/rbac";
 
 const WEIGHMENT_TYPE_OPTIONS = {

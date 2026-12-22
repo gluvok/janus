@@ -1,14 +1,10 @@
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
-import { newApiKey, sha256Hex } from "@/lib/auth";
-import {
-  handleAdminApiRoute,
-  internalError,
-  parseJson,
-  PG_UNIQUE_VIOLATION,
-  ServiceError,
-} from "@/lib/api";
+import { newCenterKeys } from "@/lib/auth";
+import { handleAdminApiRoute } from "@/lib/api/admin-route-handler";
+import { internalError, PG_UNIQUE_VIOLATION, ServiceError } from "@/lib/api/errors";
+import { parseJson } from "@/lib/api/request";
 import {
   addCentersSchema,
   centerNames,
@@ -29,11 +25,12 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
     addCentersSchema,
   );
 
-  const { data: factory, error: factoryError } = await supabase
-    .from("factories")
-    .select("id, name")
-    .eq("id", factoryId)
-    .maybeSingle();
+  // The center lookup needs only the id from the body, so both run at once.
+  const [{ data: factory, error: factoryError }, { data: existing, error: existingError }] =
+    await Promise.all([
+      supabase.from("factories").select("id, name").eq("id", factoryId).maybeSingle(),
+      supabase.from("centers").select("name").eq("factory_id", factoryId),
+    ]);
   if (factoryError) {
     internalError(
       "[POST /api/quiet-harbor-gate/factories/centers] factory lookup failed",
@@ -43,11 +40,6 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
   if (!factory) {
     throw new ServiceError("Factory not found.", StatusCodes.NOT_FOUND);
   }
-
-  const { data: existing, error: existingError } = await supabase
-    .from("centers")
-    .select("name")
-    .eq("factory_id", factory.id);
   if (existingError) {
     internalError(
       "[POST /api/quiet-harbor-gate/factories/centers] center lookup failed",
@@ -59,19 +51,12 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
     factory.name,
     existing.map((center) => center.name),
   );
-  const centers = centerNames(factory.name, centerCount, start).map((name) => ({
-    name,
-    api_key: newApiKey(),
-  }));
+  const centers = newCenterKeys(centerNames(factory.name, centerCount, start));
 
   // One multi-row insert: either every center is added or none is.
-  const { error } = await supabase.from("centers").insert(
-    centers.map((center) => ({
-      factory_id: factory.id,
-      name: center.name,
-      api_key_hash: sha256Hex(center.api_key),
-    })),
-  );
+  const { error } = await supabase
+    .from("centers")
+    .insert(centers.rows.map((row) => ({ factory_id: factory.id, ...row })));
 
   if (error) {
     if (error.code === PG_UNIQUE_VIOLATION && error.message.includes(CENTER_NAME_CONSTRAINT)) {
@@ -84,7 +69,10 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
     internalError("[POST /api/quiet-harbor-gate/factories/centers] insert failed", error);
   }
 
-  const data: AddedCenters = { factory: { id: factory.id, name: factory.name }, centers };
+  const data: AddedCenters = {
+    factory: { id: factory.id, name: factory.name },
+    centers: centers.plain,
+  };
   return NextResponse.json(
     { data, message: `Added ${centerCount} center(s) to "${factory.name}".` },
     { status: StatusCodes.CREATED },

@@ -1,6 +1,5 @@
-
 -- ----------------------------------------------------------------------------
--- 9. Scheduled Jobs (pg_cron)
+-- 10. Scheduled Jobs (pg_cron)
 -- ----------------------------------------------------------------------------
 -- Hourly; scheduling by name replaces an existing job of that name.
 SELECT cron.schedule(

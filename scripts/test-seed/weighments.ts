@@ -1,10 +1,11 @@
 /**
- * Generates completed automatic and manual weighments pairing in/out entries and invoking triggers.
+ * Pairs the seeded in and out entries into weighments; the insert trigger fills in the weights
+ * and type.
  */
 
 import { supabase } from "../supabase.ts";
 import type { WeighmentType } from "../../lib/schemas/weighments/schemas.ts";
-import type { EntryGroup, SeededAutomaticEntry, SeededManualEntry } from "./entries.ts";
+import type { EntryGroup } from "./entries.ts";
 
 export interface SeededWeighmentRow {
   id: number;
@@ -32,11 +33,9 @@ async function insertWeighmentBatch(
   const { data, error } = await supabase
     .from(table)
     .insert(inserts)
-    .select("id, in_entry_id, out_entry_id, gross, tare, net, type");
+    .select("id, in_entry_id, out_entry_id, type");
 
-  if (error || !data) {
-    throw new Error(`Failed to seed ${table}: ${error?.message}`);
-  }
+  if (error) throw new Error(`Failed to seed ${table}: ${error.message}`);
 
   return data;
 }
@@ -45,8 +44,8 @@ export async function seedWeighments({
   automatic,
   manual,
 }: {
-  automatic: EntryGroup<SeededAutomaticEntry>;
-  manual: EntryGroup<SeededManualEntry>;
+  automatic: EntryGroup;
+  manual: EntryGroup;
 }): Promise<{
   automatic: SeededWeighmentRow[];
   manual: SeededWeighmentRow[];

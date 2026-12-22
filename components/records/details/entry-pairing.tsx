@@ -5,6 +5,7 @@ import { Building02Icon } from "@hugeicons/core-free-icons";
 import { IdName, WeighmentWeights } from "@/components/record-details";
 import { appIcons } from "@/lib/icons";
 import { NO_PLATE_DETECTED, type Entry, type EntryType } from "@/lib/schemas/entries";
+import { partnerDirection, weighmentSide } from "@/lib/schemas/weighments/sides";
 import { KgValue } from "./kg-value";
 
 function PairingNote({ children }: { children: React.ReactNode }) {
@@ -73,8 +74,8 @@ export function EntryPairing({ entry }: { entry: Entry }) {
     );
   }
 
-  // The paired entry is the other half of the weighment: an in entry pairs with an out entry.
-  const pairedType: EntryType = entry.type === "void" ? "void" : entry.type === "in" ? "out" : "in";
+  const partnerSide = partnerDirection(weighment, entry.id);
+  const partner = weighmentSide(weighment, partnerSide);
   const isSplit = weighment.type === "split";
 
   return (
@@ -94,14 +95,14 @@ export function EntryPairing({ entry }: { entry: Entry }) {
           weight={entry.weight}
           center={{ id: entry.center_id, name: entry.center_name }}
         />
-        {/* The entry views fill every linked_entry_* column whenever the entry has a weighment. */}
         <PairedEntryCard
           label={isSplit ? "Former partner" : "Paired entry"}
-          type={pairedType}
-          entryId={entry.linked_entry_id!}
-          vehicleNumber={entry.linked_entry_vehicle_number!}
-          weight={entry.linked_entry_weight!}
-          center={{ id: entry.linked_entry_center_id!, name: entry.linked_entry_center_name! }}
+          type={entry.type === "void" ? "void" : partnerSide}
+          entryId={partner.entryId}
+          // The partner's current plate: a split weighment keeps the plate it had when split.
+          vehicleNumber={entry.linked_entry_vehicle_number ?? weighment.vehicle_number}
+          weight={partner.weight}
+          center={partner.center}
         />
       </div>
       <div className="flex flex-col gap-2 rounded-lg border border-border/75 bg-card p-3">

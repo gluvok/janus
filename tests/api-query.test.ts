@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { applyDateRange } from "../lib/api/query/date-range.ts";
 import { parseIdFilter } from "../lib/api/query/filters.ts";
 
 test("no id filter is sent as null, so the query stays unfiltered", () => {
@@ -17,4 +18,43 @@ test("a filter with no usable id matches nothing instead of everything", () => {
   // Past int32: the whole filter is refused, not silently widened to every row.
   expect(parseIdFilter("3,99999999999")).toEqual([]);
   expect(parseIdFilter("1.5")).toEqual([]);
+});
+
+function recordingQuery() {
+  const calls: [string, string, string][] = [];
+  const query = {
+    calls,
+    gte: (col: string, val: string) => (calls.push(["gte", col, val]), query),
+    lte: (col: string, val: string) => (calls.push(["lte", col, val]), query),
+    lt: (col: string, val: string) => (calls.push(["lt", col, val]), query),
+  };
+  return query;
+}
+
+test("a date-only `to` keeps every moment of that day, down to its last microsecond", () => {
+  const query = recordingQuery();
+  applyDateRange(query, new URLSearchParams({ to: "2026-12-14" }));
+  expect(query.calls).toEqual([["lt", "created_at", "2026-12-15T00:00:00.000Z"]]);
+});
+
+test("a date-only `to` at a month's end rolls into the next month", () => {
+  const query = recordingQuery();
+  applyDateRange(query, new URLSearchParams({ to: "2026-12-31" }));
+  expect(query.calls).toEqual([["lt", "created_at", "2027-01-01T00:00:00.000Z"]]);
+});
+
+test("exact timestamps bound the range inclusively, and junk is ignored", () => {
+  const query = recordingQuery();
+  applyDateRange(
+    query,
+    new URLSearchParams({ from: "2026-12-14T05:30:00Z", to: "2026-12-14T06:00:00.250Z" }),
+  );
+  expect(query.calls).toEqual([
+    ["gte", "created_at", "2026-12-14T05:30:00.000Z"],
+    ["lte", "created_at", "2026-12-14T06:00:00.250Z"],
+  ]);
+
+  const junk = recordingQuery();
+  applyDateRange(junk, new URLSearchParams({ from: "soon", to: "later" }));
+  expect(junk.calls).toEqual([]);
 });

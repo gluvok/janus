@@ -1,14 +1,9 @@
-import { expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import {
   batchReceiptFileName,
-  parsePrintableRecord,
   receiptFileName,
-} from "../components/weighment-receipt/pdf/print-job.ts";
-
-// print-job pulls in the toast, http client and factory store; the name helpers need none of them.
-vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
-vi.mock("@/lib/http", () => ({ http: { get: vi.fn() } }));
-vi.mock("@/stores/use-factory-store", () => ({ factoryStore: { getState: vi.fn() } }));
+} from "../components/weighment-receipt/pdf/file-names.ts";
+import { parsePrintableRecord } from "../components/weighment-receipt/pdf/load-records.ts";
 
 const at = new Date(2026, 11, 15, 10, 48, 31);
 

@@ -10,11 +10,11 @@ import { userRoleEnum } from "../users.ts";
  */
 export const CHANGE_ACTIONS = ["void", "plate_correction", "split"] as const;
 export type ChangeAction = (typeof CHANGE_ACTIONS)[number];
-export const changeActionSchema = z.enum(CHANGE_ACTIONS);
+const changeActionSchema = z.enum(CHANGE_ACTIONS);
 
 /** An entry's type before the change; a void entry can't be changed again. */
 export const CHANGE_ENTRY_TYPES = ["in", "out"] as const;
-export const changeEntryTypeSchema = z.enum(CHANGE_ENTRY_TYPES);
+const changeEntryTypeSchema = z.enum(CHANGE_ENTRY_TYPES);
 
 /** One change as embedded in an entry or weighment row (its `changes` column). */
 export const recordChangeSchema = z.strictObject({

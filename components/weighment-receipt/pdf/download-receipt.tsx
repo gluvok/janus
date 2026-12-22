@@ -1,127 +1,106 @@
-import type * as React from "react";
 import type { OperationalMode } from "@/lib/rbac";
-import { RECORD_KIND_META, recordLabel, type RecordKind } from "@/lib/record-kind";
-import { factoryStore } from "@/stores/use-factory-store";
-import { userStore } from "@/stores/use-user-store";
-import { http } from "@/lib/http";
-import type { Factory } from "@/lib/schemas/factory";
-import type { User } from "@/lib/schemas/users";
-import { automaticWeighmentSchema, manualWeighmentSchema } from "@/lib/schemas/weighments";
-import { automaticEntrySchema, manualEntrySchema } from "@/lib/schemas/entries";
+import { RECORD_KIND_META, type RecordKind } from "@/lib/record-kind";
+import {
+  automaticWeighmentSchema,
+  manualWeighmentSchema,
+  type Weighment,
+} from "@/lib/schemas/weighments";
+import { automaticEntrySchema, manualEntrySchema, type Entry } from "@/lib/schemas/entries";
 import { EntryReceiptView } from "../views/entry-receipt-view";
 import { WeighmentReceiptView } from "../views/weighment-receipt-view";
-import type { WeighmentReceiptData, EntryReceiptData } from "../types";
-import {
-  fetchRecordsById,
-  getFactoryOrThrow,
-  parsePrintableRecord,
-  receiptFileName,
-  batchReceiptFileName,
-  runPdfPrintJob,
-  type ReceiptRecordIdentity,
-} from "./print-job";
+import { batchReceiptFileName, receiptFileName } from "./file-names";
+import { loadPrintable, type ReceiptRecordIdentity } from "./load-records";
+import { runPdfPrintJob } from "./print-job";
 
-interface DownloadWeighmentReceiptOptions {
-  weighment: ReceiptRecordIdentity;
-  mode: OperationalMode;
-}
+const parseWeighment =
+  (mode: OperationalMode) =>
+  (raw: unknown): Weighment =>
+    (mode === "automatic" ? automaticWeighmentSchema : manualWeighmentSchema).parse(raw);
 
-interface DownloadEntryReceiptOptions {
-  entry: ReceiptRecordIdentity;
-  mode: OperationalMode;
-}
+const parseEntry =
+  (mode: OperationalMode) =>
+  (raw: unknown): Entry =>
+    (mode === "automatic" ? automaticEntrySchema : manualEntrySchema).parse(raw);
 
-interface DownloadWeighmentsBatchReceiptOptions {
-  weighments: ReceiptRecordIdentity[];
-  mode: OperationalMode;
-}
-
-const weighmentSchemaFor = (mode: OperationalMode) =>
-  mode === "automatic" ? automaticWeighmentSchema : manualWeighmentSchema;
-
-const entrySchemaFor = (mode: OperationalMode) =>
-  mode === "automatic" ? automaticEntrySchema : manualEntrySchema;
-
-async function rehydrateSession(): Promise<void> {
-  const res = await http.get<{ data: { user: User; factory: Factory } }>("/api/users/me");
-  const { user, factory } = res.data.data;
-  userStore.getState().setUser(user);
-  factoryStore.getState().setFactory(factory);
-}
-
-const endpointFor = (kind: RecordKind, mode: OperationalMode) =>
-  `/api/${RECORD_KIND_META[kind].path}/${mode}`;
-
-async function executeReceiptPdfDownload<T extends ReceiptRecordIdentity & { type: string }>({
-  kind,
-  mode,
-  record,
-  parseRecord,
-  renderReceipt,
-}: {
-  kind: RecordKind;
-  mode: OperationalMode;
-  record: ReceiptRecordIdentity;
-  parseRecord: (raw: unknown) => T;
-  renderReceipt: (verified: T, factory: Factory) => React.ReactElement;
-}): Promise<void> {
+/** The toasts of a single slip's download. */
+function singleSlipMessages(kind: RecordKind, record: ReceiptRecordIdentity) {
   const noun = RECORD_KIND_META[kind].label.toLowerCase();
-  return runPdfPrintJob({
+  return {
     preparingDescription: `Preparing ${noun} slip for ${record.vehicle_number}...`,
     readyDescription: `Slip for ${record.vehicle_number} saved to your downloads.`,
     errorFallback: `Failed to prepare the ${noun} slip.`,
-    render: async () => {
-      const [byId] = await Promise.all([
-        fetchRecordsById(endpointFor(kind, mode), [record.id]),
-        rehydrateSession(),
-      ]);
-      const rawRecord = byId.get(record.id);
-      if (!rawRecord) {
-        throw new Error(`${recordLabel(kind, record.id)} could not be found.`);
-      }
-
-      const verified = parsePrintableRecord(rawRecord, parseRecord, kind, record.id);
-      const factory = getFactoryOrThrow();
-      const { generateReceiptPdf } = await import("./generate-pdf");
-      await generateReceiptPdf(renderReceipt(verified, factory), receiptFileName(kind, verified));
-    },
-  });
+  };
 }
 
 export async function downloadWeighmentReceipt({
   weighment,
   mode,
-}: DownloadWeighmentReceiptOptions): Promise<void> {
-  return executeReceiptPdfDownload<WeighmentReceiptData>({
-    kind: "weighment",
-    mode,
-    record: weighment,
-    parseRecord: (raw) => weighmentSchemaFor(mode).parse(raw),
-    renderReceipt: (verified, factory) => (
-      <WeighmentReceiptView weighment={verified} mode={mode} factory={factory} />
-    ),
+}: {
+  weighment: ReceiptRecordIdentity;
+  mode: OperationalMode;
+}): Promise<void> {
+  return runPdfPrintJob({
+    ...singleSlipMessages("weighment", weighment),
+    render: async () => {
+      const { verified, user, factory, generateReceiptPdf } = await loadPrintable(
+        "weighment",
+        mode,
+        [weighment],
+        parseWeighment(mode),
+      );
+      const printedAt = new Date();
+      await generateReceiptPdf(
+        <WeighmentReceiptView
+          weighment={verified[0]}
+          mode={mode}
+          factory={factory}
+          printedBy={user}
+          printedAt={printedAt.toISOString()}
+        />,
+        receiptFileName("weighment", verified[0], printedAt),
+      );
+    },
   });
 }
 
 export async function downloadEntryReceipt({
   entry,
   mode,
-}: DownloadEntryReceiptOptions): Promise<void> {
-  return executeReceiptPdfDownload<EntryReceiptData>({
-    kind: "entry",
-    mode,
-    record: entry,
-    parseRecord: (raw) => entrySchemaFor(mode).parse(raw),
-    renderReceipt: (verified, factory) => (
-      <EntryReceiptView entry={verified} mode={mode} factory={factory} />
-    ),
+}: {
+  entry: ReceiptRecordIdentity;
+  mode: OperationalMode;
+}): Promise<void> {
+  return runPdfPrintJob({
+    ...singleSlipMessages("entry", entry),
+    render: async () => {
+      const { verified, user, factory, generateReceiptPdf } = await loadPrintable(
+        "entry",
+        mode,
+        [entry],
+        parseEntry(mode),
+      );
+      const printedAt = new Date();
+      await generateReceiptPdf(
+        <EntryReceiptView
+          entry={verified[0]}
+          mode={mode}
+          factory={factory}
+          printedBy={user}
+          printedAt={printedAt.toISOString()}
+        />,
+        receiptFileName("entry", verified[0], printedAt),
+      );
+    },
   });
 }
 
 export async function downloadWeighmentsBatchReceipt({
   weighments,
   mode,
-}: DownloadWeighmentsBatchReceiptOptions): Promise<void> {
+}: {
+  weighments: ReceiptRecordIdentity[];
+  mode: OperationalMode;
+}): Promise<void> {
   if (weighments.length === 0) {
     return;
   }
@@ -132,31 +111,28 @@ export async function downloadWeighmentsBatchReceipt({
     readyDescription: `${weighments.length} weighment slip${pluralSuffix} saved to your downloads.`,
     errorFallback: "Failed to prepare the weighment slips.",
     render: async () => {
-      const [byId] = await Promise.all([
-        fetchRecordsById(
-          endpointFor("weighment", mode),
-          weighments.map((w) => w.id),
-        ),
-        rehydrateSession(),
-      ]);
-      const schema = weighmentSchemaFor(mode);
-      const verifiedItems: WeighmentReceiptData[] = weighments.map((w) => {
-        const rawRecord = byId.get(w.id);
-        if (!rawRecord) {
-          throw new Error(`${recordLabel("weighment", w.id)} could not be found.`);
-        }
-        return parsePrintableRecord(rawRecord, (raw) => schema.parse(raw), "weighment", w.id);
-      });
-
-      const factory = getFactoryOrThrow();
-      const { generateReceiptPdf } = await import("./generate-pdf");
+      const { verified, user, factory, generateReceiptPdf } = await loadPrintable(
+        "weighment",
+        mode,
+        weighments,
+        parseWeighment(mode),
+      );
+      // Every slip in the file carries the same printed time.
+      const printedAt = new Date();
       await generateReceiptPdf(
         <>
-          {verifiedItems.map((w) => (
-            <WeighmentReceiptView key={w.id} weighment={w} factory={factory} mode={mode} />
+          {verified.map((w) => (
+            <WeighmentReceiptView
+              key={w.id}
+              weighment={w}
+              factory={factory}
+              mode={mode}
+              printedBy={user}
+              printedAt={printedAt.toISOString()}
+            />
           ))}
         </>,
-        batchReceiptFileName(verifiedItems),
+        batchReceiptFileName(verified, printedAt),
       );
     },
   });

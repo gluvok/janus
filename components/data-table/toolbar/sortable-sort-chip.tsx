@@ -1,5 +1,4 @@
-import type { AppIcon } from "@/lib/icons";
-import * as React from "react";
+import type * as React from "react";
 import type { ColumnSort } from "@tanstack/react-table";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -12,25 +11,52 @@ import {
   Cancel01Icon,
   DragDropVerticalIcon,
 } from "@hugeicons/core-free-icons";
+import type { AppIcon } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
-interface SortableSortChipProps {
+const CHIP_CLASS =
+  "h-5 inline-flex items-center shrink-0 gap-1 rounded-full border pl-1 pr-1 text-2xs font-normal text-foreground select-none";
+
+interface SortChipContentProps {
   sortRule: ColumnSort;
   index: number;
   colTitle: string;
   colIcon?: AppIcon;
-  isDraggable: boolean;
-  onRemove: (columnId: string) => void;
+}
+
+/** The sort's position, column and direction, shared by the chip and its drag overlay. */
+function SortChipContent({ sortRule, index, colTitle, colIcon }: SortChipContentProps) {
+  return (
+    <>
+      <span className="size-3 shrink-0 rounded-full bg-primary text-primary-foreground font-semibold flex items-center justify-center text-3xs shadow-2xs select-none">
+        {index + 1}
+      </span>
+      {colIcon ? (
+        <HugeiconsIcon
+          icon={colIcon}
+          className="size-2.5 text-primary shrink-0"
+          data-icon="inline-start"
+        />
+      ) : null}
+      <span className="text-muted-foreground">{colTitle}:</span>
+      <HugeiconsIcon
+        icon={sortRule.desc ? ArrowDown01Icon : ArrowUp01Icon}
+        className="size-2.5 text-primary shrink-0"
+      />
+      <span className="font-medium">{sortRule.desc ? "Desc" : "Asc"}</span>
+    </>
+  );
 }
 
 export function SortableSortChip({
-  sortRule,
-  index,
-  colTitle,
-  colIcon,
   isDraggable,
   onRemove,
-}: SortableSortChipProps) {
+  ...content
+}: SortChipContentProps & {
+  isDraggable: boolean;
+  onRemove: (columnId: string) => void;
+}) {
+  const { sortRule, colTitle } = content;
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: sortRule.id,
     disabled: !isDraggable,
@@ -48,7 +74,8 @@ export function SortableSortChip({
       variant="outline"
       {...(isDraggable ? { ...attributes, ...listeners } : {})}
       className={cn(
-        "h-5 inline-flex items-center shrink-0 gap-1 rounded-full border border-primary/35 bg-primary/10 pl-1 pr-1 text-2xs font-normal text-foreground select-none transition-transform duration-200 ease-out hover:bg-primary/15",
+        CHIP_CLASS,
+        "border-primary/35 bg-primary/10 transition-transform duration-200 ease-out hover:bg-primary/15",
         isDraggable && "cursor-grab active:cursor-grabbing touch-none",
         isDragging && "opacity-30 border-dashed border-primary/40",
       )}
@@ -56,22 +83,7 @@ export function SortableSortChip({
       {isDraggable && (
         <HugeiconsIcon icon={DragDropVerticalIcon} className="size-2.5 text-primary/70 shrink-0" />
       )}
-      <span className="size-3 shrink-0 rounded-full bg-primary text-primary-foreground font-semibold flex items-center justify-center text-3xs shadow-2xs select-none">
-        {index + 1}
-      </span>
-      {colIcon ? (
-        <HugeiconsIcon
-          icon={colIcon}
-          className="size-2.5 text-primary shrink-0"
-          data-icon="inline-start"
-        />
-      ) : null}
-      <span className="text-muted-foreground">{colTitle}:</span>
-      <HugeiconsIcon
-        icon={sortRule.desc ? ArrowDown01Icon : ArrowUp01Icon}
-        className="size-2.5 text-primary shrink-0"
-      />
-      <span className="font-medium text-foreground">{sortRule.desc ? "Desc" : "Asc"}</span>
+      <SortChipContent {...content} />
       <Button
         type="button"
         variant="ghost"
@@ -88,39 +100,17 @@ export function SortableSortChip({
   );
 }
 
-export function SortChipOverlay({
-  sortRule,
-  index,
-  colTitle,
-  colIcon,
-}: {
-  sortRule: ColumnSort;
-  index: number;
-  colTitle: string;
-  colIcon?: AppIcon;
-}) {
+export function SortChipOverlay(props: SortChipContentProps) {
   return (
     <Badge
       variant="secondary"
-      className="h-5 inline-flex items-center shrink-0 gap-1 rounded-full border border-primary/50 bg-card/95 pl-1 pr-1 text-2xs font-normal text-foreground select-none cursor-grabbing shadow-md scale-105 touch-none"
+      className={cn(
+        CHIP_CLASS,
+        "border-primary/50 bg-card/95 cursor-grabbing shadow-md scale-105 touch-none",
+      )}
     >
       <HugeiconsIcon icon={DragDropVerticalIcon} className="size-2.5 text-primary/80 shrink-0" />
-      <span className="size-3 shrink-0 rounded-full bg-primary text-primary-foreground font-semibold flex items-center justify-center text-3xs shadow-2xs select-none">
-        {index + 1}
-      </span>
-      {colIcon ? (
-        <HugeiconsIcon
-          icon={colIcon}
-          className="size-2.5 text-primary shrink-0"
-          data-icon="inline-start"
-        />
-      ) : null}
-      <span className="text-muted-foreground">{colTitle}:</span>
-      <HugeiconsIcon
-        icon={sortRule.desc ? ArrowDown01Icon : ArrowUp01Icon}
-        className="size-2.5 text-primary shrink-0"
-      />
-      <span className="font-medium">{sortRule.desc ? "Desc" : "Asc"}</span>
+      <SortChipContent {...props} />
     </Badge>
   );
 }
