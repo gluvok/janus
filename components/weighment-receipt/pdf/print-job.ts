@@ -2,11 +2,14 @@ import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/utils";
 
 export async function runPdfPrintJob({
+  documentName = "Slip",
   preparingDescription,
   readyDescription,
   errorFallback,
   render,
 }: {
+  /** What is downloaded, in the toast titles. */
+  documentName?: string;
   preparingDescription: string;
   readyDescription: string;
   errorFallback: string;
@@ -14,7 +17,7 @@ export async function runPdfPrintJob({
 }): Promise<void> {
   toast.add({
     type: "info",
-    title: "Preparing Slip",
+    title: `Preparing ${documentName}`,
     description: preparingDescription,
   });
 
@@ -22,7 +25,7 @@ export async function runPdfPrintJob({
     await render();
     toast.add({
       type: "success",
-      title: "Slip Downloaded",
+      title: `${documentName} Downloaded`,
       description: readyDescription,
     });
   } catch (err) {

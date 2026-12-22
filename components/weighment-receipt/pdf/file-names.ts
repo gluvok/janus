@@ -2,7 +2,7 @@ import type { RecordKind } from "@/lib/record-kind";
 import type { ReceiptRecordIdentity } from "./load-records";
 
 /** Letters, digits and dashes only, so the name is valid on every filesystem. */
-function fileNamePart(value: string): string {
+export function fileNamePart(value: string): string {
   return value
     .replace(/\s+/g, "")
     .replace(/[^A-Za-z0-9-]+/g, "-")

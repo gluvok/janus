@@ -8,6 +8,7 @@ import { downloadFile } from "@/lib/download-file";
 export async function generateReceiptPdf(
   receiptElement: React.ReactElement,
   fileName: string,
+  subject = "Scale slip",
 ): Promise<void> {
   const offscreenContainer = document.createElement("div");
   offscreenContainer.style.position = "fixed";
@@ -40,7 +41,7 @@ export async function generateReceiptPdf(
     // PDF viewers show the title in place of the file name once it is opened.
     pdf.setProperties({
       title: fileName.replace(/\.pdf$/, ""),
-      subject: "Scale slip",
+      subject,
       creator: "Mesto Automations",
     });
     const pdfWidth = 210;

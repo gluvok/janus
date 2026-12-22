@@ -4,6 +4,7 @@ import type { User } from "@/lib/schemas/users";
 import { ReceiptPageFooter } from "../sections/page-footer";
 import type { PhotoItem } from "@/components/photos/types";
 import { ReceiptPhotos } from "../sections/photos";
+import { ReceiptPage } from "./receipt-page";
 
 interface CommonReceiptLayoutProps {
   photos: PhotoItem[];
@@ -49,11 +50,7 @@ export function CommonReceiptLayout({
         const currentStartIndex = pageIdx * photosPerPage;
 
         return (
-          <div
-            key={`receipt-page-${pageIdx + 1}`}
-            className="receipt-page bg-white text-[#1f241d] p-8 flex flex-col gap-4 font-sans text-xs relative box-border w-[794px] h-[1123px] min-h-[1123px] max-h-[1123px]"
-          >
-            <div className="absolute inset-x-0 top-0 h-[3px] bg-[#4a6741]" />
+          <ReceiptPage key={`receipt-page-${pageIdx + 1}`}>
             {isFirstPage ? (
               <>
                 {header}
@@ -76,7 +73,7 @@ export function CommonReceiptLayout({
               page={pageIdx + 1}
               totalPages={totalPages}
             />
-          </div>
+          </ReceiptPage>
         );
       })}
     </div>

@@ -6,7 +6,7 @@ import { ADMIN_PASSWORD, adminPanelRequest } from "./helpers/requests.ts";
 vi.mock("@/lib/supabase", () => ({ supabase: { rpc: vi.fn(), from: vi.fn() } }));
 vi.mock("argon2", () => ({ default: { hash: async (password: string) => `argon2:${password}` } }));
 
-const { POST } = await import("../app/api/quiet-harbor-gate/factories/route.ts");
+const { POST } = await import("../app/api/admin/factories/route.ts");
 
 const create = (body: unknown) => POST(adminPanelRequest("POST", "factories", body));
 

@@ -5,8 +5,8 @@ import { ADMIN_PASSWORD, adminPanelRequest } from "./helpers/requests.ts";
 
 vi.mock("@/lib/supabase", () => ({ supabase: { rpc: vi.fn(), from: vi.fn() } }));
 
-const { POST } = await import("../app/api/quiet-harbor-gate/factories/centers/route.ts");
-const { GET } = await import("../app/api/quiet-harbor-gate/factories/route.ts");
+const { POST } = await import("../app/api/admin/factories/centers/route.ts");
+const { GET } = await import("../app/api/admin/factories/route.ts");
 
 const add = (body: unknown, password?: string) =>
   POST(adminPanelRequest("POST", "factories/centers", body, password));
@@ -45,7 +45,7 @@ beforeEach(() => {
   vi.stubEnv("ADMIN_PANEL_PASSWORD", ADMIN_PASSWORD);
 });
 
-describe("POST /api/quiet-harbor-gate/factories/centers", () => {
+describe("POST /api/admin/factories/centers", () => {
   test("adds centers numbered after the existing ones, storing only key hashes", async () => {
     const inserted = mockDb({ existing: ["Center 1 of Acme", "Center 2 of Acme", "Main gate"] });
 
@@ -121,7 +121,7 @@ describe("POST /api/quiet-harbor-gate/factories/centers", () => {
   });
 });
 
-describe("GET /api/quiet-harbor-gate/factories", () => {
+describe("GET /api/admin/factories", () => {
   test("lists every factory with its center count", async () => {
     vi.mocked(supabase.from).mockImplementation((() => ({
       select: () => ({

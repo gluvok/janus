@@ -33,7 +33,7 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
     ]);
   if (factoryError) {
     internalError(
-      "[POST /api/quiet-harbor-gate/factories/centers] factory lookup failed",
+      "[POST /api/admin/factories/centers] factory lookup failed",
       factoryError,
     );
   }
@@ -42,7 +42,7 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
   }
   if (existingError) {
     internalError(
-      "[POST /api/quiet-harbor-gate/factories/centers] center lookup failed",
+      "[POST /api/admin/factories/centers] center lookup failed",
       existingError,
     );
   }
@@ -66,7 +66,7 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
         StatusCodes.CONFLICT,
       );
     }
-    internalError("[POST /api/quiet-harbor-gate/factories/centers] insert failed", error);
+    internalError("[POST /api/admin/factories/centers] insert failed", error);
   }
 
   const data: AddedCenters = {

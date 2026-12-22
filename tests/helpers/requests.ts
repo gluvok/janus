@@ -34,7 +34,7 @@ export const adminPanelRequest = (
   body?: unknown,
   password = ADMIN_PASSWORD,
 ) =>
-  sameOriginRequest(`/api/quiet-harbor-gate/${path}`, {
+  sameOriginRequest(`/api/admin/${path}`, {
     method,
     body,
     headers: { "x-admin-password": password },

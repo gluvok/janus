@@ -26,7 +26,7 @@ export const GET = handleAdminApiRoute(async () => {
     .order("name");
 
   if (error) {
-    internalError("[GET /api/quiet-harbor-gate/factories] list failed", error);
+    internalError("[GET /api/admin/factories] list failed", error);
   }
 
   const factories: AdminFactory[] = data.map(({ id, name, centers }) => ({
@@ -72,7 +72,7 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
         StatusCodes.CONFLICT,
       );
     }
-    internalError("[POST /api/quiet-harbor-gate/factories] create_factory failed", error);
+    internalError("[POST /api/admin/factories] create_factory failed", error);
   }
 
   const data: CreatedFactory = {

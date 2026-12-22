@@ -68,41 +68,41 @@ Search queries across data tables dynamically evaluate type-aware multi-column m
 
 ## API Routes
 
-| Method   | Endpoint                           | Description                                                                                                |
-| :------- | :--------------------------------- | :--------------------------------------------------------------------------------------------------------- |
-| `POST`   | `/api/auth/login`                  | Authenticate via username & password, issue a 7-day session cookie.                                        |
-| `POST`   | `/api/auth/logout`                 | Invalidate session in database and delete session cookie.                                                  |
-| `GET`    | `/api/users/me`                    | Retrieve live profile details and factory configuration for authenticated user.                            |
-| `PATCH`  | `/api/users/me`                    | Update profile details and password for current user.                                                      |
-| `GET`    | `/api/factories`                   | Retrieve factory configuration (served directly from memory session cache with 0 DB queries).              |
-| `PATCH`  | `/api/factories`                   | Update factory configuration for the authenticated user's factory.                                         |
-| `POST`   | `/api/factories/api-key`           | Regenerate the factory's `/api/v1` key (admins); returns the new key once, and the old one stops working.  |
-| `GET`    | `/api/centers`                     | List centers for authenticated factory (omits `api_key_hash` for security). Supports pagination & sorting. |
-| `PATCH`  | `/api/centers`                     | Update center details.                                                                                     |
-| `GET`    | `/api/dashboard`                   | Dashboard counts and chart series for a date range.                                                        |
-| `GET`    | `/api/entries/automatic`           | List automatic entries.                                                                                    |
-| `POST`   | `/api/entries/automatic`           | Device upload of an automatic entry with photos (center API key, `Idempotency-Key` header).                |
-| `PATCH`  | `/api/entries/automatic`           | Correct an automatic entry's vehicle plate.                                                                |
-| `POST`   | `/api/entries/automatic/void`      | Void an automatic entry.                                                                                   |
-| `GET`    | `/api/entries/manual`              | List manual entries.                                                                                       |
-| `POST`   | `/api/entries/manual`              | Record a manual entry with photos (multipart).                                                             |
-| `POST`   | `/api/entries/manual/void`         | Void a manual entry.                                                                                       |
-| `GET`    | `/api/weighments/automatic`        | List automatic weighments with stored generated fields (`gross`, `tare`, `net`, `type`).                   |
-| `PATCH`  | `/api/weighments/automatic`        | Correct an automatic weighment's vehicle plate.                                                            |
-| `POST`   | `/api/weighments/automatic/void`   | Void an automatic weighment.                                                                               |
-| `GET`    | `/api/weighments/manual`           | List manual weighments with creator relations.                                                             |
-| `POST`   | `/api/weighments/manual`           | Record a manual weighment with photos (multipart).                                                         |
-| `POST`   | `/api/weighments/manual/void`      | Void a manual weighment.                                                                                   |
-| `GET`    | `/api/changes/automatic`           | Change history of automatic entries and weighments.                                                        |
-| `GET`    | `/api/changes/manual`              | Change history of manual entries and weighments.                                                           |
-| `GET`    | `/api/users`                       | List staff users (Admin, Manager, Operator) for current factory.                                           |
-| `POST`   | `/api/users`                       | Create staff user accounts linked to current factory.                                                      |
-| `PATCH`  | `/api/users`                       | Update staff user accounts.                                                                                |
-| `DELETE` | `/api/users`                       | Hard-delete users (protected by `ON DELETE RESTRICT` against linked weighments/entries).                   |
-| `POST`   | `/api/support`                     | Send a support request.                                                                                    |
-| `GET`    | `/api/health`                      | Unauthenticated health check (`Cache-Control: no-store`).                                                  |
-| `POST`   | `/api/quiet-harbor-gate/verify`    | Check the onboarding panel password.                                                                       |
-| `POST`   | `/api/quiet-harbor-gate/factories` | Onboard a factory with its admin and centers (onboarding panel password).                                  |
+| Method   | Endpoint                         | Description                                                                                                |
+| :------- | :------------------------------- | :--------------------------------------------------------------------------------------------------------- |
+| `POST`   | `/api/auth/login`                | Authenticate via username & password, issue a 7-day session cookie.                                        |
+| `POST`   | `/api/auth/logout`               | Invalidate session in database and delete session cookie.                                                  |
+| `GET`    | `/api/users/me`                  | Retrieve live profile details and factory configuration for authenticated user.                            |
+| `PATCH`  | `/api/users/me`                  | Update profile details and password for current user.                                                      |
+| `GET`    | `/api/factories`                 | Retrieve factory configuration (served directly from memory session cache with 0 DB queries).              |
+| `PATCH`  | `/api/factories`                 | Update factory configuration for the authenticated user's factory.                                         |
+| `POST`   | `/api/factories/api-key`         | Regenerate the factory's `/api/v1` key (admins); returns the new key once, and the old one stops working.  |
+| `GET`    | `/api/centers`                   | List centers for authenticated factory (omits `api_key_hash` for security). Supports pagination & sorting. |
+| `PATCH`  | `/api/centers`                   | Update center details.                                                                                     |
+| `GET`    | `/api/dashboard`                 | Dashboard counts and chart series for a date range.                                                        |
+| `GET`    | `/api/entries/automatic`         | List automatic entries.                                                                                    |
+| `POST`   | `/api/entries/automatic`         | Device upload of an automatic entry with photos (center API key, `Idempotency-Key` header).                |
+| `PATCH`  | `/api/entries/automatic`         | Correct an automatic entry's vehicle plate.                                                                |
+| `POST`   | `/api/entries/automatic/void`    | Void an automatic entry.                                                                                   |
+| `GET`    | `/api/entries/manual`            | List manual entries.                                                                                       |
+| `POST`   | `/api/entries/manual`            | Record a manual entry with photos (multipart).                                                             |
+| `POST`   | `/api/entries/manual/void`       | Void a manual entry.                                                                                       |
+| `GET`    | `/api/weighments/automatic`      | List automatic weighments with stored generated fields (`gross`, `tare`, `net`, `type`).                   |
+| `PATCH`  | `/api/weighments/automatic`      | Correct an automatic weighment's vehicle plate.                                                            |
+| `POST`   | `/api/weighments/automatic/void` | Void an automatic weighment.                                                                               |
+| `GET`    | `/api/weighments/manual`         | List manual weighments with creator relations.                                                             |
+| `POST`   | `/api/weighments/manual`         | Record a manual weighment with photos (multipart).                                                         |
+| `POST`   | `/api/weighments/manual/void`    | Void a manual weighment.                                                                                   |
+| `GET`    | `/api/changes/automatic`         | Change history of automatic entries and weighments.                                                        |
+| `GET`    | `/api/changes/manual`            | Change history of manual entries and weighments.                                                           |
+| `GET`    | `/api/users`                     | List staff users (Admin, Manager, Operator) for current factory.                                           |
+| `POST`   | `/api/users`                     | Create staff user accounts linked to current factory.                                                      |
+| `PATCH`  | `/api/users`                     | Update staff user accounts.                                                                                |
+| `DELETE` | `/api/users`                     | Hard-delete users (protected by `ON DELETE RESTRICT` against linked weighments/entries).                   |
+| `POST`   | `/api/support`                   | Send a support request.                                                                                    |
+| `GET`    | `/api/health`                    | Unauthenticated health check (`Cache-Control: no-store`).                                                  |
+| `POST`   | `/api/admin/verify`              | Check the onboarding panel password.                                                                       |
+| `POST`   | `/api/admin/factories`           | Onboard a factory with its admin and centers (onboarding panel password).                                  |
 
 ---
 

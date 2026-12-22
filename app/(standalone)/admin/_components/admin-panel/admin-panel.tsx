@@ -1,17 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { Factory01Icon, PlusSignIcon } from "@hugeicons/core-free-icons";
+import { Factory01Icon, Invoice01Icon, PlusSignIcon } from "@hugeicons/core-free-icons";
 import { SegmentedToggle } from "@/components/layout/segmented-toggle";
 import type { AppIcon } from "@/lib/icons";
 import type { AddedCenters, CreatedFactory } from "@/lib/schemas/onboarding";
+import { cn } from "@/lib/utils";
 import { StandaloneCard } from "@/app/(standalone)/_components/standalone-card";
+import { QuoteStep } from "../quote/quote-step";
 import { AddCentersStep } from "./add-centers-step";
 import { CreateFactoryStep } from "./create-factory-step";
 import { CreatedStep } from "./created-step";
 import { PasswordStep } from "./password-step";
 
-type Mode = "factory" | "centers";
+type Mode = "factory" | "centers" | "quote";
 
 const MODE_OPTIONS: Array<{
   value: Mode;
@@ -30,6 +32,12 @@ const MODE_OPTIONS: Array<{
     label: "Add centers",
     icon: PlusSignIcon,
     description: "Adds centers to an existing factory, numbered after its current ones.",
+  },
+  {
+    value: "quote",
+    label: "Quote",
+    icon: Invoice01Icon,
+    description: "Makes a quotation PDF. Quotes aren't saved, so keep the downloaded file.",
   },
 ];
 
@@ -82,22 +90,24 @@ export function AdminPanel({ className }: { className?: string }) {
 
   const current = MODE_OPTIONS.find((option) => option.value === mode) ?? MODE_OPTIONS[0];
   return (
-    <StandaloneCard className={className} title={current.label} description={current.description}>
+    <StandaloneCard
+      className={cn(className, mode === "quote" && "max-w-2xl")}
+      title={current.label}
+      description={current.description}
+    >
       <div className="flex flex-col gap-4">
         <SegmentedToggle
           value={mode}
           onValueChange={setMode}
           options={MODE_OPTIONS}
-          ariaLabel="Onboarding workflow"
+          ariaLabel="Admin task"
           className="w-full"
           itemClassName="flex-1 text-xs"
           renderLabel={(option) => <span>{option.label}</span>}
         />
-        {mode === "factory" ? (
-          <CreateFactoryStep password={password} onCreated={setCreated} />
-        ) : (
-          <AddCentersStep password={password} onAdded={setAdded} />
-        )}
+        {mode === "factory" && <CreateFactoryStep password={password} onCreated={setCreated} />}
+        {mode === "centers" && <AddCentersStep password={password} onAdded={setAdded} />}
+        {mode === "quote" && <QuoteStep />}
       </div>
     </StandaloneCard>
   );

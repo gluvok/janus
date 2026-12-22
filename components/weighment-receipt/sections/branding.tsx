@@ -1,11 +1,14 @@
 import { cn } from "@/lib/utils";
 
-/** The logo beside the factory name; `compact` for continuation pages. */
+/**
+ * The logo beside the factory name, with Mesto's under it, or beside Mesto's name alone;
+ * `compact` for continuation pages.
+ */
 export function ReceiptBranding({
   factoryName,
   compact = false,
 }: {
-  factoryName: string;
+  factoryName?: string;
   compact?: boolean;
 }) {
   return (
@@ -24,16 +27,18 @@ export function ReceiptBranding({
             compact ? "text-xs" : "text-xl leading-tight",
           )}
         >
-          {factoryName}
+          {factoryName ?? "Mesto Automations"}
         </span>
-        <span
-          className={cn(
-            "font-heading font-semibold text-[#5f6558] whitespace-normal",
-            compact ? "text-2xs" : "text-xs leading-snug",
-          )}
-        >
-          Mesto Automations
-        </span>
+        {factoryName && (
+          <span
+            className={cn(
+              "font-heading font-semibold text-[#5f6558] whitespace-normal",
+              compact ? "text-2xs" : "text-xs leading-snug",
+            )}
+          >
+            Mesto Automations
+          </span>
+        )}
       </div>
     </div>
   );
