@@ -5,6 +5,7 @@ import { ConfirmActionDialog } from "@/components/dialogs/confirm-action-dialog"
 import { UnavailableActionDialog } from "@/components/dialogs/unavailable-action-dialog";
 import { toast } from "@/components/ui/toast";
 import { useUpdateFilterOptions } from "@/hooks/use-filter-options";
+import { countOf } from "@/lib/count-of";
 import { http } from "@/lib/http";
 import type { UserRow } from "@/lib/schemas/users";
 import { BlockedUsersList, type BlockedUser } from "./blocked-users-list";
@@ -50,8 +51,7 @@ export function DeleteUsersDialog({
 
   const users = target.kind === "single" ? [target.user] : target.users;
   const count = users.length;
-  const label =
-    target.kind === "single" ? "Delete User" : `Delete ${count} ${count === 1 ? "User" : "Users"}`;
+  const label = target.kind === "single" ? "Delete User" : `Delete ${countOf(count, "User")}`;
 
   const handleConfirm = async () => {
     const ids = users.map((u) => u.id);
@@ -67,7 +67,7 @@ export function DeleteUsersDialog({
         : {
             type: "success",
             title: "Users Deleted",
-            description: `Successfully deleted ${count} ${count === 1 ? "account" : "accounts"}.`,
+            description: `Successfully deleted ${countOf(count, "account")}.`,
           },
     );
     onSuccess();

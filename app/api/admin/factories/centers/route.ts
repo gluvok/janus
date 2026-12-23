@@ -32,19 +32,13 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
       supabase.from("centers").select("name").eq("factory_id", factoryId),
     ]);
   if (factoryError) {
-    internalError(
-      "[POST /api/admin/factories/centers] factory lookup failed",
-      factoryError,
-    );
+    internalError("[POST /api/admin/factories/centers] factory lookup failed", factoryError);
   }
   if (!factory) {
     throw new ServiceError("Factory not found.", StatusCodes.NOT_FOUND);
   }
   if (existingError) {
-    internalError(
-      "[POST /api/admin/factories/centers] center lookup failed",
-      existingError,
-    );
+    internalError("[POST /api/admin/factories/centers] center lookup failed", existingError);
   }
 
   const start = nextCenterNumber(

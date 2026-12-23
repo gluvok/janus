@@ -45,8 +45,6 @@ export function UsersDataTable() {
   const deleteDialog = useRetainedDialog<DeleteTarget>();
 
   const [accountOpen, setAccountOpen] = useState(false);
-  // Mounted on first open, so the account dialog's code isn't part of the page's first load.
-  const [accountMounted, setAccountMounted] = useState(false);
   const canManage = hasRoleAccess(currentUser?.role, RBAC_MATRIX.users.manage);
 
   const dataTable = useDataTable<UserRow>({
@@ -57,10 +55,7 @@ export function UsersDataTable() {
       currentUser,
       // Everyone, admins included, edits their own account in the account dialog.
       onEditUser: (user) => {
-        if (user.id === currentUser?.id) {
-          setAccountMounted(true);
-          setAccountOpen(true);
-        }
+        if (user.id === currentUser?.id) setAccountOpen(true);
         else editDialog.show(user);
       },
       onDeleteUser: (user) => deleteDialog.show({ kind: "single", user }),
@@ -124,13 +119,7 @@ export function UsersDataTable() {
         />
       )}
 
-      {accountMounted && (
-        <AccountDialog
-          open={accountOpen}
-          onOpenChange={setAccountOpen}
-          onSaved={dataTable.refresh}
-        />
-      )}
+      <AccountDialog open={accountOpen} onOpenChange={setAccountOpen} onSaved={dataTable.refresh} />
 
       {deleteDialog.value && (
         <DeleteUsersDialog

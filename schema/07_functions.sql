@@ -342,8 +342,15 @@ BEGIN
 
     IF v_candidate_id IS NOT NULL THEN
       -- trg_automatic_weighments_auto_populate computes gross/tare/type and syncs entry types
+      -- The earlier reading is the in entry. created_at is when it was taken, which for a scale
+      -- that was offline is not the order the readings arrived in.
       INSERT INTO public.automatic_weighments (in_entry_id, out_entry_id)
-      VALUES (LEAST(v_id, v_candidate_id), GREATEST(v_id, v_candidate_id))
+      SELECT p.ids[1], p.ids[2]
+      FROM (
+        SELECT array_agg(e.id ORDER BY e.created_at, e.id) AS ids
+        FROM public.automatic_entries e
+        WHERE e.id IN (v_id, v_candidate_id)
+      ) p
       RETURNING id INTO v_weighment_id;
       v_created_ids := v_created_ids || v_weighment_id;
     END IF;
@@ -778,28 +785,18 @@ BEGIN
     RETURN v_replay;
   END IF;
 
-  IF v_vehicle_number = 'NO_PLATE_DETECTED' THEN
-    INSERT INTO public.automatic_entries (center_id, vehicle_number, weight, images, idempotency_key, type)
-    VALUES (p_center_id, v_vehicle_number, p_weight, p_images, p_idempotency_key, 'in'::entry_type)
-    RETURNING id INTO v_entry_id;
-
-    RETURN jsonb_build_object(
-      'entry_id', v_entry_id,
-      'type', 'in'::entry_type,
-      'weighment_id', NULL,
-      'created', true
-    );
+  -- Unread plates are never paired with each other.
+  IF v_vehicle_number <> 'NO_PLATE_DETECTED' THEN
+    SELECT e.id
+    INTO v_candidate_id
+    FROM public.automatic_entries e
+    JOIN public.centers c ON c.id = e.center_id
+    WHERE c.factory_id = v_factory_id
+      AND e.vehicle_number = v_vehicle_number
+      AND e.type <> 'void'::entry_type
+    ORDER BY e.id DESC
+    LIMIT 1;
   END IF;
-
-  SELECT e.id
-  INTO v_candidate_id
-  FROM public.automatic_entries e
-  JOIN public.centers c ON c.id = e.center_id
-  WHERE c.factory_id = v_factory_id
-    AND e.vehicle_number = v_vehicle_number
-    AND e.type <> 'void'::entry_type
-  ORDER BY e.id DESC
-  LIMIT 1;
 
   v_is_out := v_candidate_id IS NOT NULL AND NOT EXISTS (
     SELECT 1
@@ -820,8 +817,15 @@ BEGIN
 
   IF v_is_out THEN
     -- trg_automatic_weighments_auto_populate computes gross/tare/type and syncs entry types
+    -- The earlier reading is the in entry. created_at is when it was taken, which for a scale
+    -- that was offline is not the order the readings arrived in.
     INSERT INTO public.automatic_weighments (in_entry_id, out_entry_id)
-    VALUES (v_candidate_id, v_entry_id)
+    SELECT p.ids[1], p.ids[2]
+    FROM (
+      SELECT array_agg(e.id ORDER BY e.created_at, e.id) AS ids
+      FROM public.automatic_entries e
+      WHERE e.id IN (v_entry_id, v_candidate_id)
+    ) p
     RETURNING id INTO v_weighment_id;
   END IF;
 

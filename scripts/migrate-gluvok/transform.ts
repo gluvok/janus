@@ -5,6 +5,7 @@
 
 import { newApiKey, sha256Hex } from "../../lib/auth/hash.ts";
 import { type EntryType, NO_PLATE_DETECTED } from "../../lib/schemas/entries/schemas.ts";
+import { usernameSchema } from "../../lib/schemas/users.ts";
 import { apiKeySchema, normalizeVehicleNumber } from "../../lib/validation/helpers.ts";
 import { uuidv7At } from "../crypto.ts";
 import type {
@@ -34,12 +35,31 @@ export function transform(gluvok: GluvokData, options: TransformOptions): Transf
   const newCenterKeys: TransformResult["newCenterKeys"] = [];
   const imagePaths = new Set<string>();
 
-  const factories = gluvok.factories.map((f) => {
+  const hardwareUserIds = new Set(
+    gluvok.users.filter((u) => u.role === "hardware").map((u) => u.id),
+  );
+  // janus has no soft delete: a deleted row is left out, or locked if a migrated row references it
+  const manualCreatorIds = new Set(
+    gluvok.entries.filter((e) => !hardwareUserIds.has(e.created_by)).map((e) => e.created_by),
+  );
+  const janusUsers = gluvok.users.flatMap(({ role, ...u }) =>
+    role === "hardware" ? [] : [{ ...u, role }],
+  );
+  const keptUsers = janusUsers.filter((u) => !u.deleted_at || manualCreatorIds.has(u.id));
+  const usedCenterIds = new Set(gluvok.entries.map((e) => e.center_id));
+  const keptCenters = gluvok.centers.filter((c) => !c.deleted_at || usedCenterIds.has(c.id));
+  const usedFactoryIds = new Set([...keptUsers, ...keptCenters].map((row) => row.factory_id));
+  const keptFactories = gluvok.factories.filter((f) => !f.deleted_at || usedFactoryIds.has(f.id));
+
+  const factories = keptFactories.map((f) => {
     if (!nameOk(f.name)) errors.push(`factory ${f.id}: name "${f.name}" is not 3-50 characters`);
     // Hashing the existing key keeps it working for the factory's API clients, but only if
     // /api/v1 would accept it; it trims the key before hashing, so the hash is of the trimmed key.
     let apiKey = f.api_key?.trim() ?? "";
-    if (apiKey === "") {
+    if (f.deleted_at) {
+      // A key nobody has: gluvok refuses a deleted factory's key, so it must not work here.
+      apiKey = newApiKey();
+    } else if (apiKey === "") {
       apiKey = newApiKey();
       newFactoryKeys.push({ factoryId: f.id, apiKey });
     } else if (!apiKeySchema.safeParse(apiKey).success) {
@@ -58,7 +78,7 @@ export function transform(gluvok: GluvokData, options: TransformOptions): Transf
   });
 
   const seenCenterNames = new Set<string>();
-  const centers = gluvok.centers.map((c) => {
+  const centers = keptCenters.map((c) => {
     if (!nameOk(c.name)) errors.push(`center ${c.id}: name "${c.name}" is not 3-50 characters`);
     const key = `${c.factory_id}|${c.name}`;
     if (seenCenterNames.has(key)) {
@@ -66,7 +86,7 @@ export function transform(gluvok: GluvokData, options: TransformOptions): Transf
     }
     seenCenterNames.add(key);
     const rawKey = newApiKey();
-    newCenterKeys.push({ centerId: c.id, centerName: c.name, apiKey: rawKey });
+    if (!c.deleted_at) newCenterKeys.push({ centerId: c.id, centerName: c.name, apiKey: rawKey });
     return {
       id: c.id,
       factory_id: c.factory_id,
@@ -77,23 +97,12 @@ export function transform(gluvok: GluvokData, options: TransformOptions): Transf
     };
   });
 
-  const hardwareUserIds = new Set(
-    gluvok.users.filter((u) => u.role === "hardware").map((u) => u.id),
-  );
   const users: JanusData["users"] = [];
-  // janus has no soft delete: a deleted user is left out, or locked if manual entries reference it
-  const manualCreatorIds = new Set(
-    gluvok.entries.filter((e) => !hardwareUserIds.has(e.created_by)).map((e) => e.created_by),
-  );
-  let skippedDeletedUsers = 0;
-  for (const u of gluvok.users) {
-    if (u.role === "hardware") continue;
-    if (u.deleted_at && !manualCreatorIds.has(u.id)) {
-      skippedDeletedUsers++;
-      continue;
-    }
+  for (const u of keptUsers) {
     if (!nameOk(u.username)) {
       errors.push(`user ${u.id}: username "${u.username}" is not 3-50 characters`);
+    } else if (!u.deleted_at && usernameSchema.safeParse(u.username).data !== u.username) {
+      errors.push(`user ${u.id}: username "${u.username}" is not one the login form accepts`);
     }
     if (!nameOk(u.name)) errors.push(`user ${u.id}: name "${u.name}" is not 3-50 characters`);
     users.push({
@@ -119,8 +128,8 @@ export function transform(gluvok: GluvokData, options: TransformOptions): Transf
   for (const e of gluvok.entries) {
     const automatic = isAutomatic(e);
     let plate = normalizeVehicleNumber(e.vehicle_number);
-    if (automatic && (plate === "" || plate === NO_PLATE_DETECTED)) plate = NO_PLATE_DETECTED;
-    if (plate !== NO_PLATE_DETECTED && (plate.length < 8 || plate.length > 11)) {
+    if (automatic && plate === "") plate = NO_PLATE_DETECTED;
+    if (!(automatic && plate === NO_PLATE_DETECTED) && (plate.length < 8 || plate.length > 11)) {
       errors.push(
         `entry ${e.id} (${automatic ? "automatic" : "manual"}): plate "${e.vehicle_number}" is not 8-11 characters after normalizing`,
       );
@@ -183,6 +192,15 @@ export function transform(gluvok: GluvokData, options: TransformOptions): Transf
       return options.janusImageUrl(path);
     });
 
+  // In janus a live automatic entry with updated_at after created_at has had its one plate
+  // correction. gluvok also moves updated_at on approval, so keep it only for a changed plate.
+  const automaticUpdatedAt = (e: GluvokEntry) => {
+    if (entryType.get(e.id) === "void") return e.updated_at;
+    if (e.detected_vehicle_number === null) return e.created_at;
+    const detected = normalizeVehicleNumber(e.detected_vehicle_number) || NO_PLATE_DETECTED;
+    return detected === plateById.get(e.id) ? e.created_at : e.updated_at;
+  };
+
   const automaticEntries: JanusData["automatic_entries"] = [];
   const manualEntries: JanusData["manual_entries"] = [];
   for (const e of gluvok.entries) {
@@ -197,7 +215,11 @@ export function transform(gluvok: GluvokData, options: TransformOptions): Transf
       updated_at: e.updated_at,
     };
     if (isAutomatic(e)) {
-      automaticEntries.push({ ...common, idempotency_key: uuidv7At(e.created_at) });
+      automaticEntries.push({
+        ...common,
+        updated_at: automaticUpdatedAt(e),
+        idempotency_key: uuidv7At(e.created_at),
+      });
     } else {
       manualEntries.push({ ...common, creator_id: e.created_by });
     }
@@ -216,7 +238,13 @@ export function transform(gluvok: GluvokData, options: TransformOptions): Transf
     imagePaths: [...imagePaths],
     newFactoryKeys,
     newCenterKeys,
-    skippedDeletedUsers,
+    skippedDeleted: {
+      factories: gluvok.factories.length - keptFactories.length,
+      centers: gluvok.centers.length - keptCenters.length,
+      users: janusUsers.length - keptUsers.length,
+    },
+    lockedFactoryIds: keptFactories.filter((f) => f.deleted_at).map((f) => f.id),
+    lockedCenterIds: keptCenters.filter((c) => c.deleted_at).map((c) => c.id),
     errors,
   };
 }

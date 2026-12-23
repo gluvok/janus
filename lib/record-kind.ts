@@ -6,8 +6,6 @@ export const RECORD_KIND_META = {
 
 export type RecordKind = keyof typeof RECORD_KIND_META;
 
-export type RecordLabel = (typeof RECORD_KIND_META)[RecordKind]["label"];
-
 /** e.g. "Entry #12". */
 export const recordLabel = (kind: RecordKind, id: number | string) =>
   `${RECORD_KIND_META[kind].label} #${id}`;

@@ -1,13 +1,27 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { AuthError, SESSION_COOKIE_NAME, getAuthSession, sha256Hex } from "../lib/auth/index.ts";
+import {
+  AuthError,
+  SESSION_COOKIE_NAME,
+  getAuthSession,
+  getSessionUser,
+  sha256Hex,
+} from "../lib/auth/index.ts";
+import { sampleFactory, sampleUser } from "./validation/fixtures.ts";
 
-const { lookedUpHashes } = vi.hoisted(() => ({ lookedUpHashes: [] as string[] }));
+const { lookedUpHashes, lookup } = vi.hoisted(() => ({
+  lookedUpHashes: [] as string[],
+  // Every session lookup misses unless a test sets the row.
+  lookup: { data: null as unknown, error: null },
+}));
 
-// Every session lookup misses; the test only watches which token hash was asked for.
+// Outside a request there is nothing to run the expired session's cleanup after.
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: vi.fn(),
+}));
 vi.mock("@/lib/supabase", async () => ({
-  supabase: (await import("./helpers/supabase.ts")).sessionLookupClient(
-    { data: null, error: null },
-    (_column, hash) => lookedUpHashes.push(hash as string),
+  supabase: (await import("./helpers/supabase.ts")).sessionLookupClient(lookup, (_column, hash) =>
+    lookedUpHashes.push(hash as string),
   ),
 }));
 
@@ -16,6 +30,7 @@ const requestWithCookie = (cookie?: string) =>
 
 beforeEach(() => {
   lookedUpHashes.length = 0;
+  lookup.data = null;
 });
 
 test("the session token is read out of the Cookie header and URL-decoded", async () => {
@@ -32,4 +47,19 @@ test("a request without the session cookie is unauthorized without a lookup", as
     });
   }
   expect(lookedUpHashes).toEqual([]);
+});
+
+const sessionRow = (expiresInMs: number) => ({
+  expires_at: new Date(Date.now() + expiresInMs).toISOString(),
+  user: { ...sampleUser, factory: sampleFactory },
+});
+
+test("an expired session is refused even while its row still exists", async () => {
+  lookup.data = sessionRow(-1000);
+  expect(await getSessionUser("token")).toBeNull();
+});
+
+test("a live session returns its user and factory", async () => {
+  lookup.data = sessionRow(60_000);
+  expect(await getSessionUser("token")).toEqual({ user: sampleUser, factory: sampleFactory });
 });

@@ -1,3 +1,4 @@
+import { countOf } from "@/lib/count-of";
 import type { OperationalMode } from "@/lib/rbac";
 import { RECORD_KIND_META, type RecordKind } from "@/lib/record-kind";
 import {
@@ -32,6 +33,33 @@ function singleSlipMessages(kind: RecordKind, record: ReceiptRecordIdentity) {
   };
 }
 
+/** Saves one PDF with a slip for each weighment. */
+async function renderWeighmentSlips(weighments: ReceiptRecordIdentity[], mode: OperationalMode) {
+  const { verified, user, factory, generateReceiptPdf } = await loadPrintable(
+    "weighment",
+    mode,
+    weighments,
+    parseWeighment(mode),
+  );
+  // Every slip in the file carries the same printed time.
+  const printedAt = new Date();
+  await generateReceiptPdf(
+    <>
+      {verified.map((w) => (
+        <WeighmentReceiptView
+          key={w.id}
+          weighment={w}
+          factory={factory}
+          mode={mode}
+          printedBy={user}
+          printedAt={printedAt.toISOString()}
+        />
+      ))}
+    </>,
+    batchReceiptFileName(verified, printedAt),
+  );
+}
+
 export async function downloadWeighmentReceipt({
   weighment,
   mode,
@@ -41,25 +69,7 @@ export async function downloadWeighmentReceipt({
 }): Promise<void> {
   return runPdfPrintJob({
     ...singleSlipMessages("weighment", weighment),
-    render: async () => {
-      const { verified, user, factory, generateReceiptPdf } = await loadPrintable(
-        "weighment",
-        mode,
-        [weighment],
-        parseWeighment(mode),
-      );
-      const printedAt = new Date();
-      await generateReceiptPdf(
-        <WeighmentReceiptView
-          weighment={verified[0]}
-          mode={mode}
-          factory={factory}
-          printedBy={user}
-          printedAt={printedAt.toISOString()}
-        />,
-        receiptFileName("weighment", verified[0], printedAt),
-      );
-    },
+    render: () => renderWeighmentSlips([weighment], mode),
   });
 }
 
@@ -105,35 +115,11 @@ export async function downloadWeighmentsBatchReceipt({
     return;
   }
 
-  const pluralSuffix = weighments.length > 1 ? "s" : "";
+  const slips = countOf(weighments.length, "weighment slip");
   return runPdfPrintJob({
-    preparingDescription: `Preparing ${weighments.length} weighment slip${pluralSuffix}...`,
-    readyDescription: `${weighments.length} weighment slip${pluralSuffix} saved to your downloads.`,
+    preparingDescription: `Preparing ${slips}...`,
+    readyDescription: `${slips} saved to your downloads.`,
     errorFallback: "Failed to prepare the weighment slips.",
-    render: async () => {
-      const { verified, user, factory, generateReceiptPdf } = await loadPrintable(
-        "weighment",
-        mode,
-        weighments,
-        parseWeighment(mode),
-      );
-      // Every slip in the file carries the same printed time.
-      const printedAt = new Date();
-      await generateReceiptPdf(
-        <>
-          {verified.map((w) => (
-            <WeighmentReceiptView
-              key={w.id}
-              weighment={w}
-              factory={factory}
-              mode={mode}
-              printedBy={user}
-              printedAt={printedAt.toISOString()}
-            />
-          ))}
-        </>,
-        batchReceiptFileName(verified, printedAt),
-      );
-    },
+    render: () => renderWeighmentSlips(weighments, mode),
   });
 }

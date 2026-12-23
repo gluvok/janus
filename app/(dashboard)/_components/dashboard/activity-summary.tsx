@@ -29,6 +29,8 @@ const ChartPanel = dynamic(
  * the weighments they formed. Defaults to today.
  */
 export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
+  // The range reads the clock: memoized, "Today" would stay on the day the page was opened.
+  "use no memo";
   // The chosen days last for this browser tab, reloads included. No days means today.
   const from = useDashboardRangeStore((state) => state.from);
   const to = useDashboardRangeStore((state) => state.to);

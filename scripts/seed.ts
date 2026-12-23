@@ -6,6 +6,7 @@
  * 3. Centers for the new factory with dedicated API keys
  */
 
+import crypto from "node:crypto";
 import argon2 from "argon2";
 import { SUPABASE_URL, supabase } from "./supabase.ts";
 import { newApiKey, sha256Hex } from "../lib/auth/hash.ts";
@@ -64,6 +65,8 @@ async function main() {
   const factoryName = args.factory ?? `Factory ${nextFactoryNum}`;
   const adminUsername = `admin${nextAdminNum}`;
   const adminName = `Admin ${factoryName}`;
+  // Usernames are easy to guess, so a fixed default password would let anyone sign in.
+  const adminPassword = args.admin_password ?? crypto.randomBytes(12).toString("base64url");
 
   console.log(
     `  • Existing Factories: ${existingFactories.length} → Next Factory: '${factoryName}'`,
@@ -84,7 +87,7 @@ async function main() {
     p_api_key_hash: sha256Hex(newApiKey()),
     p_admin_username: adminUsername,
     p_admin_name: adminName,
-    p_admin_password_hash: await argon2.hash(args.admin_password),
+    p_admin_password_hash: await argon2.hash(adminPassword),
     p_centers: centers.map((center) => ({
       name: center.name,
       api_key_hash: sha256Hex(center.api_key),
@@ -111,7 +114,7 @@ async function main() {
   console.log(
     `  • Factory:   ${factory.name} (ID: ${factory.id}, receipt images per row: ${args.receipt_images_per_row})`,
   );
-  console.log(`  • Admin:     ${adminUsername} / ${args.admin_password}`);
+  console.log(`  • Admin:     ${adminUsername} / ${adminPassword}`);
   console.log("  • Centers & Scale API Keys:");
   for (const center of centers) {
     console.log(`    - ${center.name} ➜ API Key: ${center.api_key}`);

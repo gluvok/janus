@@ -4,12 +4,6 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { PhotoStrip } from "@/components/photos/photo-strip";
 
-globalThis.ResizeObserver ??= class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-};
-
 beforeEach(() => {
   vi.useFakeTimers();
 });

@@ -17,6 +17,7 @@ function entry(id: number, overrides: Partial<GluvokEntry> = {}): GluvokEntry {
   return {
     id,
     vehicle_number: "od 02 ab-1234",
+    detected_vehicle_number: null,
     weight: 1000,
     status: "approved",
     center_id: 1,
@@ -39,9 +40,12 @@ function data(overrides: Partial<GluvokData> = {}): GluvokData {
         api_key: null,
         created_at: T,
         updated_at: T,
+        deleted_at: null,
       },
     ],
-    centers: [{ id: 1, name: "Center", factory_id: 1, created_at: T, updated_at: T }],
+    centers: [
+      { id: 1, name: "Center", factory_id: 1, created_at: T, updated_at: T, deleted_at: null },
+    ],
     users: [
       {
         id: 10,
@@ -96,7 +100,69 @@ describe("migrate-gluvok transform", () => {
     expect(result.data.users.map((u) => u.id)).toEqual([10, 31]);
     expect(result.data.users[1].password_hash).toBe(LOCKED_PASSWORD_HASH);
     expect(result.data.users[0]).not.toHaveProperty("deleted_at");
-    expect(result.skippedDeletedUsers).toBe(1);
+    expect(result.skippedDeleted.users).toBe(1);
+  });
+
+  it("leaves out deleted factories and centers nothing references and disables the rest", () => {
+    const { factories, centers } = data();
+    const key = "0123456789abcdef".repeat(4);
+    const deletedFactory = { ...factories[0], api_key: key, deleted_at: T };
+    const deletedCenter = { ...centers[0], deleted_at: T };
+    const result = transform(
+      data({
+        factories: [
+          ...factories,
+          { ...deletedFactory, id: 2, name: "Unused" },
+          { ...deletedFactory, id: 3, name: "Used" },
+        ],
+        centers: [
+          ...centers,
+          { ...deletedCenter, id: 2, name: "Unused" },
+          { ...deletedCenter, id: 3, name: "Used", factory_id: 3 },
+        ],
+        entries: [entry(1, { center_id: 3 })],
+      }),
+      options,
+    );
+    expect(result.errors).toEqual([]);
+    expect(result.data.factories.map((f) => f.id)).toEqual([1, 3]);
+    expect(result.data.centers.map((c) => c.id)).toEqual([1, 3]);
+    expect(result.data.factories[1].api_key_hash).not.toBe(sha256Hex(key));
+    expect(result.newFactoryKeys.map((k) => k.factoryId)).toEqual([1]);
+    expect(result.newCenterKeys.map((k) => k.centerId)).toEqual([1]);
+    expect(result.skippedDeleted).toEqual({ factories: 1, centers: 1, users: 0 });
+    expect(result.lockedFactoryIds).toEqual([3]);
+    expect(result.lockedCenterIds).toEqual([3]);
+  });
+
+  it("marks an automatic entry as corrected only if its plate was changed", () => {
+    const later = "2026-01-01T10:05:00.000+00:00";
+    const automatic = (id: number, overrides: Partial<GluvokEntry> = {}) =>
+      entry(id, {
+        created_by: 20,
+        updated_at: later,
+        detected_vehicle_number: "OD02AB1234",
+        ...overrides,
+      });
+    const result = transform(
+      data({
+        entries: [
+          automatic(1), // only approved
+          automatic(2, { detected_vehicle_number: "OD02AB1235" }), // corrected
+          automatic(3, { detected_vehicle_number: "" }), // unread, then typed in
+          automatic(4, { detected_vehicle_number: null }), // nothing to compare
+          automatic(5, { status: "rejected" }), // void
+        ],
+      }),
+      options,
+    );
+    expect(result.data.automatic_entries.map((e) => e.updated_at)).toEqual([
+      T,
+      later,
+      later,
+      T,
+      later,
+    ]);
   });
 
   it("locks with a valid hash that no password matches", async () => {
@@ -112,6 +178,23 @@ describe("migrate-gluvok transform", () => {
     );
     expect(result.data.manual_entries[0].vehicle_number).toBe("OD02AB1234");
     expect(result.errors).toEqual([expect.stringContaining("entry 2 (manual)")]);
+  });
+
+  it("accepts a missing plate only from the cameras", () => {
+    const noPlate = { vehicle_number: "NO_PLATE_DETECTED" };
+    const result = transform(
+      data({ entries: [entry(1, { ...noPlate, created_by: 20 }), entry(2, noPlate)] }),
+      options,
+    );
+    expect(result.errors).toEqual([expect.stringContaining("entry 2 (manual)")]);
+  });
+
+  it.each(["Ramesh K", "Operator"])("fails on a username that can't sign in: %s", (username) => {
+    const [operator, scale] = data().users;
+    const result = transform(data({ users: [{ ...operator, username }, scale] }), options);
+    expect(result.errors).toEqual([
+      `user 10: username "${username}" is not one the login form accepts`,
+    ]);
   });
 
   it("splits entries by hardware creator and fails on a mixed pair", () => {
@@ -186,9 +269,8 @@ describe("migrate-gluvok transform", () => {
     const result = transform(data(), options);
     expect(result.data.factories[0].receipt_images_per_row).toBe(2);
     expect(result.newFactoryKeys[0].apiKey).toMatch(/^[a-f0-9]{64}$/);
-    expect(result.data.factories[0].api_key_hash).toMatch(/^[a-f0-9]{64}$/);
-    expect(result.data.centers[0].api_key_hash).toMatch(/^[a-f0-9]{64}$/);
-    expect(result.data.centers[0].api_key_hash).not.toBe(result.newCenterKeys[0].apiKey);
+    expect(result.data.factories[0].api_key_hash).toBe(sha256Hex(result.newFactoryKeys[0].apiKey));
+    expect(result.data.centers[0].api_key_hash).toBe(sha256Hex(result.newCenterKeys[0].apiKey));
   });
 
   it("keeps an existing factory key by storing its SHA-256 hash", () => {

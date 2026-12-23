@@ -88,7 +88,9 @@ export function SortableSortChip({
         type="button"
         variant="ghost"
         size="icon-xs"
-        onPointerDown={(e) => e.stopPropagation()}
+        // Kept from the chip's drag sensors, which would swallow the click or key press.
+        onMouseDown={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
         onTouchStart={(e) => e.stopPropagation()}
         onClick={() => onRemove(sortRule.id)}
         className="size-3 rounded-full p-0 text-primary/70 hover:bg-primary/20 hover:text-primary"

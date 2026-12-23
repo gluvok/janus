@@ -8,13 +8,11 @@ export function ChartPanelHeader({
   icon,
   total,
   netTotal,
-  showNet,
 }: {
   title: string;
   icon: AppIcon;
   total: number | null;
   netTotal?: number | null;
-  showNet: boolean;
 }) {
   return (
     <div className="flex items-end justify-between gap-4 border-b border-border bg-muted/60 px-4 py-2.5">
@@ -27,11 +25,11 @@ export function ChartPanelHeader({
           {total === null ? "–" : formatNumber(total)}
         </span>
       </div>
-      {showNet && (
+      {netTotal !== undefined && (
         <div className="flex flex-col items-end">
           <span className="text-xs font-medium text-muted-foreground">Net weight</span>
           <span className="font-heading text-lg font-semibold tracking-tight text-foreground tabular-nums">
-            {netTotal == null ? "–" : formatNumber(netTotal)}
+            {netTotal === null ? "–" : formatNumber(netTotal)}
             <span className="ml-1 text-xs font-normal text-muted-foreground">kg</span>
           </span>
         </div>

@@ -54,9 +54,9 @@ export async function uploadEntryImages(factoryId: number, files: File[]): Promi
 }
 
 /**
- * Uploads each group of photos, then runs `write` with their URLs, one list per group. If any
- * upload or `write` throws, every photo uploaded here is removed, so a failed request leaves no
- * orphaned photos behind.
+ * Uploads each group of photos, then runs `write` with their URLs, one list per group. If an
+ * upload fails or the database rejects the write, every photo uploaded here is removed. When the
+ * database's answer is lost they are kept: an orphaned photo is better than an entry without one.
  */
 export async function withUploadedImages<T>(
   factoryId: number,
@@ -67,12 +67,18 @@ export async function withUploadedImages<T>(
     groups.map((files) => uploadEntryImages(factoryId, files)),
   );
   const urls = results.map((result) => (result.status === "fulfilled" ? result.value : []));
+  const failure = results.find((result) => result.status === "rejected");
+  if (failure) {
+    await removeEntryImages(urls.flat());
+    throw failure.reason;
+  }
   try {
-    const failure = results.find((result) => result.status === "rejected");
-    if (failure) throw failure.reason;
     return await write(urls);
   } catch (err: unknown) {
-    await removeEntryImages(urls.flat());
+    // A database error without a code means its answer never arrived, so the row may be saved.
+    const cause =
+      err instanceof ServiceError ? (err.cause as { code?: string } | undefined) : undefined;
+    if (!cause || cause.code) await removeEntryImages(urls.flat());
     throw err;
   }
 }

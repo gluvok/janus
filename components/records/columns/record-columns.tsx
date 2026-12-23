@@ -94,7 +94,6 @@ export function createRecordActionsColumn<TRecord extends RecordBase>(
       editLabel: "Correct Plate",
       disableEdit: meta.canCorrectPlate ? !meta.canCorrectPlate(record) : false,
       onVoid: () => meta.onVoid(record),
-      voidLabel: "Mark as Void",
       voidDisabled: !meta.canVoid || isRetired || (config.isLinked?.(record) ?? false),
       onViewChanges: record.changes.length > 0 ? () => meta.onViewChanges(record) : undefined,
     };

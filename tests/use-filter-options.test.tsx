@@ -7,6 +7,7 @@ import {
   useUpdateFilterOptions,
 } from "@/hooks/use-filter-options";
 import { http } from "@/lib/http";
+import { queryKeys } from "@/lib/query-keys";
 import { newQueryClient, renderHookWithClient } from "./helpers/query-client.tsx";
 
 vi.mock("@/lib/http", () => ({ http: { get: vi.fn() } }));
@@ -93,11 +94,12 @@ test("saved records patch the cached list in name order without fetching again",
 });
 
 test("a list that isn't cached yet is left alone", () => {
-  const { result } = renderHookWithClient(() => useUpdateFilterOptions("users"));
+  const client = newQueryClient();
+  const { result } = renderHookWithClient(() => useUpdateFilterOptions("users"), client);
 
   act(() => result.current.upsert({ id: 8, name: "Zoya" }));
 
-  expect(requestsFor("users")).toBe(0);
+  expect(client.getQueryData(queryKeys.filterOptions("users"))).toBeUndefined();
 });
 
 test("a page opened later shows the last lists at once and refreshes them quietly", async () => {

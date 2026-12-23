@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { Login01Icon } from "@hugeicons/core-free-icons";
 import {
   FormField,
@@ -31,6 +32,7 @@ export function LoginForm() {
     control,
     handleSubmit,
     setError,
+    reset,
     formState: { isSubmitting, isSubmitSuccessful },
   } = useForm({
     resolver: zodResolver(loginSchema),
@@ -38,6 +40,10 @@ export function LoginForm() {
   });
   // Stays busy after a successful sign-in, until the next page has replaced this one.
   const isBusy = isSubmitting || isSubmitSuccessful;
+
+  // Next keeps this page mounted but hidden after sign-in: without the reset, the form would come
+  // back busy and with the old password when the session expires.
+  useEffect(() => () => reset(), [reset]);
 
   const onSubmit = async (values: LoginInput) => {
     try {

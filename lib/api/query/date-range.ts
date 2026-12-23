@@ -5,15 +5,8 @@ const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 export const isDateOnly = (value: string) => DATE_ONLY_REGEX.test(value);
 
-/**
- * The first moment after a date-only `to`. created_at holds microseconds, so ending a day at
- * 23:59:59.999 would miss its last 0.999 ms; `< next day` keeps every moment of it.
- */
-export function dayAfter(date: string): string {
-  const next = new Date(`${date}T00:00:00Z`);
-  next.setUTCDate(next.getUTCDate() + 1);
-  return next.toISOString();
-}
+/** The last moment of a date-only `to`: created_at holds microseconds. */
+export const endOfDay = (date: string) => `${date}T23:59:59.999999Z`;
 
 const dateQuerySchema = z.string().trim().pipe(z.coerce.date());
 
@@ -26,7 +19,6 @@ export function applyDateRange<
   TQuery extends {
     gte(col: string, val: string): TQuery;
     lte(col: string, val: string): TQuery;
-    lt(col: string, val: string): TQuery;
   },
 >(query: TQuery, searchParams: URLSearchParams): TQuery {
   let updated = query;
@@ -42,9 +34,10 @@ export function applyDateRange<
   if (toParam) {
     const parsed = dateQuerySchema.safeParse(toParam);
     if (parsed.success) {
-      updated = isDateOnly(toParam)
-        ? updated.lt("created_at", dayAfter(toParam))
-        : updated.lte("created_at", parsed.data.toISOString());
+      updated = updated.lte(
+        "created_at",
+        isDateOnly(toParam) ? endOfDay(toParam) : parsed.data.toISOString(),
+      );
     }
   }
 

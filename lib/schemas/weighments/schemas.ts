@@ -38,7 +38,6 @@ const baseWeighmentFields = {
   out_center_name: z.string().min(1),
   in_images: z.array(z.string()),
   out_images: z.array(z.string()),
-  images: z.array(z.string()),
   changes: z.array(recordChangeSchema),
   created_at: z.string(),
   updated_at: z.string(),

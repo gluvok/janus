@@ -87,7 +87,6 @@ test.each([
 
 test.each([
   ["weight", automaticEntrySchema, sampleAutomaticEntry],
-  ["linked_entry_weight", automaticEntrySchema, sampleAutomaticEntry],
   ["gross", automaticWeighmentSchema, sampleAutomaticWeighment],
   ["tare", automaticWeighmentSchema, sampleAutomaticWeighment],
   ["net", automaticWeighmentSchema, sampleAutomaticWeighment],

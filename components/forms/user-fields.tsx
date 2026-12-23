@@ -36,11 +36,11 @@ export function FullNameField({
 }
 
 export function UsernameField({
-  placeholder = "e.g. jdoe",
-  description = "Unique user identifier.",
+  placeholder,
+  description,
 }: {
-  placeholder?: string;
-  description?: string;
+  placeholder: string;
+  description: string;
 }) {
   const { control } = useFormContext<IdentityFormValues>();
   return (
@@ -64,34 +64,21 @@ export function UsernameField({
   );
 }
 
-export function PasswordField({
-  required = true,
-  label,
-  placeholder,
-  description,
-}: {
-  required?: boolean;
-  label?: string;
-  placeholder?: string;
-  description?: string;
-}) {
+export function PasswordField({ label = "Password" }: { label?: string }) {
   const { control } = useFormContext<IdentityFormValues>();
   return (
     <FormField
       control={control}
       name="password"
-      label={label ?? (required ? "Password" : "New Password (Optional)")}
+      label={label}
       icon={Key01Icon}
-      required={required}
-      description={description ?? (required ? "Minimum 6 characters." : "Account password.")}
+      description="Minimum 6 characters."
     >
       {(field) => (
         <PasswordInput
           {...field}
           value={field.value ?? ""}
-          placeholder={
-            placeholder ?? (required ? "At least 6 characters" : "Leave blank to keep current")
-          }
+          placeholder="At least 6 characters"
           className="h-8 text-xs"
           autoComplete="new-password"
         />

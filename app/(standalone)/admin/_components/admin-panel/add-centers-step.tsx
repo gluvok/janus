@@ -18,10 +18,11 @@ import {
   type AddCentersInput,
   type AddedCenters,
 } from "@/lib/schemas/onboarding";
-import { adminPost } from "./admin-api";
+import { FormActions } from "../shared/form-actions";
 import { CentersInput } from "./centers-input";
 import { FactoryCombobox } from "./factory-combobox";
 import { addCentersToCache, useAdminFactories } from "./use-admin-factories";
+import { useAdminCreate } from "./use-admin-create";
 
 export function AddCentersStep({
   password,
@@ -31,6 +32,7 @@ export function AddCentersStep({
   onAdded: (added: AddedCenters) => void;
 }) {
   const queryClient = useQueryClient();
+  const addCenters = useAdminCreate<AddCentersInput, AddedCenters>("/factories/centers", password);
   const factories = useAdminFactories(password);
   const {
     control,
@@ -44,14 +46,10 @@ export function AddCentersStep({
 
   const onSubmit = async (values: AddCentersInput) => {
     try {
-      const res = await adminPost<{ data: AddedCenters; message: string }>(
-        "/factories/centers",
-        values,
-        password,
-      );
-      toast.add({ type: "success", title: "Centers Added", description: res.data.message });
-      addCentersToCache(queryClient, values.factory_id, res.data.data.centers.length);
-      onAdded(res.data.data);
+      const { data, message } = await addCenters(values);
+      toast.add({ type: "success", title: "Centers Added", description: message });
+      addCentersToCache(queryClient, values.factory_id, data.centers.length);
+      onAdded(data);
     } catch (err: unknown) {
       reportFormServerError(setError, err, {
         title: "Couldn't Add Centers",
@@ -61,10 +59,10 @@ export function AddCentersStep({
   };
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6">
       <FormRootError control={control} />
       <FormRequiredNotice />
-      <FieldGroup className="grid grid-cols-5 gap-3">
+      <FieldGroup className="grid grid-cols-4 gap-3">
         <FormField control={control} name="factory_id" label="Factory" className="col-span-3">
           {({ value, onChange, onBlur, ref, id, ...field }) => (
             <FactoryCombobox
@@ -82,12 +80,14 @@ export function AddCentersStep({
           )}
         </FormField>
 
-        <FormField control={control} name="centers" label="New centers" className="col-span-2">
+        <FormField control={control} name="centers" label="Centers" className="col-span-1">
           {(field) => <CentersInput {...field} />}
         </FormField>
       </FieldGroup>
 
-      <SubmitButton isSubmitting={isSubmitting} icon={PlusSignIcon} label="Add centers" />
+      <FormActions>
+        <SubmitButton isSubmitting={isSubmitting} icon={PlusSignIcon} label="Add centers" />
+      </FormActions>
     </form>
   );
 }

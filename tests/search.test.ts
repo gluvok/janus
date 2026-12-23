@@ -11,7 +11,6 @@ function recordingQuery() {
   const calls: [string, ...unknown[]][] = [];
   const query = {
     or: (filter: string) => (calls.push(["or", filter]), query),
-    ilike: (col: string, pattern: string) => (calls.push(["ilike", col, pattern]), query),
   };
   return { query: query as unknown as TableQuery, calls };
 }
@@ -37,7 +36,7 @@ test("a relation with no matching ids adds no condition", () => {
     relationIds: { center_id: [] },
   });
 
-  expect(calls).toEqual([["ilike", "vehicle_number", "%ka01%"]]);
+  expect(calls).toEqual([["or", "vehicle_number.ilike.%ka01%"]]);
 });
 
 test("numbers and enum values are still matched alongside the relations", () => {

@@ -20,7 +20,7 @@ function query(table: string) {
     count: viewCount,
     error: null,
   }) as Promise<unknown> & Record<string, unknown>;
-  for (const method of ["select", "eq", "in", "gte", "lte", "lt", "ilike", "order"]) {
+  for (const method of ["select", "eq", "in", "gte", "lte", "ilike", "order"]) {
     builder[method] = (...args: unknown[]) => {
       calls.push({ table, method, args });
       return builder;
@@ -211,7 +211,7 @@ test("filters narrow the list; a date-only to covers that whole UTC day", async 
     .filter((c) => c.table === "automatic_entries_view")
     .map((c) => [c.method, ...c.args]);
   expect(filters).toContainEqual(["gte", "created_at", "2026-12-01T00:00:00Z"]);
-  expect(filters).toContainEqual(["lt", "created_at", "2026-12-15T00:00:00.000Z"]);
+  expect(filters).toContainEqual(["lte", "created_at", "2026-12-14T23:59:59.999999Z"]);
   expect(filters).toContainEqual(["in", "type", ["in", "void"]]);
   expect(filters).toContainEqual(["in", "center_id", [3, 4]]);
   expect(filters).toContainEqual(["ilike", "vehicle_number", "%od02%"]);

@@ -1,5 +1,13 @@
 import { expect, test } from "vitest";
-import { formatPaise, itemAmount, paginateQuote, quoteNumber, quoteTotals } from "@/lib/quote";
+import { documentNumber } from "@/lib/document-number";
+import {
+  formatPaise,
+  itemAmount,
+  paginateQuote,
+  quoteTotals,
+  STANDARD_ITEMS,
+  standardQuantity,
+} from "@/lib/quote";
 import { quoteSchema, type QuoteItem } from "@/lib/schemas/quote";
 
 const item = (overrides: Partial<QuoteItem> = {}): QuoteItem => ({
@@ -37,12 +45,26 @@ test("GST is charged on the subtotal and rounded to the paisa", () => {
   });
 });
 
+test("one device costs 50,000 with 10,000 maintenance and three 4,000 cameras", () => {
+  expect(STANDARD_ITEMS.map((row) => [row.quantity, row.unit_price])).toEqual([
+    [1, 50_000],
+    [1, 10_000],
+    [3, 4_000],
+  ]);
+  expect(quoteTotals({ items: STANDARD_ITEMS, gst_rate: 18 }).subtotal).toBe(7_200_000);
+});
+
+test("price-list quantities follow the device count, and other rows are left alone", () => {
+  expect(STANDARD_ITEMS.map((row) => standardQuantity(row.description, 4))).toEqual([4, 4, 12]);
+  expect(standardQuantity("Cabling", 4)).toBeUndefined();
+});
+
 test("rupees are grouped in lakhs and crores", () => {
   expect(formatPaise(123_456_789)).toBe("₹12,34,567.89");
 });
 
 test("the quote number is the local time to the second", () => {
-  expect(quoteNumber(new Date(2026, 11, 22, 10, 48, 31))).toBe("Q-20261222-104831");
+  expect(documentNumber("Q", new Date(2026, 11, 22, 10, 48, 31))).toBe("Q-20261222-104831");
 });
 
 test.each([
@@ -71,10 +93,11 @@ test("a short quote is one page, and a long one keeps every row in order", () =>
 
 test("totals and notes that don't fit move to a new page with the last row", () => {
   const notes = Array(12).fill("Payment terms").join("\n");
-  for (let count = 1; count <= 40; count++) {
-    const items = Array.from({ length: count }, () => item());
-    const pages = paginateQuote({ ...quote, items, notes });
-    expect(pages.flat()).toHaveLength(count);
-    expect(pages.every((page) => page.length > 0)).toBe(true);
-  }
+  const sizes = (count: number) =>
+    paginateQuote({ ...quote, items: Array.from({ length: count }, () => item()), notes }).map(
+      (page) => page.length,
+    );
+  expect(sizes(11)).toEqual([11]);
+  expect(sizes(12)).toEqual([11, 1]);
+  expect(sizes(40)).toEqual([23, 16, 1]);
 });

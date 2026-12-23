@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Button } from "@/components/ui/button";
+import { countOf } from "@/lib/count-of";
 import type { AppIcon } from "@/lib/icons";
 import { BusyIcon } from "./busy-icon";
 import { DataTableClearButton } from "./clear-button";
@@ -24,7 +25,7 @@ export function DataTableBulkActionsBar({
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/80 bg-muted/40 px-3 py-1.5 text-xs">
       <span className="font-medium text-muted-foreground">
-        {selectedCount} {selectedCount === 1 ? entityLabel : `${entityLabel}s`} selected
+        {countOf(selectedCount, entityLabel)} selected
       </span>
       <div className="flex items-center gap-1.5">
         <DataTableClearButton label="Cancel" onClick={onClearSelection} className="h-6" />

@@ -1,19 +1,10 @@
 import * as z from "zod";
+import { multilineSchema } from "./multiline.ts";
 
 export const MAX_QUOTE_ITEMS = 40;
 const MAX_QUANTITY = 10_000;
 /** One crore: with MAX_QUANTITY, it keeps every amount in paise an exact integer. */
 const MAX_UNIT_PRICE = 10_000_000;
-
-/** Free text that wraps in the PDF, with a line limit so that it always fits on one page. */
-const multilineSchema = (label: string, maxLength: number, maxLines: number) =>
-  z
-    .string()
-    .trim()
-    .max(maxLength, { error: `${label} must not exceed ${maxLength} characters` })
-    .refine((text) => text.split("\n").length <= maxLines, {
-      error: `${label} must not exceed ${maxLines} lines`,
-    });
 
 const quoteItemSchema = z.strictObject({
   description: z

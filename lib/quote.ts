@@ -1,10 +1,32 @@
-import { format } from "date-fns";
 import type { Quote, QuoteItem } from "./schemas/quote.ts";
 
 const rupeeFormat = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
 
 export function formatPaise(paise: number): string {
   return rupeeFormat.format(paise / 100);
+}
+
+/** Mesto's price list, in rupees before GST, with how many of each one device needs. */
+const PRICE_LIST = [
+  { description: "Weighbridge automation device", perDevice: 1, unit_price: 50_000 },
+  { description: "Annual maintenance, per device", perDevice: 1, unit_price: 10_000 },
+  {
+    description: "Camera (front, rear and weighbridge indicator)",
+    perDevice: 3,
+    unit_price: 4_000,
+  },
+];
+
+/** The rows a new quote starts with, for one device. */
+export const STANDARD_ITEMS: QuoteItem[] = PRICE_LIST.map(({ perDevice, ...item }) => ({
+  ...item,
+  quantity: perDevice,
+}));
+
+/** How many of a price-list row `devices` devices need; undefined for any other row. */
+export function standardQuantity(description: string, devices: number): number | undefined {
+  const listed = PRICE_LIST.find((item) => item.description === description);
+  return listed && listed.perDevice * devices;
 }
 
 const toHundredths = (value: number) => Math.round(value * 100);
@@ -19,11 +41,6 @@ export function quoteTotals({ items, gst_rate }: Pick<Quote, "items" | "gst_rate
   const subtotal = items.reduce((sum, item) => sum + itemAmount(item), 0);
   const gst = Math.round((subtotal * toHundredths(gst_rate)) / 10_000);
   return { subtotal, gst, total: subtotal + gst };
-}
-
-/** Quotes aren't stored, so the number is the local time to the second: Q-20261222-104831. */
-export function quoteNumber(at: Date): string {
-  return `Q-${format(at, "yyyyMMdd-HHmmss")}`;
 }
 
 /** Lines `text` takes when each holds about `perLine` characters. */

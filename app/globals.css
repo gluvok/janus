@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Tall enough to keep a bar on screen and still see the page. */
+@custom-variant tall (@media (min-height: 36rem));
 
 @theme inline {
   --color-background: var(--background);

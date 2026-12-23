@@ -41,7 +41,6 @@ SELECT
   oc.name AS out_center_name,
   ie.images AS in_images,
   oe.images AS out_images,
-  ie.images || oe.images AS images,
   ie.created_at AS in_entry_created_at,
   ie.updated_at AS in_entry_updated_at,
   oe.created_at AS out_entry_created_at,
@@ -107,7 +106,6 @@ SELECT
   oc.name AS out_center_name,
   ie.images AS in_images,
   oe.images AS out_images,
-  ie.images || oe.images AS images,
   ie.creator_id AS in_creator_id,
   iu.name AS in_creator_name,
   iu.username AS in_creator_username,
@@ -124,28 +122,9 @@ SELECT
     )
     FROM public.manual_changes l
     JOIN public.users lu ON lu.id = l.actor_id
+    -- Manual changes are only voids: a voided entry is never paired later, and a weighment's
+    -- void names it here.
     WHERE l.weighment_id = w.id
-       OR l.new_weighment_id = w.id
-       -- A change made while the entry was unpaired belongs to the weighment the entry was in
-       -- next: the first later row on the entry that names a weighment says which (weighment_id
-       -- if it was in one then, else the one the change paired it into), and with no such row it
-       -- is the weighment the entry is in now. Row ids order changes on one entry by the plate
-       -- lock they are written under; created_at is the transaction start and doesn't.
-       OR (l.entry_id IN (w.in_entry_id, w.out_entry_id)
-           AND l.weighment_id IS NULL
-           AND l.new_weighment_id IS NULL
-           AND COALESCE(
-             (
-               SELECT COALESCE(s.weighment_id, s.new_weighment_id)
-               FROM public.manual_changes s
-               WHERE s.entry_id = l.entry_id
-                 AND s.id > l.id
-                 AND COALESCE(s.weighment_id, s.new_weighment_id) IS NOT NULL
-               ORDER BY s.id
-               LIMIT 1
-             ),
-             CASE WHEN w.type <> 'split'::weighment_type THEN w.id END
-           ) = w.id)
   ), '[]'::jsonb) AS changes,
   w.created_at,
   w.updated_at,
@@ -191,14 +170,7 @@ SELECT
   COALESCE(wi.id, wo.id) AS weighment_id,
   COALESCE(wi.type, wo.type) AS weighment_type,
   COALESCE(wi.out_entry_id, wo.in_entry_id) AS linked_entry_id,
-  COALESCE(wi.created_at, wo.created_at) AS weighment_created_at,
-  COALESCE(wi.updated_at, wo.updated_at) AS weighment_updated_at,
-  COALESCE(lo.created_at, li.created_at) AS linked_entry_created_at,
-  COALESCE(lo.updated_at, li.updated_at) AS linked_entry_updated_at,
   COALESCE(lo.vehicle_number, li.vehicle_number) AS linked_entry_vehicle_number,
-  COALESCE(lo.weight, li.weight) AS linked_entry_weight,
-  COALESCE(lco.id, lci.id) AS linked_entry_center_id,
-  COALESCE(lco.name, lci.name) AS linked_entry_center_name,
   e.images,
   COALESCE((
     SELECT jsonb_agg(
@@ -222,9 +194,7 @@ JOIN public.centers c ON c.id = e.center_id
 LEFT JOIN public.automatic_weighments wi ON wi.active_in_entry_id = e.id
 LEFT JOIN public.automatic_weighments wo ON wo.active_out_entry_id = e.id
 LEFT JOIN public.automatic_entries lo ON lo.id = wi.out_entry_id
-LEFT JOIN public.automatic_entries li ON li.id = wo.in_entry_id
-LEFT JOIN public.centers lco ON lco.id = lo.center_id
-LEFT JOIN public.centers lci ON lci.id = li.center_id;
+LEFT JOIN public.automatic_entries li ON li.id = wo.in_entry_id;
 
 -- Security invoker view exposing manual entries with center, creator, weighment, and paired entry details
 CREATE OR REPLACE VIEW manual_entries_view WITH (security_invoker = true) AS
@@ -243,14 +213,7 @@ SELECT
   COALESCE(wi.id, wo.id) AS weighment_id,
   COALESCE(wi.type, wo.type) AS weighment_type,
   COALESCE(wi.out_entry_id, wo.in_entry_id) AS linked_entry_id,
-  COALESCE(wi.created_at, wo.created_at) AS weighment_created_at,
-  COALESCE(wi.updated_at, wo.updated_at) AS weighment_updated_at,
-  COALESCE(lo.created_at, li.created_at) AS linked_entry_created_at,
-  COALESCE(lo.updated_at, li.updated_at) AS linked_entry_updated_at,
   COALESCE(lo.vehicle_number, li.vehicle_number) AS linked_entry_vehicle_number,
-  COALESCE(lo.weight, li.weight) AS linked_entry_weight,
-  COALESCE(lco.id, lci.id) AS linked_entry_center_id,
-  COALESCE(lco.name, lci.name) AS linked_entry_center_name,
   e.images,
   COALESCE((
     SELECT jsonb_agg(
@@ -275,9 +238,7 @@ JOIN public.users u ON u.id = e.creator_id
 LEFT JOIN public.manual_weighments wi ON wi.in_entry_id = e.id
 LEFT JOIN public.manual_weighments wo ON wo.out_entry_id = e.id
 LEFT JOIN public.manual_entries lo ON lo.id = wi.out_entry_id
-LEFT JOIN public.manual_entries li ON li.id = wo.in_entry_id
-LEFT JOIN public.centers lco ON lco.id = lo.center_id
-LEFT JOIN public.centers lci ON lci.id = li.center_id;
+LEFT JOIN public.manual_entries li ON li.id = wo.in_entry_id;
 
 -- Changes views: entry is the changed entry's full row (as its entries view returns it), which
 -- embeds the entry's current weighment. weighment and new_weighment are the full weighments view

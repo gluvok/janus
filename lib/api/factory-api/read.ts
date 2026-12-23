@@ -6,7 +6,7 @@ import { WEIGHMENT_TYPES, type Weighment } from "@/lib/schemas/weighments";
 import type { OperationalMode } from "@/lib/rbac";
 import { internalError } from "../errors";
 import { parseInput } from "../request";
-import { dayAfter, isDateOnly } from "../query/date-range";
+import { endOfDay, isDateOnly } from "../query/date-range";
 import type { TableQuery } from "../query/filters";
 import {
   emptyPageWithTotal,
@@ -59,7 +59,7 @@ function filteredQuery(
   }
   // Without `to` the list ends now.
   const to = params.to ?? now;
-  query = isDateOnly(to) ? query.lt("created_at", dayAfter(to)) : query.lte("created_at", to);
+  query = query.lte("created_at", isDateOnly(to) ? endOfDay(to) : to);
 
   if (params.vehicle_number) query = query.ilike("vehicle_number", `%${params.vehicle_number}%`);
   if (params.type) query = query.in("type", params.type);

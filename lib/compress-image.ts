@@ -22,10 +22,11 @@ export function centerCrop16x9(width: number, height: number) {
 export async function compressImage(file: File): Promise<File> {
   const bitmap = await createImageBitmap(file);
   const { sx, sy, sw, sh } = centerCrop16x9(bitmap.width, bitmap.height);
-  let scale = Math.min(1, MAX_DIMENSION / sw);
+  const initialScale = Math.min(1, MAX_DIMENSION / sw);
+  let scale = initialScale;
 
   try {
-    while (scale > 0.1) {
+    while (scale > initialScale * 0.1) {
       const canvas = document.createElement("canvas");
       canvas.width = Math.round(sw * scale);
       canvas.height = Math.round(sh * scale);

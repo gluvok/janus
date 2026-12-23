@@ -1,3 +1,4 @@
+import { format } from "date-fns";
 import type { RecordKind } from "@/lib/record-kind";
 import type { ReceiptRecordIdentity } from "./load-records";
 
@@ -11,9 +12,7 @@ export function fileNamePart(value: string): string {
 
 /** Local wall-clock time to the minute, e.g. 2026-12-15T10-48 (colons are not allowed on Windows). */
 function fileNameTimestamp(at: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const date = `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
-  return `${date}T${pad(at.getHours())}-${pad(at.getMinutes())}`;
+  return format(at, "yyyy-MM-dd'T'HH-mm");
 }
 
 /** e.g. weighment-412-OD02AB1234-2026-12-15T10-48.pdf */

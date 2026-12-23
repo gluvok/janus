@@ -22,7 +22,6 @@ export interface RecordRowActionsProps {
   editLabel?: string;
   disableEdit?: boolean;
   onVoid?: () => void;
-  voidLabel?: string;
   voidDisabled?: boolean;
   onViewChanges?: () => void;
 }
@@ -39,7 +38,6 @@ export function RecordRowActions({
   editLabel = "Edit",
   disableEdit = false,
   onVoid,
-  voidLabel = "Mark as Void",
   voidDisabled = false,
   onViewChanges,
 }: RecordRowActionsProps) {
@@ -77,7 +75,7 @@ export function RecordRowActions({
           onVoid && {
             key: "void",
             icon: CircleMinusIcon,
-            label: voidLabel,
+            label: "Mark as Void",
             onClick: onVoid,
             unavailable: voidDisabled,
             tone: "destructive",
@@ -85,13 +83,15 @@ export function RecordRowActions({
         ]}
       />
 
-      <UnavailableActionDialog
-        open={downloadInfoOpen}
-        onOpenChange={setDownloadInfoOpen}
-        icon={Download01Icon}
-        title="Download Unavailable"
-        description={voidDownloadReason(detailsTitle)}
-      />
+      {disableDownloadPdf && (
+        <UnavailableActionDialog
+          open={downloadInfoOpen}
+          onOpenChange={setDownloadInfoOpen}
+          icon={Download01Icon}
+          title="Download Unavailable"
+          description={voidDownloadReason(detailsTitle)}
+        />
+      )}
     </>
   );
 }

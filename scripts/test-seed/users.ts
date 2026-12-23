@@ -66,7 +66,7 @@ export async function seedUsers({
       factory_id: secondaryFactoryId,
     },
     {
-      username: "operatorApex1",
+      username: "operator3",
       name: "Apex Gate Operator",
       role: "operator",
       password_hash: operatorHash,

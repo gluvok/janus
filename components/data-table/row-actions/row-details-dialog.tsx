@@ -33,6 +33,36 @@ export interface RowDetailsButtonProps {
   downloadUnavailable?: boolean;
 }
 
+/** Mounted while the dialog is on screen, so it stays through the exit animation. */
+function RowDetailsBody({
+  title,
+  renderDetails,
+  onDownload,
+  isDownloading = false,
+  downloadUnavailable = false,
+}: Omit<RowDetailsButtonProps, "icon" | "compact">) {
+  const [showDownloadNote, setShowDownloadNote] = React.useState(false);
+
+  return (
+    <>
+      {showDownloadNote && (
+        <p className="rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-2xs text-muted-foreground">
+          {voidDownloadReason(title)}
+        </p>
+      )}
+      {renderDetails(
+        onDownload && (
+          <DownloadPdfButton
+            onClick={downloadUnavailable ? () => setShowDownloadNote(true) : onDownload}
+            isDownloading={isDownloading}
+            unavailable={downloadUnavailable}
+          />
+        ),
+      )}
+    </>
+  );
+}
+
 /** Read-only details dialog for a record. */
 export function RowDetailsDialog({
   open,
@@ -40,19 +70,9 @@ export function RowDetailsDialog({
   title,
   icon,
   compact = false,
-  renderDetails,
-  onDownload,
-  isDownloading = false,
-  downloadUnavailable = false,
+  ...bodyProps
 }: RowDetailsButtonProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const [showDownloadNote, setShowDownloadNote] = React.useState(false);
-  const [wasOpen, setWasOpen] = React.useState(open);
   const titleRef = React.useRef<HTMLHeadingElement>(null);
-
-  if (open !== wasOpen) {
-    setWasOpen(open);
-    if (open) setShowDownloadNote(false);
-  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -71,21 +91,7 @@ export function RowDetailsDialog({
           </DialogTitle>
           <DialogDescription className="sr-only">Details for {title}.</DialogDescription>
         </DialogHeader>
-        {showDownloadNote && (
-          <p className="rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-2xs text-muted-foreground">
-            {voidDownloadReason(title)}
-          </p>
-        )}
-        {open &&
-          renderDetails(
-            onDownload ? (
-              <DownloadPdfButton
-                onClick={downloadUnavailable ? () => setShowDownloadNote(true) : onDownload}
-                isDownloading={isDownloading}
-                unavailable={downloadUnavailable}
-              />
-            ) : undefined,
-          )}
+        <RowDetailsBody title={title} {...bodyProps} />
       </DialogContent>
     </Dialog>
   );

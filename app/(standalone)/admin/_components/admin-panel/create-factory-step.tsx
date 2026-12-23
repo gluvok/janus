@@ -19,9 +19,10 @@ import {
   type CreateFactoryInput,
   type CreatedFactory,
 } from "@/lib/schemas/onboarding";
-import { adminPost } from "./admin-api";
+import { FormActions } from "../shared/form-actions";
 import { CentersInput } from "./centers-input";
 import { addFactoryToCache } from "./use-admin-factories";
+import { useAdminCreate } from "./use-admin-create";
 
 export function CreateFactoryStep({
   password,
@@ -31,6 +32,7 @@ export function CreateFactoryStep({
   onCreated: (created: CreatedFactory) => void;
 }) {
   const queryClient = useQueryClient();
+  const createFactory = useAdminCreate<CreateFactoryInput, CreatedFactory>("/factories", password);
   const {
     control,
     handleSubmit,
@@ -43,15 +45,10 @@ export function CreateFactoryStep({
 
   const onSubmit = async (values: CreateFactoryInput) => {
     try {
-      const res = await adminPost<{ data: CreatedFactory; message: string }>(
-        "/factories",
-        values,
-        password,
-      );
-      toast.add({ type: "success", title: "Factory Created", description: res.data.message });
-      const { factory, centers } = res.data.data;
-      addFactoryToCache(queryClient, { ...factory, center_count: centers.length });
-      onCreated(res.data.data);
+      const { data, message } = await createFactory(values);
+      toast.add({ type: "success", title: "Factory Created", description: message });
+      addFactoryToCache(queryClient, { ...data.factory, center_count: data.centers.length });
+      onCreated(data);
     } catch (err: unknown) {
       reportFormServerError(setError, err, {
         title: "Couldn't Create Factory",
@@ -61,10 +58,10 @@ export function CreateFactoryStep({
   };
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6">
       <FormRootError control={control} />
       <FormRequiredNotice />
-      <FieldGroup className="grid grid-cols-5 gap-3">
+      <FieldGroup className="grid grid-cols-4 gap-3">
         <FormField control={control} name="name" label="Factory name" className="col-span-3">
           {(field) => (
             <Input
@@ -76,12 +73,14 @@ export function CreateFactoryStep({
           )}
         </FormField>
 
-        <FormField control={control} name="centers" label="Centers" className="col-span-2">
+        <FormField control={control} name="centers" label="Centers" className="col-span-1">
           {(field) => <CentersInput {...field} />}
         </FormField>
       </FieldGroup>
 
-      <SubmitButton isSubmitting={isSubmitting} icon={Factory01Icon} label="Create factory" />
+      <FormActions>
+        <SubmitButton isSubmitting={isSubmitting} icon={Factory01Icon} label="Create factory" />
+      </FormActions>
     </form>
   );
 }

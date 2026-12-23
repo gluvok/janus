@@ -47,11 +47,5 @@ export function applyCommaSeparatedEnumFilter(
     .split(",")
     .map((s) => s.trim())
     .filter((s) => allowed.includes(s));
-  if (values.length === 1) {
-    return query.eq(column, values[0]);
-  }
-  if (values.length > 1) {
-    return query.in(column, values);
-  }
-  return query;
+  return values.length > 0 ? query.in(column, values) : query;
 }

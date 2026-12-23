@@ -69,13 +69,21 @@ function AddManualEntryForm({
         data: { entry_id: number; type: EntryType; weighment_id: number | null };
       }>("/api/entries/manual", toFormData(values));
       const created = response.data;
-      toast.add({
-        type: "success",
-        title: "Manual Entry Added",
-        description: created.weighment_id
-          ? `Entry #${created.entry_id} recorded as out and paired into Weighment #${created.weighment_id}.`
-          : `Entry #${created.entry_id} recorded as an in entry for ${values.vehicle_number}.`,
-      });
+      if (created.type === "void") {
+        toast.add({
+          type: "info",
+          title: "Manual Entry Voided",
+          description: `Entry #${created.entry_id} weighs the same as this vehicle's in entry, so both entries and Weighment #${created.weighment_id} were marked void.`,
+        });
+      } else {
+        toast.add({
+          type: "success",
+          title: "Manual Entry Added",
+          description: created.weighment_id
+            ? `Entry #${created.entry_id} recorded as out and paired into Weighment #${created.weighment_id}.`
+            : `Entry #${created.entry_id} recorded as an in entry for ${values.vehicle_number}.`,
+        });
+      }
       onClose();
       onSuccess();
     } catch (err: unknown) {

@@ -11,6 +11,13 @@ vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 // Without globals, Testing Library can't unmount on its own, and a component left mounted by
 // one test reacts to the next test's state. Node suites never load it.
 if (typeof document !== "undefined") {
+  // jsdom has none.
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+
   const { cleanup } = await import("@testing-library/react");
   afterEach(cleanup);
 }

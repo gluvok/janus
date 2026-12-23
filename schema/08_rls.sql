@@ -16,8 +16,9 @@ ALTER TABLE public.manual_changes ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated;
 
--- Objects created later (by SQL run as postgres) get no grants for anon or authenticated,
--- and new functions are not executable by PUBLIC: each one grants service_role explicitly.
+-- Objects created later (by SQL run as postgres) get no grants for anon or authenticated.
+-- Postgres still lets PUBLIC execute every new function, and a per-schema default can't remove
+-- that, so each function must REVOKE from PUBLIC itself, as 07_functions.sql does.
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated;
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated;

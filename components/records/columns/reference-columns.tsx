@@ -16,10 +16,10 @@ export function createVehicleNumberColumn<TData extends { vehicle_number: string
   });
 }
 
-/** A center as "#id name", from the record's center id and name columns. */
 /** The center keys of a row that has one center, such as an entry or a change. */
 export const CENTER_KEYS = { name: "center_name", id: "center_id" } as const;
 
+/** A center as "#id name", from the record's center id and name columns. */
 export function createCenterNameColumn<
   N extends ColumnMetaKey,
   I extends ColumnMetaKey,

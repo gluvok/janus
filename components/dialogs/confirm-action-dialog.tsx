@@ -44,8 +44,10 @@ export function ConfirmActionDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
+  // Can't be closed mid-request: the outcome, such as a new API key, would be missed.
   // A failure is shown until the dialog closes, so the next opening starts clean.
   const handleOpenChange = (nextOpen: boolean) => {
+    if (isSubmitting) return;
     if (!nextOpen) setActionError(null);
     onOpenChange(nextOpen);
   };

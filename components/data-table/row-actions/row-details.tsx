@@ -15,10 +15,15 @@ function DetailsTrigger({
   ...props
 }: RowDetailsButtonProps & { trigger: (open: () => void) => React.ReactNode }) {
   const [open, setOpen] = React.useState(false);
+  // A table has several of these on every row, so each dialog mounts on its first opening.
+  const [hasOpened, setHasOpened] = React.useState(false);
   return (
     <>
-      {trigger(() => setOpen(true))}
-      <RowDetailsDialog open={open} onOpenChange={setOpen} {...props} />
+      {trigger(() => {
+        setHasOpened(true);
+        setOpen(true);
+      })}
+      {hasOpened && <RowDetailsDialog open={open} onOpenChange={setOpen} {...props} />}
     </>
   );
 }

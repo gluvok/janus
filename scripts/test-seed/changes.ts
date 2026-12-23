@@ -59,7 +59,7 @@ export async function seedChanges({
       centerIds: ctx.secondaryCenterIds,
       admin: requireId(ctx.userMap, "admin2"),
       manager: requireId(ctx.userMap, "manager2"),
-      operator: requireId(ctx.userMap, "operatorApex1"),
+      operator: requireId(ctx.userMap, "operator3"),
       plates: ["KA05ZZ9001", "KA05ZZ9002"],
     },
   ];

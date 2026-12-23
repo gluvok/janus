@@ -38,7 +38,9 @@ export async function POST(request: Request) {
 
     const { data: user, error: userError } = await supabase
       .from("users")
-      .select(`${USER_SELECT_PROJECTION}, password_hash` as const)
+      .select(
+        `${USER_SELECT_PROJECTION}, password_hash, factory:factories!factory_id(${FACTORY_SELECT_PROJECTION})` as const,
+      )
       .eq("username", username)
       .maybeSingle();
 
@@ -60,17 +62,7 @@ export async function POST(request: Request) {
       throw new AuthError(INVALID_CREDENTIALS, StatusCodes.UNAUTHORIZED);
     }
 
-    const { data: factory, error: factoryError } = await supabase
-      .from("factories")
-      .select(FACTORY_SELECT_PROJECTION)
-      .eq("id", user.factory_id)
-      .single();
-
-    if (factoryError) {
-      internalError("[POST /api/auth/login] Factory lookup failed", factoryError);
-    }
-
-    const { password_hash: _, ...publicUser } = user;
+    const { password_hash: _, factory, ...publicUser } = user;
     const response = NextResponse.json({
       data: { user: publicUser, factory },
       message: "Logged in successfully",

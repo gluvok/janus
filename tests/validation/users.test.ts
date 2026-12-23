@@ -9,6 +9,7 @@ import {
   updateUserSchema,
   createUpdateMeSchema,
 } from "../../lib/schemas/users.ts";
+import { parseCliArgs } from "../../scripts/seed-cli.ts";
 
 test("Login, account and user schemas", () => {
   assert.deepEqual(loginSchema.parse({ username: "  Admin_1 ", password: "secret123" }), {
@@ -103,8 +104,7 @@ test("createUpdateMeSchema pairs the current and new passwords", () => {
 });
 
 test("the seed's admin password follows the login rule, so the seeded admin can sign in", () => {
-  // scripts/seed-cli.ts validates --admin-password with passwordSchema; login parses with loginSchema.
-  const seeded = passwordSchema.default("admin123").parse(undefined);
+  const seeded = parseCliArgs(["--admin-password", "  secret12  "]).admin_password;
   assert.equal(loginSchema.parse({ username: "admin1", password: seeded }).password, seeded);
   assert.equal(passwordSchema.safeParse("abcd").success, false);
   assert.equal(passwordSchema.parse("  secret12  "), "secret12");

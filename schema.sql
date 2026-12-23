@@ -376,7 +376,6 @@ SELECT
   oc.name AS out_center_name,
   ie.images AS in_images,
   oe.images AS out_images,
-  ie.images || oe.images AS images,
   ie.created_at AS in_entry_created_at,
   ie.updated_at AS in_entry_updated_at,
   oe.created_at AS out_entry_created_at,
@@ -442,7 +441,6 @@ SELECT
   oc.name AS out_center_name,
   ie.images AS in_images,
   oe.images AS out_images,
-  ie.images || oe.images AS images,
   ie.creator_id AS in_creator_id,
   iu.name AS in_creator_name,
   iu.username AS in_creator_username,
@@ -459,28 +457,9 @@ SELECT
     )
     FROM public.manual_changes l
     JOIN public.users lu ON lu.id = l.actor_id
+    -- Manual changes are only voids: a voided entry is never paired later, and a weighment's
+    -- void names it here.
     WHERE l.weighment_id = w.id
-       OR l.new_weighment_id = w.id
-       -- A change made while the entry was unpaired belongs to the weighment the entry was in
-       -- next: the first later row on the entry that names a weighment says which (weighment_id
-       -- if it was in one then, else the one the change paired it into), and with no such row it
-       -- is the weighment the entry is in now. Row ids order changes on one entry by the plate
-       -- lock they are written under; created_at is the transaction start and doesn't.
-       OR (l.entry_id IN (w.in_entry_id, w.out_entry_id)
-           AND l.weighment_id IS NULL
-           AND l.new_weighment_id IS NULL
-           AND COALESCE(
-             (
-               SELECT COALESCE(s.weighment_id, s.new_weighment_id)
-               FROM public.manual_changes s
-               WHERE s.entry_id = l.entry_id
-                 AND s.id > l.id
-                 AND COALESCE(s.weighment_id, s.new_weighment_id) IS NOT NULL
-               ORDER BY s.id
-               LIMIT 1
-             ),
-             CASE WHEN w.type <> 'split'::weighment_type THEN w.id END
-           ) = w.id)
   ), '[]'::jsonb) AS changes,
   w.created_at,
   w.updated_at,
@@ -526,14 +505,7 @@ SELECT
   COALESCE(wi.id, wo.id) AS weighment_id,
   COALESCE(wi.type, wo.type) AS weighment_type,
   COALESCE(wi.out_entry_id, wo.in_entry_id) AS linked_entry_id,
-  COALESCE(wi.created_at, wo.created_at) AS weighment_created_at,
-  COALESCE(wi.updated_at, wo.updated_at) AS weighment_updated_at,
-  COALESCE(lo.created_at, li.created_at) AS linked_entry_created_at,
-  COALESCE(lo.updated_at, li.updated_at) AS linked_entry_updated_at,
   COALESCE(lo.vehicle_number, li.vehicle_number) AS linked_entry_vehicle_number,
-  COALESCE(lo.weight, li.weight) AS linked_entry_weight,
-  COALESCE(lco.id, lci.id) AS linked_entry_center_id,
-  COALESCE(lco.name, lci.name) AS linked_entry_center_name,
   e.images,
   COALESCE((
     SELECT jsonb_agg(
@@ -557,9 +529,7 @@ JOIN public.centers c ON c.id = e.center_id
 LEFT JOIN public.automatic_weighments wi ON wi.active_in_entry_id = e.id
 LEFT JOIN public.automatic_weighments wo ON wo.active_out_entry_id = e.id
 LEFT JOIN public.automatic_entries lo ON lo.id = wi.out_entry_id
-LEFT JOIN public.automatic_entries li ON li.id = wo.in_entry_id
-LEFT JOIN public.centers lco ON lco.id = lo.center_id
-LEFT JOIN public.centers lci ON lci.id = li.center_id;
+LEFT JOIN public.automatic_entries li ON li.id = wo.in_entry_id;
 
 -- Security invoker view exposing manual entries with center, creator, weighment, and paired entry details
 CREATE OR REPLACE VIEW manual_entries_view WITH (security_invoker = true) AS
@@ -578,14 +548,7 @@ SELECT
   COALESCE(wi.id, wo.id) AS weighment_id,
   COALESCE(wi.type, wo.type) AS weighment_type,
   COALESCE(wi.out_entry_id, wo.in_entry_id) AS linked_entry_id,
-  COALESCE(wi.created_at, wo.created_at) AS weighment_created_at,
-  COALESCE(wi.updated_at, wo.updated_at) AS weighment_updated_at,
-  COALESCE(lo.created_at, li.created_at) AS linked_entry_created_at,
-  COALESCE(lo.updated_at, li.updated_at) AS linked_entry_updated_at,
   COALESCE(lo.vehicle_number, li.vehicle_number) AS linked_entry_vehicle_number,
-  COALESCE(lo.weight, li.weight) AS linked_entry_weight,
-  COALESCE(lco.id, lci.id) AS linked_entry_center_id,
-  COALESCE(lco.name, lci.name) AS linked_entry_center_name,
   e.images,
   COALESCE((
     SELECT jsonb_agg(
@@ -610,9 +573,7 @@ JOIN public.users u ON u.id = e.creator_id
 LEFT JOIN public.manual_weighments wi ON wi.in_entry_id = e.id
 LEFT JOIN public.manual_weighments wo ON wo.out_entry_id = e.id
 LEFT JOIN public.manual_entries lo ON lo.id = wi.out_entry_id
-LEFT JOIN public.manual_entries li ON li.id = wo.in_entry_id
-LEFT JOIN public.centers lco ON lco.id = lo.center_id
-LEFT JOIN public.centers lci ON lci.id = li.center_id;
+LEFT JOIN public.manual_entries li ON li.id = wo.in_entry_id;
 
 -- Changes views: entry is the changed entry's full row (as its entries view returns it), which
 -- embeds the entry's current weighment. weighment and new_weighment are the full weighments view
@@ -1242,8 +1203,15 @@ BEGIN
 
     IF v_candidate_id IS NOT NULL THEN
       -- trg_automatic_weighments_auto_populate computes gross/tare/type and syncs entry types
+      -- The earlier reading is the in entry. created_at is when it was taken, which for a scale
+      -- that was offline is not the order the readings arrived in.
       INSERT INTO public.automatic_weighments (in_entry_id, out_entry_id)
-      VALUES (LEAST(v_id, v_candidate_id), GREATEST(v_id, v_candidate_id))
+      SELECT p.ids[1], p.ids[2]
+      FROM (
+        SELECT array_agg(e.id ORDER BY e.created_at, e.id) AS ids
+        FROM public.automatic_entries e
+        WHERE e.id IN (v_id, v_candidate_id)
+      ) p
       RETURNING id INTO v_weighment_id;
       v_created_ids := v_created_ids || v_weighment_id;
     END IF;
@@ -1678,28 +1646,18 @@ BEGIN
     RETURN v_replay;
   END IF;
 
-  IF v_vehicle_number = 'NO_PLATE_DETECTED' THEN
-    INSERT INTO public.automatic_entries (center_id, vehicle_number, weight, images, idempotency_key, type)
-    VALUES (p_center_id, v_vehicle_number, p_weight, p_images, p_idempotency_key, 'in'::entry_type)
-    RETURNING id INTO v_entry_id;
-
-    RETURN jsonb_build_object(
-      'entry_id', v_entry_id,
-      'type', 'in'::entry_type,
-      'weighment_id', NULL,
-      'created', true
-    );
+  -- Unread plates are never paired with each other.
+  IF v_vehicle_number <> 'NO_PLATE_DETECTED' THEN
+    SELECT e.id
+    INTO v_candidate_id
+    FROM public.automatic_entries e
+    JOIN public.centers c ON c.id = e.center_id
+    WHERE c.factory_id = v_factory_id
+      AND e.vehicle_number = v_vehicle_number
+      AND e.type <> 'void'::entry_type
+    ORDER BY e.id DESC
+    LIMIT 1;
   END IF;
-
-  SELECT e.id
-  INTO v_candidate_id
-  FROM public.automatic_entries e
-  JOIN public.centers c ON c.id = e.center_id
-  WHERE c.factory_id = v_factory_id
-    AND e.vehicle_number = v_vehicle_number
-    AND e.type <> 'void'::entry_type
-  ORDER BY e.id DESC
-  LIMIT 1;
 
   v_is_out := v_candidate_id IS NOT NULL AND NOT EXISTS (
     SELECT 1
@@ -1720,8 +1678,15 @@ BEGIN
 
   IF v_is_out THEN
     -- trg_automatic_weighments_auto_populate computes gross/tare/type and syncs entry types
+    -- The earlier reading is the in entry. created_at is when it was taken, which for a scale
+    -- that was offline is not the order the readings arrived in.
     INSERT INTO public.automatic_weighments (in_entry_id, out_entry_id)
-    VALUES (v_candidate_id, v_entry_id)
+    SELECT p.ids[1], p.ids[2]
+    FROM (
+      SELECT array_agg(e.id ORDER BY e.created_at, e.id) AS ids
+      FROM public.automatic_entries e
+      WHERE e.id IN (v_entry_id, v_candidate_id)
+    ) p
     RETURNING id INTO v_weighment_id;
   END IF;
 
@@ -2030,11 +1995,12 @@ ALTER TABLE public.manual_changes ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated;
 
--- Objects created later (by SQL run as postgres) get no grants for anon or authenticated,
--- and new functions are not executable by PUBLIC: each one grants service_role explicitly.
+-- Objects created later (by SQL run as postgres) get no grants for anon or authenticated.
+-- Postgres still lets PUBLIC execute every new function, and a per-schema default can't remove
+-- that, so each function must REVOKE from PUBLIC itself, as 07_functions.sql does.
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated;
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated;
 -- ----------------------------------------------------------------------------
 -- 9. Storage Bucket & Policies Setup
 -- Target Bucket: 'mesto'
@@ -2048,27 +2014,8 @@ DROP POLICY IF EXISTS "Allow insert access for mesto bucket" ON storage.objects;
 DROP POLICY IF EXISTS "Allow update access for mesto bucket" ON storage.objects;
 DROP POLICY IF EXISTS "Allow delete access for mesto bucket" ON storage.objects;
 
--- The bucket is public, so photos load by URL without any policy. Reading object rows
--- (listing the bucket) is limited to the server, so anon clients can't enumerate photos.
-CREATE POLICY "Allow read access for mesto bucket"
-ON storage.objects FOR SELECT TO service_role
-USING (bucket_id = 'mesto');
-
-CREATE POLICY "Allow insert access for mesto bucket"
-ON storage.objects FOR INSERT TO service_role
-WITH CHECK (
-  bucket_id = 'mesto' AND
-  name ~ '^[0-9]+/[^/]+$'
-);
-
-CREATE POLICY "Allow update access for mesto bucket"
-ON storage.objects FOR UPDATE TO service_role
-USING (bucket_id = 'mesto')
-WITH CHECK (bucket_id = 'mesto');
-
-CREATE POLICY "Allow delete access for mesto bucket"
-ON storage.objects FOR DELETE TO service_role
-USING (bucket_id = 'mesto');
+-- No policies: the bucket is public, so photos load by URL, and only the server's secret key,
+-- which bypasses RLS, can list or write objects.
 
 -- Notify PostgREST to reload schema
 NOTIFY pgrst, 'reload schema';

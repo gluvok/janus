@@ -13,7 +13,6 @@ export interface AuthenticatedCenter {
 
 export interface AuthenticatedFactory {
   id: number;
-  name: string;
 }
 
 /** Finds the row whose stored key digest matches the `x-api-key` header (no cookies). */
@@ -51,7 +50,7 @@ export function authenticateCenter(req: Request): Promise<AuthenticatedCenter> {
 
 /** Authenticates a factory's own systems reading its records (/api/v1). */
 export function authenticateFactory(req: Request): Promise<AuthenticatedFactory> {
-  return findByApiKey(req, "factories", "id, name", {
+  return findByApiKey(req, "factories", "id", {
     missing: "Send the factory's API key in the x-api-key header.",
     invalid: "The API key is not valid.",
   });

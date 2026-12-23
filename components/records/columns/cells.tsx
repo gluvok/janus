@@ -7,6 +7,7 @@ import {
 } from "@/components/record-details/reference-details";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Image01Icon } from "@hugeicons/core-free-icons";
+import { countOf } from "@/lib/count-of";
 import { appIcons } from "@/lib/icons";
 import type { UserReference } from "@/lib/schemas/users";
 import { cn, formatNumber } from "@/lib/utils";
@@ -102,7 +103,7 @@ export function PhotoCountCell({ count, onOpen }: { count: number; onOpen: () =>
         PHOTO_PILL,
         "py-0 text-muted-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary transition-colors cursor-pointer",
       )}
-      title={`View ${count} photo${count > 1 ? "s" : ""}`}
+      title={`View ${countOf(count, "photo")}`}
     >
       <HugeiconsIcon icon={Image01Icon} className="size-3" />
       <span>{count}</span>

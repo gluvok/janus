@@ -10,7 +10,7 @@ import {
 } from "./helpers/factory-api-records.ts";
 
 const HIDDEN_KEYS =
-  /"(factory_id|creator_id|creator_username|actor_id|actor_username|in_creator_username|in_entry_updated_at|linked_entry)"/;
+  /"(factory_id|\w*creator_\w+|actor_id|actor_username|(in|out)_entry_updated_at|linked_entry_\w+)"/;
 
 const reading = (
   id: number,

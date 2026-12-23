@@ -3,6 +3,7 @@
 import * as React from "react";
 import type { FileRejection } from "react-dropzone";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { getErrorMessage } from "@/lib/utils";
 import { MAX_IMAGES_PER_READING } from "@/lib/validation/images";
 import { ImageDropzone } from "./image-dropzone";
 import { ImagePreviewCarousel } from "./image-preview-carousel";
@@ -48,7 +49,7 @@ export function ImageUploadField({
     setIsCompressing(true);
     onCompressingChange?.(true);
     const compressed = await compressAll(accepted).catch((err: unknown) => {
-      setLocalError(err instanceof Error ? err.message : "Failed to process photo.");
+      setLocalError(getErrorMessage(err, "Failed to process photo."));
       return null;
     });
     setIsCompressing(false);

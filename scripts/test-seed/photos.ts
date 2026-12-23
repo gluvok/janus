@@ -71,8 +71,7 @@ export async function uploadPhotos(targets: PhotoTarget[]): Promise<Map<string, 
     `\n📸 Processing ${targets.length} open-license transport photos for Supabase Storage ('${STORAGE_BUCKET}' bucket)...`,
   );
 
-  let rlsBlocked = false;
-  let offline = false;
+  let storageError: string | null = null;
   let uploadSuccessCount = 0;
 
   const CHUNK_SIZE = 8;
@@ -86,7 +85,7 @@ export async function uploadPhotos(targets: PhotoTarget[]): Promise<Map<string, 
         // The query string keeps each entry's fallback URL distinct.
         const fallbackUrl = `${COMMONS_PHOTO_URLS[photoIndex]}?transit=${target.factoryId}_${target.entryIndex}_${target.direction}_${target.photoIndex}`;
 
-        const buffer = rlsBlocked || offline ? null : await getBaseImageBuffer(photoIndex);
+        const buffer = storageError ? null : await getBaseImageBuffer(photoIndex);
         if (!buffer) {
           urlMap.set(storagePath, fallbackUrl);
           return;
@@ -98,14 +97,7 @@ export async function uploadPhotos(targets: PhotoTarget[]): Promise<Map<string, 
           upsert: true,
         });
         if (error) {
-          if (
-            error.message.includes("row-level security") ||
-            ("statusCode" in error && error.statusCode === "403")
-          ) {
-            rlsBlocked = true;
-          } else {
-            offline = true;
-          }
+          storageError = error.message;
           urlMap.set(storagePath, fallbackUrl);
           return;
         }
@@ -118,14 +110,9 @@ export async function uploadPhotos(targets: PhotoTarget[]): Promise<Map<string, 
 
   if (uploadSuccessCount > 0) {
     console.log(`  ✓ Uploaded ${uploadSuccessCount} photos to '${STORAGE_BUCKET}' bucket.`);
-  } else if (rlsBlocked) {
+  } else if (storageError) {
     console.warn(
-      "  ⚠️ Supabase Storage upload blocked by RLS policy. Please apply the updated policy from schema.sql in Supabase SQL Editor.",
-    );
-    console.log("  ℹ️ Used direct open-license Wikimedia Commons photo URLs across all entries.");
-  } else if (offline) {
-    console.warn(
-      "  ⚠️ Supabase Storage is unreachable. Used direct open-license Wikimedia Commons photo URLs.",
+      `  ⚠️ Supabase Storage upload failed (${storageError}). Used direct open-license Wikimedia Commons photo URLs.`,
     );
   }
 

@@ -34,7 +34,7 @@ export const cliOptionsSchema = z
       )
       .default([]),
     // The login form's own rule (trimmed, 6 to 128 characters), so the seeded admin can sign in.
-    admin_password: passwordSchema.default("admin123"),
+    admin_password: passwordSchema.optional(),
     help: z.boolean().default(false),
   })
   .refine((o) => o.centers === undefined || o.center_names.length <= o.centers, {
@@ -96,7 +96,7 @@ Options:
   --centers <count>                Number of centers to create (default: the number of names, or 1)
   --center-names <names>           Comma-separated center names (e.g. 'Terminal A,Terminal B');
                                    centers without a name are called 'Center <N>'
-  --admin-password <pass>          Admin password (default: 'admin123')
+  --admin-password <pass>          Admin password (default: a random one, shown once)
   -h, --help                       Show this help guide
 
 Examples:

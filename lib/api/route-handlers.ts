@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import { parseCookie } from "cookie";
@@ -58,6 +59,8 @@ export function handleApiRoute(
  * cookie can't be used to hammer the session table.
  */
 async function sessionFailureResponse(request: Request, err: unknown): Promise<NextResponse> {
+  // Let Next's own control-flow errors (e.g. the build-time prerender bailout) through.
+  unstable_rethrow(err);
   if (!(err instanceof AuthError && err.statusCode === StatusCodes.UNAUTHORIZED)) {
     // The session store could not be read. Keep the cookie: the session may be fine.
     console.error("[handleApiRoute] Session lookup failed:", err);

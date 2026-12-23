@@ -1,0 +1,23 @@
+# Files left out of the /understand code map. Same syntax as .gitignore.
+
+# Secrets and local output
+.env*
+.spartan/
+.vercel
+/.next/
+/coverage
+/gluvok-migration*
+next-env.d.ts
+*.tsbuildinfo
+
+# Never read in this project: generated shadcn components
+components/ui/
+
+# Agent skills and rules, and copied library docs: not the app's code
+.agent/
+.agents/
+.claude/
+docs/
+
+# Generated from schema/*.sql
+schema.sql

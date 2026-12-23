@@ -13,7 +13,7 @@ export interface RelationSearch {
 }
 
 export interface SearchColumns {
-  searchColumns?: readonly string[];
+  searchColumns: readonly string[];
   integerColumns?: readonly string[];
   numericColumns?: readonly string[];
   enumColumns?: readonly EnumColumnConfig[];
@@ -47,7 +47,7 @@ export function applySearch(
   query: TableQuery,
   searchParam: string | null,
   {
-    searchColumns = [],
+    searchColumns,
     integerColumns = [],
     numericColumns = [],
     enumColumns = [],
@@ -68,15 +68,13 @@ export function applySearch(
     if (ids.length > 0) conditions.push(`${col}.in.(${ids.join(",")})`);
   }
 
-  const parsedInt = /^\d+$/.test(rawSearch) ? Number(rawSearch) : NaN;
-  const isValidInt4 = Number.isInteger(parsedInt) && parsedInt >= 0 && parsedInt <= MAX_INT4;
-  if (integerColumns.length > 0 && isValidInt4) {
+  if (/^\d+$/.test(rawSearch) && Number(rawSearch) <= MAX_INT4) {
     for (const col of integerColumns) {
-      conditions.push(`${col}.eq.${parsedInt}`);
+      conditions.push(`${col}.eq.${Number(rawSearch)}`);
     }
   }
 
-  if (numericColumns.length > 0 && /^-?\d+(\.\d+)?$/.test(rawSearch)) {
+  if (/^-?\d+(\.\d+)?$/.test(rawSearch)) {
     const num = Number(rawSearch);
     if (Number.isFinite(num)) {
       for (const col of numericColumns) {
@@ -85,18 +83,13 @@ export function applySearch(
     }
   }
 
-  if (enumColumns.length > 0) {
-    const lowerSearch = rawSearch.toLowerCase();
-    for (const { column, values } of enumColumns) {
-      const matches = values.filter((val) => val.toLowerCase().includes(lowerSearch));
-      if (matches.length > 0) {
-        conditions.push(`${column}.in.(${matches.join(",")})`);
-      }
+  const lowerSearch = rawSearch.toLowerCase();
+  for (const { column, values } of enumColumns) {
+    const matches = values.filter((val) => val.toLowerCase().includes(lowerSearch));
+    if (matches.length > 0) {
+      conditions.push(`${column}.in.(${matches.join(",")})`);
     }
   }
 
-  if (conditions.length === 1 && searchColumns.length === 1) {
-    return query.ilike(searchColumns[0], `%${search}%`);
-  }
-  return conditions.length > 0 ? query.or(conditions.join(",")) : query;
+  return query.or(conditions.join(","));
 }

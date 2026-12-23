@@ -28,22 +28,7 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
     createUpdateMeSchema(context.user.username),
   );
 
-  const { data: existingUser, error: userFetchError } = await supabase
-    .from("users")
-    .select("id, username, password_hash")
-    .eq("id", context.user.id)
-    .eq("factory_id", context.factory.id)
-    .maybeSingle();
-
-  if (userFetchError) {
-    internalError("[PATCH /api/users/me] User lookup failed", userFetchError);
-  }
-
-  if (!existingUser) {
-    throw new ServiceError("User not found.", StatusCodes.NOT_FOUND);
-  }
-
-  const isCredentialChange = Boolean(password) || username !== existingUser.username;
+  const isCredentialChange = Boolean(password) || username !== context.user.username;
 
   if (isCredentialChange) {
     if (!currentPassword) {
@@ -51,6 +36,21 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
         "Current password is required to change your username or password.",
         StatusCodes.BAD_REQUEST,
       );
+    }
+
+    const { data: existingUser, error: userFetchError } = await supabase
+      .from("users")
+      .select("password_hash")
+      .eq("id", context.user.id)
+      .eq("factory_id", context.factory.id)
+      .maybeSingle();
+
+    if (userFetchError) {
+      internalError("[PATCH /api/users/me] User lookup failed", userFetchError);
+    }
+
+    if (!existingUser) {
+      throw new ServiceError("User not found.", StatusCodes.NOT_FOUND);
     }
 
     // Five wrong current passwords lock credential changes for 15 minutes.

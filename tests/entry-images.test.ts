@@ -1,5 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { DeleteObjectsCommand, PutObjectCommand } from "@aws-sdk/client-s3";
+import { ServiceError } from "@/lib/api/errors";
 import { removeEntryImages, uploadEntryImages, withUploadedImages } from "@/lib/api/entry-images";
 
 const send = vi.hoisted(() => vi.fn());
@@ -104,6 +105,15 @@ test("a failed database write removes every photo uploaded for it, in every grou
     .filter((command) => command instanceof DeleteObjectsCommand);
   expect(deletes).toHaveLength(1);
   expect(deletes[0]?.input.Delete?.Objects).toHaveLength(2);
+});
+
+test("photos are kept when the database's answer is lost, as the entry may be saved", async () => {
+  await expect(
+    withUploadedImages(7, [[jpeg()]], async () => {
+      throw new ServiceError("x", 500, { cause: { message: "fetch failed", code: "" } });
+    }),
+  ).rejects.toThrow("x");
+  expect(send.mock.calls.some(([command]) => command instanceof DeleteObjectsCommand)).toBe(false);
 });
 
 test("a successful write keeps its photos and returns what the write returned", async () => {

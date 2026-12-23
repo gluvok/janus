@@ -1,0 +1,94 @@
+import * as React from "react";
+import {
+  useController,
+  type Control,
+  type FieldPathByValue,
+  type FieldValues,
+} from "react-hook-form";
+import { FormField } from "@/components/forms";
+import { NumberInput, type NumberInputProps } from "@/components/forms/number-input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+
+interface FieldProps<T extends FieldValues, V> {
+  control: Control<T>;
+  name: FieldPathByValue<T, V>;
+  label: string;
+  required?: boolean;
+  description?: string;
+  className?: string;
+}
+
+export function TextField<T extends FieldValues>({
+  type,
+  placeholder,
+  ...props
+}: FieldProps<T, string> & { type?: "email" | "tel" | "date"; placeholder?: string }) {
+  return (
+    <FormField {...props}>
+      {(field) => (
+        <Input
+          {...field}
+          type={type}
+          placeholder={placeholder}
+          autoComplete="off"
+          className="h-8 text-xs"
+        />
+      )}
+    </FormField>
+  );
+}
+
+export function MultilineField<T extends FieldValues>({
+  rows,
+  placeholder,
+  ...props
+}: FieldProps<T, string> & { rows: number; placeholder?: string }) {
+  return (
+    <FormField {...props}>
+      {(field) => <Textarea {...field} rows={rows} placeholder={placeholder} className="text-xs" />}
+    </FormField>
+  );
+}
+
+export function NumberField<T extends FieldValues>({
+  step = 1,
+  inputMode,
+  placeholder,
+  ...props
+}: FieldProps<T, number> & Pick<NumberInputProps, "step" | "inputMode" | "placeholder">) {
+  return (
+    <FormField {...props}>
+      {(field) => (
+        <NumberInput
+          {...field}
+          step={step}
+          inputMode={inputMode}
+          placeholder={placeholder}
+          className="h-8 text-xs tabular-nums"
+        />
+      )}
+    </FormField>
+  );
+}
+
+/** A checkbox with its label beside it; a yes or no has nothing to get wrong, so no error. */
+export function CheckboxField<T extends FieldValues>({
+  control,
+  name,
+  label,
+}: Pick<FieldProps<T, boolean>, "control" | "name" | "label">) {
+  const { field } = useController({ control, name });
+  const { value, onChange, ...props } = field;
+  const id = React.useId();
+  return (
+    <Field orientation="horizontal">
+      <Checkbox {...props} id={id} checked={value} onCheckedChange={onChange} />
+      <FieldLabel htmlFor={id} className="font-normal">
+        {label}
+      </FieldLabel>
+    </Field>
+  );
+}

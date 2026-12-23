@@ -5,10 +5,13 @@ function csvCell(value: string): string {
   return `"${value.replaceAll('"', '""')}"`;
 }
 
+/** 5 in "Center 5 of Acme", the form the server gives every new center. */
+const centerNumber = ({ name }: { name: string }) => /\d+/.exec(name)?.[0];
+
 /**
  * Saves the centers' API keys as a CSV file, with the factory's own key and the admin sign-in
- * when a factory was just created. Files for added centers name their range, so they don't
- * overwrite earlier ones.
+ * when a factory was just created. Files for added centers name their numbers, which are never
+ * used twice, so they don't overwrite earlier ones.
  */
 export function downloadApiKeys({
   factory,
@@ -32,7 +35,9 @@ export function downloadApiKeys({
   const slug = factorySlug(factory.name);
   downloadFile(
     csv,
-    admin ? `${slug}_api_keys.csv` : `${slug}_${centers.length}_new_centers_api_keys.csv`,
+    admin
+      ? `${slug}_api_keys.csv`
+      : `${slug}_centers_${centerNumber(centers[0])}_to_${centerNumber(centers[centers.length - 1])}_api_keys.csv`,
     "text/csv",
   );
 }

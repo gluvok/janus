@@ -29,7 +29,7 @@ export function AccountPasswordFields({ currentUsername }: { currentUsername: st
       description="Set a new password for your account."
       fields={["password"]}
     >
-      {open && <PasswordField label="New Password" placeholder="At least 6 characters" />}
+      {open && <PasswordField label="New Password" />}
       {showCurrentPassword && (
         <CurrentPasswordField
           description={

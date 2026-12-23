@@ -3,12 +3,6 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { CommandMenu } from "@/components/layout/command-menu";
 
-// cmdk measures its list.
-globalThis.ResizeObserver ??= class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-};
 Element.prototype.scrollIntoView ??= () => {};
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));

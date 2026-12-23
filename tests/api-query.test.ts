@@ -26,7 +26,6 @@ function recordingQuery() {
     calls,
     gte: (col: string, val: string) => (calls.push(["gte", col, val]), query),
     lte: (col: string, val: string) => (calls.push(["lte", col, val]), query),
-    lt: (col: string, val: string) => (calls.push(["lt", col, val]), query),
   };
   return query;
 }
@@ -34,13 +33,13 @@ function recordingQuery() {
 test("a date-only `to` keeps every moment of that day, down to its last microsecond", () => {
   const query = recordingQuery();
   applyDateRange(query, new URLSearchParams({ to: "2026-12-14" }));
-  expect(query.calls).toEqual([["lt", "created_at", "2026-12-15T00:00:00.000Z"]]);
+  expect(query.calls).toEqual([["lte", "created_at", "2026-12-14T23:59:59.999999Z"]]);
 });
 
 test("a date-only `to` at a month's end rolls into the next month", () => {
   const query = recordingQuery();
   applyDateRange(query, new URLSearchParams({ to: "2026-12-31" }));
-  expect(query.calls).toEqual([["lt", "created_at", "2027-01-01T00:00:00.000Z"]]);
+  expect(query.calls).toEqual([["lte", "created_at", "2026-12-31T23:59:59.999999Z"]]);
 });
 
 test("exact timestamps bound the range inclusively, and junk is ignored", () => {

@@ -42,17 +42,23 @@ export function DataTableGrid<TData extends RowData>({
         <TableHeader className="chrome-translucent [--chrome-solid:var(--card)] sticky top-0 z-10 bg-card/95 backdrop-blur-xs shadow-2xs">
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id} className="h-9 border-border/75 hover:bg-transparent">
-              {headerGroup.headers.map((header) => (
-                <TableHead
-                  key={header.id}
-                  className={cn(
-                    "h-9 px-3.5 text-xs font-semibold text-foreground/90 bg-card/95",
-                    header.column.id === "actions" && PINNED_ACTIONS_CLASS,
-                  )}
-                >
-                  {header.isPlaceholder ? null : <table.FlexRender header={header} />}
-                </TableHead>
-              ))}
+              {headerGroup.headers.map((header) => {
+                const sorted = header.column.getIsSorted();
+                return (
+                  <TableHead
+                    key={header.id}
+                    aria-sort={
+                      sorted ? (sorted === "desc" ? "descending" : "ascending") : undefined
+                    }
+                    className={cn(
+                      "h-9 px-3.5 text-xs font-semibold text-foreground/90 bg-card/95",
+                      header.column.id === "actions" && PINNED_ACTIONS_CLASS,
+                    )}
+                  >
+                    {header.isPlaceholder ? null : <table.FlexRender header={header} />}
+                  </TableHead>
+                );
+              })}
             </TableRow>
           ))}
         </TableHeader>

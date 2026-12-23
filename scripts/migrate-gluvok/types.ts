@@ -10,6 +10,7 @@ export type GluvokFactory = {
   api_key: string | null;
   created_at: string;
   updated_at: string;
+  deleted_at: string | null;
 };
 export type GluvokCenter = {
   id: number;
@@ -17,6 +18,7 @@ export type GluvokCenter = {
   factory_id: number;
   created_at: string;
   updated_at: string;
+  deleted_at: string | null;
 };
 export type GluvokUser = {
   id: number;
@@ -32,6 +34,8 @@ export type GluvokUser = {
 export type GluvokEntry = {
   id: number;
   vehicle_number: string;
+  /** What the camera read; null for typed entries. */
+  detected_vehicle_number: string | null;
   weight: number;
   status: "pending" | "approved" | "rejected";
   center_id: number;
@@ -134,7 +138,10 @@ export type TransformResult = {
   /** Keys created here, to show once (janus stores only their SHA-256 hash) */
   newFactoryKeys: { factoryId: number; apiKey: string }[];
   newCenterKeys: { centerId: number; centerName: string; apiKey: string }[];
-  /** Deleted gluvok users that no manual entry references, so they are left out */
-  skippedDeletedUsers: number;
+  /** Deleted gluvok rows that nothing migrated references, so they are left out */
+  skippedDeleted: { factories: number; centers: number; users: number };
+  /** Deleted gluvok rows kept because records reference them, with a key nobody has */
+  lockedFactoryIds: number[];
+  lockedCenterIds: number[];
   errors: string[];
 };

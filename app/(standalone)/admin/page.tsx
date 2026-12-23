@@ -11,5 +11,5 @@ export const metadata: Metadata = {
 };
 
 export default function AdminPage() {
-  return <AdminPanel className="w-full max-w-md" />;
+  return <AdminPanel />;
 }

@@ -26,3 +26,7 @@ test("a given name colliding with a generated one is rejected before any insert"
   expect(result.success).toBe(false);
   expect(cliOptionsSchema.safeParse({ center_names: "Gate,Gate" }).success).toBe(false);
 });
+
+test("without --admin-password no fixed default is used", () => {
+  expect(parseCliArgs([]).admin_password).toBeUndefined();
+});

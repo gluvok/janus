@@ -123,7 +123,7 @@ pnpm test
 pnpm run build
 
 # Seed database
-pnpm run seed              # Onboard factory & admin (--factory, --receipt-images-per-row, --centers)
+pnpm run seed              # Onboard factory & admin (--factory, --receipt-images-per-row, --centers, --admin-password)
 pnpm run test-seed         # High-volume test seeding with unique weighment photos
 pnpm run test-seed --clean --confirm=<project>.supabase.co # Wipe that project, then seed (the hostname must match SUPABASE_URL)
 ```

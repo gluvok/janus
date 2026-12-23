@@ -1,7 +1,8 @@
 import "server-only";
 import type { RecordChange } from "@/lib/schemas/changes/record-change";
 import { isManualEntry, type Entry } from "@/lib/schemas/entries";
-import { isManualWeighment, type Weighment } from "@/lib/schemas/weighments";
+import type { Weighment } from "@/lib/schemas/weighments";
+import { weighmentCreator, weighmentSide, type Direction } from "@/lib/schemas/weighments/sides";
 import type { UserRole } from "@/lib/schemas/users";
 import type { OperationalMode } from "@/lib/rbac";
 
@@ -102,8 +103,20 @@ const timestamps = (row: Timestamps): Timestamps => ({
   updated_at: row.updated_at,
 });
 
+function reading(row: Weighment, direction: Direction): Reading {
+  const side = weighmentSide(row, direction);
+  const creator = weighmentCreator(row, direction);
+  return {
+    id: side.entryId,
+    time: side.time,
+    weight: side.weight,
+    center: side.center,
+    images: side.images,
+    entered_by: creator && person(creator.name, creator.role),
+  };
+}
+
 function toWeighmentBody(row: Weighment, mode: OperationalMode): PublicWeighmentBody {
-  const manual = isManualWeighment(row) ? row : null;
   return {
     id: row.id,
     mode,
@@ -112,22 +125,8 @@ function toWeighmentBody(row: Weighment, mode: OperationalMode): PublicWeighment
     gross: row.gross,
     tare: row.tare,
     net: row.net,
-    in: {
-      id: row.in_entry_id,
-      time: row.in_time,
-      weight: row.in_weight,
-      center: { id: row.in_center_id, name: row.in_center_name },
-      images: row.in_images,
-      entered_by: manual && person(manual.in_creator_name, manual.in_creator_role),
-    },
-    out: {
-      id: row.out_entry_id,
-      time: row.out_time,
-      weight: row.out_weight,
-      center: { id: row.out_center_id, name: row.out_center_name },
-      images: row.out_images,
-      entered_by: manual && person(manual.out_creator_name, manual.out_creator_role),
-    },
+    in: reading(row, "in"),
+    out: reading(row, "out"),
   };
 }
 

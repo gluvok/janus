@@ -77,7 +77,7 @@ export async function seedEntries(
     ctx;
   const operator1Id = requireId(userMap, "operator1");
   const operator2Id = requireId(userMap, "operator2");
-  const operatorApexId = requireId(userMap, "operatorApex1");
+  const operatorApexId = requireId(userMap, "operator3");
 
   const photoTargets: PhotoTarget[] = [];
   const nextPhotos = (factoryId: number, role: Role): string[] => {

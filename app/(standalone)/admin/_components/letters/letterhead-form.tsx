@@ -1,0 +1,85 @@
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { FloppyDiskIcon } from "@hugeicons/core-free-icons";
+import { FormRequiredNotice, SubmitButton } from "@/components/forms";
+import { Button } from "@/components/ui/button";
+import { letterheadSchema, type Letterhead } from "@/lib/schemas/letters";
+import { FormActions } from "../shared/form-actions";
+import { TextField } from "../shared/form-fields";
+import { FormSection } from "../shared/form-section";
+
+const EMPTY_LETTERHEAD: Letterhead = {
+  company_name: "",
+  office_address: "",
+  cin: "",
+  phone: "",
+  email: "",
+  website: "",
+  signatory_name: "",
+  signatory_title: "",
+};
+
+export function LetterheadForm({
+  letterhead,
+  onSave,
+  onCancel,
+}: {
+  letterhead: Letterhead | null;
+  onSave: (letterhead: Letterhead) => void;
+  /** Omitted when there are no saved details to go back to. */
+  onCancel?: () => void;
+}) {
+  const { control, handleSubmit } = useForm<Letterhead>({
+    resolver: zodResolver(letterheadSchema),
+    defaultValues: letterhead ?? EMPTY_LETTERHEAD,
+  });
+
+  return (
+    <form noValidate onSubmit={handleSubmit(onSave)} className="flex flex-col gap-6">
+      <p className="text-xs text-muted-foreground">
+        Your company&apos;s details print on every letter. They are saved in this browser only.
+      </p>
+      <FormRequiredNotice />
+      <FormSection title="Company">
+        <TextField
+          control={control}
+          name="company_name"
+          label="Registered name"
+          placeholder="As on the registration certificate"
+        />
+        <TextField control={control} name="office_address" label="Registered office address" />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <TextField control={control} name="phone" label="Phone" type="tel" />
+          <TextField control={control} name="email" label="Email" type="email" />
+          <TextField
+            control={control}
+            name="cin"
+            label="CIN"
+            required={false}
+            description="A registered company must print it."
+          />
+          <TextField control={control} name="website" label="Website" required={false} />
+        </div>
+      </FormSection>
+      <FormSection title="Signatory">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <TextField control={control} name="signatory_name" label="Name" />
+          <TextField
+            control={control}
+            name="signatory_title"
+            label="Job title"
+            placeholder="e.g. Director"
+          />
+        </div>
+      </FormSection>
+      <FormActions>
+        {onCancel && (
+          <Button type="button" variant="outline" onClick={onCancel} className="h-8 text-xs">
+            Cancel
+          </Button>
+        )}
+        <SubmitButton isSubmitting={false} icon={FloppyDiskIcon} label="Save company details" />
+      </FormActions>
+    </form>
+  );
+}

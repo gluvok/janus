@@ -82,13 +82,7 @@ export function UserFormFields({ isPasswordRequired }: { isPasswordRequired: boo
             description="Set a new password for this user."
             fields={["password"]}
           >
-            {changePassword && (
-              <PasswordField
-                label="New Password"
-                placeholder="At least 6 characters"
-                description="Minimum 6 characters."
-              />
-            )}
+            {changePassword && <PasswordField label="New Password" />}
           </PasswordChangeSection>
         </>
       )}

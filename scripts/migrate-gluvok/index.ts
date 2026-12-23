@@ -73,11 +73,11 @@ async function main() {
   const [factories, centers, users, entries, weighments] = await Promise.all([
     fetchAll<GluvokData["factories"][number]>(
       "factories",
-      "id, name, receipt_images_per_row, api_key, created_at, updated_at",
+      "id, name, receipt_images_per_row, api_key, created_at, updated_at, deleted_at",
     ),
     fetchAll<GluvokData["centers"][number]>(
       "centers",
-      "id, name, factory_id, created_at, updated_at",
+      "id, name, factory_id, created_at, updated_at, deleted_at",
     ),
     fetchAll<GluvokData["users"][number]>(
       "users",
@@ -85,7 +85,7 @@ async function main() {
     ),
     fetchAll<GluvokData["entries"][number]>(
       "entries",
-      "id, vehicle_number, weight, status, center_id, created_by, images, created_at, updated_at, deleted_at",
+      "id, vehicle_number, detected_vehicle_number, weight, status, center_id, created_by, images, created_at, updated_at, deleted_at",
     ),
     fetchAll<GluvokData["weighments"][number]>(
       "weighments",
@@ -107,9 +107,16 @@ async function main() {
     console.log(`   ${table.padEnd(22)} ${rows.length}`);
   }
   console.log(`   ${"photos to copy".padEnd(22)} ${result.imagePaths.length}`);
+  const { skippedDeleted, lockedFactoryIds, lockedCenterIds } = result;
+  const hardwareUsers = users.length - result.data.users.length - skippedDeleted.users;
   console.log(
-    `   skipped: ${users.length - result.data.users.length - result.skippedDeletedUsers} hardware user(s), ${result.skippedDeletedUsers} deleted user(s) no entry references, all sessions and factory_processed_* rows`,
+    `   skipped: ${hardwareUsers} hardware user(s), all sessions and factory_processed_* rows, and deleted rows nothing references: ${skippedDeleted.factories} factories, ${skippedDeleted.centers} centers, ${skippedDeleted.users} users`,
   );
+  if (lockedFactoryIds.length > 0 || lockedCenterIds.length > 0) {
+    console.log(
+      `   deleted but kept, because records reference them, with their API keys disabled: factories [${lockedFactoryIds.join(", ")}], centers [${lockedCenterIds.join(", ")}]`,
+    );
+  }
 
   if (result.errors.length > 0) {
     console.error(`\n❌ ${result.errors.length} problem(s). Fix them in gluvok and run again:`);

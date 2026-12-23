@@ -1,0 +1,131 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, test, vi } from "vitest";
+import { AdminPanel } from "@/app/(standalone)/admin/_components/admin-panel/admin-panel";
+
+const api = vi.hoisted(() => ({ adminPost: vi.fn(), adminGet: vi.fn() }));
+vi.mock("@/app/(standalone)/admin/_components/admin-panel/admin-api", () => api);
+const downloads = vi.hoisted(() => ({ downloadFile: vi.fn() }));
+vi.mock("@/lib/download-file", () => downloads);
+
+const created = {
+  factory: { id: 7, name: "Acme Sugar" },
+  api_key: "factory-key",
+  admin: { username: "acme", password: "first-password" },
+  centers: [{ name: "Center 1", api_key: "center-key" }],
+};
+
+const menu = () => within(screen.getByRole("navigation", { name: "Admin tasks" }));
+const open = (task: string) => fireEvent.click(menu().getByRole("button", { name: task }));
+const heading = () => screen.getByRole("heading", { level: 1 }).textContent;
+
+async function unlock() {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <AdminPanel />
+    </QueryClientProvider>,
+  );
+  expect(screen.queryByRole("navigation")).toBeNull();
+  fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: "test" } });
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await screen.findByRole("navigation", { name: "Admin tasks" });
+}
+
+async function createFactory() {
+  api.adminPost.mockResolvedValueOnce({ data: { data: created, message: "Created." } });
+  fireEvent.change(screen.getByLabelText(/^Factory name/), { target: { value: "Acme Sugar" } });
+  fireEvent.click(screen.getByRole("button", { name: "Create factory" }));
+  await screen.findByText("Acme Sugar is ready");
+}
+
+beforeEach(() => {
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  downloads.downloadFile.mockReset();
+  api.adminPost.mockReset().mockResolvedValue({});
+  api.adminGet.mockReset().mockResolvedValue({ data: { data: [] } });
+});
+
+test("the menu opens each task and marks the current one", async () => {
+  await unlock();
+  expect(heading()).toBe("New factory");
+
+  open("Quote");
+  expect(heading()).toBe("Quote");
+  expect(menu().getByRole("button", { current: "page" }).textContent).toBe("Quote");
+  expect(screen.getByRole("button", { name: "Download quote" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Create factory" })).toBeNull();
+
+  open("Hike");
+  expect(heading()).toBe("Hike letter");
+  expect(screen.getByRole("button", { name: "Save company details" })).toBeTruthy();
+});
+
+test("the factory list is fetched only once centers are being added", async () => {
+  await unlock();
+  expect(api.adminGet).not.toHaveBeenCalled();
+  open("Add centers");
+  await waitFor(() => expect(api.adminGet).toHaveBeenCalledTimes(1));
+});
+
+test("a half-filled form and new API keys survive a look at another task", async () => {
+  await unlock();
+  open("Quote");
+  fireEvent.change(screen.getByLabelText("Devices"), { target: { value: "4" } });
+  open("New factory");
+  await createFactory();
+  open("Quote");
+  expect(screen.getByLabelText<HTMLInputElement>("Devices").value).toBe("4");
+  open("New factory");
+  expect(screen.getByRole("button", { name: "Download API keys" })).toBeTruthy();
+});
+
+const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
+
+test.each([
+  ["Lock panel", "Lock the Panel?"],
+  ["Create another factory", "Discard the API Keys?"],
+])("%s asks before API keys that were not downloaded are lost", async (name, title) => {
+  await unlock();
+  await createFactory();
+  fireEvent.click(button(name));
+  const dialog = within(await screen.findByRole("dialog", { name: title }));
+  expect(dialog.getByText(/admin password can't be shown again/)).toBeTruthy();
+  expect(screen.getByText("first-password")).toBeTruthy();
+  fireEvent.click(dialog.getByRole("button", { name }));
+  await waitFor(() => expect(screen.queryByText("first-password")).toBeNull());
+});
+
+test("downloaded API keys are let go without a question", async () => {
+  await unlock();
+  await createFactory();
+  fireEvent.click(button("Download API keys"));
+  fireEvent.click(button("Create another factory"));
+  expect(screen.getByLabelText(/^Factory name/)).toBeTruthy();
+  expect(downloads.downloadFile).toHaveBeenCalledTimes(1);
+});
+
+test("the panel can't be locked while API keys are on their way", async () => {
+  await unlock();
+  let answer: (response: unknown) => void = () => {};
+  api.adminPost.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+  fireEvent.change(screen.getByLabelText(/^Factory name/), { target: { value: "Acme Sugar" } });
+  fireEvent.click(button("Create factory"));
+  await waitFor(() => expect(button("Lock panel").disabled).toBe(true));
+  answer({ data: { data: created, message: "Created." } });
+  expect(await screen.findByText("first-password")).toBeTruthy();
+  await waitFor(() => expect(button("Lock panel").disabled).toBe(false));
+});
+
+test("a new view starts at its heading", async () => {
+  await unlock();
+  expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
+  open("Offer");
+  expect(document.activeElement?.textContent).toBe("Offer letter");
+});
+
+test("locking with nothing to lose goes straight to the password", async () => {
+  await unlock();
+  fireEvent.click(button("Lock panel"));
+  expect(screen.getByLabelText(/^Password/)).toBeTruthy();
+});
