@@ -42,6 +42,7 @@ export function executeChangesQuery(
     allowedSortColumns: ALLOWED_SORT_COLUMNS,
     defaultSort: { col: "created_at", ascending: false },
     searchColumns: ["old_vehicle_number", "new_vehicle_number", "vehicle_number", "reason"],
+    plateColumns: ["old_vehicle_number", "vehicle_number"],
     relationSearch: [
       { idColumn: "center_id", source: "centers" },
       { idColumn: "actor_id", source: "users" },

@@ -1,11 +1,7 @@
 "use client";
 
-import {
-  DataTableLayout,
-  useDataTable,
-  endpointFetcher,
-  VOID_ROW_CLASS,
-} from "@/components/data-table";
+import { DataTableLayout, useDataTable, endpointFetcher } from "@/components/data-table";
+import { recordRowClassName } from "@/components/records/table/record-row-class-name";
 import { useFilterOptions } from "@/hooks/use-filter-options";
 import type { OperationalMode } from "@/lib/rbac";
 import type { Changes } from "@/lib/schemas/changes";
@@ -25,10 +21,9 @@ export function ChangesDataTable({ mode }: { mode: OperationalMode }) {
   return (
     <DataTableLayout
       instance={dataTable}
-      searchPlaceholder={`Search ${mode} changes...`}
       filterConfigs={changeFilterConfigs(mode, filterOptions.centers, filterOptions.users)}
       filtersLoading={filterOptions.loading}
-      getRowClassName={(log) => (log.action === "plate_correction" ? undefined : VOID_ROW_CLASS)}
+      getRowClassName={(log) => recordRowClassName({ type: log.action }, false)}
     />
   );
 }

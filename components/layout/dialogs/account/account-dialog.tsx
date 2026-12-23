@@ -24,7 +24,8 @@ export function AccountDialog({ open, onOpenChange, onSaved }: AccountDialogProp
   const profile = useMyProfile(open);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    // A stray tap beside the dialog must not throw away what was typed.
+    <Dialog open={open} onOpenChange={onOpenChange} disablePointerDismissal>
       <DialogContent className="sm:max-w-md pb-3">
         <DialogHeader>
           <IconDialogTitle icon={UserCircleIcon}>Account Settings</IconDialogTitle>

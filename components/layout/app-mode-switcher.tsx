@@ -11,12 +11,10 @@ import { SegmentedToggle } from "./segmented-toggle";
 const MODE_OPTIONS: Array<{
   value: OperationalMode;
   label: string;
-  /** What phones show, where the full label would crowd the header. */
-  shortLabel: string;
   icon: AppIcon;
 }> = [
-  { value: "automatic", label: "Automatic", shortLabel: "Auto", icon: CpuIcon },
-  { value: "manual", label: "Manual", shortLabel: "Manual", icon: UserEdit01Icon },
+  { value: "automatic", label: "Automatic", icon: CpuIcon },
+  { value: "manual", label: "Manual", icon: UserEdit01Icon },
 ];
 
 export function AppModeSwitcher() {
@@ -35,12 +33,9 @@ export function AppModeSwitcher() {
       onValueChange={(mode) => setMode(entity, mode)}
       options={MODE_OPTIONS}
       ariaLabel={`${getRouteTitle(pathname)} mode`}
-      renderLabel={(option) => (
-        <>
-          <span className="sm:hidden">{option.shortLabel}</span>
-          <span className="hidden sm:inline">{option.label}</span>
-        </>
-      )}
+      itemClassName="max-md:size-8 max-md:p-0"
+      // Phones show the icons alone, to leave the header room for the search.
+      renderLabel={(option) => <span className="max-md:sr-only">{option.label}</span>}
     />
   );
 }

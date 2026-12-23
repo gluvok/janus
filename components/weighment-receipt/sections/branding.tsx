@@ -23,7 +23,7 @@ export function ReceiptBranding({
       <div className={cn("flex min-w-0", compact ? "items-baseline gap-2" : "flex-col gap-0.5")}>
         <span
           className={cn(
-            "font-heading font-semibold tracking-tight text-[#1f241d] whitespace-normal",
+            "font-heading font-semibold tracking-tight text-paper-ink whitespace-normal",
             compact ? "text-xs" : "text-xl leading-tight",
           )}
         >
@@ -32,7 +32,7 @@ export function ReceiptBranding({
         {factoryName && (
           <span
             className={cn(
-              "font-heading font-semibold text-[#5f6558] whitespace-normal",
+              "font-heading font-semibold text-paper-muted whitespace-normal",
               compact ? "text-2xs" : "text-xs leading-snug",
             )}
           >

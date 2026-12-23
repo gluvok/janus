@@ -40,7 +40,7 @@ export function ExperienceLetterView({
               .filter((duty) => duty.trim())
               .map((duty, index) => (
                 <li key={index} className="grid grid-cols-[1rem_1fr]">
-                  <span className="text-[#4a6741]">•</span>
+                  <span className="text-paper-green">•</span>
                   <span>{duty}</span>
                 </li>
               ))}

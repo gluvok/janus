@@ -36,8 +36,8 @@ interface DataTableFacetedFilterProps {
 
 function placeholderFor(title: string, hasSelection: boolean, isActive: boolean): string {
   const plural = title.endsWith("s") ? title : `${title}s`;
-  if (!hasSelection) return isActive ? `Search ${plural.toLowerCase()}...` : `All ${plural}`;
-  return isActive ? `Add ${title.toLowerCase()}...` : "";
+  if (!hasSelection) return isActive ? `Search ${plural.toLowerCase()}…` : `All ${plural}`;
+  return isActive ? `Add ${title.toLowerCase()}…` : "";
 }
 
 export function DataTableFacetedFilter({

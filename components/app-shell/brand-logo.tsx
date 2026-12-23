@@ -20,7 +20,7 @@ export function BrandLogo({
       width={size}
       height={size}
       {...(priority && { loading: "eager", fetchPriority: "high" })}
-      className={cn("object-contain dark:bg-[#f4efe4]/90 dark:p-1", className)}
+      className={cn("object-contain dark:bg-paper-sand/90 dark:p-1", className)}
     />
   );
 }

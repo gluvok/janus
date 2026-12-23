@@ -9,6 +9,7 @@ import {
   endpointFetcher,
 } from "@/components/data-table";
 import { SecurityCheckIcon, UserAdd01Icon } from "@hugeicons/core-free-icons";
+import { DialogBoundary } from "@/components/app-shell/dialog-boundary";
 import { ToolbarActionButton } from "@/components/data-table/toolbar/toolbar-action-button";
 import { getColumns, type UsersTableMeta } from "./columns";
 import { BulkDeleteBar } from "./bulk-delete-bar";
@@ -81,7 +82,6 @@ export function UsersDataTable() {
   return (
     <DataTableLayout
       instance={dataTable}
-      searchPlaceholder="Search users..."
       filterConfigs={FILTER_CONFIGS}
       actions={
         canManage ? (
@@ -103,23 +103,33 @@ export function UsersDataTable() {
       }
     >
       {canManage && (
-        <CreateUserDialog
-          open={createUserOpen}
-          onOpenChange={setCreateUserOpen}
-          onSuccess={handleMutationSuccess}
-        />
+        <DialogBoundary open={createUserOpen} onOpenChange={setCreateUserOpen}>
+          <CreateUserDialog
+            open={createUserOpen}
+            onOpenChange={setCreateUserOpen}
+            onSuccess={handleMutationSuccess}
+          />
+        </DialogBoundary>
       )}
 
       {editDialog.value && (
-        <EditUserDialog
-          open={editDialog.open}
-          onOpenChange={editDialog.setOpen}
-          user={editDialog.value}
-          onSuccess={handleMutationSuccess}
-        />
+        <DialogBoundary open={editDialog.open} onOpenChange={editDialog.setOpen}>
+          <EditUserDialog
+            open={editDialog.open}
+            onOpenChange={editDialog.setOpen}
+            user={editDialog.value}
+            onSuccess={handleMutationSuccess}
+          />
+        </DialogBoundary>
       )}
 
-      <AccountDialog open={accountOpen} onOpenChange={setAccountOpen} onSaved={dataTable.refresh} />
+      <DialogBoundary open={accountOpen} onOpenChange={setAccountOpen}>
+        <AccountDialog
+          open={accountOpen}
+          onOpenChange={setAccountOpen}
+          onSaved={dataTable.refresh}
+        />
+      </DialogBoundary>
 
       {deleteDialog.value && (
         <DeleteUsersDialog

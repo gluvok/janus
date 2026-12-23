@@ -48,50 +48,53 @@ export function QuoteItemsFields({ control }: { control: Control<Quote> }) {
       </div>
       <ul className="flex flex-col divide-y divide-border @xl:divide-y-0 @xl:pt-2">
         {fields.map((item, index) => (
-          <li
-            key={item.id}
-            className={cn("grid grid-cols-2 gap-x-3 gap-y-2 py-3 @xl:gap-2 @xl:py-1", COLUMNS)}
-          >
-            <TextField
-              control={control}
-              name={`items.${index}.description`}
-              label={`Item ${index + 1}`}
-              placeholder="e.g. Weighbridge automation"
-              className={cn("col-span-2 @xl:col-span-1", HIDE_LABEL)}
-            />
-            <NumberField
-              control={control}
-              name={`items.${index}.quantity`}
-              label="Qty"
-              inputMode="decimal"
-              step="any"
-              className={HIDE_LABEL}
-            />
-            <NumberField
-              control={control}
-              name={`items.${index}.unit_price`}
-              label="Unit price (₹)"
-              inputMode="decimal"
-              step="any"
-              className={HIDE_LABEL}
-            />
-            <ItemAmount control={control} index={index} />
-            {fields.length > 1 && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => {
-                  remove(index);
-                  // The focused button goes with its row.
-                  addButtonRef.current?.focus();
-                }}
-                aria-label={`Remove item ${index + 1}`}
-                className="size-8 justify-self-end text-muted-foreground hover:text-destructive"
-              >
-                <HugeiconsIcon icon={Delete02Icon} className="size-3.5" />
-              </Button>
-            )}
+          <li key={item.id}>
+            <div
+              role="group"
+              aria-label={`Item ${index + 1}`}
+              className={cn("grid grid-cols-2 gap-x-3 gap-y-2 py-3 @xl:gap-2 @xl:py-1", COLUMNS)}
+            >
+              <TextField
+                control={control}
+                name={`items.${index}.description`}
+                label={`Item ${index + 1}`}
+                placeholder="e.g. Weighbridge automation"
+                className={cn("col-span-2 @xl:col-span-1", HIDE_LABEL)}
+              />
+              <NumberField
+                control={control}
+                name={`items.${index}.quantity`}
+                label="Qty"
+                inputMode="decimal"
+                step="any"
+                className={HIDE_LABEL}
+              />
+              <NumberField
+                control={control}
+                name={`items.${index}.unit_price`}
+                label="Unit price (₹)"
+                inputMode="decimal"
+                step="any"
+                className={HIDE_LABEL}
+              />
+              <ItemAmount control={control} index={index} />
+              {fields.length > 1 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => {
+                    remove(index);
+                    // The focused button goes with its row.
+                    addButtonRef.current?.focus();
+                  }}
+                  aria-label={`Remove item ${index + 1}`}
+                  className="size-8 justify-self-end text-muted-foreground hover:text-destructive"
+                >
+                  <HugeiconsIcon icon={Delete02Icon} className="size-3.5" />
+                </Button>
+              )}
+            </div>
           </li>
         ))}
       </ul>

@@ -85,9 +85,9 @@ export function DeleteUsersDialog({
       }
       icon={Delete02Icon}
       confirmLabel={label}
-      errorTitle="Deletion Safeguard Active"
-      errorToastTitle="Deletion Blocked"
-      errorFallback="Failed to delete record."
+      errorTitle="Couldn't Delete"
+      errorToastTitle={count === 1 ? "Failed to Delete User" : "Failed to Delete Users"}
+      errorFallback={`The ${count === 1 ? "account wasn't" : "accounts weren't"} deleted. Try again.`}
       onConfirm={handleConfirm}
     >
       {target.kind === "single" ? (

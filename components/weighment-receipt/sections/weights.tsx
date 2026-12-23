@@ -35,12 +35,12 @@ function WeightMetricCard({
     <ReceiptColumn position={position}>
       <ReceiptFieldLabel icon={icon}>{label}</ReceiptFieldLabel>
       <div className="flex items-baseline gap-1">
-        <span className="font-mono text-lg font-bold text-[#1f241d] tabular-nums">
+        <span className="font-mono text-lg font-bold text-paper-ink tabular-nums">
           {formatNumber(value)}
         </span>
-        <span className="text-2xs font-semibold text-[#5f6558]">kg</span>
+        <span className="text-2xs font-semibold text-paper-muted">kg</span>
       </div>
-      <span className="text-2xs font-medium text-[#5f6558]">{subtitle}</span>
+      <span className="text-2xs font-medium text-paper-muted">{subtitle}</span>
     </ReceiptColumn>
   );
 }
@@ -56,22 +56,22 @@ export function ReceiptNetWeight({ weighment, size }: { weighment: Weights; size
       <div className="flex items-baseline gap-1">
         <span
           className={cn(
-            "font-mono font-bold text-[#4a6741]",
+            "font-mono font-bold text-paper-green",
             xl ? "text-2xl font-black tabular-nums tracking-tight" : "text-lg",
           )}
         >
           {formatNumber(weighment.net)}
         </span>
         <span
-          className={cn("text-[#4a6741]/85", xl ? "text-xs font-bold" : "text-2xs font-semibold")}
+          className={cn("text-paper-green/85", xl ? "text-xs font-bold" : "text-2xs font-semibold")}
         >
           kg
         </span>
       </div>
       {xl ? (
-        <span className="text-2xs font-semibold text-[#4a6741]/85">Certified net payload</span>
+        <span className="text-2xs font-semibold text-paper-green/85">Certified net payload</span>
       ) : (
-        <span className="text-2xs text-[#5f6558]">
+        <span className="text-2xs text-paper-muted">
           Gross {formatNumber(weighment.gross)} &minus; Tare {formatNumber(weighment.tare)} kg
         </span>
       )}

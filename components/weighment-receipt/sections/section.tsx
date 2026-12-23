@@ -34,8 +34,8 @@ export function ReceiptSection({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-[#cfccbf] bg-[#fcfbf8] p-4">
-      <span className="flex items-center gap-1.5 font-heading text-xs font-bold text-[#1f241d]">
+    <div className="flex flex-col gap-3 rounded-lg border border-paper-edge bg-paper p-4">
+      <span className="flex items-center gap-1.5 font-heading text-xs font-bold text-paper-ink">
         {icon && <ReceiptIcon icon={icon} color="#4a6741" className="size-3.5" />}
         {title}
       </span>
@@ -72,7 +72,7 @@ export function ReceiptFieldLabel({
 
 /** The 12-column band a section lays its fields out in, divided by rules. */
 export function ReceiptColumns({ children }: { children: React.ReactNode }) {
-  return <div className="grid grid-cols-12 items-start divide-x divide-[#dfddd2]">{children}</div>;
+  return <div className="grid grid-cols-12 items-start divide-x divide-paper-line">{children}</div>;
 }
 
 const COLUMN_PADDING = { first: "pr-4", middle: "px-4", last: "pl-4" } as const;
@@ -116,12 +116,12 @@ export function ReceiptPill({
     <span
       className={cn(
         "inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 font-heading text-2xs font-semibold leading-none",
+        neutral && "border-paper-line bg-paper-chip",
         className,
       )}
       style={{
         color: hex,
-        backgroundColor: neutral ? "#efede5" : `${hex}1f`,
-        borderColor: neutral ? "#dfddd2" : `${hex}40`,
+        ...(!neutral && { backgroundColor: `${hex}1f`, borderColor: `${hex}40` }),
       }}
     >
       <ReceiptIcon icon={icon} color={hex} />

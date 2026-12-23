@@ -20,7 +20,7 @@ export function VehicleNumberField<T extends FieldValues>({
           {...field}
           placeholder="e.g. MH12AB1234"
           autoComplete="off"
-          className="h-8 font-mono text-xs uppercase"
+          className="h-8 font-mono text-xs uppercase placeholder:normal-case"
         />
       )}
     </FormField>

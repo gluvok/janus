@@ -1,6 +1,7 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { CheckmarkCircle02Icon, Download01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import type { AddedCenters, CreatedFactory } from "@/lib/schemas/onboarding";
 import { FormActions } from "../shared/form-actions";
 import { downloadApiKeys } from "./download-api-keys";
@@ -82,6 +83,7 @@ export function CreatedStep({
           type="button"
           onClick={() => {
             downloadApiKeys(result);
+            toast.add({ type: "success", title: "API Keys Downloaded" });
             onDownload();
           }}
           className="h-8 w-full text-xs font-medium cursor-pointer"

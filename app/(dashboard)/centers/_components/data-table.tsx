@@ -25,11 +25,7 @@ export function CentersDataTable() {
   });
 
   return (
-    <DataTableLayout
-      instance={dataTable}
-      searchPlaceholder="Search centers..."
-      emptyMessage="No centers found matching the specified filters."
-    >
+    <DataTableLayout instance={dataTable} emptyMessage="No centers yet.">
       {canEdit && editDialog.value && (
         <CenterEditDialog
           open={editDialog.open}

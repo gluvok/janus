@@ -56,6 +56,16 @@ export function useFilterOptions({ includeUsers }: { includeUsers: boolean }): {
   };
 }
 
+/** The centers for a form's picker, sharing the filters' request, with a way to retry it. */
+export function useCenterOptions() {
+  const { data, isError, refetch } = useQuery(filterOptionsQuery("centers"));
+  return {
+    centers: data ?? NO_OPTIONS,
+    status: data ? ("ready" as const) : isError ? ("error" as const) : ("loading" as const),
+    retry: () => void refetch(),
+  };
+}
+
 /**
  * Starts both lists loading as soon as the app shell is up, before any table asks, so the first
  * table opened usually finds them ready. A failure is left for that table to retry.

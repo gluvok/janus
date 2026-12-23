@@ -19,14 +19,14 @@ export function PageFooterLine({
 }) {
   return (
     // One line, so every part shares a single centre line; the page's header already names it.
-    <div className="mt-auto pt-3 border-t border-[#cfccbf] flex items-center justify-between gap-6 font-sans text-2xs leading-4 text-[#5f6558]">
+    <div className="mt-auto pt-3 border-t border-paper-edge flex items-center justify-between gap-6 font-sans text-2xs leading-4 text-paper-muted">
       <div className="flex items-center gap-1 min-w-0 whitespace-nowrap">{children}</div>
       <div className="flex items-center gap-1 shrink-0 whitespace-nowrap">
         <span>{label}</span>
         <span aria-hidden>&middot;</span>
         <span>
-          Page <strong className="font-bold text-[#1f241d]">{page}</strong> of{" "}
-          <strong className="font-bold text-[#1f241d]">{totalPages}</strong>
+          Page <strong className="font-bold text-paper-ink">{page}</strong> of{" "}
+          <strong className="font-bold text-paper-ink">{totalPages}</strong>
         </span>
       </div>
     </div>
@@ -51,7 +51,7 @@ export function ReceiptPageFooter({
       <span>Printed {formatDateTime(printedAt)}</span>
       <span aria-hidden>&middot;</span>
       <span>By #{printedBy.id}</span>
-      <span className="font-semibold text-[#1f241d] truncate">{printedBy.name}</span>
+      <span className="font-semibold text-paper-ink truncate">{printedBy.name}</span>
       <span>@{printedBy.username}</span>
       <ReceiptRolePill
         role={printedBy.role}

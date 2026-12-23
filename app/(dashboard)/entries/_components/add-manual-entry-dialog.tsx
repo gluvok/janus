@@ -48,10 +48,9 @@ const INITIAL_VALUES: CreateManualEntryInput = {
 
 /** Mounted with the dialog, so every opening starts from an empty form. */
 function AddManualEntryForm({
-  centerOptions,
   onSuccess,
   onClose,
-}: Pick<AddManualDialogProps, "centerOptions" | "onSuccess"> & { onClose: () => void }) {
+}: Pick<AddManualDialogProps, "onSuccess"> & { onClose: () => void }) {
   const {
     control,
     handleSubmit,
@@ -105,7 +104,6 @@ function AddManualEntryForm({
           control={control}
           names={{ center: "center_id", weight: "weight", images: "images" }}
           imagesId="manual-entry-images"
-          centerOptions={centerOptions}
           disabled={isSubmitting}
           onCompressingChange={setIsCompressing}
         />

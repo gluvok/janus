@@ -21,13 +21,13 @@ const RECEIPT_IMAGE_OPTIONS = [
   {
     value: 1,
     label: "1 per row",
-    description: "2x1 vertical photo grid",
+    description: "Large photos, up to 2 per page",
     icon: Image01Icon,
   },
   {
     value: 2,
     label: "2 per row (Default)",
-    description: "2-column photo grid (up to 3 rows)",
+    description: "Smaller photos, up to 6 per page",
     icon: Layout2ColumnIcon,
   },
 ] as const;
@@ -46,12 +46,12 @@ export function FactoryForm({ factory, control, readOnly = false }: FactoryFormP
         name="name"
         label="Factory Name"
         icon={TextFontIcon}
-        description="Primary processing facility title."
+        description="Shown on Home and on receipts."
       >
         {(field) => (
           <Input
             {...field}
-            placeholder="Enter factory name..."
+            placeholder="Enter factory name…"
             disabled={readOnly}
             className="h-8 w-full text-xs"
           />
@@ -68,6 +68,7 @@ export function FactoryForm({ factory, control, readOnly = false }: FactoryFormP
         {({ value, onChange, onBlur, ref, ...group }) => (
           <RadioGroup
             {...group}
+            aria-label="Receipt images per row"
             ref={ref}
             onBlur={onBlur}
             value={String(value)}

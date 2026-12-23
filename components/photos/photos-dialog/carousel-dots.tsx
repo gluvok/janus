@@ -13,23 +13,32 @@ export function CarouselDots({
   onSelect: (index: number) => void;
 }) {
   return (
-    <div className="flex items-center justify-center gap-1.5 pt-1">
-      {Array.from({ length: count }, (_, idx) => (
-        <Button
-          key={idx}
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          onClick={() => onSelect(idx)}
-          className={cn(
-            "size-2 rounded-full p-0 transition-[width,background-color]",
-            current === idx + 1
-              ? "bg-primary w-4"
-              : "bg-muted-foreground/30 hover:bg-muted-foreground/60",
-          )}
-          aria-label={`Jump to slide ${idx + 1}`}
-        />
-      ))}
+    <div className="flex items-center justify-center pt-1">
+      {Array.from({ length: count }, (_, idx) => {
+        const isCurrent = current === idx + 1;
+        return (
+          // The button is larger than its dot, so it can be tapped.
+          <Button
+            key={idx}
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            onClick={() => onSelect(idx)}
+            className="group size-6 p-0 hover:bg-transparent"
+            aria-label={`Show photo ${idx + 1}`}
+            aria-current={isCurrent ? "true" : undefined}
+          >
+            <span
+              className={cn(
+                "h-2 rounded-full transition-colors",
+                isCurrent
+                  ? "w-4 bg-primary"
+                  : "w-2 bg-muted-foreground/75 group-hover:bg-muted-foreground",
+              )}
+            />
+          </Button>
+        );
+      })}
     </div>
   );
 }

@@ -25,7 +25,7 @@ export function downloadDocument({
     .join("-");
   return runPdfPrintJob({
     documentName: title,
-    preparingDescription: `Preparing ${name} ${number}...`,
+    preparingDescription: `Preparing ${name} ${number}…`,
     readyDescription: `${title} ${number} saved to your downloads.`,
     errorFallback: `Failed to prepare the ${name}.`,
     render: () => generateReceiptPdf(render({ number, issuedAt }), `${fileName}.pdf`, title),

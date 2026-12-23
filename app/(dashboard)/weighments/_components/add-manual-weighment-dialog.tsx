@@ -54,10 +54,9 @@ const INITIAL_VALUES: CreateManualWeighmentInput = {
 
 /** Mounted with the dialog, so every opening starts from an empty form. */
 function AddManualWeighmentForm({
-  centerOptions,
   onSuccess,
   onClose,
-}: Pick<AddManualDialogProps, "centerOptions" | "onSuccess"> & { onClose: () => void }) {
+}: Pick<AddManualDialogProps, "onSuccess"> & { onClose: () => void }) {
   const {
     control,
     handleSubmit,
@@ -108,7 +107,6 @@ function AddManualWeighmentForm({
             key={direction}
             direction={direction}
             control={control}
-            centerOptions={centerOptions}
             disabled={isSubmitting}
             onCompressingChange={trackCompressing}
           />

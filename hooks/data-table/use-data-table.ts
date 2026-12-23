@@ -41,7 +41,6 @@ export function useDataTable<TData extends RowData>({
   const debouncedSearch = useDebounce(search);
 
   const {
-    setSearch,
     setFilter,
     setDateRange,
     setSorting,
@@ -52,21 +51,25 @@ export function useDataTable<TData extends RowData>({
     resetAllFilters,
   } = tableActions(tableId);
 
-  const { data, totalCount, freshCount, loading, isRefreshing, error, refresh } = useTableQuery({
-    tableId,
-    fetchData,
-    queryParams: buildQueryParams({
-      pagination,
-      sorting,
-      search: debouncedSearch,
-      from: fromIso,
-      to: toIso,
-      filters,
-    }),
-    // Typing resets the page at once but the search itself is debounced: wait for it, or a page
-    // past the first would fetch twice (old search, then new).
-    enabled: search === debouncedSearch,
-  });
+  const { data, totalCount, isPrevious, freshCount, loading, isRefreshing, error, refresh } =
+    useTableQuery({
+      tableId,
+      fetchData,
+      queryParams: buildQueryParams({
+        pagination,
+        sorting,
+        search: debouncedSearch,
+        from: fromIso,
+        to: toIso,
+        filters,
+      }),
+      // Typing resets the page at once but the search itself is debounced: wait for it, or a page
+      // past the first would fetch twice (old search, then new).
+      enabled: search === debouncedSearch,
+    });
+
+  // The store drops a filter set back to "all", so any saved one is active.
+  const hasActiveFilters = Boolean(tableState.dateRange?.from) || Object.keys(filters).length > 0;
 
   useClampPage(pagination, freshCount, setPagination);
 
@@ -102,8 +105,6 @@ export function useDataTable<TData extends RowData>({
     loading,
     isRefreshing,
     error,
-    search,
-    setSearch,
     dateRange,
     setDateRange,
     sorting,
@@ -113,8 +114,10 @@ export function useDataTable<TData extends RowData>({
     setRowSelection,
     selectedRows,
     hasMultipleSorts: sorting.length > 1,
-    // The store drops a filter set back to "all", so any saved one is active.
-    hasActiveFilters: Boolean(dateRange?.from) || Object.keys(filters).length > 0,
+    hasActiveFilters,
+    /** Nothing was recorded at all, as opposed to a search or filter that matched nothing. */
+    hasNoRecords:
+      totalCount === 0 && !isPrevious && !search && !debouncedSearch && !hasActiveFilters,
     resetAllFilters,
     setFilter,
     refresh,

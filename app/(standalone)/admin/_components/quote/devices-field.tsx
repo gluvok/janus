@@ -21,6 +21,7 @@ export function DevicesField({ form }: { form: UseFormReturn<Quote> }) {
       const quantity = standardQuantity(item.description, value);
       if (quantity !== undefined) {
         form.setValue(`items.${index}.quantity`, quantity, {
+          shouldDirty: true,
           shouldValidate: form.formState.isSubmitted,
         });
       }

@@ -28,9 +28,9 @@ import {
 import type { RecordTableMeta } from "@/components/records/table/types";
 import { appIcons } from "@/lib/icons";
 import { recordLabel } from "@/lib/record-kind";
-import { entryCreator, type Entry } from "@/lib/schemas/entries";
+import { entryCreator, isManualEntry, type Entry } from "@/lib/schemas/entries";
 import { isRetiredRecordType, type Weighment } from "@/lib/schemas/weighments";
-import type { OperationalMode } from "@/lib/rbac";
+import { isAutomaticEntryEdited, type OperationalMode } from "@/lib/rbac";
 
 export interface EntriesTableMeta extends RecordTableMeta<Entry> {
   onDownloadWeighment: (weighment: Weighment) => void;
@@ -49,7 +49,10 @@ const DETAILS: RecordDetailsConfig<Entry> = {
 
 const LEADING_COLUMNS = helper.columns([
   createRecordIdColumn(helper, DETAILS),
-  createVehicleNumberColumn(helper),
+  createVehicleNumberColumn(
+    helper,
+    (entry) => !isManualEntry(entry) && isAutomaticEntryEdited(entry),
+  ),
   helper.accessor((row) => row.type, {
     ...columnLabel("type"),
     cell: ({ row }) => <EntryTypeBadge type={row.original.type} />,

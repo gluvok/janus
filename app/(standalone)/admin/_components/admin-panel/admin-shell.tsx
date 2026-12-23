@@ -2,11 +2,12 @@
 
 import { Activity, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Factory01Icon, PlusSignIcon, SquareLock02Icon } from "@hugeicons/core-free-icons";
+import { Delete02Icon, SquareLock02Icon } from "@hugeicons/core-free-icons";
 import { ConfirmActionDialog } from "@/components/dialogs/confirm-action-dialog";
 import type { AppIcon } from "@/lib/icons";
 import { queryKeys } from "@/lib/query-keys";
 import type { AddedCenters, CreatedFactory } from "@/lib/schemas/onboarding";
+import { ReportUnsavedContext } from "../shared/unsaved-forms";
 import { LettersStep } from "../letters/letters-step";
 import { QuoteStep } from "../quote/quote-step";
 import { AddCentersStep } from "./add-centers-step";
@@ -19,15 +20,19 @@ import { useOneTimeResult } from "./use-one-time-result";
 
 const TASKS = ADMIN_TASK_GROUPS.flatMap((group) => group.tasks);
 
-/** An action that drops the API keys on hand. */
+/** An action that drops something that can't be brought back. */
 interface Discard {
   title: string;
+  /** What is lost. */
+  description: string;
   label: string;
   icon: AppIcon;
-  /** A new factory's admin password goes with its keys. */
-  losesPassword: boolean;
   run: () => void;
 }
+
+/** A new factory's admin password goes with its keys. */
+const keysLost = (hasPassword: boolean) =>
+  `The new API keys ${hasPassword ? "and the admin password " : ""}can't be shown again. Download them first.`;
 
 /** The unlocked panel. Every task stays mounted, so moving between them loses nothing typed. */
 export function AdminShell({ password, onLock }: { password: string; onLock: () => void }) {
@@ -38,6 +43,8 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
   const isCreating = useIsAdminCreating();
   const [discard, setDiscard] = useState<Discard | null>(null);
   const [isDiscardOpen, setIsDiscardOpen] = useState(false);
+  // The quote and letter forms that hold typed values.
+  const unsavedForms = useRef(new Set<string>());
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const task = TASKS.find(({ id }) => id === taskId) ?? FIRST_TASK;
@@ -51,36 +58,55 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
   };
   useEffect(startAtHeading, [taskId]);
 
-  /** Runs `run`, after a warning when it would lose keys that were not downloaded. */
-  const discardKeys = (isUnsaved: boolean, next: Discard) => {
-    if (!isUnsaved) return next.run();
+  const reportUnsaved = (formId: string, isUnsaved: boolean) => {
+    if (isUnsaved) unsavedForms.current.add(formId);
+    else unsavedForms.current.delete(formId);
+  };
+
+  // Closing or reloading the page loses keys that were not downloaded, or are on their way.
+  const mustStay = created.isUnsaved || added.isUnsaved || isCreating;
+  useEffect(() => {
+    if (!mustStay) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [mustStay]);
+
+  /** Runs `run`, after a warning when it would lose something. */
+  const confirmDiscard = (isLossy: boolean, next: Discard) => {
+    if (!isLossy) return next.run();
     setDiscard(next);
     setIsDiscardOpen(true);
   };
 
-  const reset = (result: typeof created | typeof added, label: string, icon: AppIcon) =>
-    discardKeys(result.isUnsaved, {
+  const reset = (result: typeof created | typeof added) =>
+    confirmDiscard(result.isUnsaved, {
       title: "Discard the API Keys?",
-      label,
-      icon,
-      losesPassword: result === created,
+      description: keysLost(result === created),
+      label: "Discard keys",
+      icon: Delete02Icon,
       run: () => {
         result.clear();
         startAtHeading();
       },
     });
 
-  const lock = () =>
-    discardKeys(created.isUnsaved || added.isUnsaved, {
+  const lock = () => {
+    const losses = [
+      (created.isUnsaved || added.isUnsaved) && keysLost(created.isUnsaved),
+      unsavedForms.current.size > 0 && "The quote or letter you started will be cleared.",
+    ].filter(Boolean);
+    confirmDiscard(losses.length > 0, {
       title: "Lock the Panel?",
+      description: losses.join(" "),
       label: "Lock panel",
       icon: SquareLock02Icon,
-      losesPassword: created.isUnsaved,
       run: () => {
         queryClient.removeQueries({ queryKey: queryKeys.adminFactories });
         onLock();
       },
     });
+  };
 
   return (
     <div className="flex min-h-svh flex-col bg-background md:flex-row">
@@ -106,7 +132,7 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
                 result={created.result}
                 onDownload={created.markDownloaded}
                 resetLabel="Create another factory"
-                onReset={() => reset(created, "Create another factory", Factory01Icon)}
+                onReset={() => reset(created)}
               />
             ) : (
               <CreateFactoryStep
@@ -126,7 +152,7 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
                 result={added.result}
                 onDownload={added.markDownloaded}
                 resetLabel="Add more centers"
-                onReset={() => reset(added, "Add more centers", PlusSignIcon)}
+                onReset={() => reset(added)}
               />
             ) : (
               <AddCentersStep
@@ -138,12 +164,14 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
               />
             )}
           </Activity>
-          <Activity mode={taskId === "quote" ? "visible" : "hidden"}>
-            <QuoteStep />
-          </Activity>
-          <Activity mode={letterKind ? "visible" : "hidden"}>
-            <LettersStep kind={letterKind} onViewChange={startAtHeading} />
-          </Activity>
+          <ReportUnsavedContext value={reportUnsaved}>
+            <Activity mode={taskId === "quote" ? "visible" : "hidden"}>
+              <QuoteStep />
+            </Activity>
+            <Activity mode={letterKind ? "visible" : "hidden"}>
+              <LettersStep kind={letterKind} onViewChange={startAtHeading} />
+            </Activity>
+          </ReportUnsavedContext>
         </div>
       </main>
 
@@ -152,16 +180,12 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
           open={isDiscardOpen}
           onOpenChange={setIsDiscardOpen}
           title={discard.title}
-          description={
-            discard.losesPassword
-              ? "The new API keys and the admin password can't be shown again. Download them first."
-              : "The new API keys can't be shown again. Download them first."
-          }
+          description={discard.description}
           icon={discard.icon}
           confirmLabel={discard.label}
           errorTitle="Nothing was discarded."
-          errorToastTitle="Couldn't Discard the Keys"
-          errorFallback="Something went wrong."
+          errorToastTitle="Something Went Wrong"
+          errorFallback="Try again."
           onConfirm={async () => discard.run()}
         />
       )}

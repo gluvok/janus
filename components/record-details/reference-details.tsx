@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AtIcon, HashtagIcon, Tag01Icon, UserShield01Icon } from "@hugeicons/core-free-icons";
+import { HashtagIcon, Tag01Icon, UserShield01Icon } from "@hugeicons/core-free-icons";
 import { DetailsHero } from "./headline";
 import { DetailLine, DetailsFieldGroup } from "./lines";
 import { RoleBadge } from "@/components/badges/role-badge";
@@ -54,12 +54,9 @@ export function UserReferenceDetails({
       <DetailsHero initials={getInitials(name)} title={name}>
         <span className="font-mono">@{username}</span>
       </DetailsHero>
-      <DetailsFieldGroup className="grid grid-cols-3 gap-3">
+      <DetailsFieldGroup className="grid grid-cols-2 gap-3">
         <DetailLine icon={HashtagIcon} label="User ID">
           <span className="font-mono">#{id}</span>
-        </DetailLine>
-        <DetailLine icon={AtIcon} label="Username">
-          <span className="font-mono">{username}</span>
         </DetailLine>
         <DetailLine icon={UserShield01Icon} label="Role">
           <RoleBadge role={role} />

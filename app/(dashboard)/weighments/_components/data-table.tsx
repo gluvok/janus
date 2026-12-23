@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { DataTableLayout, endpointFetcher, useDataTable } from "@/components/data-table";
 import { PlusSignIcon } from "@hugeicons/core-free-icons";
+import { DialogBoundary } from "@/components/app-shell/dialog-boundary";
 import { ToolbarActionButton } from "@/components/data-table/toolbar/toolbar-action-button";
 import { RecordTableDialogs } from "@/components/records/table/record-table-dialogs";
 import { recordRowClassName } from "@/components/records/table/record-row-class-name";
@@ -51,10 +52,9 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
     meta: meta satisfies WeighmentsTableMeta,
   });
 
-  const inCenterOptions = formatCenterOptions(filterOptions.centers, "In Centers");
   const filterConfigs = weighmentFilterConfigs(
     mode,
-    inCenterOptions,
+    formatCenterOptions(filterOptions.centers, "In Centers"),
     formatCenterOptions(filterOptions.centers, "Out Centers"),
     filterOptions.users,
   );
@@ -63,7 +63,6 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
   return (
     <DataTableLayout
       instance={dataTable}
-      searchPlaceholder={`Search ${mode} weighments...`}
       filterConfigs={filterConfigs}
       filtersLoading={filterOptions.loading}
       getRowClassName={(weighment) => recordRowClassName(weighment, isWeighmentChanged(weighment))}
@@ -86,12 +85,13 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
       }
     >
       {canAddManual && (
-        <AddManualWeighmentDialog
-          open={addManual.open}
-          onOpenChange={addManual.setOpen}
-          centerOptions={inCenterOptions}
-          onSuccess={dataTable.refresh}
-        />
+        <DialogBoundary open={addManual.open} onOpenChange={addManual.setOpen}>
+          <AddManualWeighmentDialog
+            open={addManual.open}
+            onOpenChange={addManual.setOpen}
+            onSuccess={dataTable.refresh}
+          />
+        </DialogBoundary>
       )}
 
       <RecordTableDialogs

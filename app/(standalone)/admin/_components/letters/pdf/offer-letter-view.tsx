@@ -84,7 +84,7 @@ function TermsPage({ issue, letter }: { issue: LetterIssue; letter: OfferLetter 
       <ol className="flex flex-col gap-2.5">
         {offerTerms(letter).map(({ title, text }, index) => (
           <li key={title} className="grid grid-cols-[1.5rem_1fr]">
-            <span className="text-[#5f6558]">{index + 1}.</span>
+            <span className="text-paper-muted">{index + 1}.</span>
             <span>
               <strong>{title}.</strong> {text}
             </span>
@@ -97,7 +97,7 @@ function TermsPage({ issue, letter }: { issue: LetterIssue; letter: OfferLetter 
           <span className="whitespace-pre-line">{letter.other_terms}</span>
         </div>
       )}
-      <div className="flex flex-col gap-3 border-t border-[#dfddd2] pt-4">
+      <div className="flex flex-col gap-3 border-t border-paper-line pt-4">
         <span className="font-heading text-sm font-bold">Acceptance</span>
         <span>
           I accept this offer on the terms in this letter and Annexure A, and will join on{" "}

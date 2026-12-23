@@ -6,7 +6,7 @@ import type { DateRange } from "react-day-picker";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Calendar01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field } from "@/components/ui/field";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
@@ -38,9 +38,6 @@ export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeP
 
   return (
     <Field className="w-full sm:w-auto">
-      <FieldLabel htmlFor="date-picker-range" className="sr-only">
-        Date Picker Range
-      </FieldLabel>
       <Popover
         open={open}
         // In a transition, the popover stays closed until the panel's code has arrived instead
@@ -53,7 +50,6 @@ export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeP
           render={
             <Button
               variant="outline"
-              id="date-picker-range"
               className={cn(
                 "h-8 w-full sm:w-auto max-w-full justify-start gap-1 px-2.5 text-2xs font-normal",
                 !date?.from && "text-muted-foreground",
@@ -64,6 +60,7 @@ export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeP
                 data-icon="inline-start"
                 className="size-3.5 shrink-0"
               />
+              <span className="sr-only">Date range: </span>
               <RangeLabel date={date} />
             </Button>
           }

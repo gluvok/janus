@@ -27,7 +27,7 @@ export function ReceiptPhotos({
 
   return (
     <div className="flex flex-col gap-2.5">
-      <span className="flex items-center gap-1.5 font-heading text-xs font-bold text-[#1f241d]">
+      <span className="flex items-center gap-1.5 font-heading text-xs font-bold text-paper-ink">
         <ReceiptIcon icon={Camera01Icon} color="#4a6741" className="size-3.5" />
         {heading} ({totalPhotosCount})
       </span>
@@ -40,7 +40,7 @@ export function ReceiptPhotos({
             <div
               key={`${photo.url}-${idx}`}
               className={cn(
-                "group relative aspect-video rounded-lg overflow-hidden bg-[#fcfbf8] flex flex-col border border-[#dfddd2]",
+                "group relative aspect-video rounded-lg overflow-hidden bg-paper flex flex-col border border-paper-line",
                 // A full-width 16:9 photo is too tall for two to fit a page, so cap the height.
                 isSingleColumn && "h-72 justify-self-center",
               )}
@@ -56,7 +56,7 @@ export function ReceiptPhotos({
               {photo.direction !== undefined && (
                 <div className="absolute top-2 left-2 flex items-center gap-1">
                   <span
-                    className="flex items-center gap-1 font-heading text-2xs font-semibold px-2 py-0.5 rounded-md text-[#f7f6f2]"
+                    className="flex items-center gap-1 font-heading text-2xs font-semibold px-2 py-0.5 rounded-md text-paper-shade"
                     style={{ backgroundColor: DIRECTION_HEX[photo.direction] }}
                   >
                     <ReceiptIcon icon={DIRECTION_META[photo.direction].icon} color="#f7f6f2" />

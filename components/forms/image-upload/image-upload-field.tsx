@@ -62,7 +62,9 @@ export function ImageUploadField({
   return (
     <Field data-invalid={Boolean(message)}>
       <div className="flex items-center justify-between">
-        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+        <FieldLabel id={`${id}-label`} htmlFor={id}>
+          {label}
+        </FieldLabel>
         <span className="font-mono text-2xs text-muted-foreground">
           {value.length}/{MAX_IMAGES_PER_READING}
         </span>
@@ -90,9 +92,9 @@ export function ImageUploadField({
       />
 
       {message ? (
-        <FieldError errors={[{ message }]} />
+        <FieldError id={`${id}-hint`} errors={[{ message }]} />
       ) : (
-        <FieldDescription>
+        <FieldDescription id={`${id}-hint`}>
           JPEG, PNG or WebP. Cropped to 16:9 and compressed on your device to 1 MB or less each.
         </FieldDescription>
       )}

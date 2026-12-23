@@ -1,7 +1,6 @@
 "use client";
 
 import { Controller, type Control, type FieldPathByValue, type FieldValues } from "react-hook-form";
-import type { FacetedFilterOption } from "@/lib/table/filter-helpers";
 import { FormField } from "@/components/forms";
 import { CenterCombobox } from "@/components/forms/center-combobox";
 import { ImageUploadField } from "@/components/forms/image-upload/image-upload-field";
@@ -13,7 +12,6 @@ export function ReadingFields<T extends FieldValues>({
   control,
   names,
   imagesId,
-  centerOptions,
   disabled,
   onCompressingChange,
 }: {
@@ -24,7 +22,6 @@ export function ReadingFields<T extends FieldValues>({
     images: FieldPathByValue<T, File[]>;
   };
   imagesId: string;
-  centerOptions: FacetedFilterOption[];
   disabled: boolean;
   onCompressingChange: (isCompressing: boolean) => void;
 }) {
@@ -37,18 +34,7 @@ export function ReadingFields<T extends FieldValues>({
           label="Center"
           className="col-span-2 min-w-0"
         >
-          {(field) => (
-            <CenterCombobox
-              id={field.id}
-              ref={field.ref}
-              options={centerOptions}
-              value={field.value}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-              invalid={field["aria-invalid"]}
-              disabled={disabled}
-            />
-          )}
+          {(field) => <CenterCombobox {...field} disabled={disabled} />}
         </FormField>
         <FormField control={control} name={names.weight} label="Weight (kg)" className="min-w-0">
           {(field) => <WeightInput {...field} disabled={disabled} />}

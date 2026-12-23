@@ -1,4 +1,3 @@
-import type { FacetedFilterOption } from "@/lib/table/filter-helpers";
 import type { PhotosPayload } from "@/components/photos/types";
 import type { RecordChange } from "@/lib/schemas/changes";
 
@@ -27,6 +26,5 @@ export interface RecordTableMeta<TRecord> {
 export interface AddManualDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  centerOptions: FacetedFilterOption[];
   onSuccess: () => void;
 }

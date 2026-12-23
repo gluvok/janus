@@ -14,7 +14,7 @@ interface DataTableContentProps<TData extends RowData> {
   isRefreshing?: boolean;
   error?: string | null;
   onRetry?: () => void;
-  emptyMessage?: string;
+  emptyMessage: string;
   /** Extra classes for a body row, e.g. to tint records that were edited. */
   getRowClassName?: (row: TData) => string | undefined;
 }
@@ -25,7 +25,7 @@ export function DataTableContent<TData extends RowData>({
   isRefreshing = false,
   error = null,
   onRetry,
-  emptyMessage = "No results found matching your filters.",
+  emptyMessage,
   getRowClassName,
 }: DataTableContentProps<TData>) {
   if (loading) return <LoadingState />;

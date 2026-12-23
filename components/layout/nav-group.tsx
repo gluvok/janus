@@ -45,7 +45,9 @@ export function NavGroup({ label, items, className }: NavGroupProps) {
                     closeMobileSidebar();
                     if (isAction) openSystemDialog(item.url);
                   }}
-                  {...(!isAction && { render: <Link href={item.url} /> })}
+                  {...(!isAction && {
+                    render: <Link href={item.url} aria-current={isActive ? "page" : undefined} />,
+                  })}
                   isActive={isActive}
                   tooltip={item.title}
                   className={cn(

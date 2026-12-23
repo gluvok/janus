@@ -26,7 +26,7 @@ const file = (name: string, type: string) => new File(["x"], name, { type });
 
 async function drop(files: File[]) {
   await act(async () => {
-    fireEvent.change(screen.getByLabelText("Photos"), { target: { files } });
+    fireEvent.change(screen.getByLabelText("Photos", { selector: "input" }), { target: { files } });
   });
 }
 

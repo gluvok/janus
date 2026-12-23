@@ -5,14 +5,25 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { AlertCircleIcon, RefreshIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 
-export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
+export default function ErrorPage({
+  error,
+  retry,
+  heading: Heading = "h1",
+}: {
+  error: unknown;
+  retry: () => void;
+  /** "h2" under a header that already names the page. */
+  heading?: "h1" | "h2";
+}) {
   useLogError(error);
   const digest = errorDigest(error);
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-3 py-16 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-16 text-center [body>&]:min-h-svh">
       <HugeiconsIcon icon={AlertCircleIcon} className="size-6 text-destructive" />
-      <h1 className="font-heading text-lg font-semibold tracking-tight">Something went wrong</h1>
+      <Heading className="font-heading text-lg font-semibold tracking-tight">
+        Something went wrong
+      </Heading>
       <p className="text-sm text-muted-foreground">
         This page hit an unexpected error. Your data is safe.
       </p>

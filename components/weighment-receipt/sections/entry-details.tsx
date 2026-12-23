@@ -19,10 +19,10 @@ export function EntryReceiptDetails({ entry }: { entry: Entry }) {
     >
       <ReceiptColumn position={creator ? "middle" : "last"} span={creator ? 4 : 8}>
         <ReceiptFieldLabel icon={Building02Icon}>Scale Center</ReceiptFieldLabel>
-        <span className="text-xs font-semibold text-[#1f241d] truncate">
-          <span className="font-mono text-[#5f6558]">#{entry.center_id}</span> {entry.center_name}
+        <span className="text-xs font-semibold text-paper-ink truncate">
+          <span className="font-mono text-paper-muted">#{entry.center_id}</span> {entry.center_name}
         </span>
-        <span className="flex items-center gap-1 font-mono text-2xs text-[#5f6558] tabular-nums">
+        <span className="flex items-center gap-1 font-mono text-2xs text-paper-muted tabular-nums">
           <ReceiptIcon icon={Clock01Icon} />
           {formatDateTime(entry.created_at)}
         </span>

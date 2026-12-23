@@ -10,6 +10,7 @@ import type { PhotosPayload } from "@/components/photos/types";
 import { columnLabel } from "@/components/data-table/columns/column-metadata";
 import type { AppIcon } from "@/lib/icons";
 import { recordLabel, type RecordKind } from "@/lib/record-kind";
+import { plateLabel } from "@/lib/schemas/entries";
 import { isRetiredRecordType } from "@/lib/schemas/weighments";
 import type { RecordBase, RecordTableMeta } from "../table/types";
 import { PhotoCountCell } from "./cells";
@@ -88,7 +89,7 @@ export function createRecordActionsColumn<TRecord extends RecordBase>(
 
     return {
       details: recordDetailsProps(record, meta, config),
-      copyText: record.vehicle_number,
+      copyText: plateLabel(record.vehicle_number),
       copyLabel: "Copy Vehicle No.",
       onEdit: onCorrectPlate && (() => onCorrectPlate(record)),
       editLabel: "Correct Plate",

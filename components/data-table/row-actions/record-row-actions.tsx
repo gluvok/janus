@@ -46,6 +46,7 @@ export function RecordRowActions({
   return (
     <>
       <RowActionsMenu
+        title={detailsTitle}
         copyText={copyText}
         copyLabel={copyLabel}
         contentClassName="w-48"

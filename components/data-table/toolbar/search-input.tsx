@@ -25,7 +25,10 @@ export function DataTableSearchInput({ value, onChange, placeholder }: DataTable
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={cn("h-8 w-full pl-8 text-sm sm:text-xs", value ? "pr-8" : "pr-2.5 md:pr-14")}
+        className={cn(
+          "h-8 w-full pl-8 text-sm text-ellipsis sm:text-xs",
+          value ? "pr-8" : "pr-2.5 md:pr-14",
+        )}
       />
       {value ? (
         <Button

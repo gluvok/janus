@@ -32,9 +32,11 @@ export function ProfileDialogBody({
         <LoadingState />
       ) : !data ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-          <ErrorBanner className="px-3 py-2">
-            {getErrorMessage(query.error, errorFallback)}
-          </ErrorBanner>
+          <div role="alert">
+            <ErrorBanner className="px-3 py-2">
+              {getErrorMessage(query.error, errorFallback)}
+            </ErrorBanner>
+          </div>
           <Button
             variant="outline"
             size="sm"

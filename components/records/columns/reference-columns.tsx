@@ -9,10 +9,14 @@ type Helper<TData extends RowData> = ColumnHelper<DataTableFeatures, TData>;
 
 export function createVehicleNumberColumn<TData extends { vehicle_number: string }>(
   helper: Helper<TData>,
+  /** Whether the row's plate was corrected after capture. */
+  isEdited: (row: TData) => boolean,
 ) {
   return helper.accessor((row: TData) => row.vehicle_number, {
     ...columnLabel("vehicle_number"),
-    cell: ({ row }) => <VehicleNumberCell value={row.original.vehicle_number} />,
+    cell: ({ row }) => (
+      <VehicleNumberCell value={row.original.vehicle_number} edited={isEdited(row.original)} />
+    ),
   });
 }
 

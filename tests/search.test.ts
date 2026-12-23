@@ -52,6 +52,19 @@ test("numbers and enum values are still matched alongside the relations", () => 
   expect(calls).toEqual([["or", "vehicle_number.ilike.%12%,center_id.in.(12),id.eq.12,net.eq.12"]]);
 });
 
+test("an unread plate is found by the words shown for it", () => {
+  const { query, calls } = recordingQuery();
+  const columns = { searchColumns: ["vehicle_number"], plateColumns: ["vehicle_number"] };
+
+  applySearch(query, "No plate", columns);
+  applySearch(query, "ka01", columns);
+
+  expect(calls).toEqual([
+    ["or", "vehicle_number.ilike.%No plate%,vehicle_number.eq.NO_PLATE_DETECTED"],
+    ["or", "vehicle_number.ilike.%ka01%"],
+  ]);
+});
+
 /** A stand-in for one supabase-js select chain: its name filter is the last call. */
 function selectChain(rows: { id: number }[]) {
   const result = async () => ({ data: rows, error: null });

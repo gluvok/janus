@@ -38,7 +38,7 @@ export function ImagePreviewCarousel({
               >
                 <HugeiconsIcon icon={Cancel01Icon} className="size-3" />
               </Button>
-              <span className="absolute bottom-1 left-1 rounded bg-background/80 px-1 font-mono text-[10px] text-muted-foreground">
+              <span className="absolute bottom-1 left-1 rounded bg-background/80 px-1 font-mono text-[10px] text-foreground">
                 {Math.round(preview.file.size / 1024)} KB
               </span>
             </div>

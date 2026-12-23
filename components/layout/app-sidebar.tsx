@@ -75,13 +75,13 @@ export function AppSidebar() {
                 <BrandLogo size={32} className="size-8 shrink-0 rounded-md" />
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-semibold">Mesto</span>
-                  <span className="truncate text-xs text-current/60">Automations</span>
+                  <span className="truncate text-xs text-muted-foreground">Automations</span>
                 </div>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarHeader>
-        <SidebarContent>
+        <SidebarContent role="navigation" aria-label="Main">
           <NavGroup label="Operations" items={operationsNavItems} />
           <NavGroup label="Audit" items={auditNavItems} />
           <NavGroup label="Management" items={managementNavItems} />

@@ -41,6 +41,8 @@ export function useTableQuery<TData>({
     ...fetchState,
     data: query.data?.data ?? NO_ROWS,
     totalCount: query.data?.totalCount ?? 0,
+    /** The rows are still those of the previous parameters. */
+    isPrevious: query.isPlaceholderData,
     freshCount: isCountFresh ? query.data.totalCount : undefined,
   };
 }

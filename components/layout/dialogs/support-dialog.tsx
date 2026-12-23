@@ -83,7 +83,11 @@ function SupportForm({ onClose }: { onClose: () => void }) {
         label="Message"
         description={
           <DescriptionWithCount
-            hint="Enter to send, Shift+Enter for a new line."
+            hint={
+              <span className="pointer-coarse:hidden">
+                Enter to send, Shift+Enter for a new line.
+              </span>
+            }
             control={control}
             name="message"
             max={SUPPORT_MESSAGE_MAX_LENGTH}
@@ -98,12 +102,14 @@ function SupportForm({ onClose }: { onClose: () => void }) {
             placeholder="e.g. Weighment #37 shows the wrong tare weight."
             onKeyDown={(event) => {
               // Enter sends; Shift+Enter adds a line. Ignore Enter while an IME is composing,
-              // and a held key, which would otherwise send the message again and again.
+              // and a held key, which would otherwise send the message again and again. A touch
+              // keyboard has no Shift+Enter, so there Enter adds the line.
               if (
                 event.key === "Enter" &&
                 !event.shiftKey &&
                 !event.repeat &&
-                !event.nativeEvent.isComposing
+                !event.nativeEvent.isComposing &&
+                !window.matchMedia("(pointer: coarse)").matches
               ) {
                 event.preventDefault();
                 void handleSubmit(onSubmit)();

@@ -19,6 +19,7 @@ const toOptions = (values: number[]) => values.map((n) => ({ label: String(n), v
 const PAGE_SIZE_OPTIONS = toOptions([15, 30, 45, 60]);
 
 function CompactSelect({
+  label,
   items,
   value,
   onValueChange,
@@ -26,6 +27,8 @@ function CompactSelect({
   contentClassName,
   align,
 }: {
+  /** Names the select, whose visible text is beside it. */
+  label: string;
   items: Array<{ label: string; value: number }>;
   value: number;
   onValueChange: (value: number) => void;
@@ -42,7 +45,7 @@ function CompactSelect({
       }}
       disabled={disabled}
     >
-      <SelectTrigger className="h-7 text-xs tabular-nums">
+      <SelectTrigger aria-label={label} className="h-7 text-xs tabular-nums">
         <SelectValue />
       </SelectTrigger>
       <SelectContent align={align} className={contentClassName}>
@@ -81,7 +84,10 @@ export function DataTablePagination<TData extends RowData>({
         loading && "opacity-40 pointer-events-none select-none",
       )}
     >
-      <div className="w-full text-center text-xs text-muted-foreground lg:w-auto lg:min-w-48 lg:text-left tabular-nums">
+      <div
+        role="status"
+        className="w-full text-center text-xs text-muted-foreground lg:w-auto lg:min-w-48 lg:text-left tabular-nums"
+      >
         {selectedCount > 0 && (
           <>
             <span className="font-medium text-foreground">{selectedCount}</span> selected of{" "}
@@ -97,6 +103,7 @@ export function DataTablePagination<TData extends RowData>({
             <span className="hidden sm:inline">Rows per page</span>
           </p>
           <CompactSelect
+            label="Rows per page"
             items={PAGE_SIZE_OPTIONS}
             value={table.state.pagination.pageSize}
             onValueChange={(size) => table.setPageSize(size)}
@@ -107,6 +114,7 @@ export function DataTablePagination<TData extends RowData>({
         <div className="flex items-center gap-1.5 text-xs font-medium">
           <span>Page</span>
           <CompactSelect
+            label="Page"
             items={pageOptions}
             value={currentPage}
             onValueChange={(page) => table.setPageIndex(page - 1)}
@@ -121,6 +129,7 @@ export function DataTablePagination<TData extends RowData>({
             variant="outline"
             size="sm"
             className="h-7 gap-1 px-2.5 text-xs"
+            aria-label="Previous page"
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
           >
@@ -131,6 +140,7 @@ export function DataTablePagination<TData extends RowData>({
             variant="outline"
             size="sm"
             className="h-7 gap-1 px-2.5 text-xs"
+            aria-label="Next page"
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
           >

@@ -9,14 +9,14 @@ import { DataTableToolbar, type DataTableFilterConfig } from "./toolbar/toolbar"
 
 interface DataTableLayoutProps<TData extends RowData> {
   instance: UseDataTableReturn<TData>;
-  searchPlaceholder: string;
   /** Buttons at the end of the toolbar. */
   actions?: ReactNode;
   filterConfigs?: DataTableFilterConfig[];
   /** True until the options behind `filterConfigs` first arrive. */
   filtersLoading?: boolean;
-  /** Shown between the toolbar and the rows, e.g. a bulk actions bar. */
+  /** Shown under the rows, so ticking a row never moves the rows, e.g. a bulk actions bar. */
   bulkActions?: ReactNode;
+  /** Shown when there are no records at all, not when a search or filter matched none. */
   emptyMessage?: string;
   getRowClassName?: (row: TData) => string | undefined;
   /** Dialogs the page opens. */
@@ -26,12 +26,11 @@ interface DataTableLayoutProps<TData extends RowData> {
 /** The page every table shares: toolbar, rows and pagination filling the space available. */
 export function DataTableLayout<TData extends RowData>({
   instance,
-  searchPlaceholder,
   actions,
   filterConfigs,
   filtersLoading = false,
   bulkActions,
-  emptyMessage,
+  emptyMessage = "No records yet.",
   getRowClassName,
   children,
 }: DataTableLayoutProps<TData>) {
@@ -41,22 +40,25 @@ export function DataTableLayout<TData extends RowData>({
     <div className="flex flex-1 flex-col gap-2 min-w-0 min-h-0 h-full overflow-hidden p-1">
       <DataTableToolbar
         instance={instance}
-        searchPlaceholder={searchPlaceholder}
         actions={actions}
         filterConfigs={filterConfigs}
         filtersLoading={filtersLoading}
       />
-      {bulkActions}
       <DataTableContent
         table={instance.table}
         loading={loading}
         isRefreshing={instance.isRefreshing}
         error={instance.error}
         onRetry={instance.refresh}
-        emptyMessage={emptyMessage}
+        emptyMessage={
+          instance.hasNoRecords ? emptyMessage : "No results match your search or filters."
+        }
         getRowClassName={getRowClassName}
       />
-      <DataTablePagination table={instance.table} loading={loading || instance.isRefreshing} />
+      {bulkActions}
+      {!instance.error && (
+        <DataTablePagination table={instance.table} loading={loading || instance.isRefreshing} />
+      )}
       {children}
     </div>
   );

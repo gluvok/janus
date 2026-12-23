@@ -13,8 +13,10 @@ import { DataTableFacetedFilter } from "./faceted-filter";
 import type { DataTableFilterConfig } from "./toolbar";
 
 // Drag-and-drop sort chips, shown only when two or more sorts are active.
-const DataTableCriteriaBar = dynamic(() =>
-  import("./criteria-bar").then((m) => m.DataTableCriteriaBar),
+const DataTableCriteriaBar = dynamic(
+  () => import("./criteria-bar").then((m) => m.DataTableCriteriaBar),
+  // Without its own loading state, the whole page would show its one while this downloads.
+  { loading: () => null },
 );
 
 /** Date range, faceted filters, Clear filters and, with several sorts, the sort chips. */

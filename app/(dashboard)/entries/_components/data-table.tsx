@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { DataTableLayout, useDataTable, endpointFetcher } from "@/components/data-table";
 import { PlusSignIcon } from "@hugeicons/core-free-icons";
+import { DialogBoundary } from "@/components/app-shell/dialog-boundary";
 import { ToolbarActionButton } from "@/components/data-table/toolbar/toolbar-action-button";
 import { RecordTableDialogs } from "@/components/records/table/record-table-dialogs";
 import { recordRowClassName } from "@/components/records/table/record-row-class-name";
@@ -12,7 +13,7 @@ import { evaluateEntryPlateEdit, isEntryChanged, type OperationalMode } from "@/
 import { useWeighmentPdfDownload } from "@/hooks/use-weighment-pdf-download";
 import { useFilterOptions } from "@/hooks/use-filter-options";
 import { formatCenterOptions } from "@/lib/table/filter-helpers";
-import { isManualEntry, type Entry } from "@/lib/schemas/entries";
+import { isManualEntry, plateLabel, type Entry } from "@/lib/schemas/entries";
 import { getEntryColumns, type EntriesTableMeta } from "./columns";
 import { CorrectEntryPlateDialog } from "./correct-entry-plate-dialog";
 import { entryFilterConfigs } from "./filter-configs";
@@ -65,7 +66,7 @@ export function EntriesDataTable({ mode }: { mode: OperationalMode }) {
   return (
     <DataTableLayout
       instance={dataTable}
-      searchPlaceholder={`Search ${mode} entries...`}
+      emptyMessage="No entries yet. They appear here as vehicles are weighed."
       filterConfigs={filterConfigs}
       filtersLoading={filterOptions.loading}
       getRowClassName={(entry) => recordRowClassName(entry, isEntryChanged(entry))}
@@ -80,19 +81,20 @@ export function EntriesDataTable({ mode }: { mode: OperationalMode }) {
       }
     >
       {canAddManual && (
-        <AddManualEntryDialog
-          open={addManual.open}
-          onOpenChange={addManual.setOpen}
-          centerOptions={centerOptions}
-          onSuccess={dataTable.refresh}
-        />
+        <DialogBoundary open={addManual.open} onOpenChange={addManual.setOpen}>
+          <AddManualEntryDialog
+            open={addManual.open}
+            onOpenChange={addManual.setOpen}
+            onSuccess={dataTable.refresh}
+          />
+        </DialogBoundary>
       )}
 
       <RecordTableDialogs
         dialogs={dialogs}
         mode={mode}
         voidDescription={(entry) =>
-          `This will mark entry #${entry.id} (${entry.vehicle_number}) as void so it cannot be paired into a weighment.`
+          `This will mark entry #${entry.id} (${plateLabel(entry.vehicle_number)}) as void so it cannot be paired into a weighment.`
         }
         voidSuccessDescription={(entry) => `Entry #${entry.id} was marked as void.`}
         onChanged={dataTable.refresh}

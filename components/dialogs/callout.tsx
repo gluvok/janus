@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 const TONE_CLASSES = {
   muted: "border-border bg-muted/40 text-muted-foreground",
   warning: "border-warning/25 bg-warning/10 text-foreground",
-  destructive: "border-destructive/20 bg-destructive/10 text-destructive",
+  destructive: "border-destructive/20 bg-destructive/10 text-foreground",
 };
 
 /** A boxed note inside a dialog, e.g. a warning before a permanent action. */

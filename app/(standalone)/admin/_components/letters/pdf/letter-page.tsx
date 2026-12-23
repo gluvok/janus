@@ -33,9 +33,9 @@ function LetterFooter({
     letterhead.website,
   ].filter(Boolean);
   return (
-    <div className="mt-auto flex items-end justify-between gap-6 border-t border-[#cfccbf] pt-3 text-2xs leading-4 text-[#5f6558]">
+    <div className="mt-auto flex items-end justify-between gap-6 border-t border-paper-edge pt-3 text-2xs leading-4 text-paper-muted">
       <div className="flex min-w-0 flex-col wrap-anywhere">
-        <span className="font-semibold text-[#1f241d]">{letterhead.company_name}</span>
+        <span className="font-semibold text-paper-ink">{letterhead.company_name}</span>
         <span>Registered office: {letterhead.office_address}</span>
         <span>{contact.join(" · ")}</span>
       </div>
@@ -63,8 +63,8 @@ export function LetterPage({
       <div className="flex min-h-0 flex-1 flex-col gap-6 px-6 pt-4">
         <div className="flex items-center justify-between gap-4">
           <ReceiptBranding compact={page > 1} />
-          <div className="flex shrink-0 flex-col items-end text-2xs leading-4 text-[#5f6558]">
-            <span className="font-semibold text-[#1f241d]">{formatDate(issue.issuedAt)}</span>
+          <div className="flex shrink-0 flex-col items-end text-2xs leading-4 text-paper-muted">
+            <span className="font-semibold text-paper-ink">{formatDate(issue.issuedAt)}</span>
             <span>Ref. {issue.number}</span>
           </div>
         </div>
@@ -89,7 +89,7 @@ export function Addressee({ name, details }: { name: string; details: string[] }
     <div className="flex flex-col">
       <span className="font-semibold">{name}</span>
       {details.filter(Boolean).map((detail) => (
-        <span key={detail} className="whitespace-pre-line text-[#5f6558]">
+        <span key={detail} className="whitespace-pre-line text-paper-muted">
           {detail}
         </span>
       ))}
@@ -110,9 +110,9 @@ export function SignatureBlock({
   return (
     <div className="flex w-80 flex-col">
       <span>{heading}</span>
-      <div className="mt-12 border-t border-[#8a8f82] pt-1.5">
+      <div className="mt-12 border-t border-paper-rule pt-1.5">
         <span className="block font-semibold">{name}</span>
-        <span className="block text-[#5f6558]">{detail}</span>
+        <span className="block text-paper-muted">{detail}</span>
       </div>
     </div>
   );

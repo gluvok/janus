@@ -28,7 +28,8 @@ export function FormDialogShell({
   children,
 }: FormDialogShellProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    // A stray tap beside the dialog must not throw away what was typed.
+    <Dialog open={open} onOpenChange={onOpenChange} disablePointerDismissal>
       <DialogContent className={className}>
         <IconDialogHeader
           icon={icon}

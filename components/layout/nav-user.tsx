@@ -33,7 +33,7 @@ type NavUserData = Pick<User, "name" | "username" | "role">;
  */
 function UserIdentity({ user, badge }: { user: NavUserData; badge?: React.ReactNode }) {
   const username = (
-    <span className="truncate text-[11px] leading-4 text-current/60">@{user.username}</span>
+    <span className="truncate text-[11px] leading-4 text-muted-foreground">@{user.username}</span>
   );
   return (
     <>
@@ -110,7 +110,7 @@ export function NavUser({
               disabled={isLoggingOut}
             >
               {isLoggingOut ? <Spinner /> : <HugeiconsIcon icon={Logout01Icon} />}
-              <span>{isLoggingOut ? "Logging out..." : "Log out"}</span>
+              <span>{isLoggingOut ? "Logging out…" : "Log out"}</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

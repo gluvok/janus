@@ -11,10 +11,10 @@ export function FormDirtyIndicator({ isDirty, className }: FormDirtyIndicatorPro
       <span
         className={cn(
           "size-1.5 shrink-0 rounded-full",
-          isDirty ? "animate-pulse bg-warning" : "bg-success",
+          isDirty ? "animate-pulse bg-warning" : "bg-muted-foreground/60",
         )}
       />
-      <span>{isDirty ? "You have unsaved changes." : "All changes saved."}</span>
+      <span>{isDirty ? "You have unsaved changes." : "No unsaved changes."}</span>
     </div>
   );
 }

@@ -20,6 +20,7 @@ export function BulkDownloadBar({
   isDownloading: boolean;
 }) {
   const downloadable = selectedRows.filter((w) => !isRetiredRecordType(w.type));
+  const hasSkipped = downloadable.length < selectedRows.length;
 
   return (
     <DataTableBulkActionsBar
@@ -27,18 +28,22 @@ export function BulkDownloadBar({
       entityLabel="weighment"
       onClearSelection={onClearSelection}
     >
+      {hasSkipped && (
+        <span className="text-2xs text-muted-foreground">
+          Void and split weighments have no slip.
+        </span>
+      )}
       <BulkActionButton
         variant="outline"
         icon={Download01Icon}
-        label="Download PDF"
+        label={
+          hasSkipped && downloadable.length > 0
+            ? `Download ${downloadable.length} of ${selectedRows.length}`
+            : "Download PDF"
+        }
         loading={isDownloading}
         disabled={isDownloading || downloadable.length === 0}
         onClick={() => onDownload(downloadable)}
-        title={
-          downloadable.length === 0
-            ? "Slips can't be downloaded for void or split weighments"
-            : undefined
-        }
       />
     </DataTableBulkActionsBar>
   );

@@ -10,6 +10,7 @@ import { FormActions } from "../shared/form-actions";
 import { MultilineField, NumberField, TextField } from "../shared/form-fields";
 import { FormSection } from "../shared/form-section";
 import { runDownload } from "../shared/run-download";
+import { useReportUnsaved } from "../shared/unsaved-forms";
 import { DevicesField } from "./devices-field";
 import { QuoteItemsFields } from "./quote-items-fields";
 
@@ -51,8 +52,9 @@ export function QuoteStep() {
   const {
     control,
     handleSubmit,
-    formState: { isSubmitting },
+    formState: { isSubmitting, isDirty },
   } = form;
+  useReportUnsaved(isDirty);
 
   const onSubmit = (quote: Quote) =>
     runDownload(async () => {

@@ -19,6 +19,7 @@ type FormFieldControlProps<T extends FieldValues, N extends FieldPath<T>> = Cont
 > & {
   id: string;
   "aria-invalid": boolean;
+  "aria-required": boolean | undefined;
   "aria-describedby": string | undefined;
 };
 
@@ -51,6 +52,7 @@ export function FormField<T extends FieldValues, N extends FieldPath<T>>({
   const { field, fieldState } = useController({ control, name });
   const id = React.useId();
   const errorId = `${id}-error`;
+  const descriptionId = `${id}-description`;
 
   return (
     <Field data-invalid={fieldState.invalid} className={className}>
@@ -61,10 +63,13 @@ export function FormField<T extends FieldValues, N extends FieldPath<T>>({
         ...field,
         id,
         "aria-invalid": fieldState.invalid,
-        "aria-describedby": fieldState.error ? errorId : undefined,
+        "aria-required": required || undefined,
+        "aria-describedby":
+          [fieldState.error && errorId, description && descriptionId].filter(Boolean).join(" ") ||
+          undefined,
       })}
       {fieldState.error && <FieldError id={errorId} errors={[fieldState.error]} />}
-      {description && <FieldDescription>{description}</FieldDescription>}
+      {description && <FieldDescription id={descriptionId}>{description}</FieldDescription>}
     </Field>
   );
 }

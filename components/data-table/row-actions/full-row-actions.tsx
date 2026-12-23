@@ -6,6 +6,7 @@ import { UnavailableActionDialog } from "@/components/dialogs/unavailable-action
 import { RowActionsMenu } from "./actions-menu";
 
 export interface FullRowActionsProps {
+  title: string;
   copyText: string;
   copyLabel: string;
   onEdit?: () => void;
@@ -17,6 +18,7 @@ export interface FullRowActionsProps {
 }
 
 export function FullRowActions({
+  title,
   copyText,
   copyLabel,
   onEdit,
@@ -31,6 +33,7 @@ export function FullRowActions({
     <>
       <RowActionsMenu
         copyText={copyText}
+        title={title}
         copyLabel={copyLabel}
         actions={[
           onEdit && { key: "edit", icon: Edit01Icon, label: editLabel, onClick: onEdit },

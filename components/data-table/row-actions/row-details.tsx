@@ -39,10 +39,10 @@ export function RowDetailsButton(props: RowDetailsButtonProps) {
           size="icon-xs"
           onClick={open}
           className={ROW_ICON_BUTTON_CLASS}
-          title="View details"
+          title={`View ${props.title} details`}
         >
           <HugeiconsIcon icon={ViewIcon} className="size-3.5" />
-          <span className="sr-only">View details</span>
+          <span className="sr-only">View {props.title} details</span>
         </Button>
       )}
     />

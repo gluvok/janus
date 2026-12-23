@@ -16,7 +16,10 @@ export function RetryError({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col items-center justify-center gap-2 text-center", className)}>
+    <div
+      role="alert"
+      className={cn("flex flex-col items-center justify-center gap-2 text-center", className)}
+    >
       <HugeiconsIcon icon={AlertCircleIcon} className="size-5 text-destructive" />
       <p className="text-xs text-destructive">{message}</p>
       {onRetry && (

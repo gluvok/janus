@@ -12,6 +12,7 @@ import { Download01Icon } from "@hugeicons/core-free-icons";
 import { FormRequiredNotice, SubmitButton } from "@/components/forms";
 import { FormActions } from "../shared/form-actions";
 import { runDownload } from "../shared/run-download";
+import { useReportUnsaved } from "../shared/unsaved-forms";
 
 /** The frame every letter's form shares: its state, the required notice and the button. */
 export function LetterForm<Values extends FieldValues, Letter>({
@@ -35,13 +36,15 @@ export function LetterForm<Values extends FieldValues, Letter>({
     handleSubmit,
     subscribe,
     trigger,
-    formState: { isSubmitting },
+    formState: { isSubmitting, isDirty },
   } = useForm<Values, unknown, Letter>({
     // A salary form holds both regimes' fields while its schema takes one regime's at a time,
     // which the resolver's types can't express.
     resolver: zodResolver(schema) as unknown as Resolver<Values, unknown, Letter>,
     defaultValues,
   });
+
+  useReportUnsaved(isDirty);
 
   // The fields only read and write values, so they needn't know what the schema returns.
   const fieldControl = control as unknown as Control<Values>;

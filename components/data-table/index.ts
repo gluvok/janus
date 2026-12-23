@@ -9,7 +9,7 @@ export {
 
 export { createRecordRowActionsColumn, createMenuActionsColumn } from "./columns/actions-columns";
 
-export { EDITED_ROW_CLASS, VOID_ROW_CLASS } from "./row-classes";
+export { EDITED_ROW_CLASS, SPLIT_ROW_CLASS, VOID_ROW_CLASS } from "./row-classes";
 
 export {
   DetailsCellButton,

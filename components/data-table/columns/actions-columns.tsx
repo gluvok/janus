@@ -76,16 +76,16 @@ export function createRecordRowActionsColumn<TData extends RowData>(
 }
 
 /** Details, then a row actions menu such as `EditableRowActions` or `FullRowActions`. */
-export function createMenuActionsColumn<TData extends RowData, TProps extends object>(
+export function createMenuActionsColumn<TData extends RowData, TProps extends { title: string }>(
   columnHelper: ColumnHelper<DataTableFeatures, TData>,
   Menu: ComponentType<TProps>,
-  getActionProps: GetActionProps<TData, TProps>,
+  getActionProps: GetActionProps<TData, Omit<TProps, "title">>,
 ) {
   return actionsColumn(columnHelper, (context) => {
     const { details, ...menuProps } = getActionProps(context);
     return (
       <ActionsCell details={details}>
-        <Menu {...(menuProps as TProps)} />
+        <Menu {...({ ...menuProps, title: details.title } as unknown as TProps)} />
       </ActionsCell>
     );
   });

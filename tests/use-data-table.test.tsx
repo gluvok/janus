@@ -230,3 +230,26 @@ test("Refresh dims the rows until the new ones arrive", async () => {
   await waitFor(() => expect(result.current.isRefreshing).toBe(false));
   expect(result.current.data).toEqual([{ id: 2 }]);
 });
+
+test("a cleared filter doesn't call the table empty before the full list arrives", async () => {
+  const setCenter = (value: string) =>
+    act(() => useDataTableStore.getState().setTableFilter(TABLE_ID, "center_id", value));
+  let answer: (page: Page) => void = () => {};
+  const fetchData = vi
+    .fn()
+    .mockResolvedValueOnce({ data: [], totalCount: 0 })
+    .mockReturnValueOnce(new Promise<Page>((resolve) => (answer = resolve)));
+  setCenter("3");
+  const { result } = renderHookWithClient(() =>
+    useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
+  );
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  expect(result.current.hasNoRecords).toBe(false);
+
+  setCenter("all");
+  await waitFor(() => expect(fetchData).toHaveBeenCalledTimes(2));
+  expect(result.current.hasNoRecords).toBe(false);
+
+  await act(async () => answer({ data: [], totalCount: 0 }));
+  await waitFor(() => expect(result.current.hasNoRecords).toBe(true));
+});

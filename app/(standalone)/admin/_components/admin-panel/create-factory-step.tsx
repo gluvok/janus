@@ -61,8 +61,8 @@ export function CreateFactoryStep({
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6">
       <FormRootError control={control} />
       <FormRequiredNotice />
-      <FieldGroup className="grid grid-cols-4 gap-3">
-        <FormField control={control} name="name" label="Factory name" className="col-span-3">
+      <FieldGroup className="grid gap-3 sm:grid-cols-4">
+        <FormField control={control} name="name" label="Factory name" className="sm:col-span-3">
           {(field) => (
             <Input
               {...field}
@@ -73,7 +73,7 @@ export function CreateFactoryStep({
           )}
         </FormField>
 
-        <FormField control={control} name="centers" label="Centers" className="col-span-1">
+        <FormField control={control} name="centers" label="Centers" className="sm:col-span-1">
           {(field) => <CentersInput {...field} />}
         </FormField>
       </FieldGroup>

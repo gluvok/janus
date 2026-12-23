@@ -22,9 +22,9 @@ import {
 import type { RecordTableMeta } from "@/components/records/table/types";
 import { weighmentPhotos } from "@/components/photos/types";
 import { appIcons } from "@/lib/icons";
-import type { Weighment } from "@/lib/schemas/weighments";
+import { isManualWeighment, type Weighment } from "@/lib/schemas/weighments";
 import { weighmentCreator, type Direction } from "@/lib/schemas/weighments/sides";
-import type { OperationalMode } from "@/lib/rbac";
+import { isAutomaticWeighmentEdited, type OperationalMode } from "@/lib/rbac";
 import {
   createEntryIdColumn,
   createTimeColumn,
@@ -64,7 +64,10 @@ const OUT_CREATOR = creatorColumns("out");
 const LEADING_COLUMNS = helper.columns([
   createSelectColumn(helper),
   createRecordIdColumn(helper, DETAILS),
-  createVehicleNumberColumn(helper),
+  createVehicleNumberColumn(
+    helper,
+    (weighment) => !isManualWeighment(weighment) && isAutomaticWeighmentEdited(weighment),
+  ),
   helper.accessor((row) => row.type, {
     ...columnLabel("type"),
     cell: ({ row }) => <WeighmentTypeBadge type={row.original.type} />,

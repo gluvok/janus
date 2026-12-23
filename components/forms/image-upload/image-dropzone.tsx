@@ -30,6 +30,10 @@ export function ImageDropzone({
     <div
       {...getRootProps({
         role: "button",
+        // Named by the field's label and its own text, and described by the field's hint or error.
+        id: `${id}-drop`,
+        "aria-labelledby": `${id}-label ${id}-drop`,
+        "aria-describedby": `${id}-hint`,
         className: cn(
           "flex h-14 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border border-dashed border-border px-3 text-xs text-muted-foreground outline-none transition-colors hover:bg-muted/40 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50",
           isDragActive && "border-primary bg-primary/5 text-foreground",

@@ -15,7 +15,7 @@ import type { AppIcon } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
 const CHIP_CLASS =
-  "h-5 inline-flex items-center shrink-0 gap-1 rounded-full border pl-1 pr-1 text-2xs font-normal text-foreground select-none";
+  "h-6 inline-flex items-center shrink-0 gap-1 rounded-full border pl-1 pr-1 text-2xs font-normal text-foreground select-none";
 
 interface SortChipContentProps {
   sortRule: ColumnSort;
@@ -57,7 +57,15 @@ export function SortableSortChip({
   onRemove: (columnId: string) => void;
 }) {
   const { sortRule, colTitle } = content;
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
     id: sortRule.id,
     disabled: !isDraggable,
   });
@@ -72,31 +80,37 @@ export function SortableSortChip({
       ref={setNodeRef}
       style={style}
       variant="outline"
-      {...(isDraggable ? { ...attributes, ...listeners } : {})}
       className={cn(
         CHIP_CLASS,
-        "border-primary/35 bg-primary/10 transition-transform duration-200 ease-out hover:bg-primary/15",
-        isDraggable && "cursor-grab active:cursor-grabbing touch-none",
+        "border-primary/35 bg-primary/10 pr-0 transition-transform duration-200 ease-out hover:bg-primary/15",
         isDragging && "opacity-30 border-dashed border-primary/40",
       )}
     >
-      {isDraggable && (
-        <HugeiconsIcon icon={DragDropVerticalIcon} className="size-2.5 text-primary/70 shrink-0" />
-      )}
-      <SortChipContent {...content} />
+      <span
+        ref={setActivatorNodeRef}
+        {...(isDraggable ? { ...attributes, ...listeners } : {})}
+        className={cn(
+          "inline-flex h-full items-center gap-1 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+          isDraggable && "cursor-grab touch-none active:cursor-grabbing",
+        )}
+      >
+        {isDraggable && (
+          <HugeiconsIcon
+            icon={DragDropVerticalIcon}
+            className="size-2.5 shrink-0 text-primary/70"
+          />
+        )}
+        <SortChipContent {...content} />
+      </span>
       <Button
         type="button"
         variant="ghost"
         size="icon-xs"
-        // Kept from the chip's drag sensors, which would swallow the click or key press.
-        onMouseDown={(e) => e.stopPropagation()}
-        onKeyDown={(e) => e.stopPropagation()}
-        onTouchStart={(e) => e.stopPropagation()}
         onClick={() => onRemove(sortRule.id)}
-        className="size-3 rounded-full p-0 text-primary/70 hover:bg-primary/20 hover:text-primary"
+        className="size-6 rounded-full p-0 text-primary hover:bg-primary/20 hover:text-primary"
         aria-label={`Remove ${colTitle} sort`}
       >
-        <HugeiconsIcon icon={Cancel01Icon} className="size-2" />
+        <HugeiconsIcon icon={Cancel01Icon} className="size-2.5" />
       </Button>
     </Badge>
   );

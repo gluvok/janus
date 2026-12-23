@@ -22,9 +22,12 @@ export function SeriesChart({
 }) {
   const tooltip = sliceTooltip(config);
   return (
-    <ChartContainer config={config} className={CHART_BOX}>
+    // The legend beside it lists every figure as text, so the drawing is left out of the page's
+    // reading and tab order.
+    <ChartContainer config={config} className={CHART_BOX} aria-hidden="true">
       {variant === "radial" ? (
         <RadialBarChart
+          accessibilityLayer={false}
           data={drawn}
           startAngle={90}
           endAngle={-270}
@@ -49,12 +52,13 @@ export function SeriesChart({
           </RadialBar>
         </RadialBarChart>
       ) : (
-        <PieChart>
+        <PieChart accessibilityLayer={false}>
           <ChartTooltip cursor={false} content={tooltip} />
           <Pie
             data={drawn}
             dataKey="value"
             nameKey="key"
+            rootTabIndex={-1}
             stroke="0"
             startAngle={90}
             endAngle={-270}

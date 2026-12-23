@@ -57,9 +57,9 @@ export function ChartPanel({
   const drawn = toDrawnSeries(series, total);
 
   return (
-    <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+    <div className="flex min-w-0 flex-col @container overflow-hidden rounded-xl border border-border bg-card shadow-xs">
       <ChartPanelHeader title={title} icon={icon} total={total} netTotal={netTotal} />
-      <div className="grid flex-1 grid-cols-1 items-center justify-items-center gap-x-4 gap-y-3 p-4 sm:grid-cols-[auto_1fr] sm:justify-items-stretch lg:grid-cols-1 lg:grid-rows-[minmax(12rem,1fr)_auto] lg:justify-items-stretch">
+      <div className="grid flex-1 grid-cols-1 items-center justify-items-center gap-x-4 gap-y-3 p-4 @lg:grid-cols-[auto_1fr] @lg:justify-items-stretch lg:grid-cols-1 lg:grid-rows-[minmax(12rem,1fr)_auto] lg:justify-items-stretch">
         <div ref={boxRef} className={cn(CHART_BOX, "relative")}>
           <div
             className={cn(

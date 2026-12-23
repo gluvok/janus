@@ -12,7 +12,7 @@ import type { WeighmentType } from "@/lib/schemas/weighments";
 import type { Direction } from "@/lib/schemas/weighments/sides";
 
 /** The colour family a badge, filter or card takes for a value. */
-export type Tone = "primary" | "terracotta" | "muted" | "warning" | "secondary";
+export type Tone = "primary" | "terracotta" | "slate" | "muted" | "warning" | "secondary";
 
 export interface TypeMeta {
   label: string;
@@ -27,7 +27,7 @@ export const DIRECTION_META: Record<Direction, TypeMeta> = {
 };
 
 const VOID_META: TypeMeta = { label: "Void", icon: CircleMinusIcon, tone: "muted" };
-const SPLIT_META: TypeMeta = { label: "Split", icon: Unlink02Icon, tone: "muted" };
+const SPLIT_META: TypeMeta = { label: "Split", icon: Unlink02Icon, tone: "slate" };
 
 export const ENTRY_TYPE_META: Record<EntryType, TypeMeta> = {
   ...DIRECTION_META,

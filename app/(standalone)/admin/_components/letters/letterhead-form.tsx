@@ -36,9 +36,12 @@ export function LetterheadForm({
 
   return (
     <form noValidate onSubmit={handleSubmit(onSave)} className="flex flex-col gap-6">
-      <p className="text-xs text-muted-foreground">
-        Your company&apos;s details print on every letter. They are saved in this browser only.
-      </p>
+      <div className="flex flex-col gap-1">
+        <h2 className="font-heading font-semibold tracking-tight">Company details</h2>
+        <p className="text-xs text-muted-foreground">
+          They print on every letter and are saved in this browser only.
+        </p>
+      </div>
       <FormRequiredNotice />
       <FormSection title="Company">
         <TextField

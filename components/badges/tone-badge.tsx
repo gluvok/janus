@@ -4,11 +4,16 @@ import type { AppIcon } from "@/lib/icons";
 import type { Tone } from "@/lib/record-types";
 import { cn } from "@/lib/utils";
 
+// Tints mix with a solid surface, so the text on them keeps its contrast on any row colour.
 export const TONE_CLASSES: Record<Tone, string> = {
-  primary: "text-primary border-primary/25 bg-primary/10",
-  terracotta: "text-terracotta border-terracotta/25 bg-terracotta/10",
+  primary:
+    "text-primary border-primary/25 bg-[color-mix(in_srgb,var(--primary)_10%,var(--popover))]",
+  terracotta:
+    "text-terracotta border-terracotta/25 bg-[color-mix(in_srgb,var(--terracotta)_10%,var(--popover))]",
+  slate: "text-slate border-slate/25 bg-[color-mix(in_srgb,var(--slate)_10%,var(--popover))]",
   muted: "text-muted-foreground border-border bg-muted",
-  warning: "text-warning border-warning/25 bg-warning/10",
+  warning:
+    "text-warning border-warning/25 bg-[color-mix(in_srgb,var(--warning)_10%,var(--popover))]",
   secondary: "text-foreground border-border bg-secondary",
 };
 

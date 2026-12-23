@@ -21,7 +21,13 @@ import {
 } from "@/components/record-details";
 import { PhotoStrip } from "@/components/photos/photo-strip";
 import { isAutomaticEntryEdited } from "@/lib/rbac";
-import { entryCreator, isManualEntry, type Entry } from "@/lib/schemas/entries";
+import {
+  entryCreator,
+  isManualEntry,
+  NO_PLATE_DETECTED,
+  plateLabel,
+  type Entry,
+} from "@/lib/schemas/entries";
 import { formatNumber } from "@/lib/utils";
 
 export function EntryDetails({
@@ -35,8 +41,12 @@ export function EntryDetails({
 
   return (
     <div className="flex flex-col gap-3">
-      <DetailsHeadline mono badge={<EntryTypeBadge type={entry.type} />} action={downloadAction}>
-        {entry.vehicle_number}
+      <DetailsHeadline
+        mono={entry.vehicle_number !== NO_PLATE_DETECTED}
+        badge={<EntryTypeBadge type={entry.type} />}
+        action={downloadAction}
+      >
+        {plateLabel(entry.vehicle_number)}
       </DetailsHeadline>
 
       {!isManualEntry(entry) && isAutomaticEntryEdited(entry) && <PlateEditedNote />}

@@ -13,6 +13,8 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Image01Icon } from "@hugeicons/core-free-icons";
 import { recordLabel, type RecordKind } from "@/lib/record-kind";
+import { plateLabel } from "@/lib/schemas/entries";
+import { cn } from "@/lib/utils";
 import { usePhotoZoom } from "../photo-zoom";
 import type { PhotosPayload } from "../types";
 import { CarouselDots } from "./carousel-dots";
@@ -45,7 +47,7 @@ export function PhotosDialog({
   }, [open, api, images]);
 
   const activePhoto = images[current - 1] ?? images[0];
-  const title = `${recordLabel(kind, recordId)} ${vehicleNumber}`;
+  const title = `${recordLabel(kind, recordId)} ${plateLabel(vehicleNumber)}`;
   const subtitle = `#${inCenter.id} ${inCenter.name}${outCenter ? ` → #${outCenter.id} ${outCenter.name}` : ""}`;
 
   return (
@@ -66,7 +68,7 @@ export function PhotosDialog({
           </div>
         ) : (
           <div className="flex flex-col gap-3">
-            <div className="relative px-12">
+            <div className={cn("relative", images.length > 1 && "sm:px-12")}>
               <Carousel setApi={setApi} className="w-full">
                 <CarouselContent>
                   {images.map((item, idx) => (
@@ -74,7 +76,7 @@ export function PhotosDialog({
                       <button
                         type="button"
                         onClick={() => zoom.open(idx)}
-                        className="flex aspect-video w-full cursor-zoom-in items-center justify-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="relative flex aspect-video w-full cursor-zoom-in items-center justify-center rounded-lg bg-muted/30 outline-none after:pointer-events-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
                       >
                         {/* oxlint-disable-next-line nextjs/no-img-element -- storage photos are served from the Supabase/R2 CDN; routing each through the image optimizer adds cost and no benefit */}
                         <img
@@ -89,8 +91,8 @@ export function PhotosDialog({
                 </CarouselContent>
                 {images.length > 1 && (
                   <>
-                    <CarouselPrevious className="size-8 -left-10" />
-                    <CarouselNext className="size-8 -right-10" />
+                    <CarouselPrevious className="size-8 left-2 sm:-left-10" />
+                    <CarouselNext className="size-8 right-2 sm:-right-10" />
                   </>
                 )}
               </Carousel>

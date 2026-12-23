@@ -3,6 +3,7 @@ import { EntryTypeBadge, WeighmentTypeBadge } from "@/components/badges/weighmen
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Building02Icon } from "@hugeicons/core-free-icons";
 import { IdName, WeighmentWeights } from "@/components/record-details";
+import { VehicleNumberCell } from "@/components/records/columns/cells";
 import { appIcons } from "@/lib/icons";
 import { NO_PLATE_DETECTED, type Entry, type EntryType } from "@/lib/schemas/entries";
 import { partnerDirection, weighmentSide } from "@/lib/schemas/weighments/sides";
@@ -42,7 +43,7 @@ function PairedEntryCard({
         </span>
         <EntryTypeBadge type={type} />
       </header>
-      <p className="font-mono text-xs font-semibold text-foreground">{vehicleNumber}</p>
+      <VehicleNumberCell value={vehicleNumber} />
       <KgValue value={weight} />
       <p className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-foreground">
         <HugeiconsIcon icon={Building02Icon} className="size-3.5 shrink-0 text-muted-foreground" />

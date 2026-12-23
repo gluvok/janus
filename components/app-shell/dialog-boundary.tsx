@@ -1,10 +1,12 @@
 "use client";
 
+import { Suspense } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { toast } from "@/components/ui/toast";
 
 /**
- * Keeps a dialog that fails to load or draw from taking the page with it: the dialog closes and
+ * Keeps a dialog from taking the page with it. While its code downloads, the page stays on screen
+ * instead of falling back to its loading state. If it fails to load or draw, the dialog closes and
  * a toast says so. Closing it resets the boundary, so opening it again tries again; a dialog
  * whose code failed to download keeps failing until the page is reloaded.
  */
@@ -32,7 +34,7 @@ export function DialogBoundary({
         });
       }}
     >
-      {children}
+      <Suspense fallback={null}>{children}</Suspense>
     </ErrorBoundary>
   );
 }

@@ -40,6 +40,7 @@ const AUTOMATIC_ENTRY_QUERY = {
   allowedSortColumns: ALLOWED_AUTOMATIC_ENTRY_SORT_COLUMNS,
   defaultSort: { col: "created_at", ascending: false },
   searchColumns: ["vehicle_number"],
+  plateColumns: ["vehicle_number"],
   relationSearch: [{ idColumn: "center_id", source: "centers" }],
   integerColumns: ["id", "weighment_id"],
   numericColumns: ["weight"],

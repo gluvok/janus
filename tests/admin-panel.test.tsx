@@ -83,16 +83,16 @@ test("a half-filled form and new API keys survive a look at another task", async
 const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
 
 test.each([
-  ["Lock panel", "Lock the Panel?"],
-  ["Create another factory", "Discard the API Keys?"],
-])("%s asks before API keys that were not downloaded are lost", async (name, title) => {
+  ["Lock panel", "Lock the Panel?", "Lock panel"],
+  ["Create another factory", "Discard the API Keys?", "Discard keys"],
+])("%s asks before API keys that were not downloaded are lost", async (name, title, confirm) => {
   await unlock();
   await createFactory();
   fireEvent.click(button(name));
   const dialog = within(await screen.findByRole("dialog", { name: title }));
   expect(dialog.getByText(/admin password can't be shown again/)).toBeTruthy();
   expect(screen.getByText("first-password")).toBeTruthy();
-  fireEvent.click(dialog.getByRole("button", { name }));
+  fireEvent.click(dialog.getByRole("button", { name: confirm }));
   await waitFor(() => expect(screen.queryByText("first-password")).toBeNull());
 });
 
@@ -128,4 +128,38 @@ test("locking with nothing to lose goes straight to the password", async () => {
   await unlock();
   fireEvent.click(button("Lock panel"));
   expect(screen.getByLabelText(/^Password/)).toBeTruthy();
+});
+
+test("locking asks before a started quote is cleared, even from another task", async () => {
+  await unlock();
+  open("Quote");
+  fireEvent.change(screen.getByLabelText("Devices"), { target: { value: "4" } });
+  open("Add centers");
+  fireEvent.click(button("Lock panel"));
+  const dialog = within(await screen.findByRole("dialog", { name: "Lock the Panel?" }));
+  expect(dialog.getByText("The quote or letter you started will be cleared.")).toBeTruthy();
+  expect(dialog.queryByText(/API keys/)).toBeNull();
+});
+
+test("a quote that was only looked at doesn't hold up the lock", async () => {
+  await unlock();
+  open("Quote");
+  open("New factory");
+  fireEvent.click(button("Lock panel"));
+  expect(screen.getByLabelText(/^Password/)).toBeTruthy();
+});
+
+const leavingIsBlocked = () => {
+  const event = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+};
+
+test("leaving the page is questioned only while API keys are not downloaded", async () => {
+  await unlock();
+  expect(leavingIsBlocked()).toBe(false);
+  await createFactory();
+  expect(leavingIsBlocked()).toBe(true);
+  fireEvent.click(button("Download API keys"));
+  expect(leavingIsBlocked()).toBe(false);
 });

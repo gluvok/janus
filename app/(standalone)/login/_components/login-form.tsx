@@ -108,7 +108,7 @@ export function LoginForm() {
           isSubmitting={isBusy}
           icon={Login01Icon}
           label="Login"
-          busyLabel="Logging in..."
+          busyLabel="Logging in…"
         />
       </form>
     </StandaloneCard>

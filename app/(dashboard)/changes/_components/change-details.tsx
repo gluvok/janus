@@ -3,6 +3,7 @@ import {
   Building02Icon,
   Clock01Icon,
   NoteIcon,
+  TruckIcon,
   UserEdit01Icon,
 } from "@hugeicons/core-free-icons";
 import { ChangeActionBadge } from "@/components/badges/change-action-badge";
@@ -23,6 +24,7 @@ import { EntryTypeBadge } from "@/components/badges/weighment-type-badge";
 import { appIcons } from "@/lib/icons";
 import { formatDateTime } from "@/lib/utils";
 import type { Changes } from "@/lib/schemas/changes";
+import { plateLabel } from "@/lib/schemas/entries";
 import { recordLabel } from "@/lib/record-kind";
 import { partnerDirection, weighmentSide } from "@/lib/schemas/weighments/sides";
 
@@ -59,6 +61,11 @@ export function ChangeDetails({ change }: { change: Changes }) {
       </div>
 
       <DetailsFieldGroup>
+        {change.action !== "plate_correction" && (
+          <DetailLine icon={TruckIcon} label="Vehicle No.">
+            <span className="font-mono">{plateLabel(change.vehicle_number)}</span>
+          </DetailLine>
+        )}
         <DetailLine icon={Building02Icon} label="Center">
           <IdName id={change.center_id} name={change.center_name} />
         </DetailLine>

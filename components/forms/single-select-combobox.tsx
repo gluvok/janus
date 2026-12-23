@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode, type Ref } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ChevronsDownIcon } from "@hugeicons/core-free-icons";
+import { ChevronsDownIcon, RefreshIcon } from "@hugeicons/core-free-icons";
 import {
   Combobox,
   ComboboxContent,
@@ -11,74 +11,82 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "@/components/ui/combobox";
-import { InputGroupAddon } from "@/components/ui/input-group";
+import { InputGroupAddon, InputGroupButton } from "@/components/ui/input-group";
 import { appIcons } from "@/lib/icons";
 
-/**
- * Type-to-search picker for one item, as the record forms and the onboarding panel use it.
- * Pickers differ only in their items, how an item is named and drawn, and their wording.
- */
-export function SingleSelectCombobox<T>({
-  id,
-  ref,
-  items,
-  selected,
-  onSelect,
-  onBlur,
-  itemToStringLabel,
-  itemToStringValue,
-  renderItem,
-  placeholder,
-  emptyText,
-  startAddon = <HugeiconsIcon icon={appIcons.search} className="size-3.5 text-muted-foreground" />,
-  contentClassName,
-  invalid = false,
-  disabled = false,
-  inputDisabled = false,
-}: {
+/** What a form field hands the picker: spread a `FormField`'s field onto it. */
+export interface SingleSelectFieldProps {
   id: string;
+  name?: string;
   ref?: Ref<HTMLInputElement>;
-  items: T[];
-  selected: T | null;
-  onSelect: (item: T | null) => void;
+  /** The selected item's id, or 0 when nothing is selected. */
+  value: number;
+  onChange: (id: number) => void;
   onBlur?: () => void;
-  /** The text searched and shown in the input once picked. */
-  itemToStringLabel: (item: T) => string;
-  /** Identifies an item: its key, and how the picked one is compared. */
-  itemToStringValue: (item: T) => string;
-  renderItem: (item: T) => ReactNode;
-  /** The input's placeholder, given whether the list is open or the input focused. */
-  placeholder: (isActive: boolean) => string;
-  emptyText: string;
-  startAddon?: ReactNode;
-  contentClassName?: string;
-  invalid?: boolean;
   disabled?: boolean;
-  /** Disables only the input, e.g. while the items load. */
-  inputDisabled?: boolean;
+  "aria-invalid"?: boolean;
+  "aria-required"?: boolean;
+  "aria-describedby"?: string;
+}
+
+/**
+ * Type-to-search picker for one named record. Only "#id name" is searched and shown once
+ * picked. Loading, failure and an empty list are shown inside the input, so the field never
+ * changes height while the list arrives.
+ */
+export function SingleSelectCombobox<T extends { id: number; name: string }>({
+  items,
+  noun,
+  status,
+  onRetry,
+  renderHint,
+  contentClassName,
+  value,
+  onChange,
+  onBlur,
+  disabled = false,
+  ...inputProps
+}: SingleSelectFieldProps & {
+  items: T[];
+  /** What an item is called, e.g. "center" and "centers". */
+  noun: { one: string; many: string };
+  status: "loading" | "error" | "ready";
+  onRetry: () => void;
+  /** Muted text at the end of an item, not searched. */
+  renderHint?: (item: T) => ReactNode;
+  contentClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
-  const valueOf = (item: T | null) => (item ? itemToStringValue(item) : "");
+  const valueOf = (item: T | null) => (item ? String(item.id) : "");
+
+  const unavailable =
+    status === "loading"
+      ? `Loading ${noun.many}…`
+      : status === "error"
+        ? `Could not load ${noun.many}`
+        : items.length === 0
+          ? `No ${noun.many} yet`
+          : null;
 
   return (
     <Combobox
       items={items}
       open={open}
       onOpenChange={setOpen}
-      value={selected}
-      onValueChange={(item: T | null) => onSelect(item)}
-      itemToStringLabel={(item: T | null) => (item ? itemToStringLabel(item) : "")}
+      value={items.find((item) => item.id === value) ?? null}
+      onValueChange={(item: T | null) => onChange(item?.id ?? 0)}
+      itemToStringLabel={(item: T | null) => (item ? `#${item.id} ${item.name}` : "")}
       itemToStringValue={valueOf}
       isItemEqualToValue={(a: T | null, b: T | null) => valueOf(a) === valueOf(b)}
       disabled={disabled}
     >
       <ComboboxInput
-        id={id}
-        ref={ref}
-        placeholder={placeholder(open || isFocused)}
-        aria-invalid={invalid || undefined}
-        disabled={disabled || inputDisabled}
+        {...inputProps}
+        placeholder={
+          unavailable ?? (open || isFocused ? `Search ${noun.many}…` : `Select ${noun.one}`)
+        }
+        disabled={disabled || status === "loading"}
         onFocus={() => setIsFocused(true)}
         onBlur={() => {
           setIsFocused(false);
@@ -87,20 +95,44 @@ export function SingleSelectCombobox<T>({
         triggerIcon={ChevronsDownIcon}
         className="h-8 w-full text-xs"
       >
-        <InputGroupAddon align="inline-start">{startAddon}</InputGroupAddon>
+        <InputGroupAddon align="inline-start">
+          {status === "error" ? (
+            <InputGroupButton
+              size="icon-xs"
+              aria-label={`Retry loading ${noun.many}`}
+              title="Retry"
+              onClick={onRetry}
+              className="cursor-pointer"
+            >
+              <HugeiconsIcon icon={RefreshIcon} className="size-3.5" />
+            </InputGroupButton>
+          ) : (
+            <HugeiconsIcon icon={appIcons.search} className="size-3.5 text-muted-foreground" />
+          )}
+        </InputGroupAddon>
       </ComboboxInput>
       <ComboboxContent className={contentClassName}>
         <ComboboxEmpty className="py-2 text-center text-xs text-muted-foreground">
-          {emptyText}
+          {unavailable ? `${unavailable}.` : `No ${noun.one} found.`}
         </ComboboxEmpty>
         <ComboboxList>
           {(item: T) => (
             <ComboboxItem
-              key={valueOf(item)}
+              key={item.id}
               value={item}
               className="text-xs whitespace-nowrap cursor-pointer pr-6"
             >
-              {renderItem(item)}
+              <div className="flex min-w-0 items-center gap-1.5">
+                <span className="shrink-0 font-mono text-muted-foreground tabular-nums">
+                  #{item.id}
+                </span>
+                <span className="truncate">{item.name}</span>
+                {renderHint && (
+                  <span className="ml-auto shrink-0 pl-2 text-muted-foreground">
+                    {renderHint(item)}
+                  </span>
+                )}
+              </div>
             </ComboboxItem>
           )}
         </ComboboxList>

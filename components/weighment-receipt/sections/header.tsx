@@ -28,7 +28,7 @@ export function ReceiptHeader({
 
         <div className="flex flex-col items-end text-right shrink-0 gap-1.5">
           {badges}
-          <span className="flex items-center gap-1 text-2xs font-mono text-[#5f6558] tabular-nums">
+          <span className="flex items-center gap-1 text-2xs font-mono text-paper-muted tabular-nums">
             <ReceiptIcon icon={Calendar01Icon} />
             Recorded: {formatDateTime(createdAt)}
           </span>
@@ -36,10 +36,10 @@ export function ReceiptHeader({
       </div>
 
       <div className="flex items-end justify-between gap-4">
-        <span className="font-heading text-lg leading-tight font-bold tracking-tight text-[#1f241d]">
+        <span className="font-heading text-lg leading-tight font-bold tracking-tight text-paper-ink">
           {documentTitle}
         </span>
-        <span className="font-mono text-sm font-bold text-[#4a6741] tabular-nums">
+        <span className="font-mono text-sm font-bold text-paper-green tabular-nums">
           {titleLabel}
         </span>
       </div>

@@ -44,8 +44,15 @@ export function ChartLegend({
               {value === undefined ? "–" : formatNumber(value)}
             </span>
             {showNet && (
-              <span className="w-16 text-right font-medium text-foreground tabular-nums">
-                {item?.net === undefined ? "–" : formatNumber(item.net)}
+              <span className="w-24 text-right font-medium whitespace-nowrap text-foreground tabular-nums">
+                {item?.net === undefined ? (
+                  "–"
+                ) : (
+                  <>
+                    {formatNumber(item.net)}
+                    <span className="ml-1 font-normal text-muted-foreground">kg</span>
+                  </>
+                )}
               </span>
             )}
           </li>

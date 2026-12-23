@@ -22,10 +22,10 @@ function PayChange({ currentCtc, newCtc }: { currentCtc: number; newCtc: number 
     { label: "New yearly CTC", value: formatRupees(newCtc) },
   ];
   return (
-    <div className="grid grid-cols-3 divide-x divide-[#dfddd2] rounded-lg border border-[#cfccbf] bg-[#fcfbf8] py-3">
+    <div className="grid grid-cols-3 divide-x divide-paper-line rounded-lg border border-paper-edge bg-paper py-3">
       {figures.map(({ label, value }) => (
         <div key={label} className="flex flex-col px-4">
-          <span className="text-[11px] text-[#5f6558]">{label}</span>
+          <span className="text-[11px] text-paper-muted">{label}</span>
           <span className="font-semibold">{value}</span>
         </div>
       ))}

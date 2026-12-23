@@ -10,6 +10,7 @@ import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { appIcons } from "@/lib/icons";
 import { recordLabel } from "@/lib/record-kind";
 import type { Changes } from "@/lib/schemas/changes";
+import { plateLabel } from "@/lib/schemas/entries";
 import type { Weighment } from "@/lib/schemas/weighments";
 
 export const helper = createColumnHelper<DataTableFeatures, Changes>();
@@ -92,7 +93,7 @@ export function plateColumn(id: "old_vehicle_number" | "new_vehicle_number") {
           className="font-mono text-xs text-muted-foreground"
           title="Not changed: voids and splits keep the plate"
         >
-          {row.original.vehicle_number}
+          {plateLabel(row.original.vehicle_number)}
         </span>
       ) : (
         <span
@@ -102,7 +103,7 @@ export function plateColumn(id: "old_vehicle_number" | "new_vehicle_number") {
               : "font-mono text-xs font-semibold text-foreground"
           }
         >
-          {row.original[id]}
+          {plateLabel(row.original[id])}
         </span>
       ),
   });

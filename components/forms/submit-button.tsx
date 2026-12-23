@@ -5,7 +5,7 @@ import type { AppIcon } from "@/lib/icons";
 
 /**
  * The full-width submit button of a standalone form. While it runs, a spinner replaces the
- * icon and label, followed by `busyLabel` when one is given.
+ * icon, and `busyLabel` the label when one is given.
  */
 export function SubmitButton({
   isSubmitting,
@@ -27,7 +27,7 @@ export function SubmitButton({
       {isSubmitting ? (
         <>
           <Spinner className="size-3.5" />
-          {busyLabel && <span>{busyLabel}</span>}
+          <span>{busyLabel ?? label}</span>
         </>
       ) : (
         <>

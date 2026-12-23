@@ -5,7 +5,7 @@ import { BrandLogo } from "./brand-logo";
 export function BootSplash() {
   return (
     <div
-      className="flex h-screen w-screen flex-col items-center justify-center gap-5 bg-background px-4 select-none"
+      className="flex h-dvh w-full flex-col items-center justify-center gap-5 bg-background px-4 select-none"
       aria-live="polite"
       aria-busy
     >
@@ -21,7 +21,7 @@ export function BootSplash() {
 
       <div className="flex items-center gap-2 rounded-full border border-border/75 bg-card/80 px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-2xs">
         <Spinner className="size-3.5 text-primary" />
-        <span>Booting up...</span>
+        <span>Booting up…</span>
       </div>
     </div>
   );

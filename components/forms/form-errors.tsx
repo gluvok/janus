@@ -29,11 +29,15 @@ export function ErrorBanner({
   return (
     <div
       className={cn(
-        "flex items-center gap-2 rounded-md bg-destructive/10 p-2.5 text-xs text-destructive",
+        "flex items-center gap-2 rounded-md bg-destructive/10 p-2.5 text-xs text-foreground",
         className,
       )}
     >
-      <HugeiconsIcon icon={AlertCircleIcon} className="size-4 shrink-0" data-icon="inline-start" />
+      <HugeiconsIcon
+        icon={AlertCircleIcon}
+        className="size-4 shrink-0 text-destructive"
+        data-icon="inline-start"
+      />
       <span>{children}</span>
     </div>
   );

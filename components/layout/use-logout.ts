@@ -12,7 +12,7 @@ export function useLogout() {
     setIsLoggingOut(true);
 
     const toastId = toast.add({
-      title: "Signing You Out...",
+      title: "Signing You Out…",
       type: "loading",
     });
 

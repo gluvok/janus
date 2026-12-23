@@ -78,13 +78,13 @@ export function getRouteTitle(pathname: string | null | undefined): string {
   return routeTitleMap[pathname] || "Not Found";
 }
 
-const routeIconMap: Record<string, AppIcon> = Object.fromEntries(
-  allNavItems.map((item) => [item.url, item.icon] as const),
+/** Pages that are one table: every page in the sidebar's page groups. */
+const TABLE_PATHS = new Set(
+  [...operationsNavItems, ...auditNavItems, ...managementNavItems].map((item) => item.url),
 );
 
-/** The page's sidebar icon, or null for pages outside the nav (such as Not Found). */
-export function getRouteIcon(pathname: string | null | undefined): AppIcon | null {
-  return routeIconMap[pathname || "/"] ?? null;
+export function hasTable(pathname: string): boolean {
+  return TABLE_PATHS.has(pathname);
 }
 
 /** Pages that show the Automatic/Manual switch, by exact path. */

@@ -16,6 +16,8 @@ import { RowMenuItem, type RowMenuAction } from "./menu-items";
 import { ROW_ICON_BUTTON_CLASS } from "./row-details";
 
 interface RowActionsMenuProps {
+  /** Short record name, e.g. "Weighment #26", so each row's menu has its own name. */
+  title: string;
   copyText: string;
   copyLabel: string;
   contentClassName?: string;
@@ -24,6 +26,7 @@ interface RowActionsMenuProps {
 }
 
 export function RowActionsMenu({
+  title,
   copyText,
   copyLabel,
   contentClassName = "w-44",
@@ -40,7 +43,7 @@ export function RowActionsMenu({
           render={
             <Button variant="ghost" size="icon-xs" className={ROW_ICON_BUTTON_CLASS}>
               <HugeiconsIcon icon={MoreHorizontalIcon} className="size-3.5" />
-              <span className="sr-only">Open actions menu</span>
+              <span className="sr-only">Actions for {title}</span>
             </Button>
           }
         />

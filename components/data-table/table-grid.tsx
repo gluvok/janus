@@ -1,6 +1,8 @@
 "use client";
 
+import { useRef } from "react";
 import type { ReactTable, RowData } from "@tanstack/react-table";
+import { useIntersectionObserver } from "usehooks-ts";
 import {
   Table,
   TableBody,
@@ -14,6 +16,7 @@ import { SearchVisualIcon } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
 import type { DataTableFeatures } from "./features";
 import { HOVER_ROW_CLASS, PINNED_ACTIONS_CLASS } from "./row-classes";
+import { ScrollHint } from "./scroll-hint";
 
 /** The table's sticky header and its rows, or the empty message when there are none. */
 export function DataTableGrid<TData extends RowData>({
@@ -28,12 +31,26 @@ export function DataTableGrid<TData extends RowData>({
   getRowClassName?: (row: TData) => string | undefined;
 }) {
   const rows = table.getRowModel().rows;
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  // The table doesn't know its scroll position. A marker on its right edge does: it is on screen
+  // only once the last column is, or when every column fits.
+  const { ref: rightEdgeRef, isIntersecting: isScrolledRight } = useIntersectionObserver({
+    initialIsIntersecting: true,
+  });
+
+  function scrollRight() {
+    const scroller = scrollerRef.current;
+    scroller?.scrollBy({ left: scroller.clientWidth * 0.6, behavior: "smooth" });
+  }
 
   return (
     <div
+      ref={scrollerRef}
       aria-busy={isRefreshing}
       className={cn(
-        "min-h-0 overflow-auto transition-opacity",
+        // The primitive's own scroll box is switched off: with two, neither the header nor the
+        // actions column would stay pinned.
+        "@container min-h-0 overflow-auto transition-opacity *:data-[slot=table-container]:overflow-visible",
         // Rows of the previous page can't be acted on, but the table still scrolls.
         isRefreshing && "opacity-60 [&_tbody]:pointer-events-none",
       )}
@@ -42,7 +59,7 @@ export function DataTableGrid<TData extends RowData>({
         <TableHeader className="chrome-translucent [--chrome-solid:var(--card)] sticky top-0 z-10 bg-card/95 backdrop-blur-xs shadow-2xs">
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id} className="h-9 border-border/75 hover:bg-transparent">
-              {headerGroup.headers.map((header) => {
+              {headerGroup.headers.map((header, index) => {
                 const sorted = header.column.getIsSorted();
                 return (
                   <TableHead
@@ -56,6 +73,17 @@ export function DataTableGrid<TData extends RowData>({
                     )}
                   >
                     {header.isPlaceholder ? null : <table.FlexRender header={header} />}
+                    {/* Measured from the whole header, the nearest positioned box, not this cell. */}
+                    {index === 0 && (
+                      <span
+                        ref={rightEdgeRef}
+                        aria-hidden
+                        className="pointer-events-none absolute inset-y-0 right-0 w-1"
+                      />
+                    )}
+                    {header.column.id === "actions" && !isScrolledRight && (
+                      <ScrollHint onScroll={scrollRight} />
+                    )}
                   </TableHead>
                 );
               })}
@@ -91,9 +119,10 @@ export function DataTableGrid<TData extends RowData>({
             <TableRow>
               <TableCell
                 colSpan={table.getVisibleLeafColumns().length}
-                className="h-36 text-center text-xs text-muted-foreground"
+                className="h-36 p-0 text-xs text-muted-foreground"
               >
-                <div className="flex flex-col items-center justify-center gap-2 py-8">
+                {/* As wide as the visible part of the table, which can be wider than the screen. */}
+                <div className="sticky left-0 flex w-[100cqw] flex-col items-center justify-center gap-2 px-4 py-8 text-center whitespace-normal">
                   <HugeiconsIcon
                     icon={SearchVisualIcon}
                     className="size-5 text-muted-foreground/60"

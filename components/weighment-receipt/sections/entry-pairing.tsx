@@ -22,7 +22,7 @@ export function EntryReceiptPairing({ entry }: { entry: Entry }) {
   if (weighment === null) {
     return (
       <ReceiptSection title="Weighment" icon={appIcons.weighments}>
-        <span className="text-2xs text-[#5f6558]">
+        <span className="text-2xs text-paper-muted">
           {entry.vehicle_number === NO_PLATE_DETECTED
             ? "Not paired. A valid vehicle plate is needed before this entry can join a weighment."
             : "Not paired yet. It joins a weighment when the vehicle's next reading arrives."}
@@ -40,7 +40,7 @@ export function EntryReceiptPairing({ entry }: { entry: Entry }) {
       <ReceiptColumns>
         <ReceiptColumn position="first">
           <ReceiptFieldLabel icon={appIcons.weighments}>Weighment</ReceiptFieldLabel>
-          <span className="font-mono text-lg font-bold text-[#1f241d]">#{weighment.id}</span>
+          <span className="font-mono text-lg font-bold text-paper-ink">#{weighment.id}</span>
           <span className="flex">
             <ReceiptDirectionBadge type={weighment.type} />
           </span>
@@ -50,17 +50,17 @@ export function EntryReceiptPairing({ entry }: { entry: Entry }) {
           <ReceiptFieldLabel icon={pairedMeta.icon} color={DIRECTION_HEX[pairedDirection]}>
             Paired {pairedMeta.label} Entry
           </ReceiptFieldLabel>
-          <span className="flex items-baseline gap-1.5 font-mono text-xs font-bold text-[#1f241d]">
+          <span className="flex items-baseline gap-1.5 font-mono text-xs font-bold text-paper-ink">
             #{paired.entryId}
-            <span className="font-semibold text-[#5f6558]">{formatNumber(paired.weight)} kg</span>
+            <span className="font-semibold text-paper-muted">{formatNumber(paired.weight)} kg</span>
           </span>
-          <span className="flex items-center gap-1 text-2xs text-[#5f6558] min-w-0">
+          <span className="flex items-center gap-1 text-2xs text-paper-muted min-w-0">
             <ReceiptIcon icon={Building02Icon} />
             <span className="truncate">
               #{paired.center.id} {paired.center.name}
             </span>
           </span>
-          <span className="flex items-center gap-1 font-mono text-2xs text-[#5f6558]">
+          <span className="flex items-center gap-1 font-mono text-2xs text-paper-muted">
             <ReceiptIcon icon={Clock01Icon} />
             {formatDateTime(paired.time)}
           </span>

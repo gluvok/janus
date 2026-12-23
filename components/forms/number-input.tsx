@@ -15,6 +15,8 @@ export function NumberInput({ value, onChange, ...props }: NumberInputProps) {
     <Input
       {...props}
       type="number"
+      // Scrolling the page over a focused number field would change its value.
+      onWheel={(event) => event.currentTarget.blur()}
       value={Number.isNaN(value) ? "" : value}
       onChange={(event) => onChange(event.target.valueAsNumber)}
     />

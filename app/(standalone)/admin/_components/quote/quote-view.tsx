@@ -23,7 +23,7 @@ function QuoteHeader({
     <>
       <div className="flex items-start justify-between gap-4">
         <ReceiptBranding />
-        <span className="flex shrink-0 items-center gap-1 font-mono text-2xs text-[#5f6558] tabular-nums">
+        <span className="flex shrink-0 items-center gap-1 font-mono text-2xs text-paper-muted tabular-nums">
           <ReceiptIcon icon={Calendar01Icon} />
           {formatDay(issuedAt)}
         </span>
@@ -32,13 +32,13 @@ function QuoteHeader({
         <span className="font-heading text-lg leading-tight font-bold tracking-tight">
           Quotation
         </span>
-        <span className="font-mono text-sm font-bold text-[#4a6741] tabular-nums">{number}</span>
+        <span className="font-mono text-sm font-bold text-paper-green tabular-nums">{number}</span>
       </div>
       <ReceiptSection title="Quotation For" icon={UserIcon}>
         <div className="flex flex-col gap-1 wrap-anywhere">
           <span className="text-sm font-semibold">{quote.customer_name}</span>
           {quote.customer_details && (
-            <span className="leading-4 whitespace-pre-line text-[#5f6558]">
+            <span className="leading-4 whitespace-pre-line text-paper-muted">
               {quote.customer_details}
             </span>
           )}
@@ -53,8 +53,8 @@ const ROW = "grid grid-cols-[2rem_1fr_4.5rem_8rem_9rem] gap-3 px-4 py-2 leading-
 /** `firstRow` is the number of the first row, as the numbering runs on across pages. */
 function QuoteItems({ items, firstRow }: { items: QuoteItem[]; firstRow: number }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-[#cfccbf]">
-      <div className={`${ROW} bg-[#4a6741] font-heading font-semibold text-white`}>
+    <div className="overflow-hidden rounded-lg border border-paper-edge">
+      <div className={`${ROW} bg-paper-green font-heading font-semibold text-white`}>
         <span>#</span>
         <span>Description</span>
         <span className="text-right">Qty</span>
@@ -64,9 +64,9 @@ function QuoteItems({ items, firstRow }: { items: QuoteItem[]; firstRow: number 
       {items.map((item, index) => (
         <div
           key={firstRow + index}
-          className={`${ROW} border-t border-[#dfddd2] font-mono tabular-nums`}
+          className={`${ROW} border-t border-paper-line font-mono tabular-nums`}
         >
-          <span className="text-[#5f6558]">{firstRow + index}</span>
+          <span className="text-paper-muted">{firstRow + index}</span>
           <span className="font-sans wrap-anywhere">{item.description}</span>
           <span className="text-right">{formatNumber(item.quantity)}</span>
           <span className="text-right">{formatPaise(Math.round(item.unit_price * 100))}</span>
@@ -82,14 +82,14 @@ function QuoteTotals({ quote }: { quote: Quote }) {
   return (
     <div className="ml-auto flex w-80 flex-col gap-2 px-4 font-mono tabular-nums">
       <div className="flex justify-between">
-        <span className="font-sans text-[#5f6558]">Subtotal</span>
+        <span className="font-sans text-paper-muted">Subtotal</span>
         <span>{formatPaise(subtotal)}</span>
       </div>
       <div className="flex justify-between">
-        <span className="font-sans text-[#5f6558]">GST ({quote.gst_rate}%)</span>
+        <span className="font-sans text-paper-muted">GST ({quote.gst_rate}%)</span>
         <span>{formatPaise(gst)}</span>
       </div>
-      <div className="flex items-baseline justify-between border-t border-[#cfccbf] pt-2 font-bold text-[#4a6741]">
+      <div className="flex items-baseline justify-between border-t border-paper-edge pt-2 font-bold text-paper-green">
         <span className="font-heading text-sm">Total</span>
         <span className="text-lg">{formatPaise(total)}</span>
       </div>

@@ -6,14 +6,35 @@ import {
   UserReferenceDetails,
 } from "@/components/record-details/reference-details";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Image01Icon } from "@hugeicons/core-free-icons";
+import { Edit01Icon, Image01Icon } from "@hugeicons/core-free-icons";
 import { countOf } from "@/lib/count-of";
 import { appIcons } from "@/lib/icons";
+import { NO_PLATE_DETECTED, plateLabel } from "@/lib/schemas/entries";
 import type { UserReference } from "@/lib/schemas/users";
 import { cn, formatNumber } from "@/lib/utils";
 
-export function VehicleNumberCell({ value }: { value: string }) {
-  return <span className="font-mono text-xs font-semibold text-foreground">{value}</span>;
+/** A vehicle's plate; `edited` marks one corrected after capture. */
+export function VehicleNumberCell({ value, edited = false }: { value: string; edited?: boolean }) {
+  return (
+    <span className="inline-flex items-center gap-1">
+      <span
+        className={cn(
+          "text-xs",
+          value === NO_PLATE_DETECTED
+            ? "text-muted-foreground"
+            : "font-mono font-semibold text-foreground",
+        )}
+      >
+        {plateLabel(value)}
+      </span>
+      {edited && (
+        <>
+          <HugeiconsIcon icon={Edit01Icon} className="size-3 shrink-0 text-warning" />
+          <span className="sr-only">Plate corrected</span>
+        </>
+      )}
+    </span>
+  );
 }
 
 /** A weight in kilograms; `emphasis` marks the figure the row is about. */
@@ -84,7 +105,7 @@ export function PhotoCountCell({ count, onOpen }: { count: number; onOpen: () =>
       <span
         className={cn(
           PHOTO_PILL,
-          "inline-flex items-center border border-border/75 text-muted-foreground/70",
+          "inline-flex items-center border border-border/75 text-muted-foreground",
         )}
         title="No photos"
       >

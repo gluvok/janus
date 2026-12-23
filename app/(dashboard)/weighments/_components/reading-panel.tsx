@@ -2,7 +2,6 @@
 
 import type { Control } from "react-hook-form";
 import { FieldGroup } from "@/components/ui/field";
-import type { FacetedFilterOption } from "@/lib/table/filter-helpers";
 import { ReadingFields } from "@/components/records/reading-fields";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { TONE_CLASSES } from "@/components/badges/tone-badge";
@@ -14,7 +13,6 @@ import { cn } from "@/lib/utils";
 interface ReadingPanelProps {
   direction: Direction;
   control: Control<CreateManualWeighmentInput>;
-  centerOptions: FacetedFilterOption[];
   disabled: boolean;
   onCompressingChange: (isCompressing: boolean) => void;
 }
@@ -23,7 +21,6 @@ interface ReadingPanelProps {
 export function ReadingPanel({
   direction,
   control,
-  centerOptions,
   disabled,
   onCompressingChange,
 }: ReadingPanelProps) {
@@ -63,7 +60,6 @@ export function ReadingPanel({
             images: `${direction}_images` as const,
           }}
           imagesId={`manual-${direction}-images`}
-          centerOptions={centerOptions}
           disabled={disabled}
           onCompressingChange={onCompressingChange}
         />

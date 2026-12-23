@@ -117,7 +117,7 @@ function CorrectPlateForm({
             {...field}
             placeholder="e.g. MH12AB1234"
             disabled={isSubmitting}
-            className="font-mono uppercase"
+            className="font-mono uppercase placeholder:normal-case"
             autoComplete="off"
           />
         )}
