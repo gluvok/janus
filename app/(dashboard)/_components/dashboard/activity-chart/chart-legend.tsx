@@ -40,7 +40,7 @@ export function ChartLegend({
             <span className="w-8 text-right text-muted-foreground tabular-nums">
               {value !== undefined && total ? `${sharePercent(value, total)}%` : ""}
             </span>
-            <span className="w-8 text-right font-medium text-foreground tabular-nums">
+            <span className="w-12 text-right font-medium text-foreground tabular-nums">
               {value === undefined ? "–" : formatNumber(value)}
             </span>
             {showNet && (

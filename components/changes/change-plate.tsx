@@ -11,7 +11,7 @@ export function ChangePlate({
 }) {
   if (change.old_vehicle_number === null || change.new_vehicle_number === null) return null;
   return (
-    <span className="inline-flex flex-wrap items-center gap-1 font-mono">
+    <span className="relative inline-flex flex-wrap items-center gap-1 font-mono">
       <span className="font-normal text-muted-foreground line-through">
         {plateLabel(change.old_vehicle_number)}
       </span>
@@ -19,6 +19,7 @@ export function ChangePlate({
         icon={ArrowRight02Icon}
         className="size-[1em] shrink-0 text-muted-foreground"
       />
+      <span className="sr-only">to</span>
       <span className="font-semibold text-foreground">{plateLabel(change.new_vehicle_number)}</span>
     </span>
   );

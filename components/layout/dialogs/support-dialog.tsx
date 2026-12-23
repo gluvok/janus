@@ -98,7 +98,8 @@ function SupportForm({ onClose }: { onClose: () => void }) {
           <Textarea
             {...field}
             rows={6}
-            disabled={isSubmitting}
+            // Not disabled: that would drop the focus, which a failed send needs back.
+            readOnly={isSubmitting}
             placeholder="e.g. Weighment #37 shows the wrong tare weight."
             onKeyDown={(event) => {
               // Enter sends; Shift+Enter adds a line. Ignore Enter while an IME is composing,
@@ -112,7 +113,7 @@ function SupportForm({ onClose }: { onClose: () => void }) {
                 !window.matchMedia("(pointer: coarse)").matches
               ) {
                 event.preventDefault();
-                void handleSubmit(onSubmit)();
+                if (!isSubmitting) void handleSubmit(onSubmit)();
               }
             }}
             className="text-xs"

@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import dynamic from "next/dynamic";
+import { ErrorBoundary } from "react-error-boundary";
 import type { RowData } from "@tanstack/react-table";
 import type { UseDataTableReturn } from "@/hooks/data-table/use-data-table";
 import { ALL_FILTER, prunedFilterValue } from "@/lib/table/filter-helpers";
@@ -12,7 +13,8 @@ import { columnDisplay } from "../features";
 import { DataTableFacetedFilter } from "./faceted-filter";
 import type { DataTableFilterConfig } from "./toolbar";
 
-// Drag-and-drop sort chips, shown only when two or more sorts are active.
+// Drag-and-drop sort chips, shown only when two or more sorts are active. The headers sort without
+// them, so if they fail to load the page simply goes without.
 const DataTableCriteriaBar = dynamic(
   () => import("./criteria-bar").then((m) => m.DataTableCriteriaBar),
   // Without its own loading state, the whole page would show its one while this downloads.
@@ -88,15 +90,17 @@ export function DataTableFilterRow<TData extends RowData>({
         )}
 
         {hasMultipleSorts && (
-          <DataTableCriteriaBar
-            sorting={sorting}
-            getColumnMeta={(columnId) =>
-              columnDisplay(columnId, table.getAllFlatColumnsById()[columnId]?.columnDef.meta)
-            }
-            onSortingChange={setSorting}
-            onRemoveSort={removeSort}
-            onResetSorts={resetSorting}
-          />
+          <ErrorBoundary fallback={null}>
+            <DataTableCriteriaBar
+              sorting={sorting}
+              getColumnMeta={(columnId) =>
+                columnDisplay(columnId, table.getAllFlatColumnsById()[columnId]?.columnDef.meta)
+              }
+              onSortingChange={setSorting}
+              onRemoveSort={removeSort}
+              onResetSorts={resetSorting}
+            />
+          </ErrorBoundary>
         )}
       </div>
     </div>

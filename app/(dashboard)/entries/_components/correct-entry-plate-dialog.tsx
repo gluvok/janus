@@ -78,7 +78,7 @@ export function CorrectEntryPlateDialog({
             icon={AlertCircleIcon}
             iconClassName="text-warning"
             tone="warning"
-            className="text-2xs/relaxed"
+            className="text-xs/relaxed"
           >
             Only Entry <span className="font-mono font-semibold">#{entry.id}</span>&apos;s plate
             changes. Weighment{" "}

@@ -3,6 +3,7 @@
 import * as React from "react";
 import dynamic from "next/dynamic";
 import type { DateRange } from "react-day-picker";
+import { ErrorBoundary } from "react-error-boundary";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Calendar01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
@@ -66,16 +67,24 @@ export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeP
           }
         />
         <PopoverContent className="w-auto max-w-[calc(100vw-1rem)] p-0 md:max-w-none" align="start">
-          <RangePickerPanel
-            date={date}
-            isMobile={isMobile}
-            onSelect={handleSelect}
-            onPresetSelect={handlePresetSelect}
-            onClear={() => {
-              handleSelect(undefined);
-              setOpen(false);
-            }}
-          />
+          <ErrorBoundary
+            fallback={
+              <p className="p-3 text-xs">
+                Couldn&apos;t load the calendar. Reload the page and try again.
+              </p>
+            }
+          >
+            <RangePickerPanel
+              date={date}
+              isMobile={isMobile}
+              onSelect={handleSelect}
+              onPresetSelect={handlePresetSelect}
+              onClear={() => {
+                handleSelect(undefined);
+                setOpen(false);
+              }}
+            />
+          </ErrorBoundary>
         </PopoverContent>
       </Popover>
     </Field>

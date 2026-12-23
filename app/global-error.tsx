@@ -25,7 +25,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
         <button
           type="button"
           onClick={() => retry()}
-          className="rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted"
+          className="rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           Try again
         </button>

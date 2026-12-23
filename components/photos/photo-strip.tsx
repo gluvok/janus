@@ -4,7 +4,7 @@ import { DIRECTION_META } from "@/lib/record-types";
 import type { Direction } from "@/lib/schemas/weighments/sides";
 import { cn } from "@/lib/utils";
 import { usePhotoZoom } from "./photo-zoom";
-import type { PhotoItem } from "./types";
+import { photoLabel, type PhotoItem } from "./types";
 
 const SOLID_CHIP = {
   in: "bg-primary text-primary-foreground",
@@ -33,7 +33,7 @@ export function PhotoStrip({ photos }: { photos: PhotoItem[] }) {
               {/* oxlint-disable-next-line nextjs/no-img-element -- storage photos are served from the Supabase/R2 CDN; routing each through the image optimizer adds cost and no benefit */}
               <img
                 src={photo.url}
-                alt={`${directionLabel ? `${directionLabel} photo` : "Photo"} ${idx + 1}`}
+                alt={photoLabel(photo, idx)}
                 loading="lazy"
                 className="h-full w-full object-cover"
               />

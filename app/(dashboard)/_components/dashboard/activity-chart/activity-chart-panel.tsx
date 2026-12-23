@@ -43,6 +43,8 @@ export function ChartPanel({
   loading: boolean;
 }) {
   const showNet = netTotal !== undefined;
+  // The numbers on screen are the previous range's.
+  const isStale = loading && Boolean(series);
   // The chart grows with the card: the radial rings get thicker with it, and small pies
   // wrap each slice's name onto two lines.
   const boxRef = useRef<HTMLDivElement>(null);
@@ -58,13 +60,19 @@ export function ChartPanel({
 
   return (
     <div className="flex min-w-0 flex-col @container overflow-hidden rounded-xl border border-border bg-card shadow-xs">
-      <ChartPanelHeader title={title} icon={icon} total={total} netTotal={netTotal} />
+      <ChartPanelHeader
+        title={title}
+        icon={icon}
+        total={total}
+        netTotal={netTotal}
+        dimmed={isStale}
+      />
       <div className="grid flex-1 grid-cols-1 items-center justify-items-center gap-x-4 gap-y-3 p-4 @lg:grid-cols-[auto_1fr] @lg:justify-items-stretch lg:grid-cols-1 lg:grid-rows-[minmax(12rem,1fr)_auto] lg:justify-items-stretch">
         <div ref={boxRef} className={cn(CHART_BOX, "relative")}>
           <div
             className={cn(
               "transition-opacity lg:absolute lg:inset-0 lg:flex lg:items-center lg:justify-center",
-              loading && series && "opacity-40",
+              isStale && "opacity-40",
             )}
           >
             {!series ? null : total === 0 ? (
@@ -91,7 +99,7 @@ export function ChartPanel({
           series={series}
           total={total}
           showNet={showNet}
-          dimmed={loading && Boolean(series)}
+          dimmed={isStale}
         />
       </div>
     </div>

@@ -75,7 +75,7 @@ export function NewApiKeyDialog({
           icon={AlertCircleIcon}
           iconClassName="text-warning"
           tone="warning"
-          className="text-2xs/relaxed"
+          className="text-xs/relaxed"
         >
           This is the only time the key is shown. Copy or download it before closing.
         </Callout>

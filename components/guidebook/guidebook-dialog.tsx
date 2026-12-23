@@ -20,7 +20,7 @@ export function GuidebookDialog({ open, onOpenChange }: GuidebookDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex h-[min(36rem,calc(100dvh-2rem))] flex-col gap-4 overflow-hidden sm:h-auto sm:max-w-3xl">
+      <DialogContent className="flex h-[min(36rem,calc(100dvh-2rem))] flex-col gap-4 overflow-hidden sm:h-[min(32rem,calc(100dvh-2rem))] sm:max-w-3xl">
         <IconDialogHeader
           icon={appIcons.guidebook}
           title="Guidebook"
@@ -31,7 +31,8 @@ export function GuidebookDialog({ open, onOpenChange }: GuidebookDialogProps) {
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 sm:flex-row sm:gap-6">
           <GuidebookNav sections={SECTIONS} activeId={active.id} onSelect={setActiveId} />
 
-          <GuidebookTopic section={active} />
+          {/* Keyed, so that each topic starts at its top. */}
+          <GuidebookTopic key={active.id} section={active} />
         </div>
       </DialogContent>
     </Dialog>

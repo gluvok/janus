@@ -40,6 +40,9 @@ async function createFactory() {
 }
 
 beforeEach(() => {
+  // jsdom has none.
+  Element.prototype.scrollIntoView = vi.fn();
+  localStorage.clear();
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   downloads.downloadFile.mockReset();
   api.adminPost.mockReset().mockResolvedValue({});
@@ -137,8 +140,42 @@ test("locking asks before a started quote is cleared, even from another task", a
   open("Add centers");
   fireEvent.click(button("Lock panel"));
   const dialog = within(await screen.findByRole("dialog", { name: "Lock the Panel?" }));
-  expect(dialog.getByText("The quote or letter you started will be cleared.")).toBeTruthy();
+  expect(
+    dialog.getByText("The quote, letter or company details you started will be cleared."),
+  ).toBeTruthy();
   expect(dialog.queryByText(/API keys/)).toBeNull();
+});
+
+test("locking asks before typed company details are cleared", async () => {
+  await unlock();
+  open("Offer");
+  fireEvent.change(await screen.findByLabelText(/^Registered name/), {
+    target: { value: "Acme Automation" },
+  });
+  fireEvent.click(button("Lock panel"));
+  expect(await screen.findByRole("dialog", { name: "Lock the Panel?" })).toBeTruthy();
+});
+
+test("saved company details don't hold up the lock", async () => {
+  await unlock();
+  open("Offer");
+  // The other tasks' forms stay mounted, and one of them has a Name too.
+  const registeredName = await screen.findByLabelText<HTMLInputElement>(/^Registered name/);
+  const form = within(registeredName.form!);
+  for (const [label, value] of [
+    [/^Registered name/, "Acme Automation"],
+    [/^Registered office address/, "1 Main Road"],
+    [/^Phone/, "9876543210"],
+    [/^Email/, "hr@example.com"],
+    [/^Name/, "Asha Rao"],
+    [/^Job title/, "Director"],
+  ] as const) {
+    fireEvent.change(form.getByLabelText(label), { target: { value } });
+  }
+  fireEvent.click(button("Save company details"));
+  await waitFor(() => expect(screen.queryByLabelText(/^Registered name/)).toBeNull());
+  fireEvent.click(button("Lock panel"));
+  expect(screen.getByLabelText(/^Password/)).toBeTruthy();
 });
 
 test("a quote that was only looked at doesn't hold up the lock", async () => {

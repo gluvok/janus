@@ -59,6 +59,11 @@ test("a thumbnail opens the lightbox on that photo, and arrow keys step through 
   expect(currentSlide()).toBe("/c.jpg");
 });
 
+test("an enlarged photo keeps its description", async () => {
+  await openSecondPhoto();
+  expect(document.querySelector(".yarl__slide_current img")?.getAttribute("alt")).toBe("Photo 2");
+});
+
 test("Escape and clicks inside the lightbox leave the dialog behind it open", async () => {
   const onOpenChange = await openSecondPhoto();
 

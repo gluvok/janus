@@ -41,21 +41,25 @@ function RowDetailsBody({
   isDownloading = false,
   downloadUnavailable = false,
 }: Omit<RowDetailsButtonProps, "icon" | "compact">) {
-  const [showDownloadNote, setShowDownloadNote] = React.useState(false);
+  const noteId = React.useId();
+  const showNote = Boolean(onDownload) && downloadUnavailable;
 
   return (
     <>
-      {showDownloadNote && (
-        <p className="rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-2xs text-muted-foreground">
+      {showNote && (
+        <p
+          id={noteId}
+          className="rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-xs text-muted-foreground"
+        >
           {voidDownloadReason(title)}
         </p>
       )}
       {renderDetails(
         onDownload && (
           <DownloadPdfButton
-            onClick={downloadUnavailable ? () => setShowDownloadNote(true) : onDownload}
+            onClick={onDownload}
             isDownloading={isDownloading}
-            unavailable={downloadUnavailable}
+            unavailableNoteId={showNote ? noteId : undefined}
           />
         ),
       )}

@@ -93,7 +93,10 @@ export function DataTableFacetedFilter({
           )}
           <ComboboxValue>
             {selectedOptions.map((item) => (
-              <ComboboxChip key={item.value} className="gap-1 border-border text-2xs">
+              <ComboboxChip
+                key={item.value}
+                className="min-w-0 max-w-full gap-1 border-border text-2xs"
+              >
                 <FilterOptionLabel option={item} size="chip" />
               </ComboboxChip>
             ))}

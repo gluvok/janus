@@ -9,7 +9,7 @@ interface PhotoLightboxProps {
   onClose: () => void;
   index: number;
   onIndexChange: (index: number) => void;
-  slides: { src: string }[];
+  slides: { src: string; alt: string }[];
 }
 
 /** The enlarged-photo viewer. Loaded on demand by `usePhotoZoom`. */

@@ -6,7 +6,12 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowDown01Icon, ArrowUp01Icon, Cancel01Icon, EyeIcon } from "@hugeicons/core-free-icons";
+import {
+  ArrowDown01Icon,
+  ArrowUp01Icon,
+  Cancel01Icon,
+  ViewOffIcon,
+} from "@hugeicons/core-free-icons";
 import type { DataTableFeatures } from "./features";
 
 /** A column header's menu: sort by it alone, add it to the sort, remove it, or hide it. */
@@ -62,7 +67,7 @@ export function ColumnSortMenu<TData extends RowData, TValue>({
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => column.toggleVisibility(false)}>
-              <HugeiconsIcon icon={EyeIcon} />
+              <HugeiconsIcon icon={ViewOffIcon} />
               <span>Hide</span>
             </DropdownMenuItem>
           </>

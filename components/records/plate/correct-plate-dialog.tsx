@@ -48,7 +48,7 @@ export function CorrectPlateDialogShell({
   ...formProps
 }: CorrectPlateDialogShellProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange} disablePointerDismissal>
       <DialogContent className="sm:max-w-xl">
         <CorrectPlateForm onClose={() => onOpenChange(false)} {...formProps} />
       </DialogContent>
@@ -103,7 +103,7 @@ function CorrectPlateForm({
         <Callout
           icon={InformationCircleIcon}
           iconClassName="text-primary"
-          className="text-2xs/relaxed"
+          className="text-xs/relaxed"
         >
           As {/^[AEIOU]/.test(onceOnlyRole) ? "an" : "a"} {onceOnlyRole}, you can only edit this
           plate once. Further edits require an Administrator.

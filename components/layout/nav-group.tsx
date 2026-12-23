@@ -52,7 +52,7 @@ export function NavGroup({ label, items, className }: NavGroupProps) {
                   tooltip={item.title}
                   className={cn(
                     isActive &&
-                      "bg-primary/10 text-primary font-semibold hover:bg-primary/15 hover:text-primary dark:bg-primary/15 dark:text-primary [&>svg]:text-primary",
+                      "bg-primary/10 text-primary font-semibold hover:bg-primary/10 hover:text-primary dark:bg-primary/15 dark:text-primary [&>svg]:text-primary",
                   )}
                 >
                   <HugeiconsIcon icon={item.icon} />

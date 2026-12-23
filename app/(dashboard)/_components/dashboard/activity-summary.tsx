@@ -19,7 +19,10 @@ const ChartPanel = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="min-h-60 rounded-xl border border-border bg-card shadow-xs" aria-busy />
+      // As tall as the card that replaces it: taller while its chart and legend are stacked.
+      <div className="@container" aria-busy>
+        <div className="h-full min-h-91 rounded-xl border border-border bg-card shadow-xs @lg:min-h-74" />
+      </div>
     ),
   },
 );

@@ -40,7 +40,7 @@ export function DataTableGrid<TData extends RowData>({
 
   function scrollRight() {
     const scroller = scrollerRef.current;
-    scroller?.scrollBy({ left: scroller.clientWidth * 0.6, behavior: "smooth" });
+    scroller?.scrollBy({ left: scroller.clientWidth * 0.6 });
   }
 
   return (
@@ -50,7 +50,7 @@ export function DataTableGrid<TData extends RowData>({
       className={cn(
         // The primitive's own scroll box is switched off: with two, neither the header nor the
         // actions column would stay pinned.
-        "@container min-h-0 overflow-auto transition-opacity *:data-[slot=table-container]:overflow-visible",
+        "@container min-h-0 overflow-auto scroll-smooth transition-opacity *:data-[slot=table-container]:overflow-visible",
         // Rows of the previous page can't be acted on, but the table still scrolls.
         isRefreshing && "opacity-60 [&_tbody]:pointer-events-none",
       )}
@@ -81,8 +81,8 @@ export function DataTableGrid<TData extends RowData>({
                         className="pointer-events-none absolute inset-y-0 right-0 w-1"
                       />
                     )}
-                    {header.column.id === "actions" && !isScrolledRight && (
-                      <ScrollHint onScroll={scrollRight} />
+                    {header.column.id === "actions" && (
+                      <ScrollHint visible={!isScrolledRight} onScroll={scrollRight} />
                     )}
                   </TableHead>
                 );

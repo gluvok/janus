@@ -65,9 +65,10 @@ export const weighmentColumn = helper.accessor((row) => row.weighment_id, {
     const { weighment, new_weighment: newWeighment } = row.original;
     if (weighment?.id === newWeighment?.id) return <OptionalWeighment weighment={weighment} />;
     return (
-      <span className="flex items-center gap-1 whitespace-nowrap">
+      <span className="relative flex items-center gap-1 whitespace-nowrap">
         <OptionalWeighment weighment={weighment} />
         <HugeiconsIcon icon={ArrowRight02Icon} className="size-3 shrink-0 text-muted-foreground" />
+        <span className="sr-only">to</span>
         <OptionalWeighment weighment={newWeighment} />
       </span>
     );

@@ -19,12 +19,14 @@ interface CommonReceiptLayoutProps {
 }
 
 /** Splits the photos into pages. A receipt always has one page, even without photos. */
-function partitionPhotos(photos: PhotoItem[], photosPerPage: number): PhotoItem[][] {
-  if (photos.length === 0) return [[]];
-
-  const pages: PhotoItem[][] = [];
-  for (let start = 0; start < photos.length; start += photosPerPage) {
-    pages.push(photos.slice(start, start + photosPerPage));
+function partitionPhotos(
+  photos: PhotoItem[],
+  firstPage: number,
+  laterPages: number,
+): PhotoItem[][] {
+  const pages = [photos.slice(0, firstPage)];
+  for (let start = firstPage; start < photos.length; start += laterPages) {
+    pages.push(photos.slice(start, start + laterPages));
   }
   return pages;
 }
@@ -39,15 +41,16 @@ export function CommonReceiptLayout({
   summarySections,
   photosHeading,
 }: CommonReceiptLayoutProps) {
-  const photosPerPage = factory.receipt_images_per_row === 1 ? 2 : 6;
-  const photoPages = partitionPhotos(photos, photosPerPage);
+  // How many photos fit on the first page, under the slip's details, and on each later one.
+  const [firstPage, laterPages] = factory.receipt_images_per_row === 1 ? [1, 2] : [4, 6];
+  const photoPages = partitionPhotos(photos, firstPage, laterPages);
   const totalPages = photoPages.length;
 
   return (
     <div className="flex flex-col gap-6">
       {photoPages.map((pagePhotos, pageIdx) => {
         const isFirstPage = pageIdx === 0;
-        const currentStartIndex = pageIdx * photosPerPage;
+        const currentStartIndex = isFirstPage ? 0 : firstPage + (pageIdx - 1) * laterPages;
 
         return (
           <ReceiptPage key={`receipt-page-${pageIdx + 1}`}>

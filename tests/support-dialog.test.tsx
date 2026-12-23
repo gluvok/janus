@@ -29,3 +29,20 @@ test("Enter adds a line on a touch screen", async () => {
   await Promise.resolve();
   expect(http.post).not.toHaveBeenCalled();
 });
+
+test("Enter while sending neither sends twice nor adds a line", async () => {
+  let finish = () => {};
+  vi.mocked(http.post).mockImplementationOnce(
+    () => new Promise((resolve) => (finish = () => resolve({}))),
+  );
+  pressEnterOn("fine");
+  const message = screen.getByLabelText<HTMLTextAreaElement>(/^Message/);
+  await waitFor(() => expect(message.readOnly).toBe(true));
+
+  expect(fireEvent.keyDown(message, { key: "Enter" })).toBe(false);
+  await Promise.resolve();
+  expect(http.post).toHaveBeenCalledTimes(1);
+
+  finish();
+  await waitFor(() => expect(message.readOnly).toBe(false));
+});

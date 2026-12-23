@@ -32,11 +32,12 @@ export function ChangeWeighments({
   return (
     <span className="inline-flex flex-wrap items-center gap-1 text-2xs text-muted-foreground">
       Weighment
-      <span className="inline-flex items-center gap-1 font-mono">
+      <span className="relative inline-flex items-center gap-1 font-mono">
         {weighmentLabel(before)}
         {before !== after && (
           <>
             <HugeiconsIcon icon={ArrowRight02Icon} className="size-3 shrink-0" />
+            <span className="sr-only">to</span>
             {weighmentLabel(after)}
           </>
         )}

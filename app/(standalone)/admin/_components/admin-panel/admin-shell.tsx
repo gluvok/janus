@@ -94,7 +94,8 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
   const lock = () => {
     const losses = [
       (created.isUnsaved || added.isUnsaved) && keysLost(created.isUnsaved),
-      unsavedForms.current.size > 0 && "The quote or letter you started will be cleared.",
+      unsavedForms.current.size > 0 &&
+        "The quote, letter or company details you started will be cleared.",
     ].filter(Boolean);
     confirmDiscard(losses.length > 0, {
       title: "Lock the Panel?",

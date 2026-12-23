@@ -7,20 +7,23 @@ import { BusyIcon } from "../busy-icon";
 export function DownloadPdfButton({
   onClick,
   isDownloading,
-  unavailable,
+  unavailableNoteId,
 }: {
   onClick: () => void;
   isDownloading: boolean;
-  unavailable: boolean;
+  /** Set when downloading is unavailable: the element that says why. */
+  unavailableNoteId?: string;
 }) {
+  const unavailable = unavailableNoteId !== undefined;
   return (
     <Button
       type="button"
       variant="outline"
       size="sm"
-      onClick={onClick}
+      onClick={unavailable ? undefined : onClick}
       disabled={isDownloading}
       aria-disabled={unavailable || undefined}
+      aria-describedby={unavailableNoteId}
       className={cn("h-8 gap-1.5 text-xs", unavailable && "text-muted-foreground")}
     >
       <BusyIcon

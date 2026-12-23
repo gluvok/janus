@@ -77,7 +77,7 @@ export function ApiKeySection({ factory }: { factory: Factory }) {
           icon={AlertCircleIcon}
           iconClassName="text-warning"
           tone="warning"
-          className="text-2xs/relaxed"
+          className="text-xs/relaxed"
         >
           The current key stops working at once. Systems still sending it get 401 errors until they
           are given the new key.

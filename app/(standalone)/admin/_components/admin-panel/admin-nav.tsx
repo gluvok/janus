@@ -1,3 +1,4 @@
+import type { MouseEventHandler } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { SquareLock02Icon } from "@hugeicons/core-free-icons";
 import { BrandLogo } from "@/components/app-shell/brand-logo";
@@ -18,7 +19,7 @@ function MenuButton({
   iconClassName?: string;
   isCurrent?: boolean;
   disabled?: boolean;
-  onClick: () => void;
+  onClick: MouseEventHandler<HTMLButtonElement>;
 }) {
   return (
     <button
@@ -76,7 +77,10 @@ export function AdminNav({
                     label={task.title}
                     iconClassName="max-md:hidden"
                     isCurrent={task.id === current}
-                    onClick={() => onSelect(task.id)}
+                    onClick={(event) => {
+                      onSelect(task.id);
+                      event.currentTarget.scrollIntoView({ inline: "center", block: "nearest" });
+                    }}
                   />
                 </li>
               ))}

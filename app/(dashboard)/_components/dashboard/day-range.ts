@@ -1,4 +1,4 @@
-import { format, isSameDay, isValid, parse } from "date-fns";
+import { format, isSameDay, isSameYear, isValid, parse } from "date-fns";
 
 const DAY_FORMAT = "yyyy-MM-dd";
 
@@ -40,5 +40,5 @@ export function describeRange(range: DayRange): string {
   const today = new Date();
   if (isSameDay(from, today) && isSameDay(to, today)) return "Today";
   if (isSameDay(from, to)) return format(from, "EEEE, d MMM yyyy");
-  return `${format(from, "d MMM")} to ${format(to, "d MMM yyyy")}`;
+  return `${format(from, isSameYear(from, to) ? "d MMM" : "d MMM yyyy")} to ${format(to, "d MMM yyyy")}`;
 }

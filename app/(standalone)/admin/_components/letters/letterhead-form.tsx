@@ -7,6 +7,7 @@ import { letterheadSchema, type Letterhead } from "@/lib/schemas/letters";
 import { FormActions } from "../shared/form-actions";
 import { TextField } from "../shared/form-fields";
 import { FormSection } from "../shared/form-section";
+import { useReportUnsaved } from "../shared/unsaved-forms";
 
 const EMPTY_LETTERHEAD: Letterhead = {
   company_name: "",
@@ -29,13 +30,23 @@ export function LetterheadForm({
   /** Omitted when there are no saved details to go back to. */
   onCancel?: () => void;
 }) {
-  const { control, handleSubmit } = useForm<Letterhead>({
+  const {
+    control,
+    handleSubmit,
+    formState: { isDirty },
+  } = useForm<Letterhead>({
     resolver: zodResolver(letterheadSchema),
     defaultValues: letterhead ?? EMPTY_LETTERHEAD,
   });
+  const clearUnsaved = useReportUnsaved(isDirty);
+
+  const save = (values: Letterhead) => {
+    clearUnsaved();
+    onSave(values);
+  };
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSave)} className="flex flex-col gap-6">
+    <form noValidate onSubmit={handleSubmit(save)} className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
         <h2 className="font-heading font-semibold tracking-tight">Company details</h2>
         <p className="text-xs text-muted-foreground">
@@ -77,7 +88,15 @@ export function LetterheadForm({
       </FormSection>
       <FormActions>
         {onCancel && (
-          <Button type="button" variant="outline" onClick={onCancel} className="h-8 text-xs">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              clearUnsaved();
+              onCancel();
+            }}
+            className="h-8 text-xs"
+          >
             Cancel
           </Button>
         )}

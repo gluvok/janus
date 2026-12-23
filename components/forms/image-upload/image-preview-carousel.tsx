@@ -19,7 +19,9 @@ export function ImagePreviewCarousel({
     <Carousel className="w-full" opts={{ align: "start" }}>
       <CarouselContent>
         {previews.map((preview, idx) => (
-          <CarouselItem key={preview.url} className="basis-1/3">
+          // By position: every change to the list makes new URLs, and a new key would reload
+          // every photo.
+          <CarouselItem key={idx} className="basis-1/3">
             <div className="group relative aspect-video overflow-hidden rounded-md border border-border/75 bg-muted/30">
               {/* oxlint-disable-next-line nextjs/no-img-element -- blob: object URLs of local files; the image optimizer cannot fetch them */}
               <img

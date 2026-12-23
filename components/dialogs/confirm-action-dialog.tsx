@@ -85,7 +85,7 @@ export function ConfirmActionDialog({
             className="flex flex-col gap-0.5"
           >
             <span className="font-medium">{errorTitle}</span>
-            <span className="text-2xs/relaxed">{actionError}</span>
+            <span className="text-xs/relaxed">{actionError}</span>
           </Callout>
         )}
 

@@ -37,6 +37,7 @@ export function PresetList({
             key={preset.label}
             variant={isSelected ? "secondary" : "ghost"}
             size="sm"
+            aria-pressed={isSelected}
             onClick={() => onSelect(preset.getValue())}
             className={cn(
               "font-normal",

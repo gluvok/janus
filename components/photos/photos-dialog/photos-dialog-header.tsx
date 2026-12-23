@@ -27,7 +27,9 @@ export function PhotosDialogHeader({
         <DialogIconBadge icon={Image01Icon} />
         <div className="flex flex-col min-w-0 gap-0.5">
           <div className="flex items-center gap-2">
-            <DialogTitle className="text-sm font-semibold truncate">{title}</DialogTitle>
+            <DialogTitle className="min-w-0 text-sm font-semibold wrap-break-word">
+              {title}
+            </DialogTitle>
             {direction && (
               <Badge
                 variant="outline"
@@ -40,7 +42,7 @@ export function PhotosDialogHeader({
               </Badge>
             )}
           </div>
-          <div className="text-xs text-muted-foreground truncate">{subtitle}</div>
+          <div className="text-xs text-muted-foreground wrap-break-word">{subtitle}</div>
         </div>
       </div>
       {count > 0 && (

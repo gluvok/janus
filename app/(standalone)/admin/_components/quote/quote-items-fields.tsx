@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import { useRef } from "react";
 import { useFieldArray, useWatch, type Control } from "react-hook-form";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -84,8 +85,9 @@ export function QuoteItemsFields({ control }: { control: Control<Quote> }) {
                   variant="ghost"
                   size="icon-sm"
                   onClick={() => {
-                    remove(index);
-                    // The focused button goes with its row.
+                    // The focused button goes with its row. Removed first, since a full list
+                    // keeps "Add item" disabled.
+                    flushSync(() => remove(index));
                     addButtonRef.current?.focus();
                   }}
                   aria-label={`Remove item ${index + 1}`}

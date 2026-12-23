@@ -3,10 +3,12 @@
 import * as React from "react";
 import { type SortingState, type Updater } from "@tanstack/react-table";
 import {
+  type Announcements,
   closestCenter,
   DndContext,
   type DragEndEvent,
   type DragStartEvent,
+  type UniqueIdentifier,
   DragOverlay,
   KeyboardSensor,
   MouseSensor,
@@ -66,6 +68,19 @@ export function DataTableCriteriaBar({
 
   const handleDragCancel = () => setActiveSortId(null);
 
+  // The library's own messages read out raw column ids.
+  const titleOf = (id: UniqueIdentifier) => getColumnMeta(String(id)).title;
+  const positionOf = (id: UniqueIdentifier) =>
+    `position ${sorting.findIndex((s) => s.id === id) + 1} of ${sorting.length}`;
+  const announcements: Announcements = {
+    onDragStart: ({ active }) => `Picked up ${titleOf(active.id)}, ${positionOf(active.id)}.`,
+    onDragOver: ({ active, over }) =>
+      over ? `${titleOf(active.id)} is over ${positionOf(over.id)}.` : undefined,
+    onDragEnd: ({ active, over }) =>
+      `${titleOf(active.id)} was dropped at ${positionOf((over ?? active).id)}.`,
+    onDragCancel: ({ active }) => `Move canceled. ${titleOf(active.id)} is back in place.`,
+  };
+
   const activeSortIndex = sorting.findIndex((s) => s.id === activeSortId);
   const activeSortRule = sorting[activeSortIndex] ?? null;
   const activeMeta = activeSortRule && getColumnMeta(activeSortRule.id);
@@ -73,6 +88,7 @@ export function DataTableCriteriaBar({
   return (
     <DndContext
       sensors={sensors}
+      accessibility={{ announcements }}
       collisionDetection={closestCenter}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}

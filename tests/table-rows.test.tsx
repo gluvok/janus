@@ -16,7 +16,7 @@ test("void, split, edited and untouched rows all look different", () => {
   expect(new Set(looks).size).toBe(4);
 });
 
-test("the scroll hint shows only while columns are out of view", () => {
+test("the scroll hint fades in only while columns are out of view, and can't be used once hidden", () => {
   let report: (isIntersecting: boolean) => void = () => {};
   vi.stubGlobal(
     "IntersectionObserver",
@@ -40,12 +40,15 @@ test("the scroll hint shows only while columns are out of view", () => {
     return <DataTableGrid table={table} isRefreshing={false} emptyMessage="" />;
   }
   render(<Grid />);
-  const hint = () => screen.queryByRole("button", { name: "Show more columns" });
+  // It stays in the page while hidden, so that it can fade out.
+  const hint = screen.getByRole("button", { name: "Show more columns" });
+  const isHidden = () => hint.hasAttribute("inert") && hint.classList.contains("opacity-0");
 
-  expect(hint()).toBeNull();
+  expect(isHidden()).toBe(true);
   act(() => report(false));
-  expect(hint()).not.toBeNull();
+  expect(hint.hasAttribute("inert")).toBe(false);
+  expect(hint.classList.contains("opacity-0")).toBe(false);
   act(() => report(true));
-  expect(hint()).toBeNull();
+  expect(isHidden()).toBe(true);
   vi.unstubAllGlobals();
 });

@@ -30,7 +30,7 @@ interface VoidRecordDialogProps {
 /** Confirms a void and collects the mandatory reason that is recorded in Changes. */
 export function VoidRecordDialog({ open, onOpenChange, ...formProps }: VoidRecordDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange} disablePointerDismissal>
       <DialogContent className="sm:max-w-md pb-3">
         <VoidRecordForm onClose={() => onOpenChange(false)} {...formProps} />
       </DialogContent>

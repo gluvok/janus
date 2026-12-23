@@ -15,7 +15,7 @@ export function GuidebookNav({
   return (
     <nav
       aria-label="Guidebook topics"
-      className="no-scrollbar -mx-1 flex shrink-0 gap-1 overflow-x-auto mask-r-from-90% px-1 pr-6 sm:mx-0 sm:w-48 sm:flex-col sm:overflow-visible sm:mask-none sm:px-0"
+      className="no-scrollbar -mx-1 flex shrink-0 gap-1 overflow-x-auto mask-r-from-90% px-1 pr-6 sm:mx-0 sm:w-48 sm:flex-col sm:overflow-x-hidden sm:overflow-y-auto sm:mask-none sm:p-0.5"
     >
       {sections.map((section) => {
         const isActive = section.id === activeId;
@@ -29,7 +29,7 @@ export function GuidebookNav({
               event.currentTarget.scrollIntoView({ inline: "center", block: "nearest" });
             }}
             className={cn(
-              "flex shrink-0 cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:whitespace-normal",
+              "flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0 sm:whitespace-normal",
               isActive
                 ? "bg-primary/10 font-semibold text-primary"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground",

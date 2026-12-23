@@ -12,7 +12,7 @@ export function FilterOptionLabel({
 }) {
   const isChip = size === "chip";
   return (
-    <div className={cn("flex items-center", isChip ? "gap-1" : "gap-1.5")}>
+    <div className={cn("flex items-center", isChip ? "min-w-0 gap-1" : "gap-1.5")}>
       {option.icon ? (
         <HugeiconsIcon
           icon={option.icon}
