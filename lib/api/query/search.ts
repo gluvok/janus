@@ -1,5 +1,5 @@
 import "server-only";
-import { NO_PLATE_DETECTED, plateLabel } from "@/lib/schemas/entries";
+import { NO_PLATE_DETECTED } from "@/lib/schemas/entries";
 import type { TableQuery } from "./filters";
 
 export interface EnumColumnConfig {
@@ -18,7 +18,7 @@ export interface SearchColumns {
   integerColumns?: readonly string[];
   numericColumns?: readonly string[];
   enumColumns?: readonly EnumColumnConfig[];
-  /** Plate columns that can hold an unread plate, which is searched by the label people see. */
+  /** Plate columns that can hold an unread plate, which can be searched with spaces for its underscores. */
   plateColumns?: readonly string[];
   relationSearch?: readonly RelationSearch[];
 }
@@ -95,7 +95,7 @@ export function applySearch(
     }
   }
 
-  if (plateLabel(NO_PLATE_DETECTED).toLowerCase().includes(lowerSearch)) {
+  if (NO_PLATE_DETECTED.includes(rawSearch.toUpperCase().replaceAll(" ", "_"))) {
     for (const col of plateColumns) {
       conditions.push(`${col}.eq.${NO_PLATE_DETECTED}`);
     }

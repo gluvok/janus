@@ -10,10 +10,6 @@ import { MAX_WEIGHT } from "../../validation/weights.ts";
 
 export const NO_PLATE_DETECTED = "NO_PLATE_DETECTED" as const;
 
-/** A plate as people read it, on screen and on slips: words for an unread one, not the marker. */
-export const plateLabel = (plate: string) =>
-  plate === NO_PLATE_DETECTED ? "No plate detected" : plate;
-
 export const ENTRY_TYPES = ["in", "out", "void"] as const;
 export type EntryType = (typeof ENTRY_TYPES)[number];
 export const entryTypeSchema = z.enum(ENTRY_TYPES);

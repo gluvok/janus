@@ -67,7 +67,7 @@ export function ChartPanel({
         netTotal={netTotal}
         dimmed={isStale}
       />
-      <div className="grid flex-1 grid-cols-1 items-center justify-items-center gap-x-4 gap-y-3 p-4 @lg:grid-cols-[auto_1fr] @lg:justify-items-stretch lg:grid-cols-1 lg:grid-rows-[minmax(12rem,1fr)_auto] lg:justify-items-stretch">
+      <div className="grid flex-1 grid-cols-1 items-center justify-items-center gap-x-4 gap-y-3 p-4 max-lg:@lg:grid-cols-[auto_1fr] max-lg:@lg:justify-items-stretch lg:grid-cols-1 lg:grid-rows-[minmax(12rem,1fr)_auto] lg:justify-items-stretch">
         <div ref={boxRef} className={cn(CHART_BOX, "relative")}>
           <div
             className={cn(

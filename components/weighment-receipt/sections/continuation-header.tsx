@@ -1,4 +1,4 @@
-import { plateLabel } from "@/lib/schemas/entries";
+import { PlateText } from "@/components/records/plate/plate-text";
 import type { Factory } from "@/lib/schemas/factory";
 import { ReceiptBranding } from "./branding";
 
@@ -32,7 +32,7 @@ export function ReceiptContinuationHeader({
           {idPrefix} #{id}
         </span>
         <span className="font-mono text-2xs font-semibold text-paper-ink bg-paper border border-paper-line px-2 py-0.5 rounded-md">
-          {plateLabel(vehicleNumber)}
+          <PlateText plate={vehicleNumber} iconColor="#1f241d" />
         </span>
       </div>
     </div>

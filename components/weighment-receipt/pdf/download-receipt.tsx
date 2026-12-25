@@ -6,12 +6,7 @@ import {
   manualWeighmentSchema,
   type Weighment,
 } from "@/lib/schemas/weighments";
-import {
-  automaticEntrySchema,
-  manualEntrySchema,
-  plateLabel,
-  type Entry,
-} from "@/lib/schemas/entries";
+import { automaticEntrySchema, manualEntrySchema, type Entry } from "@/lib/schemas/entries";
 import { EntryReceiptView } from "../views/entry-receipt-view";
 import { WeighmentReceiptView } from "../views/weighment-receipt-view";
 import { batchReceiptFileName, receiptFileName } from "./file-names";
@@ -31,7 +26,7 @@ const parseEntry =
 /** The toasts of a single slip's download. */
 function singleSlipMessages(kind: RecordKind, record: ReceiptRecordIdentity) {
   const noun = RECORD_KIND_META[kind].label.toLowerCase();
-  const plate = plateLabel(record.vehicle_number);
+  const plate = record.vehicle_number;
   return {
     preparingDescription: `Preparing ${noun} slip for ${plate}…`,
     readyDescription: `Slip for ${plate} saved to your downloads.`,

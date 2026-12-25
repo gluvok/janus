@@ -24,7 +24,7 @@ import { EntryTypeBadge } from "@/components/badges/weighment-type-badge";
 import { appIcons } from "@/lib/icons";
 import { formatDateTime } from "@/lib/utils";
 import type { Changes } from "@/lib/schemas/changes";
-import { plateLabel } from "@/lib/schemas/entries";
+import { PlateText } from "@/components/records/plate/plate-text";
 import { recordLabel } from "@/lib/record-kind";
 import { partnerDirection, weighmentSide } from "@/lib/schemas/weighments/sides";
 
@@ -63,7 +63,9 @@ export function ChangeDetails({ change }: { change: Changes }) {
       <DetailsFieldGroup>
         {change.action !== "plate_correction" && (
           <DetailLine icon={TruckIcon} label="Vehicle No.">
-            <span className="font-mono">{plateLabel(change.vehicle_number)}</span>
+            <span className="font-mono">
+              <PlateText plate={change.vehicle_number} />
+            </span>
           </DetailLine>
         )}
         <DetailLine icon={Building02Icon} label="Center">

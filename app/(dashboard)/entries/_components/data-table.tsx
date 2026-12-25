@@ -13,7 +13,7 @@ import { evaluateEntryPlateEdit, isEntryChanged, type OperationalMode } from "@/
 import { useWeighmentPdfDownload } from "@/hooks/use-weighment-pdf-download";
 import { useFilterOptions } from "@/hooks/use-filter-options";
 import { formatCenterOptions } from "@/lib/table/filter-helpers";
-import { isManualEntry, plateLabel, type Entry } from "@/lib/schemas/entries";
+import { isManualEntry, type Entry } from "@/lib/schemas/entries";
 import { getEntryColumns, type EntriesTableMeta } from "./columns";
 import { CorrectEntryPlateDialog } from "./correct-entry-plate-dialog";
 import { entryFilterConfigs } from "./filter-configs";
@@ -94,7 +94,7 @@ export function EntriesDataTable({ mode }: { mode: OperationalMode }) {
         dialogs={dialogs}
         mode={mode}
         voidDescription={(entry) =>
-          `This will mark entry #${entry.id} (${plateLabel(entry.vehicle_number)}) as void so it cannot be paired into a weighment.`
+          `This will mark entry #${entry.id} (${entry.vehicle_number}) as void so it cannot be paired into a weighment.`
         }
         voidSuccessDescription={(entry) => `Entry #${entry.id} was marked as void.`}
         onChanged={dataTable.refresh}

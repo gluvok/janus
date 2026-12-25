@@ -7,9 +7,10 @@ import {
 } from "@/components/record-details/reference-details";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Edit01Icon, Image01Icon } from "@hugeicons/core-free-icons";
+import { PlateText } from "@/components/records/plate/plate-text";
 import { countOf } from "@/lib/count-of";
 import { appIcons } from "@/lib/icons";
-import { NO_PLATE_DETECTED, plateLabel } from "@/lib/schemas/entries";
+import { NO_PLATE_DETECTED } from "@/lib/schemas/entries";
 import type { UserReference } from "@/lib/schemas/users";
 import { cn, formatNumber } from "@/lib/utils";
 
@@ -19,13 +20,11 @@ export function VehicleNumberCell({ value, edited = false }: { value: string; ed
     <span className="inline-flex items-center gap-1">
       <span
         className={cn(
-          "text-xs",
-          value === NO_PLATE_DETECTED
-            ? "text-muted-foreground"
-            : "font-mono font-semibold text-foreground",
+          "font-mono text-xs",
+          value === NO_PLATE_DETECTED ? "text-muted-foreground" : "font-semibold text-foreground",
         )}
       >
-        {plateLabel(value)}
+        <PlateText plate={value} />
       </span>
       {edited && (
         <>

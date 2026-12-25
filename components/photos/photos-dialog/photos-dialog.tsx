@@ -13,7 +13,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Image01Icon } from "@hugeicons/core-free-icons";
 import { recordLabel, type RecordKind } from "@/lib/record-kind";
-import { plateLabel } from "@/lib/schemas/entries";
+import { PlateText } from "@/components/records/plate/plate-text";
 import { cn } from "@/lib/utils";
 import { usePhotoZoom } from "../photo-zoom";
 import type { PhotosPayload } from "../types";
@@ -47,14 +47,18 @@ export function PhotosDialog({
   }, [open, api, images]);
 
   const activePhoto = images[current - 1] ?? images[0];
-  const title = `${recordLabel(kind, recordId)} ${plateLabel(vehicleNumber)}`;
+  const title = `${recordLabel(kind, recordId)} ${vehicleNumber}`;
   const subtitle = `#${inCenter.id} ${inCenter.name}${outCenter ? ` → #${outCenter.id} ${outCenter.name}` : ""}`;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl">
         <PhotosDialogHeader
-          title={title}
+          title={
+            <>
+              {recordLabel(kind, recordId)} <PlateText plate={vehicleNumber} />
+            </>
+          }
           subtitle={subtitle}
           direction={activePhoto?.direction}
           current={current}

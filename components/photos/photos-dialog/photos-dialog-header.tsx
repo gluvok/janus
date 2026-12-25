@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { DialogIconBadge } from "@/components/dialogs/dialog-icon-badge";
@@ -14,7 +15,7 @@ export function PhotosDialogHeader({
   current,
   count,
 }: {
-  title: string;
+  title: ReactNode;
   subtitle: string;
   /** Which entry the photo on screen belongs to; omitted for a single entry's photos. */
   direction?: Direction;

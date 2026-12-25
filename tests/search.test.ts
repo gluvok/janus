@@ -52,7 +52,7 @@ test("numbers and enum values are still matched alongside the relations", () => 
   expect(calls).toEqual([["or", "vehicle_number.ilike.%12%,center_id.in.(12),id.eq.12,net.eq.12"]]);
 });
 
-test("an unread plate is found by the words shown for it", () => {
+test("an unread plate is found with spaces typed for its underscores", () => {
   const { query, calls } = recordingQuery();
   const columns = { searchColumns: ["vehicle_number"], plateColumns: ["vehicle_number"] };
 
