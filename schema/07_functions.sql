@@ -420,7 +420,7 @@ END;
 $$;
 
 -- Removes expired sessions, at most one batch per call so a backlog never holds a long lock.
--- A pg_cron job (schema/10_jobs.sql) calls it hourly; an expired session is also removed when
+-- A pg_cron job (schema/09_jobs.sql) calls it hourly; an expired session is also removed when
 -- its cookie is next used.
 CREATE OR REPLACE FUNCTION delete_expired_sessions()
 RETURNS int

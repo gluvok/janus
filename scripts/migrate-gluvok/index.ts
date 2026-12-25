@@ -12,7 +12,7 @@ import fs from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import * as z from "zod";
 import { parseEnv } from "../parse-or-exit.ts";
-import { STORAGE_BUCKET, supabase } from "../supabase.ts";
+import { R2_BUCKET, r2PublicUrl, uploadR2Object } from "../r2.ts";
 import { toSql } from "./to-sql.ts";
 import { transform } from "./transform.ts";
 import type { GluvokData } from "./types.ts";
@@ -55,10 +55,8 @@ async function copyImages(paths: string[]) {
         .from(GLUVOK_BUCKET)
         .download(path);
       if (downloadError) throw new Error(`download ${path}: ${downloadError.message}`);
-      const { error: uploadError } = await supabase.storage
-        .from(STORAGE_BUCKET)
-        .upload(path, file, { contentType: file.type, upsert: true });
-      if (uploadError) throw new Error(`upload ${path}: ${uploadError.message}`);
+      const body = Buffer.from(await file.arrayBuffer());
+      await uploadR2Object(path, body, file.type || "application/octet-stream");
       done++;
       if (done % 100 === 0) console.log(`   ${done}/${paths.length}`);
     }
@@ -97,8 +95,7 @@ async function main() {
     { factories, centers, users, entries, weighments },
     {
       gluvokImagePrefix: `${env.GLUVOK_SUPABASE_URL.replace(/\/$/, "")}/storage/v1/object/public/${GLUVOK_BUCKET}/`,
-      janusImageUrl: (path) =>
-        supabase.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl,
+      janusImageUrl: (path) => r2PublicUrl(path),
     },
   );
 
@@ -127,7 +124,7 @@ async function main() {
 
   if (dryRun) return;
 
-  console.log(`\n🖼  Copying photos to the '${STORAGE_BUCKET}' bucket...`);
+  console.log(`\n🖼  Copying photos to R2 bucket '${R2_BUCKET}'...`);
   await copyImages(result.imagePaths);
 
   fs.writeFileSync(SQL_FILE, toSql(result.data));

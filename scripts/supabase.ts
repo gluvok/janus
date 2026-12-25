@@ -11,4 +11,3 @@ const env = parseEnv(
 
 export const supabase = createClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY);
 export const SUPABASE_URL = env.SUPABASE_URL;
-export const STORAGE_BUCKET = "mesto";

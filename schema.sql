@@ -1281,7 +1281,7 @@ END;
 $$;
 
 -- Removes expired sessions, at most one batch per call so a backlog never holds a long lock.
--- A pg_cron job (schema/10_jobs.sql) calls it hourly; an expired session is also removed when
+-- A pg_cron job (schema/09_jobs.sql) calls it hourly; an expired session is also removed when
 -- its cookie is next used.
 CREATE OR REPLACE FUNCTION delete_expired_sessions()
 RETURNS int
@@ -2002,25 +2002,7 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated;
 -- ----------------------------------------------------------------------------
--- 9. Storage Bucket & Policies Setup
--- Target Bucket: 'mesto'
--- ----------------------------------------------------------------------------
-INSERT INTO storage.buckets (id, name, public)
-VALUES ('mesto', 'mesto', true)
-ON CONFLICT (id) DO UPDATE SET public = true;
-
-DROP POLICY IF EXISTS "Allow read access for mesto bucket" ON storage.objects;
-DROP POLICY IF EXISTS "Allow insert access for mesto bucket" ON storage.objects;
-DROP POLICY IF EXISTS "Allow update access for mesto bucket" ON storage.objects;
-DROP POLICY IF EXISTS "Allow delete access for mesto bucket" ON storage.objects;
-
--- No policies: the bucket is public, so photos load by URL, and only the server's secret key,
--- which bypasses RLS, can list or write objects.
-
--- Notify PostgREST to reload schema
-NOTIFY pgrst, 'reload schema';
--- ----------------------------------------------------------------------------
--- 10. Scheduled Jobs (pg_cron)
+-- 9. Scheduled Jobs (pg_cron)
 -- ----------------------------------------------------------------------------
 -- Hourly; scheduling by name replaces an existing job of that name.
 SELECT cron.schedule(
@@ -2028,3 +2010,6 @@ SELECT cron.schedule(
   '0 * * * *',
   'SELECT public.delete_expired_sessions()'
 );
+
+-- Notify PostgREST to reload schema
+NOTIFY pgrst, 'reload schema';

@@ -13,7 +13,8 @@
     "test": "vitest run",
     "schema:build": "node --experimental-strip-types scripts/build-schema.ts",
     "seed": "node scripts/seed.ts",
-    "test-seed": "node scripts/test-seed/index.ts"
+    "test-seed": "node scripts/test-seed/index.ts",
+    "reset": "node scripts/reset.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1187.0",

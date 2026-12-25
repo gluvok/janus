@@ -131,3 +131,14 @@ pnpm run test-seed --clean --confirm=<project>.supabase.co # Wipe that project, 
 ### Database changes
 
 `schema.sql` builds a fresh database and drops every table first. Edit `schema/*.sql`, run `pnpm schema:build`, then apply `schema.sql` in the Supabase SQL editor.
+
+### Total Reset (Data, Sequences & Images)
+
+Preview row counts for all 11 tables and the Cloudflare R2 object count, or wipe them in one command:
+
+```bash
+pnpm run reset --dry-run
+pnpm run reset --confirm=<project>.supabase.co --confirm-r2=<bucket>
+```
+
+To also wipe all `pg_cron` jobs and `cron.job_run_details` (not exposed over Supabase REST), run `scripts/reset.sql` in the Supabase SQL editor. _(Optional)_ Re-run `schema/09_jobs.sql` afterward if you want the hourly `delete-expired-sessions` job scheduled again.

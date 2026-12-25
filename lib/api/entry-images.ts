@@ -15,8 +15,7 @@ export function getFormFiles(formData: FormData, field: string): File[] {
 
 /**
  * Uploads photos the caller's schema already validated to the factory's folder in R2, and
- * returns their public URLs, the format stored in entries.images. Photos from before R2 stay in
- * Supabase storage, under the URLs already stored.
+ * returns their public URLs, the format stored in entries.images.
  */
 export async function uploadEntryImages(factoryId: number, files: File[]): Promise<string[]> {
   // The declared MIME type is client-controlled, so the content must agree with it. Every

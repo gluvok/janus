@@ -1,5 +1,5 @@
 -- ----------------------------------------------------------------------------
--- 10. Scheduled Jobs (pg_cron)
+-- 9. Scheduled Jobs (pg_cron)
 -- ----------------------------------------------------------------------------
 -- Hourly; scheduling by name replaces an existing job of that name.
 SELECT cron.schedule(
@@ -7,3 +7,6 @@ SELECT cron.schedule(
   '0 * * * *',
   'SELECT public.delete_expired_sessions()'
 );
+
+-- Notify PostgREST to reload schema
+NOTIFY pgrst, 'reload schema';

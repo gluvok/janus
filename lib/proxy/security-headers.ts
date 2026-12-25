@@ -2,12 +2,8 @@ import "server-only";
 import type { NextResponse } from "next/server";
 import { env } from "@/env";
 
-// Photos are served from Supabase storage (older ones) and the R2 bucket (new ones); everything
-// else comes from this origin.
-const STORAGE_ORIGINS = [env.SUPABASE_URL, env.R2_PUBLIC_URL]
-  .filter((url): url is string => Boolean(url))
-  .map((url) => new URL(url).origin)
-  .join(" ");
+// Photos are served from the R2 bucket; everything else comes from this origin.
+const STORAGE_ORIGINS = env.R2_PUBLIC_URL ? new URL(env.R2_PUBLIC_URL).origin : "";
 
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",

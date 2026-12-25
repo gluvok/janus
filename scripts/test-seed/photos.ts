@@ -3,7 +3,7 @@
  * Commons URL itself when Wikimedia or storage can't be reached.
  */
 
-import { STORAGE_BUCKET, supabase } from "../supabase.ts";
+import { R2_BUCKET, uploadR2Object } from "../r2.ts";
 import { COMMONS_PHOTO_URLS } from "./photo-catalog.ts";
 
 export interface PhotoTarget {
@@ -68,7 +68,7 @@ export async function uploadPhotos(targets: PhotoTarget[]): Promise<Map<string, 
   if (targets.length === 0) return urlMap;
 
   console.log(
-    `\n📸 Processing ${targets.length} open-license transport photos for Supabase Storage ('${STORAGE_BUCKET}' bucket)...`,
+    `\n📸 Processing ${targets.length} open-license transport photos for Cloudflare R2 ('${R2_BUCKET}' bucket)...`,
   );
 
   let storageError: string | null = null;
@@ -91,28 +91,23 @@ export async function uploadPhotos(targets: PhotoTarget[]): Promise<Map<string, 
           return;
         }
 
-        const bucket = supabase.storage.from(STORAGE_BUCKET);
-        const { error } = await bucket.upload(storagePath, buffer, {
-          contentType: "image/jpeg",
-          upsert: true,
-        });
-        if (error) {
-          storageError = error.message;
+        try {
+          const publicUrl = await uploadR2Object(storagePath, buffer, "image/jpeg");
+          uploadSuccessCount++;
+          urlMap.set(storagePath, publicUrl);
+        } catch (err) {
+          storageError = err instanceof Error ? err.message : String(err);
           urlMap.set(storagePath, fallbackUrl);
-          return;
         }
-
-        uploadSuccessCount++;
-        urlMap.set(storagePath, bucket.getPublicUrl(storagePath).data.publicUrl);
       }),
     );
   }
 
   if (uploadSuccessCount > 0) {
-    console.log(`  ✓ Uploaded ${uploadSuccessCount} photos to '${STORAGE_BUCKET}' bucket.`);
+    console.log(`  ✓ Uploaded ${uploadSuccessCount} photos to '${R2_BUCKET}' bucket.`);
   } else if (storageError) {
     console.warn(
-      `  ⚠️ Supabase Storage upload failed (${storageError}). Used direct open-license Wikimedia Commons photo URLs.`,
+      `  ⚠️ Cloudflare R2 upload failed (${storageError}). Used direct open-license Wikimedia Commons photo URLs.`,
     );
   }
 
