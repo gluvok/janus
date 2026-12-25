@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { AdminPanel } from "@/app/(standalone)/admin/_components/admin-panel/admin-panel";
+import { renderWithClient } from "./helpers/query-client.tsx";
 
 const api = vi.hoisted(() => ({ adminPost: vi.fn(), adminGet: vi.fn() }));
 vi.mock("@/app/(standalone)/admin/_components/admin-panel/admin-api", () => api);
@@ -21,11 +21,7 @@ const open = (task: string) => fireEvent.click(menu().getByRole("button", { name
 const heading = () => screen.getByRole("heading", { level: 1 }).textContent;
 
 async function unlock() {
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <AdminPanel />
-    </QueryClientProvider>,
-  );
+  renderWithClient(<AdminPanel />);
   expect(screen.queryByRole("navigation")).toBeNull();
   fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: "test" } });
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));

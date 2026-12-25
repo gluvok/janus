@@ -9,8 +9,9 @@ function isSystemDialog(url: string): url is SystemDialog {
 }
 
 interface ShellDialogState {
-  systemDialog: SystemDialog | null;
-  setSystemDialog: (dialog: SystemDialog | null) => void;
+  /** The dialog on screen. Every opening is a new object, so a late close can tell it from its own. */
+  systemDialog: { url: SystemDialog } | null;
+  setSystemDialog: (dialog: { url: SystemDialog } | null) => void;
   commandOpen: boolean;
   setCommandOpen: (open: boolean) => void;
 }
@@ -23,7 +24,8 @@ export const useShellDialogStore = create<ShellDialogState>()((set) => ({
   setCommandOpen: (commandOpen) => set({ commandOpen }),
 }));
 
-/** Opens the System dialog a nav URL names; any other URL is ignored. */
+/** Opens the System dialog a nav URL names; any other URL, or the one already open, is ignored. */
 export function openSystemDialog(url: string): void {
-  if (isSystemDialog(url)) useShellDialogStore.getState().setSystemDialog(url);
+  const { systemDialog, setSystemDialog } = useShellDialogStore.getState();
+  if (isSystemDialog(url) && url !== systemDialog?.url) setSystemDialog({ url });
 }

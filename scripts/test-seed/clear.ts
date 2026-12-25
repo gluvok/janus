@@ -21,17 +21,17 @@ const TABLES_IN_CLEAR_ORDER = [
 ] as const;
 
 export interface ClearDatabaseOptions {
-  /** Clear the entire R2 bucket instead of only seeded factory prefixes 1/ and 2/. */
-  allR2Objects?: boolean;
-  /** Throw instead of warning if sequence reset or R2 cleanup fails. */
-  strict?: boolean;
-  /** Count table rows and R2 objects without modifying anything. */
+  /**
+   * Clear the entire R2 bucket instead of only seeded factory prefixes 1/ and 2/, and throw
+   * instead of warning if sequence reset or R2 cleanup fails.
+   */
+  full?: boolean;
+  /** Count table rows and every R2 object without modifying anything. */
   dryRun?: boolean;
 }
 
 export async function clearDatabase(options?: ClearDatabaseOptions): Promise<void> {
-  const allR2Objects = options?.allR2Objects ?? false;
-  const strict = options?.strict ?? false;
+  const full = options?.full ?? false;
   const dryRun = options?.dryRun ?? false;
 
   if (dryRun) {
@@ -46,15 +46,8 @@ export async function clearDatabase(options?: ClearDatabaseOptions): Promise<voi
       console.log(`  • ${table}: ${count ?? 0} row(s)`);
     }
 
-    if (allR2Objects) {
-      const { listed } = await clearR2Objects({ dryRun: true });
-      console.log(`  • R2 bucket '${R2_BUCKET}': ${listed} object(s)`);
-    } else {
-      for (const prefix of ["1/", "2/"]) {
-        const { listed } = await clearR2Objects({ prefix, dryRun: true });
-        console.log(`  • R2 bucket '${R2_BUCKET}' prefix ${prefix}: ${listed} object(s)`);
-      }
-    }
+    const { listed } = await clearR2Objects({ dryRun: true });
+    console.log(`  • R2 bucket '${R2_BUCKET}': ${listed} object(s)`);
     return;
   }
 
@@ -70,7 +63,7 @@ export async function clearDatabase(options?: ClearDatabaseOptions): Promise<voi
 
   const { error: resetErr } = await supabase.rpc("reset_all_sequences");
   if (resetErr) {
-    if (strict) {
+    if (full) {
       throw new Error(`Failed to reset sequences via reset_all_sequences(): ${resetErr.message}`);
     }
     console.warn("  ⚠️ Could not invoke reset_all_sequences RPC:", resetErr.message);
@@ -78,28 +71,16 @@ export async function clearDatabase(options?: ClearDatabaseOptions): Promise<voi
     console.log("  ✓ Reset all auto-increment sequences via reset_all_sequences().");
   }
 
-  if (allR2Objects) {
-    try {
-      const { deleted } = await clearR2Objects();
-      console.log(`  ✓ Cleared ${deleted} object(s) from R2 bucket '${R2_BUCKET}'.`);
-    } catch (err) {
-      if (strict) throw err;
-      const message = err instanceof Error ? err.message : String(err);
-      console.warn(`  ⚠️ Could not clear R2 bucket '${R2_BUCKET}':`, message);
-    }
-    return;
-  }
-
   // The seed uploads under the prefixes of factories 1 and 2; trailing slashes avoid matching 10/ or 20/.
-  for (const prefix of ["1/", "2/"]) {
+  for (const prefix of full ? [undefined] : ["1/", "2/"]) {
+    const target = `R2 bucket '${R2_BUCKET}'${prefix ? ` prefix ${prefix}` : ""}`;
     try {
       const { deleted } = await clearR2Objects({ prefix });
-      if (deleted === 0) continue;
-      console.log(`  ✓ Cleared ${deleted} objects from R2 bucket '${R2_BUCKET}' prefix: ${prefix}`);
+      console.log(`  ✓ Cleared ${deleted} object(s) from ${target}.`);
     } catch (err) {
-      if (strict) throw err;
+      if (full) throw err;
       const message = err instanceof Error ? err.message : String(err);
-      console.warn(`  ⚠️ Could not clear R2 bucket '${R2_BUCKET}' prefix ${prefix}:`, message);
+      console.warn(`  ⚠️ Could not clear ${target}:`, message);
     }
   }
 }

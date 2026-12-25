@@ -1,5 +1,6 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
+import { useKeepPreviousData } from "@/hooks/use-keep-previous-data";
 import { useTableFetchState } from "./use-table-fetch-state";
 
 const NO_ROWS: never[] = [];
@@ -21,14 +22,16 @@ export function useTableQuery<TData>({
   queryParams: Record<string, unknown>;
   enabled: boolean;
 }) {
+  // The last page's rows and count stay in place until the next page arrives.
+  const keepPreviousData = useKeepPreviousData();
+
   // The key carries every parameter, so a response is only ever shown for the state that asked
   // for it, and a request nobody is waiting for any more is aborted.
   const query = useQuery({
     queryKey: [...queryKeys.dataTable(tableId), queryParams],
     queryFn: ({ signal }) => fetchData(queryParams, signal),
     enabled,
-    // The last page's rows and count stay in place until the next page arrives.
-    placeholderData: keepPreviousData,
+    ...keepPreviousData,
   });
 
   const fetchState = useTableFetchState(query, JSON.stringify(queryParams));

@@ -16,7 +16,7 @@ async function main() {
   console.log(`🪣 R2 Bucket: ${R2_BUCKET}`);
   console.log("=================================================");
 
-  await clearDatabase({ allR2Objects: true, strict: true, dryRun });
+  await clearDatabase({ full: true, dryRun });
 
   console.log("\nℹ️ pg_cron jobs are not accessible via Supabase REST.");
   console.log("   To also wipe pg_cron jobs/history, run scripts/reset.sql in the SQL Editor.");

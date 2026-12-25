@@ -5,14 +5,14 @@ import { Delete02Icon, Edit01Icon } from "@hugeicons/core-free-icons";
 import { UnavailableActionDialog } from "@/components/dialogs/unavailable-action-dialog";
 import { RowActionsMenu } from "./actions-menu";
 
-export interface FullRowActionsProps {
+interface FullRowActionsProps {
   title: string;
   copyText: string;
   copyLabel: string;
   onEdit?: () => void;
-  editLabel: string;
+  editLabel?: string;
   onDelete?: () => void;
-  deleteLabel: string;
+  deleteLabel?: string;
   /** Why the record can't be deleted: Delete moves to "Not available" and explains this. */
   deleteUnavailableReason?: string | null;
 }
@@ -22,9 +22,9 @@ export function FullRowActions({
   copyText,
   copyLabel,
   onEdit,
-  editLabel,
+  editLabel = "Edit",
   onDelete,
-  deleteLabel,
+  deleteLabel = "Delete",
   deleteUnavailableReason,
 }: FullRowActionsProps) {
   const [deleteInfoOpen, setDeleteInfoOpen] = React.useState(false);

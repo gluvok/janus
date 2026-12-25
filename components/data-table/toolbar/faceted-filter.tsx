@@ -20,7 +20,6 @@ import {
   ALL_FILTER,
   optionComboboxProps,
   parseFilterIds,
-  selectableOptions,
   type FacetedFilterOption,
 } from "@/lib/table/filter-helpers";
 import { cn } from "@/lib/utils";
@@ -51,9 +50,8 @@ export function DataTableFacetedFilter({
   const [isFocused, setIsFocused] = React.useState(false);
   const anchor = useComboboxAnchor();
 
-  const items = selectableOptions(options);
   const selectedIds = new Set(parseFilterIds(value));
-  const selectedOptions = items.filter((opt) => selectedIds.has(opt.value));
+  const selectedOptions = options.filter((opt) => selectedIds.has(opt.value));
 
   const isActive = open || isFocused;
   const hasSelection = selectedOptions.length > 0;
@@ -69,7 +67,7 @@ export function DataTableFacetedFilter({
   return (
     <div className="w-full min-w-0 sm:w-auto">
       <Combobox
-        items={items}
+        items={options}
         multiple
         open={open}
         onOpenChange={setOpen}

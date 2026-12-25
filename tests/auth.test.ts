@@ -6,6 +6,7 @@ import {
   getSessionUser,
   sha256Hex,
 } from "../lib/auth/index.ts";
+import { issueSessionToken } from "./helpers/session-token.ts";
 import { sampleFactory, sampleUser } from "./validation/fixtures.ts";
 
 const { lookedUpHashes, lookup } = vi.hoisted(() => ({
@@ -29,15 +30,18 @@ const requestWithCookie = (cookie?: string) =>
   new Request("http://localhost/api", { headers: cookie ? { cookie } : {} });
 
 beforeEach(() => {
+  vi.stubEnv("SUPABASE_SECRET_KEY", "test-secret");
   lookedUpHashes.length = 0;
   lookup.data = null;
 });
 
 test("the session token is read out of the Cookie header and URL-decoded", async () => {
-  const header = `sidebar_state=true; ${SESSION_COOKIE_NAME}=abc%20def; theme=dark`;
+  const { token } = await issueSessionToken();
+  const encoded = token.replaceAll("-", "%2D");
+  const header = `sidebar_state=true; ${SESSION_COOKIE_NAME}=${encoded}; theme=dark`;
 
   await expect(getAuthSession(requestWithCookie(header))).rejects.toBeInstanceOf(AuthError);
-  expect(lookedUpHashes).toEqual([sha256Hex("abc def")]);
+  expect(lookedUpHashes).toEqual([sha256Hex(token)]);
 });
 
 test("a request without the session cookie is unauthorized without a lookup", async () => {
@@ -55,11 +59,53 @@ const sessionRow = (expiresInMs: number) => ({
 });
 
 test("an expired session is refused even while its row still exists", async () => {
+  const { token } = await issueSessionToken();
   lookup.data = sessionRow(-1000);
-  expect(await getSessionUser("token")).toBeNull();
+  expect(await getSessionUser(token)).toBeNull();
+  expect(lookedUpHashes).toEqual([sha256Hex(token)]);
 });
 
-test("a live session returns its user and factory", async () => {
+test("a token from startSession is looked up by its digest and returns its user and factory", async () => {
+  const { token, storedHash } = await issueSessionToken();
+  // Nothing in it needs encoding, so the cookie holds exactly the string that was hashed.
+  expect(encodeURIComponent(token)).toBe(token);
+  expect(storedHash).toBe(sha256Hex(token));
+
   lookup.data = sessionRow(60_000);
-  expect(await getSessionUser("token")).toEqual({ user: sampleUser, factory: sampleFactory });
+  expect(await getSessionUser(token)).toEqual({ user: sampleUser, factory: sampleFactory });
+  expect(lookedUpHashes).toEqual([storedHash]);
+});
+
+test("an unsigned or tampered token is refused without a lookup", async () => {
+  const { token } = await issueSessionToken();
+  const [id, signature] = token.split(".");
+  const otherId = "00000000-0000-4000-8000-000000000000";
+  // Every lookup would succeed, so only the signature check can refuse these.
+  lookup.data = sessionRow(60_000);
+
+  for (const madeUp of [
+    "token",
+    ".",
+    "é.é",
+    id,
+    `${id}.`,
+    `.${signature}`,
+    `${otherId}.${signature}`,
+    `${id}.${signature.startsWith("A") ? "B" : "A"}${signature.slice(1)}`,
+    token.slice(0, -1),
+    `${token}.x`,
+    `${token}=`,
+  ]) {
+    expect(await getSessionUser(madeUp), madeUp).toBeNull();
+  }
+  expect(lookedUpHashes).toEqual([]);
+});
+
+test("a token signed with another key is refused without a lookup", async () => {
+  const { token } = await issueSessionToken();
+  lookup.data = sessionRow(60_000);
+  vi.stubEnv("SUPABASE_SECRET_KEY", "rotated-secret");
+
+  expect(await getSessionUser(token)).toBeNull();
+  expect(lookedUpHashes).toEqual([]);
 });

@@ -5,6 +5,7 @@ import { newCenterKeys } from "@/lib/auth";
 import { handleAdminApiRoute } from "@/lib/api/admin-route-handler";
 import { internalError, PG_UNIQUE_VIOLATION, ServiceError } from "@/lib/api/errors";
 import { parseJson } from "@/lib/api/request";
+import { countOf } from "@/lib/count-of";
 import {
   addCentersSchema,
   centerNames,
@@ -68,7 +69,7 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
     centers: centers.plain,
   };
   return NextResponse.json(
-    { data, message: `Added ${centerCount} center(s) to "${factory.name}".` },
+    { data, message: `Added ${countOf(centerCount, "center")} to "${factory.name}".` },
     { status: StatusCodes.CREATED },
   );
 });

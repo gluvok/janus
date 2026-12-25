@@ -20,7 +20,6 @@ const stats: DashboardStats = {
     outboundNet: 200,
   },
   manual: { inEntries: 1, outEntries: 2, inbound: 1, outbound: 0, inboundNet: 50, outboundNet: 0 },
-  totals: { entries: 12, weighments: 6, net: 550 },
 };
 
 test("buildSeries keeps only the chosen mode's in and out series", () => {

@@ -10,7 +10,7 @@ import {
   ServiceError,
   type ApiContext,
 } from "@/lib/api";
-import { getPlateEditPolicy } from "@/lib/rbac";
+import { canCorrectPlate } from "@/lib/rbac";
 import { supabase } from "@/lib/supabase";
 import { plateCorrectionSchema } from "@/lib/validation/helpers";
 
@@ -40,7 +40,7 @@ export async function handleAutomaticPlateCorrection(
   context: ApiContext,
   target: keyof typeof TARGET_CONFIG,
 ): Promise<NextResponse> {
-  if (getPlateEditPolicy(context.user.role, target, "automatic") === "none") {
+  if (!canCorrectPlate(context.user.role, target, "automatic")) {
     throw new ServiceError("Forbidden", StatusCodes.FORBIDDEN);
   }
 

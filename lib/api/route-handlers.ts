@@ -55,8 +55,8 @@ export function handleApiRoute(
 
 /**
  * The proxy only checks that a session cookie is present, so this is the one session lookup
- * per API call. A missing or revoked session counts against the signed-out limit, so a made-up
- * cookie can't be used to hammer the session table.
+ * per API call. A made-up cookie fails its signature check without a query. The signed-out limit
+ * counts every call without a valid session, including one whose session was revoked.
  */
 async function sessionFailureResponse(request: Request, err: unknown): Promise<NextResponse> {
   // Let Next's own control-flow errors (e.g. the build-time prerender bailout) through.

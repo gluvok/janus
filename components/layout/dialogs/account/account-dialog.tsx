@@ -1,6 +1,7 @@
 "use client";
 
-import { Dialog, DialogContent, DialogDescription, DialogHeader } from "@/components/ui/dialog";
+import { DialogContent, DialogDescription, DialogHeader } from "@/components/ui/dialog";
+import { FormDialogRoot } from "@/components/dialogs/form-dialog-root";
 import { IconDialogTitle } from "@/components/dialogs/icon-dialog-title";
 import { RoleBadge } from "@/components/badges/role-badge";
 import { UserCircleIcon } from "@hugeicons/core-free-icons";
@@ -21,11 +22,10 @@ interface AccountDialogProps {
 }
 
 export function AccountDialog({ open, onOpenChange, onSaved }: AccountDialogProps) {
-  const profile = useMyProfile(open);
+  const profile = useMyProfile("account", open);
 
   return (
-    // A stray tap beside the dialog must not throw away what was typed.
-    <Dialog open={open} onOpenChange={onOpenChange} disablePointerDismissal>
+    <FormDialogRoot open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md pb-3">
         <DialogHeader>
           <IconDialogTitle icon={UserCircleIcon}>Account Settings</IconDialogTitle>
@@ -44,6 +44,6 @@ export function AccountDialog({ open, onOpenChange, onSaved }: AccountDialogProp
           )}
         </ProfileDialogBody>
       </DialogContent>
-    </Dialog>
+    </FormDialogRoot>
   );
 }

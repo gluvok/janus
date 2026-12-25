@@ -49,6 +49,7 @@ DROP FUNCTION IF EXISTS public.delete_expired_sessions() CASCADE;
 DROP FUNCTION IF EXISTS public.create_factory(text, text, text, text, text, jsonb) CASCADE;
 DROP FUNCTION IF EXISTS public.lock_automatic_plates(int, text[]) CASCADE;
 DROP FUNCTION IF EXISTS public.lock_manual_plates(int, text[]) CASCADE;
+DROP FUNCTION IF EXISTS public.lock_plates(text, int, text[]) CASCADE;
 DROP FUNCTION IF EXISTS public.create_automatic_entry(int, text, numeric, text[], uuid) CASCADE;
 DROP FUNCTION IF EXISTS public.automatic_entry_replay(uuid, int) CASCADE;
 DROP FUNCTION IF EXISTS public.correct_automatic_entry_plate(int, int, text, role_enum) CASCADE;
@@ -66,6 +67,7 @@ DROP FUNCTION IF EXISTS public.void_automatic_entry(int, int) CASCADE;
 DROP FUNCTION IF EXISTS public.void_automatic_entry(int, int, int, text) CASCADE;
 DROP FUNCTION IF EXISTS public.get_dashboard_stats(int, timestamptz, timestamptz) CASCADE;
 DROP FUNCTION IF EXISTS public.set_created_at_from_uuidv7() CASCADE;
+DROP FUNCTION IF EXISTS public.uuidv7_timestamp(uuid) CASCADE;
 DROP FUNCTION IF EXISTS public.trigger_set_timestamp() CASCADE;
 DROP FUNCTION IF EXISTS public.trigger_invalidate_sessions() CASCADE;
 DROP FUNCTION IF EXISTS public.trigger_weighments_auto_populate() CASCADE;
@@ -688,10 +690,12 @@ FROM public.users u;
 -- 6. Triggers
 -- ----------------------------------------------------------------------------
 
--- An automatic entry is timestamped by its reading: created_at comes from its UUIDv7 idempotency key
-CREATE OR REPLACE FUNCTION set_created_at_from_uuidv7()
-RETURNS TRIGGER
+-- The time a UUIDv7 carries
+CREATE OR REPLACE FUNCTION uuidv7_timestamp(p_uuid uuid)
+RETURNS timestamptz
 LANGUAGE plpgsql
+IMMUTABLE
+SECURITY INVOKER
 SET search_path = public
 AS $$
 DECLARE
@@ -700,14 +704,28 @@ DECLARE
 BEGIN
   -- First 48 bits of a UUIDv7 = Unix epoch milliseconds. Works on PG < 18,
   -- where uuid_extract_timestamp() returns NULL for v7.
-  raw := uuid_send(NEW.idempotency_key);
+  raw := uuid_send(p_uuid);
   ms_epoch := (get_byte(raw, 0)::bigint << 40)
             | (get_byte(raw, 1)::bigint << 32)
             | (get_byte(raw, 2)::bigint << 24)
             | (get_byte(raw, 3)::bigint << 16)
             | (get_byte(raw, 4)::bigint << 8)
             |  get_byte(raw, 5)::bigint;
-  NEW.created_at := to_timestamp(ms_epoch / 1000.0);
+  RETURN to_timestamp(ms_epoch / 1000.0);
+END;
+$$;
+
+-- An automatic entry is timestamped by its reading: created_at comes from its UUIDv7 idempotency
+-- key, unless the insert gives one, as create_automatic_entry does
+CREATE OR REPLACE FUNCTION set_created_at_from_uuidv7()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+  IF TG_OP = 'UPDATE' OR NEW.created_at IS NULL THEN
+    NEW.created_at := uuidv7_timestamp(NEW.idempotency_key);
+  END IF;
   IF TG_OP = 'INSERT' THEN
     NEW.updated_at := NEW.created_at;
   END IF;
@@ -906,9 +924,10 @@ BEGIN
 END;
 $$;
 
--- Takes the per-plate pairing locks create_automatic_entry takes, for every plate a plate
--- correction reads or writes. Sorted, so two corrections that share plates can't deadlock.
-CREATE OR REPLACE FUNCTION lock_automatic_plates(p_factory_id int, p_plates text[])
+-- Takes the pairing lock of every given plate in one mode ('automatic' or 'manual'), so entries,
+-- plate corrections and voids of a plate wait for each other. Sorted, so two callers that share
+-- plates can't deadlock.
+CREATE OR REPLACE FUNCTION lock_plates(p_mode text, p_factory_id int, p_plates text[])
 RETURNS void
 LANGUAGE plpgsql
 SECURITY INVOKER
@@ -918,22 +937,7 @@ DECLARE
   v_plate text;
 BEGIN
   FOR v_plate IN SELECT DISTINCT plate FROM unnest(p_plates) AS plate WHERE plate IS NOT NULL ORDER BY plate LOOP
-    PERFORM pg_advisory_xact_lock(p_factory_id, hashtext('automatic:' || v_plate));
-  END LOOP;
-END;
-$$;
-
-CREATE OR REPLACE FUNCTION lock_manual_plates(p_factory_id int, p_plates text[])
-RETURNS void
-LANGUAGE plpgsql
-SECURITY INVOKER
-SET search_path = public
-AS $$
-DECLARE
-  v_plate text;
-BEGIN
-  FOR v_plate IN SELECT DISTINCT plate FROM unnest(p_plates) AS plate WHERE plate IS NOT NULL ORDER BY plate LOOP
-    PERFORM pg_advisory_xact_lock(p_factory_id, hashtext('manual:' || v_plate));
+    PERFORM pg_advisory_xact_lock(p_factory_id, hashtext(p_mode || ':' || v_plate));
   END LOOP;
 END;
 $$;
@@ -971,7 +975,7 @@ BEGIN
   FROM public.automatic_weighments w
   JOIN public.automatic_entries e ON e.id IN (w.in_entry_id, w.out_entry_id)
   WHERE w.id = p_weighment_id;
-  PERFORM lock_automatic_plates(p_factory_id, v_locked_plates);
+  PERFORM lock_plates('automatic', p_factory_id, v_locked_plates);
 
   SELECT
     w.id,
@@ -1106,7 +1110,7 @@ BEGIN
        FROM public.automatic_weighments w
        WHERE (w.active_in_entry_id = p_entry_id OR w.active_out_entry_id = p_entry_id)
      );
-  PERFORM lock_automatic_plates(p_factory_id, v_locked_plates);
+  PERFORM lock_plates('automatic', p_factory_id, v_locked_plates);
 
   SELECT e.id, e.type, e.vehicle_number, e.created_at, e.updated_at
   INTO v_entry
@@ -1321,7 +1325,7 @@ BEGIN
   -- The plate is locked before the row, in the order create_automatic_entry uses, so a reading
   -- can't pair this entry into a weighment between the link check and the void.
   SELECT e.vehicle_number INTO v_plate FROM public.automatic_entries e WHERE e.id = p_entry_id;
-  PERFORM lock_automatic_plates(p_factory_id, ARRAY[v_plate]);
+  PERFORM lock_plates('automatic', p_factory_id, ARRAY[v_plate]);
 
   SELECT e.id, e.type, e.vehicle_number
   INTO v_entry
@@ -1379,7 +1383,7 @@ BEGIN
   -- The plate is locked before the row, in the order create_manual_entry uses, so a reading
   -- can't pair this entry into a weighment between the link check and the void.
   SELECT e.vehicle_number INTO v_plate FROM public.manual_entries e WHERE e.id = p_entry_id;
-  PERFORM lock_manual_plates(p_factory_id, ARRAY[v_plate]);
+  PERFORM lock_plates('manual', p_factory_id, ARRAY[v_plate]);
 
   SELECT e.id, e.type, e.vehicle_number
   INTO v_entry
@@ -1441,7 +1445,7 @@ BEGIN
   FROM public.automatic_weighments w
   JOIN public.automatic_entries e ON e.id IN (w.in_entry_id, w.out_entry_id)
   WHERE w.id = p_weighment_id;
-  PERFORM lock_automatic_plates(p_factory_id, v_plates);
+  PERFORM lock_plates('automatic', p_factory_id, v_plates);
 
   SELECT
     w.id,
@@ -1515,7 +1519,7 @@ BEGIN
   FROM public.manual_weighments w
   JOIN public.manual_entries e ON e.id IN (w.in_entry_id, w.out_entry_id)
   WHERE w.id = p_weighment_id;
-  PERFORM lock_manual_plates(p_factory_id, v_plates);
+  PERFORM lock_plates('manual', p_factory_id, v_plates);
 
   SELECT
     w.id,
@@ -1613,7 +1617,10 @@ SECURITY INVOKER
 SET search_path = public
 AS $$
 DECLARE
+  -- The longest a scale is expected to stay offline
+  c_max_offline CONSTANT interval := interval '30 days';
   v_vehicle_number text := COALESCE(p_vehicle_number, 'NO_PLATE_DETECTED');
+  v_created_at timestamptz := uuidv7_timestamp(p_idempotency_key);
   v_replay jsonb;
   v_factory_id int;
   v_candidate_id int;
@@ -1638,7 +1645,7 @@ BEGIN
     );
   ELSE
     -- Serialize pairing per (factory_id, vehicle_number) across concurrent transactions
-    PERFORM lock_automatic_plates(v_factory_id, ARRAY[v_vehicle_number]);
+    PERFORM lock_plates('automatic', v_factory_id, ARRAY[v_vehicle_number]);
   END IF;
 
   v_replay := automatic_entry_replay(p_idempotency_key, p_center_id);
@@ -1665,14 +1672,23 @@ BEGIN
     WHERE (w.active_in_entry_id = v_candidate_id OR w.active_out_entry_id = v_candidate_id)
   );
 
-  INSERT INTO public.automatic_entries (center_id, vehicle_number, weight, images, idempotency_key, type)
+  -- The key's time is the scale's own clock. A wrong clock would put the reading on the wrong side
+  -- of its pair and flip the weighment's direction, so a time it can't have is replaced by the
+  -- time the reading arrived. A clock that is slow by less than c_max_offline goes unnoticed: its
+  -- readings look like those of a scale that was offline.
+  IF v_created_at > now() OR v_created_at < now() - c_max_offline THEN
+    v_created_at := now();
+  END IF;
+
+  INSERT INTO public.automatic_entries (center_id, vehicle_number, weight, images, idempotency_key, type, created_at)
   VALUES (
     p_center_id,
     v_vehicle_number,
     p_weight,
     p_images,
     p_idempotency_key,
-    CASE WHEN v_is_out THEN 'out'::entry_type ELSE 'in'::entry_type END
+    CASE WHEN v_is_out THEN 'out'::entry_type ELSE 'in'::entry_type END,
+    v_created_at
   )
   RETURNING id INTO v_entry_id;
 
@@ -1701,6 +1717,7 @@ $$;
 
 -- Atomically record a manual weighment: in entry, out entry, and their pairing.
 -- trg_manual_weighments_auto_populate computes gross/tare/type and syncs entry types.
+-- Rejects a repeat of the same weighment (creator, plate, centers and weights) within a minute.
 CREATE OR REPLACE FUNCTION create_manual_weighment(
   p_factory_id int,
   p_creator_id int,
@@ -1729,6 +1746,30 @@ BEGIN
 
   IF v_center_count < 1 OR (p_in_center_id <> p_out_center_id AND v_center_count < 2) THEN
     RAISE EXCEPTION 'Center not found';
+  END IF;
+
+  -- Serialize per (factory_id, vehicle_number), so a repeat sees the weighment it repeats
+  PERFORM lock_plates('manual', p_factory_id, ARRAY[p_vehicle_number]);
+
+  -- The same weighment sent again (a double submit, or a retry after a lost response) would be
+  -- recorded twice. A voided one doesn't count: it can be entered again at once.
+  IF EXISTS (
+    SELECT 1
+    FROM public.manual_weighments w
+    JOIN public.manual_entries ie ON ie.id = w.in_entry_id
+    JOIN public.manual_entries oe ON oe.id = w.out_entry_id
+    WHERE w.type <> 'void'::weighment_type
+      AND ie.creator_id = p_creator_id
+      AND oe.creator_id = p_creator_id
+      AND ie.vehicle_number = p_vehicle_number
+      AND oe.vehicle_number = p_vehicle_number
+      AND ie.center_id = p_in_center_id
+      AND oe.center_id = p_out_center_id
+      AND ie.weight = p_in_weight
+      AND oe.weight = p_out_weight
+      AND w.created_at > now() - interval '1 minute'
+  ) THEN
+    RAISE EXCEPTION 'Duplicate weighment';
   END IF;
 
   INSERT INTO public.manual_entries (center_id, creator_id, vehicle_number, weight, images)
@@ -1780,7 +1821,7 @@ BEGIN
   END IF;
 
   -- Serialize pairing per (factory_id, vehicle_number) across concurrent transactions
-  PERFORM lock_manual_plates(p_factory_id, ARRAY[p_vehicle_number]);
+  PERFORM lock_plates('manual', p_factory_id, ARRAY[p_vehicle_number]);
 
   -- The same reading sent again (a double submit, or a retry after a lost response) would pair
   -- with its own copy, and equal weights void both entries.
@@ -1867,11 +1908,6 @@ AS $$
       'outbound', mw.outbound,
       'inboundNet', mw.inbound_net,
       'outboundNet', mw.outbound_net
-    ),
-    'totals', jsonb_build_object(
-      'entries', ae.in_entries + ae.out_entries + me.in_entries + me.out_entries,
-      'weighments', aw.inbound + aw.outbound + mw.inbound + mw.outbound,
-      'net', aw.inbound_net + aw.outbound_net + mw.inbound_net + mw.outbound_net
     )
   )
   FROM (
@@ -1933,6 +1969,9 @@ GRANT EXECUTE ON FUNCTION public.reset_table_sequence(text) TO service_role;
 REVOKE ALL ON FUNCTION public.reset_all_sequences() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.reset_all_sequences() TO service_role;
 
+REVOKE ALL ON FUNCTION public.uuidv7_timestamp(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.uuidv7_timestamp(uuid) TO service_role;
+
 REVOKE ALL ON FUNCTION public.set_created_at_from_uuidv7() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.trigger_set_timestamp() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.trigger_invalidate_sessions() FROM PUBLIC, anon, authenticated;
@@ -1949,10 +1988,8 @@ GRANT EXECUTE ON FUNCTION public.automatic_entry_replay(uuid, int) TO service_ro
 REVOKE ALL ON FUNCTION public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[]) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[]) TO service_role;
 
-REVOKE ALL ON FUNCTION public.lock_automatic_plates(int, text[]) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.lock_automatic_plates(int, text[]) TO service_role;
-REVOKE ALL ON FUNCTION public.lock_manual_plates(int, text[]) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.lock_manual_plates(int, text[]) TO service_role;
+REVOKE ALL ON FUNCTION public.lock_plates(text, int, text[]) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.lock_plates(text, int, text[]) TO service_role;
 
 REVOKE ALL ON FUNCTION public.correct_automatic_weighment_plate(int, int, text, role_enum, int, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.correct_automatic_weighment_plate(int, int, text, role_enum, int, text) TO service_role;
@@ -1994,6 +2031,13 @@ ALTER TABLE public.manual_changes ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated;
+
+-- The project's default privileges may leave service_role out, and then every query the server
+-- makes is refused with 42501. ALL TABLES includes the views. Inserts need USAGE on the
+-- sequences, and the setval in reset_table_sequence needs UPDATE.
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT USAGE, UPDATE ON ALL SEQUENCES IN SCHEMA public TO service_role;
 
 -- Objects created later (by SQL run as postgres) get no grants for anon or authenticated.
 -- Postgres still lets PUBLIC execute every new function, and a per-schema default can't remove

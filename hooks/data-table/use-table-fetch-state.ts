@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { toast } from "@/components/ui/toast";
+import { isUnauthorized } from "@/lib/http";
 import { getErrorMessage } from "@/lib/utils";
 
 const FALLBACK_ERROR = "An unexpected error occurred.";
@@ -8,7 +9,8 @@ const FALLBACK_ERROR = "An unexpected error occurred.";
 /**
  * What the table shows for its query: a spinner before the first rows, dimmed rows while they
  * are replaced, or an error. Retrying never flashes stale rows or a spinner between two errors,
- * and a failed refresh keeps rows that are still right and reports the failure in a toast.
+ * and a failed refetch, asked for or automatic, keeps rows that are still right and reports the
+ * failure in a toast.
  */
 export function useTableFetchState<TResult>(
   query: UseQueryResult<TResult>,
@@ -31,18 +33,25 @@ export function useTableFetchState<TResult>(
   const loading = query.isPending && retryingError === null;
   const isRefreshing = query.isFetching && !loading;
 
+  // Failures are counted per query. One that is already there when a page is opened was reported
+  // on an earlier visit.
+  const { error: queryError, errorUpdateCount: failures } = query;
+  const seen = useRef({ paramsKey, failures });
+  useEffect(() => {
+    const hasNewFailure = seen.current.paramsKey === paramsKey && failures > seen.current.failures;
+    seen.current = { paramsKey, failures };
+    if (hasNewFailure && hasCurrentRows && !isUnauthorized(queryError)) {
+      toast.add({
+        type: "error",
+        title: "Couldn't Refresh",
+        description: getErrorMessage(queryError, FALLBACK_ERROR),
+      });
+    }
+  }, [paramsKey, failures, hasCurrentRows, queryError]);
+
   const refresh = () => {
     setHeldError(error ? { paramsKey, message: error } : null);
-    void query.refetch().then((result) => {
-      setHeldError(null);
-      if (result.isError && hasCurrentRows) {
-        toast.add({
-          type: "error",
-          title: "Couldn't Refresh",
-          description: getErrorMessage(result.error, FALLBACK_ERROR),
-        });
-      }
-    });
+    void query.refetch().then(() => setHeldError(null));
   };
 
   return { loading, isRefreshing, error, refresh };

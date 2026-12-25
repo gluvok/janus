@@ -20,7 +20,7 @@ interface SettingsDialogProps {
 }
 
 export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
-  const profile = useMyProfile(open);
+  const profile = useMyProfile("settings", open);
 
   return (
     <FormDialogShell

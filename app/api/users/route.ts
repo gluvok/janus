@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import { executeEntityQuery } from "@/lib/api/query/entity-query";
 import { handleApiRoute, parseJson, requireRoles, ServiceError, type ApiContext } from "@/lib/api";
+import { countOf } from "@/lib/count-of";
 import { tableReadLimiters, userWriteLimiter } from "@/lib/rate-limit";
 import { RBAC_MATRIX } from "@/lib/rbac";
 import {
@@ -78,6 +79,6 @@ export const DELETE = handleApiRoute(async (request: Request, context: ApiContex
 
   return NextResponse.json({
     success: true,
-    message: `Successfully deleted ${deletedCount} account${deletedCount > 1 ? "s" : ""}.`,
+    message: `Successfully deleted ${countOf(deletedCount, "account")}.`,
   });
 }, userWriteLimiter);

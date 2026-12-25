@@ -54,7 +54,14 @@ export const POST = handleApiRoute(async (request: Request, context: ApiContext)
       if (error) {
         rpcError(
           error,
-          [["Center not found", "Center not found.", StatusCodes.BAD_REQUEST]],
+          [
+            ["Center not found", "Center not found.", StatusCodes.BAD_REQUEST],
+            [
+              "Duplicate weighment",
+              "This weighment was already recorded a moment ago. Refresh the table to see it.",
+              StatusCodes.CONFLICT,
+            ],
+          ],
           "[POST /api/weighments/manual] RPC failed",
         );
       }

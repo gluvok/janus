@@ -9,27 +9,22 @@ import {
 import { WEIGHMENT_TYPE_META } from "@/lib/record-types";
 import type { User } from "@/lib/schemas/users";
 import {
+  formatEntityOptions,
   formatTypeOptions,
-  formatUserOptions,
   type FacetedFilterOption,
 } from "@/lib/table/filter-helpers";
 import type { OperationalMode } from "@/lib/rbac";
 
 const WEIGHMENT_TYPE_OPTIONS = {
   // Only a plate correction on an automatic entry splits a weighment.
-  automatic: formatTypeOptions(
-    WEIGHMENT_TYPE_META,
-    ["inbound", "outbound", "void", "split"],
-    "All types",
-  ),
-  manual: formatTypeOptions(WEIGHMENT_TYPE_META, ["inbound", "outbound", "void"], "All types"),
+  automatic: formatTypeOptions(WEIGHMENT_TYPE_META, ["inbound", "outbound", "void", "split"]),
+  manual: formatTypeOptions(WEIGHMENT_TYPE_META, ["inbound", "outbound", "void"]),
 };
 
 /** The weighments table's filters; manual weighments can also be filtered by their creators. */
 export function weighmentFilterConfigs(
   mode: OperationalMode,
-  inCenterOptions: FacetedFilterOption[],
-  outCenterOptions: FacetedFilterOption[],
+  centerOptions: FacetedFilterOption[],
   users: Array<Pick<User, "id" | "name">>,
 ): DataTableFilterConfig[] {
   const filterConfigs: DataTableFilterConfig[] = [
@@ -42,13 +37,13 @@ export function weighmentFilterConfigs(
     {
       key: "in_center_id",
       title: "In Center",
-      options: inCenterOptions,
+      options: centerOptions,
       categoryIcon: Building02Icon,
     },
     {
       key: "out_center_id",
       title: "Out Center",
-      options: outCenterOptions,
+      options: centerOptions,
       categoryIcon: Building03Icon,
     },
   ];
@@ -57,13 +52,13 @@ export function weighmentFilterConfigs(
       {
         key: "in_creator_id",
         title: "In Creator",
-        options: formatUserOptions(users, "In Creators"),
+        options: formatEntityOptions(users),
         categoryIcon: UserCheck01Icon,
       },
       {
         key: "out_creator_id",
         title: "Out Creator",
-        options: formatUserOptions(users, "Out Creators"),
+        options: formatEntityOptions(users),
         categoryIcon: UserArrowLeftRightIcon,
       },
     );

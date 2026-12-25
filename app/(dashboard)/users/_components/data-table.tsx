@@ -16,7 +16,6 @@ import { BulkDeleteBar } from "./bulk-delete-bar";
 import type { BlockedUser } from "./blocked-users-list";
 import { DeleteUsersDialog, type DeleteTarget } from "./delete-users-dialog";
 import { ROLE_OPTIONS } from "@/lib/roles";
-import { ALL_FILTER } from "@/lib/table/filter-helpers";
 import { type User, type UserRow } from "@/lib/schemas/users";
 import { useRetainedDialog } from "@/hooks/use-retained-dialog";
 import { useUserStore } from "@/stores/use-user-store";
@@ -34,7 +33,7 @@ const FILTER_CONFIGS: DataTableFilterConfig[] = [
   {
     key: "role",
     title: "Role",
-    options: [{ value: ALL_FILTER, label: "All Roles" }, ...ROLE_OPTIONS],
+    options: ROLE_OPTIONS,
     categoryIcon: SecurityCheckIcon,
   },
 ];

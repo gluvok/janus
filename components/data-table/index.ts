@@ -1,5 +1,3 @@
-export { DataTableBulkActionsBar } from "./bulk-actions-bar";
-
 export {
   createSelectColumn,
   createIdColumn,
@@ -11,12 +9,7 @@ export { createRecordRowActionsColumn, createMenuActionsColumn } from "./columns
 
 export { EDITED_ROW_CLASS, SPLIT_ROW_CLASS, VOID_ROW_CLASS } from "./row-classes";
 
-export {
-  DetailsCellButton,
-  EditableRowActions,
-  FullRowActions,
-  type RowDetailsButtonProps,
-} from "./row-actions";
+export { DetailsCellButton, FullRowActions, type RowDetailsButtonProps } from "./row-actions";
 
 export { type DataTableFeatures } from "./features";
 

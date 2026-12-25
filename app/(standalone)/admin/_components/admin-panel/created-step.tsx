@@ -2,6 +2,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { CheckmarkCircle02Icon, Download01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import { countOf } from "@/lib/count-of";
 import type { AddedCenters, CreatedFactory } from "@/lib/schemas/onboarding";
 import { FormActions } from "../shared/form-actions";
 import { downloadApiKeys } from "./download-api-keys";
@@ -51,8 +52,7 @@ export function CreatedStep({
 
       <div className="flex flex-col gap-2">
         <h3 className="text-xs text-muted-foreground">
-          {centers.length} {admin ? "" : "new "}
-          {centers.length === 1 ? "center" : "centers"}
+          {countOf(centers.length, admin ? "center" : "new center")}
         </h3>
         <ul className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-3">
           {centers.map((center) => (

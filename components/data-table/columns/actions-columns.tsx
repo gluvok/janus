@@ -75,7 +75,7 @@ export function createRecordRowActionsColumn<TData extends RowData>(
   });
 }
 
-/** Details, then a row actions menu such as `EditableRowActions` or `FullRowActions`. */
+/** Details, then a row actions menu such as `FullRowActions`. */
 export function createMenuActionsColumn<TData extends RowData, TProps extends { title: string }>(
   columnHelper: ColumnHelper<DataTableFeatures, TData>,
   Menu: ComponentType<TProps>,

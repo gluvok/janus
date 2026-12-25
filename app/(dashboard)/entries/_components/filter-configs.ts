@@ -4,13 +4,13 @@ import { ENTRY_TYPE_META } from "@/lib/record-types";
 import { ENTRY_TYPES } from "@/lib/schemas/entries";
 import type { User } from "@/lib/schemas/users";
 import {
+  formatEntityOptions,
   formatTypeOptions,
-  formatUserOptions,
   type FacetedFilterOption,
 } from "@/lib/table/filter-helpers";
 import type { OperationalMode } from "@/lib/rbac";
 
-const ENTRY_TYPE_OPTIONS = formatTypeOptions(ENTRY_TYPE_META, ENTRY_TYPES, "All types");
+const ENTRY_TYPE_OPTIONS = formatTypeOptions(ENTRY_TYPE_META, ENTRY_TYPES);
 
 /** The entries table's filters; manual entries can also be filtered by who created them. */
 export function entryFilterConfigs(
@@ -26,7 +26,7 @@ export function entryFilterConfigs(
     filterConfigs.push({
       key: "creator_id",
       title: "Creator",
-      options: formatUserOptions(users, "Creators"),
+      options: formatEntityOptions(users),
       categoryIcon: UserIcon,
     });
   }

@@ -19,7 +19,8 @@ export function sanitizeRedirectPath(nextPath: string | null | undefined): strin
       return "/";
     }
     const safePath = `${parsed.pathname}${parsed.search}${parsed.hash}`;
-    if (safePath === "/login" || safePath.startsWith("/login?")) {
+    // Parsing drops dot segments, so "/.//evil.com" only becomes another host's "//evil.com" here.
+    if (safePath.startsWith("//") || safePath === "/login" || safePath.startsWith("/login?")) {
       return "/";
     }
     return safePath;

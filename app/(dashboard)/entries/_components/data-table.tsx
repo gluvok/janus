@@ -12,7 +12,7 @@ import type { VoidBlock } from "@/components/records/void/void-unavailable-copy"
 import { evaluateEntryPlateEdit, isEntryChanged, type OperationalMode } from "@/lib/rbac";
 import { useWeighmentPdfDownload } from "@/hooks/use-weighment-pdf-download";
 import { useFilterOptions } from "@/hooks/use-filter-options";
-import { formatCenterOptions } from "@/lib/table/filter-helpers";
+import { formatEntityOptions } from "@/lib/table/filter-helpers";
 import { isManualEntry, type Entry } from "@/lib/schemas/entries";
 import { getEntryColumns, type EntriesTableMeta } from "./columns";
 import { CorrectEntryPlateDialog } from "./correct-entry-plate-dialog";
@@ -32,7 +32,7 @@ function entryVoidBlock(entry: Entry, canVoid: boolean): VoidBlock | null {
 
 export function EntriesDataTable({ mode }: { mode: OperationalMode }) {
   const filterOptions = useFilterOptions({ includeUsers: mode === "manual" });
-  const centerOptions = formatCenterOptions(filterOptions.centers, "Centers");
+  const centerOptions = formatEntityOptions(filterOptions.centers);
 
   const { downloadEntryReceipt, downloadingId } = useWeighmentPdfDownload();
   // Its own instance: an entry and a weighment can share an id, and each tracks one download.

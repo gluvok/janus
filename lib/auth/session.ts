@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { after, connection, type NextResponse } from "next/server";
 import { parseCookie } from "cookie";
 import { StatusCodes } from "http-status-codes";
+import { env } from "@/env";
 import { internalError } from "@/lib/api/errors";
 import { supabase } from "@/lib/supabase";
 import { USER_SELECT_PROJECTION, type User } from "@/lib/schemas/users";
@@ -19,11 +20,36 @@ export interface SessionData {
 }
 
 /**
+ * `id` followed by its signature, both cookie-safe as they are. The label keeps these signatures
+ * apart from any other use of the key. Rotating SUPABASE_SECRET_KEY signs everyone out, because
+ * no token issued before it verifies any more.
+ */
+function signToken(id: string): string {
+  const signature = crypto
+    .createHmac("sha256", env.SUPABASE_SECRET_KEY)
+    .update(`session-token:${id}`)
+    .digest("base64url");
+  return `${id}.${signature}`;
+}
+
+/**
+ * Whether startSession issued `token`. Digests are compared so the comparison takes the same
+ * time whatever was sent, and a token of any length or format is simply refused.
+ */
+function isSignedToken(token: string): boolean {
+  const [id] = token.split(".", 1);
+  return crypto.timingSafeEqual(
+    Buffer.from(sha256Hex(token)),
+    Buffer.from(sha256Hex(signToken(id))),
+  );
+}
+
+/**
  * Signs `userId` in on `response`: a new database session and its cookie. Only the token's
  * digest is stored, so a leaked sessions table can't be replayed as cookies.
  */
 export async function startSession(response: NextResponse, userId: number): Promise<void> {
-  const token = crypto.randomUUID();
+  const token = signToken(crypto.randomUUID());
   const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000).toISOString();
 
   const { error } = await supabase.from("sessions").insert({
@@ -39,8 +65,10 @@ export async function startSession(response: NextResponse, userId: number): Prom
 /**
  * Validates a session token against the database on every call, so a revoked session, a changed
  * role or new factory settings apply on the next request. Enforces 7-day session expiration.
+ * A made-up token fails the signature check first, so it never costs a query.
  */
 export async function getSessionUser(token: string): Promise<SessionData | null> {
+  if (!isSignedToken(token)) return null;
   const tokenHash = sha256Hex(token);
 
   const { data, error } = await supabase

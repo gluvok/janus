@@ -3,10 +3,11 @@
 import { http } from "@/lib/http";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { DialogContent } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
 import { FormRequiredNotice, reportFormServerError } from "@/components/forms";
 import { Callout } from "@/components/dialogs/callout";
+import { FormDialogRoot } from "@/components/dialogs/form-dialog-root";
 import { IconDialogHeader } from "@/components/dialogs/icon-dialog-title";
 import { ReasonSubmitSection } from "@/components/records/reason-submit-section";
 import { voidRecordSchema } from "@/lib/validation/void";
@@ -30,11 +31,11 @@ interface VoidRecordDialogProps {
 /** Confirms a void and collects the mandatory reason that is recorded in Changes. */
 export function VoidRecordDialog({ open, onOpenChange, ...formProps }: VoidRecordDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} disablePointerDismissal>
+    <FormDialogRoot open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md pb-3">
         <VoidRecordForm onClose={() => onOpenChange(false)} {...formProps} />
       </DialogContent>
-    </Dialog>
+    </FormDialogRoot>
   );
 }
 

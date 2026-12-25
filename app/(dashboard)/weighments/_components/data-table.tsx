@@ -17,7 +17,7 @@ import {
   type OperationalMode,
 } from "@/lib/rbac";
 import type { Weighment } from "@/lib/schemas/weighments";
-import { formatCenterOptions } from "@/lib/table/filter-helpers";
+import { formatEntityOptions } from "@/lib/table/filter-helpers";
 import { BulkDownloadBar } from "./bulk-download-bar";
 import { getWeighmentColumns, type WeighmentsTableMeta } from "./columns";
 import { weighmentFilterConfigs } from "./filter-configs";
@@ -54,8 +54,7 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
 
   const filterConfigs = weighmentFilterConfigs(
     mode,
-    formatCenterOptions(filterOptions.centers, "In Centers"),
-    formatCenterOptions(filterOptions.centers, "Out Centers"),
+    formatEntityOptions(filterOptions.centers),
     filterOptions.users,
   );
   const { correctPlate } = dialogs;

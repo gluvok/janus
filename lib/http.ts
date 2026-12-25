@@ -10,6 +10,10 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
   onUnauthorized = handler;
 }
 
+/** Whether a request failed because the session expired or was revoked. The handler reports it. */
+export const isUnauthorized = (error: unknown): boolean =>
+  axios.isAxiosError(error) && error.response?.status === 401;
+
 /**
  * The app's HTTP client for its own API. The 401 interceptor is attached here, at import
  * time, so it is in place before any component can send a request.
@@ -19,9 +23,7 @@ export const http = axios.create();
 http.interceptors.response.use(
   (response) => response,
   (error: unknown) => {
-    if (axios.isAxiosError(error) && error.response?.status === 401) {
-      onUnauthorized?.();
-    }
+    if (isUnauthorized(error)) onUnauthorized?.();
     return Promise.reject(error);
   },
 );

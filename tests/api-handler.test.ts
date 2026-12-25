@@ -1,6 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { assertSameOrigin, parseJsonBody } from "../lib/api/request.ts";
 import { getSessionUser } from "../lib/auth/index.ts";
+import { issueSessionToken } from "./helpers/session-token.ts";
 
 // Every session lookup fails, as it does when the database cannot be reached.
 vi.mock("@/lib/supabase", async () => ({
@@ -32,7 +33,9 @@ test("a malformed JSON body reads as null", async () => {
 });
 
 test("a session lookup that fails is an error, not a signed-out user", async () => {
-  await expect(getSessionUser("some-token")).rejects.toThrow("Session lookup failed");
+  vi.stubEnv("SUPABASE_SECRET_KEY", "test-secret");
+  const { token } = await issueSessionToken();
+  await expect(getSessionUser(token)).rejects.toThrow("Session lookup failed");
 });
 
 const request = (method: string, headers: Record<string, string>) =>

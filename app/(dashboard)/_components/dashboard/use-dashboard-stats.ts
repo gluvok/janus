@@ -1,5 +1,6 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { endOfDay, startOfDay } from "date-fns";
+import { useKeepPreviousData } from "@/hooks/use-keep-previous-data";
 import { http } from "@/lib/http";
 import { queryKeys } from "@/lib/query-keys";
 import type { DashboardStats } from "@/lib/schemas/dashboard";
@@ -9,6 +10,8 @@ import type { DayRange } from "./day-range";
 export function useDashboardStats(range: DayRange) {
   const from = startOfDay(range.from).toISOString();
   const to = endOfDay(range.to ?? range.from).toISOString();
+  // The last numbers stay in the charts while another range loads.
+  const keepPreviousData = useKeepPreviousData();
   return useQuery({
     queryKey: queryKeys.dashboard(from, to),
     queryFn: async ({ signal }) => {
@@ -18,7 +21,6 @@ export function useDashboardStats(range: DayRange) {
       });
       return res.data.data;
     },
-    // The last numbers stay in the charts while another range loads.
-    placeholderData: keepPreviousData,
+    ...keepPreviousData,
   });
 }

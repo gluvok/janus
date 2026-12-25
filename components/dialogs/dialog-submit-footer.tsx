@@ -1,3 +1,5 @@
+"use client";
+
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
@@ -5,6 +7,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import type { AppIcon } from "@/lib/icons";
 import { cn } from "@/lib/utils";
+import { useReportSubmitting } from "./form-dialog-root";
 
 interface DialogSubmitButtonsProps {
   onCancel: () => void;
@@ -30,6 +33,8 @@ export function DialogSubmitButtons({
   onSubmit,
   submitDisabled = false,
 }: DialogSubmitButtonsProps) {
+  useReportSubmitting(isSubmitting);
+
   return (
     <>
       <Button

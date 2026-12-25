@@ -1,4 +1,4 @@
-export { DetailsHeadline, DetailsHero } from "./headline";
+export { DetailsHeadline } from "./headline";
 export { StatTile, WeighmentWeights } from "./stats";
 export {
   DetailLine,

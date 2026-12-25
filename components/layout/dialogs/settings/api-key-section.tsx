@@ -19,7 +19,14 @@ import { NewApiKeyDialog } from "./new-api-key-dialog";
  * The factory's key for /api/v1. Only its digest is stored, so a lost key can't be shown again:
  * an admin regenerates it, and the new key is shown once.
  */
-export function ApiKeySection({ factory }: { factory: Factory }) {
+export function ApiKeySection({
+  factory,
+  disabled = false,
+}: {
+  factory: Factory;
+  /** While the settings save: once saved they close, and would take a new key with them unseen. */
+  disabled?: boolean;
+}) {
   const queryClient = useQueryClient();
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isKeyOpen, setIsKeyOpen] = useState(false);
@@ -32,7 +39,7 @@ export function ApiKeySection({ factory }: { factory: Factory }) {
     factoryStore.getState().setFactory(updated);
     // The open Settings form reads the factory from the profile, so its Last Modified updates too.
     queryClient.setQueryData<ClientSession>(
-      queryKeys.me,
+      queryKeys.myProfile("settings"),
       (profile) => profile && { ...profile, factory: updated },
     );
     setApiKey(api_key);
@@ -54,6 +61,7 @@ export function ApiKeySection({ factory }: { factory: Factory }) {
           variant="outline"
           size="sm"
           className="h-8 shrink-0 gap-1.5 text-xs"
+          disabled={disabled}
           onClick={() => setIsConfirmOpen(true)}
         >
           <HugeiconsIcon icon={RefreshIcon} className="size-3.5" data-icon="inline-start" />

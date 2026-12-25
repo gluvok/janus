@@ -7,6 +7,7 @@ import { newApiKey, newCenterKeys, sha256Hex } from "@/lib/auth";
 import { handleAdminApiRoute } from "@/lib/api/admin-route-handler";
 import { internalError, PG_UNIQUE_VIOLATION, ServiceError } from "@/lib/api/errors";
 import { parseJson } from "@/lib/api/request";
+import { countOf } from "@/lib/count-of";
 import {
   adminUsername,
   centerNames,
@@ -82,7 +83,7 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
     centers: centers.plain,
   };
   return NextResponse.json(
-    { data, message: `Factory "${name}" created with ${centerCount} center(s).` },
+    { data, message: `Factory "${name}" created with ${countOf(centerCount, "center")}.` },
     { status: StatusCodes.CREATED },
   );
 });

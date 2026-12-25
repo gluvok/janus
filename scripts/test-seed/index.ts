@@ -1,6 +1,7 @@
+import { R2_BUCKET } from "../r2.ts";
 import { SUPABASE_URL } from "../supabase.ts";
 import { clearDatabase } from "./clear.ts";
-import { cleanTarget } from "./confirm-clean.ts";
+import { parseTestSeedArgs } from "./parse-args.ts";
 import { seedFactories } from "./factories.ts";
 import { seedUsers } from "./users.ts";
 import { seedCenters } from "./centers.ts";
@@ -10,14 +11,17 @@ import { seedChanges } from "./changes.ts";
 import type { SeedContext } from "./types.ts";
 
 async function main() {
-  const shouldClean = cleanTarget(process.argv.slice(2), SUPABASE_URL);
+  const { clean } = parseTestSeedArgs(process.argv.slice(2), {
+    supabaseUrl: SUPABASE_URL,
+    r2Bucket: R2_BUCKET,
+  });
 
   console.log("=================================================");
   console.log("🚀 Starting Mesto Modular Test Database Seeder");
   console.log(`📡 Supabase Endpoint: ${SUPABASE_URL}`);
   console.log("=================================================");
 
-  if (shouldClean) {
+  if (clean) {
     await clearDatabase();
   }
 

@@ -24,7 +24,7 @@ let queryClient: QueryClient;
 beforeEach(() => {
   factoryStore.getState().setFactory(factory);
   queryClient = newQueryClient();
-  queryClient.setQueryData(queryKeys.me, { user: { id: 1 }, factory });
+  queryClient.setQueryData(queryKeys.myProfile("settings"), { user: { id: 1 }, factory });
 });
 
 async function openConfirm() {
@@ -52,7 +52,10 @@ test("confirming shows the new key once, with copy and download", async () => {
   const dialog = await screen.findByRole("dialog", { name: /new api key/i });
   expect(dialog.textContent).toContain(KEY);
   expect(factoryStore.getState().factory).toEqual(updated);
-  expect(queryClient.getQueryData(queryKeys.me)).toEqual({ user: { id: 1 }, factory: updated });
+  expect(queryClient.getQueryData(queryKeys.myProfile("settings"))).toEqual({
+    user: { id: 1 },
+    factory: updated,
+  });
 
   fireEvent.click(screen.getByRole("button", { name: "Copy API key" }));
   expect(copyToClipboard).toHaveBeenCalledWith(KEY, "API key");

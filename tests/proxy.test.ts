@@ -1,18 +1,26 @@
-import { expect, test, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { getRedirectUrl, unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { isFactoryApi } from "../lib/proxy/routes.ts";
 import { freshIp } from "./helpers/requests.ts";
+import { issueSessionToken } from "./helpers/session-token.ts";
+
+const { lookedUpHashes } = vi.hoisted(() => ({ lookedUpHashes: [] as unknown[] }));
 
 // No session exists, so every token reads as signed out.
 vi.mock("@/lib/supabase", async () => ({
-  supabase: (await import("./helpers/supabase.ts")).sessionLookupClient({
-    data: null,
-    error: null,
-  }),
+  supabase: (await import("./helpers/supabase.ts")).sessionLookupClient(
+    { data: null, error: null },
+    (_column, hash) => lookedUpHashes.push(hash),
+  ),
 }));
 
 const { config, proxy } = await import("../proxy.ts");
+
+beforeEach(() => {
+  vi.stubEnv("SUPABASE_SECRET_KEY", "test-secret");
+  lookedUpHashes.length = 0;
+});
 
 const matches = (url: string, headers?: Record<string, string>) =>
   unstable_doesMiddlewareMatch({ config, url, headers });
@@ -31,25 +39,34 @@ test("prefetches skip the proxy and its session lookup", () => {
   expect(matches("/entries", { purpose: "prefetch" })).toBe(false);
 });
 
-// Any client can send the prefetch headers, so they must not let API calls skip the
-// signed-out rate limit in front of the session lookup.
+// Any client can send the prefetch headers, so they must not let cookieless API calls skip the
+// signed-out rate limit.
 test("prefetch headers don't let API routes skip the proxy", () => {
   expect(matches("/api/entries/automatic", { "next-router-prefetch": "1" })).toBe(true);
   expect(matches("/api/centers", { purpose: "prefetch" })).toBe(true);
 });
 
-const signedOut = (path: string) =>
+const signedOut = (path: string, token: string) =>
   proxy(
     new NextRequest(`http://localhost${path}`, {
-      headers: { "x-forwarded-for": freshIp("10.1.0"), cookie: "mesto_session=stale" },
+      headers: { "x-forwarded-for": freshIp("10.1.0"), cookie: `mesto_session=${token}` },
     }),
   );
 
 test("a signed-out page request goes to login and keeps where it was going", async () => {
-  const response = await signedOut("/entries?page=2");
+  const { token, storedHash } = await issueSessionToken();
+  const response = await signedOut("/entries?page=2", token);
   expect(getRedirectUrl(response)).toBe("http://localhost/login?next=%2Fentries%3Fpage%3D2");
+  expect(lookedUpHashes).toEqual([storedHash]);
   // The stale cookie is cleared so the next request doesn't look it up again.
   expect(response.headers.get("set-cookie")).toMatch(/mesto_session=;/);
+});
+
+test("a made-up session cookie goes to login without a lookup", async () => {
+  const response = await signedOut("/entries", "made-up");
+  expect(getRedirectUrl(response)).toBe("http://localhost/login?next=%2Fentries");
+  expect(response.headers.get("set-cookie")).toMatch(/mesto_session=;/);
+  expect(lookedUpHashes).toEqual([]);
 });
 
 test("an API request without a session cookie is a 401, not a redirect", async () => {
@@ -62,11 +79,10 @@ test("an API request without a session cookie is a 401, not a redirect", async (
 
 // The route looks the session up itself, so the proxy must not spend a second lookup on it.
 test("an API request with a session cookie passes through without a lookup", async () => {
-  const { supabase } = await import("@/lib/supabase");
-  const from = vi.spyOn(supabase, "from");
-  const response = await signedOut("/api/centers");
+  const { token } = await issueSessionToken();
+  const response = await signedOut("/api/centers", token);
   expect(response.status).toBe(200);
-  expect(from).not.toHaveBeenCalled();
+  expect(lookedUpHashes).toEqual([]);
 });
 
 test("the proxy lets factory GETs under /api/v1 through to the route, which checks the key", () => {

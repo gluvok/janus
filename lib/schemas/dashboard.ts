@@ -15,11 +15,4 @@ export interface ModeStats {
 export interface DashboardStats {
   automatic: ModeStats;
   manual: ModeStats;
-  /** Both modes added together by the database. */
-  totals: {
-    entries: number;
-    weighments: number;
-    /** Net weight in kg across every weighment counted. */
-    net: number;
-  };
 }

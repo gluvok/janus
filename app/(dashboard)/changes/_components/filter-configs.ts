@@ -5,23 +5,15 @@ import type { OperationalMode } from "@/lib/rbac";
 import { CHANGE_ACTION_META, ENTRY_TYPE_META } from "@/lib/record-types";
 import type { Center } from "@/lib/schemas/centers";
 import type { User } from "@/lib/schemas/users";
-import {
-  formatCenterOptions,
-  formatTypeOptions,
-  formatUserOptions,
-} from "@/lib/table/filter-helpers";
+import { formatEntityOptions, formatTypeOptions } from "@/lib/table/filter-helpers";
 
 const ACTION_OPTIONS = {
   // Only automatic weighments are split, by a plate correction on one of their entries.
-  automatic: formatTypeOptions(
-    CHANGE_ACTION_META,
-    ["void", "plate_correction", "split"],
-    "All actions",
-  ),
-  manual: formatTypeOptions(CHANGE_ACTION_META, ["void", "plate_correction"], "All actions"),
+  automatic: formatTypeOptions(CHANGE_ACTION_META, ["void", "plate_correction", "split"]),
+  manual: formatTypeOptions(CHANGE_ACTION_META, ["void", "plate_correction"]),
 };
 
-const ENTRY_TYPE_OPTIONS = formatTypeOptions(ENTRY_TYPE_META, ["in", "out"], "All entry types");
+const ENTRY_TYPE_OPTIONS = formatTypeOptions(ENTRY_TYPE_META, ["in", "out"]);
 
 /** The changes table's filters; changes are made by users in both modes. */
 export function changeFilterConfigs(
@@ -45,13 +37,13 @@ export function changeFilterConfigs(
     {
       key: "center_id",
       title: "Center",
-      options: formatCenterOptions(centers, "Centers"),
+      options: formatEntityOptions(centers),
       categoryIcon: Building02Icon,
     },
     {
       key: "actor_id",
       title: "User",
-      options: formatUserOptions(users, "Users"),
+      options: formatEntityOptions(users),
       categoryIcon: UserEdit01Icon,
     },
   ];

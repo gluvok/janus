@@ -7,7 +7,7 @@ import {
   createIdColumn,
   createNameColumn,
   createMenuActionsColumn,
-  EditableRowActions,
+  FullRowActions,
   type DataTableFeatures,
   type RowDetailsButtonProps,
 } from "@/components/data-table";
@@ -35,7 +35,7 @@ export const columns = columnHelper.columns([
   createNameColumn(columnHelper),
   createTimestampColumn(columnHelper, "created_at"),
   createTimestampColumn(columnHelper, "updated_at"),
-  createMenuActionsColumn(columnHelper, EditableRowActions, ({ row, table }) => {
+  createMenuActionsColumn(columnHelper, FullRowActions, ({ row, table }) => {
     const center = row.original;
     const onEditCenter = (table.options.meta as CentersTableMeta).onEditCenter;
 

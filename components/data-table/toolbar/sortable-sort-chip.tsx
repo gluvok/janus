@@ -49,11 +49,9 @@ function SortChipContent({ sortRule, index, colTitle, colIcon }: SortChipContent
 }
 
 export function SortableSortChip({
-  isDraggable,
   onRemove,
   ...content
 }: SortChipContentProps & {
-  isDraggable: boolean;
   onRemove: (columnId: string) => void;
 }) {
   const { sortRule, colTitle } = content;
@@ -65,10 +63,7 @@ export function SortableSortChip({
     transform,
     transition,
     isDragging,
-  } = useSortable({
-    id: sortRule.id,
-    disabled: !isDraggable,
-  });
+  } = useSortable({ id: sortRule.id });
 
   const style: React.CSSProperties = {
     transform: CSS.Translate.toString(transform),
@@ -88,18 +83,11 @@ export function SortableSortChip({
     >
       <span
         ref={setActivatorNodeRef}
-        {...(isDraggable ? { ...attributes, ...listeners } : {})}
-        className={cn(
-          "inline-flex h-full items-center gap-1 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-          isDraggable && "cursor-grab touch-none active:cursor-grabbing",
-        )}
+        {...attributes}
+        {...listeners}
+        className="inline-flex h-full cursor-grab touch-none items-center gap-1 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:cursor-grabbing"
       >
-        {isDraggable && (
-          <HugeiconsIcon
-            icon={DragDropVerticalIcon}
-            className="size-2.5 shrink-0 text-primary/70"
-          />
-        )}
+        <HugeiconsIcon icon={DragDropVerticalIcon} className="size-2.5 shrink-0 text-primary/70" />
         <SortChipContent {...content} />
       </span>
       <Button

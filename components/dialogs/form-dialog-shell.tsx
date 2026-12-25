@@ -1,8 +1,9 @@
 "use client";
 
 import type * as React from "react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { DialogContent } from "@/components/ui/dialog";
 import type { AppIcon } from "@/lib/icons";
+import { FormDialogRoot } from "./form-dialog-root";
 import { IconDialogHeader } from "./icon-dialog-title";
 
 interface FormDialogShellProps {
@@ -28,8 +29,7 @@ export function FormDialogShell({
   children,
 }: FormDialogShellProps) {
   return (
-    // A stray tap beside the dialog must not throw away what was typed.
-    <Dialog open={open} onOpenChange={onOpenChange} disablePointerDismissal>
+    <FormDialogRoot open={open} onOpenChange={onOpenChange}>
       <DialogContent className={className}>
         <IconDialogHeader
           icon={icon}
@@ -39,6 +39,6 @@ export function FormDialogShell({
         />
         {children}
       </DialogContent>
-    </Dialog>
+    </FormDialogRoot>
   );
 }

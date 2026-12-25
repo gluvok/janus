@@ -2,10 +2,12 @@
 -- 6. Triggers
 -- ----------------------------------------------------------------------------
 
--- An automatic entry is timestamped by its reading: created_at comes from its UUIDv7 idempotency key
-CREATE OR REPLACE FUNCTION set_created_at_from_uuidv7()
-RETURNS TRIGGER
+-- The time a UUIDv7 carries
+CREATE OR REPLACE FUNCTION uuidv7_timestamp(p_uuid uuid)
+RETURNS timestamptz
 LANGUAGE plpgsql
+IMMUTABLE
+SECURITY INVOKER
 SET search_path = public
 AS $$
 DECLARE
@@ -14,14 +16,28 @@ DECLARE
 BEGIN
   -- First 48 bits of a UUIDv7 = Unix epoch milliseconds. Works on PG < 18,
   -- where uuid_extract_timestamp() returns NULL for v7.
-  raw := uuid_send(NEW.idempotency_key);
+  raw := uuid_send(p_uuid);
   ms_epoch := (get_byte(raw, 0)::bigint << 40)
             | (get_byte(raw, 1)::bigint << 32)
             | (get_byte(raw, 2)::bigint << 24)
             | (get_byte(raw, 3)::bigint << 16)
             | (get_byte(raw, 4)::bigint << 8)
             |  get_byte(raw, 5)::bigint;
-  NEW.created_at := to_timestamp(ms_epoch / 1000.0);
+  RETURN to_timestamp(ms_epoch / 1000.0);
+END;
+$$;
+
+-- An automatic entry is timestamped by its reading: created_at comes from its UUIDv7 idempotency
+-- key, unless the insert gives one, as create_automatic_entry does
+CREATE OR REPLACE FUNCTION set_created_at_from_uuidv7()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+  IF TG_OP = 'UPDATE' OR NEW.created_at IS NULL THEN
+    NEW.created_at := uuidv7_timestamp(NEW.idempotency_key);
+  END IF;
   IF TG_OP = 'INSERT' THEN
     NEW.updated_at := NEW.created_at;
   END IF;

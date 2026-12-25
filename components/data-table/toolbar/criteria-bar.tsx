@@ -109,7 +109,6 @@ export function DataTableCriteriaBar({
                 index={index}
                 colTitle={meta.title}
                 colIcon={meta.icon}
-                isDraggable={sorting.length > 1}
                 onRemove={onRemoveSort}
               />
             );

@@ -29,7 +29,12 @@ export function SettingsForm({
 }) {
   const isAdmin = hasRoleAccess(userRole, RBAC_MATRIX.factories.update);
 
-  const { control, handleSubmit, setError } = useForm({
+  const {
+    control,
+    handleSubmit,
+    setError,
+    formState: { isSubmitting },
+  } = useForm({
     resolver: zodResolver(factoryFormSchema),
     defaultValues: {
       name: factory.name,
@@ -76,7 +81,7 @@ export function SettingsForm({
 
       <FactoryForm factory={factory} control={control} readOnly={!isAdmin} />
 
-      {isAdmin && <ApiKeySection factory={factory} />}
+      {isAdmin && <ApiKeySection factory={factory} disabled={isSubmitting} />}
 
       {isAdmin && (
         <DialogActionFooter

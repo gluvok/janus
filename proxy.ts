@@ -32,7 +32,8 @@ async function handleUnauthenticatedRequest(
     return res;
   }
 
-  // Signed-out traffic is counted per address, so nobody can hammer the session lookup.
+  // Signed-out traffic is counted per address, including revoked sessions. Made-up cookies end up
+  // here too, but without a query: getSessionUser checks their signature first.
   try {
     await enforceRateLimit(anonymousLimiter, getClientIp(request));
   } catch (err: unknown) {
@@ -121,8 +122,8 @@ export const config = {
         { type: "header", key: "purpose", value: "prefetch" },
       ],
     },
-    // API routes always pass through: the prefetch headers are client-controlled, and the
-    // signed-out rate limit here is what guards the session lookup.
+    // API routes always pass through: the prefetch headers are client-controlled, and calls
+    // without a cookie are turned away and rate-limited here.
     "/api/:path*",
   ],
 };

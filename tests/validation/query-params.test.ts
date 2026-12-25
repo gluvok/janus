@@ -27,6 +27,12 @@ test("Redirect and PostgREST search sanitization", () => {
   assert.equal(sanitizeRedirectPath("/login?next=/"), "/");
   assert.equal(sanitizeRedirectPath("javascript:alert(1)"), "/");
   assert.equal(sanitizeRedirectPath(null), "/");
+  // Dot segments are only removed by URL parsing, which leaves "//evil.com".
+  assert.equal(sanitizeRedirectPath("/.//evil.com"), "/");
+  assert.equal(sanitizeRedirectPath("/x/..//evil.com"), "/");
+  assert.equal(sanitizeRedirectPath("/%2e//evil.com"), "/");
+  assert.equal(sanitizeRedirectPath("/centers/../entries?page=2#top"), "/entries?page=2#top");
+  assert.equal(sanitizeRedirectPath("/entries?next=//evil.com"), "/entries?next=//evil.com");
 
   // PostgREST search sanitization (filter injection defense)
   assert.equal(sanitizePostgrestSearch("MH12AB1028"), "MH12AB1028");

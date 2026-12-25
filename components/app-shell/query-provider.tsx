@@ -1,8 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, type Query } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/query-keys";
 import { userStore } from "@/stores/use-user-store";
+
+// A profile read is usually what found the new user, and is still running: dropping it would
+// leave the dialog that asked for it loading forever.
+const isLastUsersQuery = (query: Query) =>
+  query.queryKey[0] !== queryKeys.me[0] || query.state.fetchStatus === "idle";
+
+/** Drops what the last user fetched, and fetches what is on screen again as the new one. */
+function dropLastUsersQueries(queryClient: QueryClient) {
+  void queryClient.resetQueries({ predicate: isLastUsersQuery });
+  queryClient.removeQueries({ type: "inactive", predicate: isLastUsersQuery });
+}
 
 export function QueryProvider({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -17,13 +29,15 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
   );
 
   // Cached rows belong to whoever fetched them: drop them when someone else signs in.
-  useEffect(
-    () =>
-      userStore.subscribe((state, previous) => {
-        if (state.user && state.user.id !== previous.user?.id) queryClient.clear();
-      }),
-    [queryClient],
-  );
+  useEffect(() => {
+    // Nobody signed in before the first user, so any request already running is theirs.
+    let hadUser = userStore.getState().user !== null;
+    return userStore.subscribe((state, previous) => {
+      if (!state.user || state.user.id === previous.user?.id) return;
+      if (hadUser) dropLastUsersQueries(queryClient);
+      hadUser = true;
+    });
+  }, [queryClient]);
 
   return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 }

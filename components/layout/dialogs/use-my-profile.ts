@@ -6,9 +6,9 @@ import { fetchSession } from "@/stores/session";
  * Re-reads the signed-in user and factory while a dialog is open, and puts them in the stores
  * the app reads. `data` is set only once a fresh, successful read is in.
  */
-export function useMyProfile(open: boolean) {
+export function useMyProfile(dialog: "account" | "settings", open: boolean) {
   const query = useQuery({
-    queryKey: queryKeys.me,
+    queryKey: queryKeys.myProfile(dialog),
     queryFn: ({ signal }) => fetchSession(signal),
     enabled: open,
     // Always the latest profile: nothing else reads this query.

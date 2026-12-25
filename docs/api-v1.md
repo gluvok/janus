@@ -34,7 +34,8 @@ Without `to`, the list ends at the time of the request. New records keep arrivin
 a newest-first list, so send the same `to` with every page of one pass. Pages are offsets, so a
 record can still move between pages while you read: a scale that was offline uploads readings
 with the time they were taken, and a plate correction can split an automatic weighment and pair
-its readings into a new one (below).
+its readings into a new one (below). A reading dated in the future or more than 30 days back
+comes from a scale with a wrong clock, so it gets the time it arrived instead.
 Store records by (`mode`, `id`), replacing any copy you hold, and let consecutive passes overlap.
 
 Send times with `Z` (`2026-12-14T05:30:00Z`), or encode `+` as `%2B`: an unencoded `+` in a URL

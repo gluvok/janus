@@ -61,8 +61,10 @@ export function AppSidebar() {
   const [isAccountOpen, setIsAccountOpen] = React.useState(false);
   const closeMobileSidebar = useCloseMobileSidebar();
 
+  // The command menu can open another dialog while one is saving. The finished save then calls
+  // the close it was given, which must not close the dialog opened since.
   const closeDialog = (open: boolean) => {
-    if (!open) setOpenDialog(null);
+    if (!open && useShellDialogStore.getState().systemDialog === openDialog) setOpenDialog(null);
   };
 
   return (
@@ -97,7 +99,7 @@ export function AppSidebar() {
 
       {SYSTEM_DIALOGS.map((key) => {
         const SystemDialogComponent = SYSTEM_DIALOG_COMPONENTS[key];
-        const open = openDialog === key;
+        const open = openDialog?.url === key;
         return (
           <DialogBoundary key={key} open={open} onOpenChange={closeDialog}>
             <SystemDialogComponent open={open} onOpenChange={closeDialog} />

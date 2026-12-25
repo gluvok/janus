@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, waitFor } from "@testing-library/react";
+import { AxiosError, type AxiosResponse } from "axios";
 import { beforeEach, expect, test, vi } from "vitest";
 import { useDataTable } from "@/hooks/data-table/use-data-table";
 import { useDataTableStore } from "@/stores/data-table";
@@ -161,6 +162,110 @@ test("a failed refresh keeps the rows on screen and says why in a toast", async 
   expect(result.current.error).toBeNull();
   expect(result.current.isRefreshing).toBe(false);
   expect(result.current.data).toEqual([{ id: 1 }]);
+});
+
+test("a table opened again whose re-check fails keeps its rows and says why once", async () => {
+  vi.mocked(toast.add).mockClear();
+  const client = newQueryClient();
+  const fetchData = vi
+    .fn<() => Promise<Page>>()
+    .mockResolvedValueOnce({ data: [{ id: 1 }], totalCount: 1 })
+    .mockRejectedValueOnce(new Error("Too many requests."))
+    .mockResolvedValue({ data: [{ id: 2 }], totalCount: 1 });
+  const options = { tableId: TABLE_ID, columns: [], fetchData };
+  const first = renderHookWithClient(() => useDataTable<Row>(options), client);
+  await waitFor(() => expect(first.result.current.data).toEqual([{ id: 1 }]));
+  first.unmount();
+
+  const second = renderHookWithClient(() => useDataTable<Row>(options), client);
+
+  await waitFor(() => expect(toast.add).toHaveBeenCalledTimes(1));
+  expect(vi.mocked(toast.add).mock.calls[0][0]).toMatchObject({
+    type: "error",
+    title: "Couldn't Refresh",
+    description: "Too many requests.",
+  });
+  expect(second.result.current).toMatchObject({
+    data: [{ id: 1 }],
+    error: null,
+    isRefreshing: false,
+  });
+  second.unmount();
+
+  // That failure is still cached, but it was already reported.
+  const third = renderHookWithClient(() => useDataTable<Row>(options), client);
+  await waitFor(() => expect(third.result.current.data).toEqual([{ id: 2 }]));
+  expect(toast.add).toHaveBeenCalledTimes(1);
+});
+
+test("going back to a page whose last re-check failed doesn't report it again", async () => {
+  vi.mocked(toast.add).mockClear();
+  let isFailing = false;
+  const fetchData = vi.fn(async (params: Record<string, unknown>): Promise<Page> => {
+    if (isFailing) throw new Error("Too many requests.");
+    return { data: [{ id: Number(params.page) }], totalCount: 100 };
+  });
+  const { result } = renderHookWithClient(() =>
+    useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
+  );
+  await waitFor(() => expect(result.current.data).toEqual([{ id: 1 }]));
+  isFailing = true;
+  act(() => result.current.refresh());
+  await waitFor(() => expect(toast.add).toHaveBeenCalledTimes(1));
+  isFailing = false;
+  goToPage(1);
+  await waitFor(() => expect(result.current.data).toEqual([{ id: 2 }]));
+
+  goToPage(0);
+
+  await waitFor(() => expect(fetchData).toHaveBeenCalledTimes(4));
+  await waitFor(() => expect(result.current.isRefreshing).toBe(false));
+  expect(result.current.data).toEqual([{ id: 1 }]);
+  expect(toast.add).toHaveBeenCalledTimes(1);
+});
+
+test("every failed refresh is reported, and an error shown in the table is not", async () => {
+  vi.mocked(toast.add).mockClear();
+  const fetchData = vi
+    .fn<() => Promise<Page>>()
+    .mockRejectedValueOnce(new Error("Too many requests."))
+    .mockResolvedValueOnce({ data: [{ id: 1 }], totalCount: 1 })
+    .mockRejectedValue(new Error("Too many requests."));
+  const { result } = renderHookWithClient(() =>
+    useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
+  );
+  await waitFor(() => expect(result.current.error).toBe("Too many requests."));
+  act(() => result.current.refresh());
+  await waitFor(() => expect(result.current.data).toEqual([{ id: 1 }]));
+  expect(toast.add).not.toHaveBeenCalled();
+
+  act(() => result.current.refresh());
+  await waitFor(() => expect(toast.add).toHaveBeenCalledTimes(1));
+  act(() => result.current.refresh());
+  await waitFor(() => expect(toast.add).toHaveBeenCalledTimes(2));
+
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  expect(toast.add).toHaveBeenCalledTimes(2);
+  expect(result.current.data).toEqual([{ id: 1 }]);
+});
+
+test("a refresh refused because the session expired is left to the app's own notice", async () => {
+  const expired = new AxiosError("Request failed with status code 401");
+  expired.response = { status: 401 } as AxiosResponse;
+  const fetchData = vi
+    .fn()
+    .mockResolvedValueOnce({ data: [{ id: 1 }], totalCount: 1 })
+    .mockRejectedValueOnce(expired);
+  const { result } = renderHookWithClient(() =>
+    useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
+  );
+  await waitFor(() => expect(result.current.data).toEqual([{ id: 1 }]));
+
+  act(() => result.current.refresh());
+
+  await waitFor(() => expect(fetchData).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(result.current.isRefreshing).toBe(false));
+  expect(toast.add).not.toHaveBeenCalled();
 });
 
 /** A fetch that answers only when the test says so. */
