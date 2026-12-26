@@ -4,6 +4,7 @@ import { Activity, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Delete02Icon, SquareLock02Icon } from "@hugeicons/core-free-icons";
 import { ConfirmActionDialog } from "@/components/dialogs/confirm-action-dialog";
+import { useRetainedDialog } from "@/hooks/use-retained-dialog";
 import type { AppIcon } from "@/lib/icons";
 import { queryKeys } from "@/lib/query-keys";
 import type { AddedCenters, CreatedFactory } from "@/lib/schemas/onboarding";
@@ -41,8 +42,8 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
   const created = useOneTimeResult<CreatedFactory>();
   const added = useOneTimeResult<AddedCenters>();
   const isCreating = useIsAdminCreating();
-  const [discard, setDiscard] = useState<Discard | null>(null);
-  const [isDiscardOpen, setIsDiscardOpen] = useState(false);
+  const discardDialog = useRetainedDialog<Discard>();
+  const discard = discardDialog.value;
   // The quote and letter forms that hold typed values.
   const unsavedForms = useRef(new Set<string>());
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -75,8 +76,7 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
   /** Runs `run`, after a warning when it would lose something. */
   const confirmDiscard = (isLossy: boolean, next: Discard) => {
     if (!isLossy) return next.run();
-    setDiscard(next);
-    setIsDiscardOpen(true);
+    discardDialog.show(next);
   };
 
   const reset = (result: typeof created | typeof added) =>
@@ -178,8 +178,8 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
 
       {discard && (
         <ConfirmActionDialog
-          open={isDiscardOpen}
-          onOpenChange={setIsDiscardOpen}
+          open={discardDialog.open}
+          onOpenChange={discardDialog.setOpen}
           title={discard.title}
           description={discard.description}
           icon={discard.icon}

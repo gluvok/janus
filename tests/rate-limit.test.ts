@@ -24,14 +24,14 @@ test("a key past its budget is refused with a retry time; other keys keep theirs
 
 test("failures block a key until they are cleared", async () => {
   const failures = memoryLimiter("test_fail", 2, 60, 60);
-  await assertNotBlocked(failures, "k", 2);
+  await assertNotBlocked(failures, "k");
   await recordFailure(failures, "k");
   await recordFailure(failures, "k");
-  await expect(assertNotBlocked(failures, "k", 2)).rejects.toBeInstanceOf(RateLimitError);
+  await expect(assertNotBlocked(failures, "k")).rejects.toBeInstanceOf(RateLimitError);
   // Past the limit, recording more failures doesn't throw.
   await recordFailure(failures, "k");
   await clearFailures(failures, "k");
-  await expect(assertNotBlocked(failures, "k", 2)).resolves.toBeUndefined();
+  await expect(assertNotBlocked(failures, "k")).resolves.toBeUndefined();
 });
 
 test("the client address is the platform's x-real-ip, else the last forwarded hop", () => {
@@ -98,13 +98,16 @@ test("agreed limits", () => {
 });
 
 /** A limiter whose Upstash side answers with `usage`, or fails when given an Error. */
-function upstashLimiter(usage: { limit: number; remaining: number; reset: number } | Error) {
+function upstashLimiter(
+  usage: { limit: number; remaining: number; reset: number } | Error,
+  points = 2,
+) {
   const answer = vi.fn(async () => {
     if (usage instanceof Error) throw usage;
     return { ...usage, success: usage.remaining > 0, pending: Promise.resolve() };
   });
   return {
-    ...memoryLimiter("test_upstash", 2, 60),
+    ...memoryLimiter("test_upstash", points, 60),
     upstash: { limit: answer, getRemaining: answer, resetUsedTokens: vi.fn(async () => {}) },
   };
 }
@@ -116,28 +119,31 @@ test("an Upstash refusal is reported with its reset time and never counted in me
     name: "RateLimitError",
     retryAfterSeconds: 30,
   });
-  await expect(assertNotBlocked(refused, "u1", 2)).rejects.toBeInstanceOf(RateLimitError);
+  await expect(assertNotBlocked(refused, "u1")).rejects.toBeInstanceOf(RateLimitError);
   await expect(recordFailure(refused, "u1")).resolves.toBeUndefined();
   await clearFailures(refused, "u1");
   expect(refused.upstash.resetUsedTokens).toHaveBeenCalledWith("u1");
   expect(await refused.memory.get("u1")).toBeNull();
 
-  const allowed = upstashLimiter({ limit: 5, remaining: 2, reset: Date.now() + 30_000 });
+  const usage = { limit: 5, remaining: 2, reset: Date.now() + 30_000 };
+  const allowed = upstashLimiter(usage, 5);
   await expect(enforceRateLimit(allowed, "u1")).resolves.toBeUndefined();
   // Three of five used: blocked at a threshold of three, not at five.
-  await expect(assertNotBlocked(allowed, "u1", 5)).resolves.toBeUndefined();
-  await expect(assertNotBlocked(allowed, "u1", 3)).rejects.toBeInstanceOf(RateLimitError);
+  await expect(assertNotBlocked(allowed, "u1")).resolves.toBeUndefined();
+  await expect(assertNotBlocked(upstashLimiter(usage, 3), "u1")).rejects.toBeInstanceOf(
+    RateLimitError,
+  );
 });
 
 test("an Upstash outage falls back to the in-memory counters", async () => {
   const logged = vi.spyOn(console, "error").mockImplementation(() => {});
   const down = upstashLimiter(new Error("fetch failed"));
 
-  await assertNotBlocked(down, "u1", 2);
+  await assertNotBlocked(down, "u1");
   await enforceRateLimit(down, "u1");
   await recordFailure(down, "u1");
   await expect(enforceRateLimit(down, "u1")).rejects.toBeInstanceOf(RateLimitError);
-  await expect(assertNotBlocked(down, "u1", 2)).rejects.toBeInstanceOf(RateLimitError);
+  await expect(assertNotBlocked(down, "u1")).rejects.toBeInstanceOf(RateLimitError);
   expect(down.upstash.limit).toHaveBeenCalledTimes(5);
   expect(logged).toHaveBeenCalled();
 });

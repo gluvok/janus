@@ -10,7 +10,7 @@ import { useTableQuery } from "@/hooks/data-table/use-table-query";
 import { http } from "@/lib/http";
 import { queryKeys } from "@/lib/query-keys";
 import type { User } from "@/lib/schemas/users";
-import { userStore } from "@/stores/use-user-store";
+import { useUserStore } from "@/stores/use-user-store";
 import { TABLE_ID } from "./helpers/data-table.ts";
 
 vi.mock("@/lib/http", () => ({ http: { get: vi.fn() } }));
@@ -27,7 +27,7 @@ const userWithId = (id: number): User => ({
 });
 const OLD_USER = userWithId(1);
 const NEW_USER = userWithId(2);
-const signIn = (user: User | null) => act(() => userStore.getState().setUser(user));
+const signIn = (user: User | null) => act(() => useUserStore.getState().setUser(user));
 
 interface Row {
   id: number;
@@ -84,7 +84,7 @@ function renderTable(initialPage = 1) {
   return { result, requests, goToPage, setHidden, answer };
 }
 
-beforeEach(() => userStore.getState().setUser(OLD_USER));
+beforeEach(() => useUserStore.getState().setUser(OLD_USER));
 
 test("a profile read that finds a different user still settles", async () => {
   const get = vi.mocked(http.get).mockResolvedValue({
@@ -95,7 +95,7 @@ test("a profile read that finds a different user still settles", async () => {
 
   await waitFor(() => expect(result.current.data?.user).toEqual(NEW_USER));
   expect(result.current.isLoading).toBe(false);
-  expect(userStore.getState().user).toEqual(NEW_USER);
+  expect(useUserStore.getState().user).toEqual(NEW_USER);
   expect(get).toHaveBeenCalledTimes(1);
 });
 
@@ -256,7 +256,7 @@ test("the same user again, or signing out, drops nothing", async () => {
 });
 
 test("a request made before the first sign-in is known is not made twice", async () => {
-  userStore.getState().setUser(null);
+  useUserStore.getState().setUser(null);
   const { requests, answer } = renderTable();
   await waitFor(() => expect(requests).toHaveLength(1));
 

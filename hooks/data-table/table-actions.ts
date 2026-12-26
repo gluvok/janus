@@ -18,8 +18,6 @@ export function tableActions(tableId: string) {
     setDateRange: (range: DateRange | undefined) =>
       store().setTableDateRange(tableId, toStoredRange(range)),
     setSorting: (updater: Updater<SortingState>) => store().setTableSorting(tableId, updater),
-    removeSort: (columnId: string) => store().removeTableSort(tableId, columnId),
-    resetSorting: () => store().resetTableSorting(tableId),
     setPagination: (updater: Updater<PaginationState>) =>
       store().setTablePagination(tableId, updater),
     setColumnVisibility: (updater: Updater<ColumnVisibilityState>) =>

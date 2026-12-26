@@ -17,7 +17,6 @@ export const sampleFactory: Factory = {
 
 export const sampleCenter = {
   id: INT32_MAX,
-  factory_id: INT32_MAX,
   name: "North Gate",
   created_at: isoNow,
   updated_at: isoNow,

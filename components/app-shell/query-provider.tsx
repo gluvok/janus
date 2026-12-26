@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider, type Query } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
-import { userStore } from "@/stores/use-user-store";
+import { useUserStore } from "@/stores/use-user-store";
 
 // A profile read is usually what found the new user, and is still running: dropping it would
 // leave the dialog that asked for it loading forever.
@@ -31,8 +31,8 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
   // Cached rows belong to whoever fetched them: drop them when someone else signs in.
   useEffect(() => {
     // Nobody signed in before the first user, so any request already running is theirs.
-    let hadUser = userStore.getState().user !== null;
-    return userStore.subscribe((state, previous) => {
+    let hadUser = useUserStore.getState().user !== null;
+    return useUserStore.subscribe((state, previous) => {
       if (!state.user || state.user.id === previous.user?.id) return;
       if (hadUser) dropLastUsersQueries(queryClient);
       hadUser = true;

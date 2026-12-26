@@ -33,16 +33,12 @@ interface DataTableCriteriaBarProps {
   /** The title and icon of a sorted column, as its header shows them. */
   getColumnMeta: (columnId: string) => { title: string; icon?: AppIcon };
   onSortingChange: (updater: Updater<SortingState>) => void;
-  onRemoveSort: (columnId: string) => void;
-  onResetSorts: () => void;
 }
 
 export function DataTableCriteriaBar({
   sorting,
   getColumnMeta,
   onSortingChange,
-  onRemoveSort,
-  onResetSorts,
 }: DataTableCriteriaBarProps) {
   const [activeSortId, setActiveSortId] = React.useState<string | null>(null);
 
@@ -109,13 +105,13 @@ export function DataTableCriteriaBar({
                 index={index}
                 colTitle={meta.title}
                 colIcon={meta.icon}
-                onRemove={onRemoveSort}
+                onRemove={(id) => onSortingChange((prev) => prev.filter((s) => s.id !== id))}
               />
             );
           })}
         </SortableContext>
 
-        <DataTableClearButton label="Clear sorts" onClick={onResetSorts} />
+        <DataTableClearButton label="Clear sorts" onClick={() => onSortingChange([])} />
 
         <DragOverlay>
           {activeSortRule && activeMeta ? (

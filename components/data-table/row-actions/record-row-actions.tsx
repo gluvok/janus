@@ -14,12 +14,10 @@ import { voidDownloadReason } from "./void-download-reason";
 export interface RecordRowActionsProps {
   detailsTitle: string;
   copyText: string;
-  copyLabel: string;
   onDownloadPdf?: () => void;
   isDownloadingPdf?: boolean;
   disableDownloadPdf?: boolean;
   onEdit?: () => void;
-  editLabel?: string;
   disableEdit?: boolean;
   onVoid?: () => void;
   voidDisabled?: boolean;
@@ -30,12 +28,10 @@ export interface RecordRowActionsProps {
 export function RecordRowActions({
   detailsTitle,
   copyText,
-  copyLabel,
   onDownloadPdf,
   isDownloadingPdf = false,
   disableDownloadPdf = false,
   onEdit,
-  editLabel = "Edit",
   disableEdit = false,
   onVoid,
   voidDisabled = false,
@@ -48,7 +44,7 @@ export function RecordRowActions({
       <RowActionsMenu
         title={detailsTitle}
         copyText={copyText}
-        copyLabel={copyLabel}
+        copyLabel="Copy Vehicle No."
         contentClassName="w-48"
         actions={[
           onDownloadPdf && {
@@ -69,7 +65,7 @@ export function RecordRowActions({
           onEdit && {
             key: "edit",
             icon: Edit01Icon,
-            label: editLabel,
+            label: "Correct Plate",
             onClick: onEdit,
             unavailable: disableEdit,
           },

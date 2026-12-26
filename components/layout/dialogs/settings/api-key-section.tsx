@@ -8,11 +8,12 @@ import { Callout } from "@/components/dialogs/callout";
 import { ConfirmActionDialog } from "@/components/dialogs/confirm-action-dialog";
 import { DialogIconBadge } from "@/components/dialogs/dialog-icon-badge";
 import { useQueryClient } from "@tanstack/react-query";
+import { useRetainedDialog } from "@/hooks/use-retained-dialog";
 import { http } from "@/lib/http";
 import { queryKeys } from "@/lib/query-keys";
 import type { Factory, RegeneratedApiKey } from "@/lib/schemas/factory";
 import type { ClientSession } from "@/stores/session";
-import { factoryStore } from "@/stores/use-factory-store";
+import { useFactoryStore } from "@/stores/use-factory-store";
 import { NewApiKeyDialog } from "./new-api-key-dialog";
 
 /**
@@ -29,21 +30,18 @@ export function ApiKeySection({
 }) {
   const queryClient = useQueryClient();
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
-  const [isKeyOpen, setIsKeyOpen] = useState(false);
-  // Kept after closing, so the key stays on screen while the dialog animates out.
-  const [apiKey, setApiKey] = useState("");
+  const newKey = useRetainedDialog<string>();
 
   const regenerate = async () => {
     const response = await http.post<{ data: RegeneratedApiKey }>("/api/factories/api-key");
     const { api_key, factory: updated } = response.data.data;
-    factoryStore.getState().setFactory(updated);
+    useFactoryStore.getState().setFactory(updated);
     // The open Settings form reads the factory from the profile, so its Last Modified updates too.
     queryClient.setQueryData<ClientSession>(
       queryKeys.myProfile("settings"),
       (profile) => profile && { ...profile, factory: updated },
     );
-    setApiKey(api_key);
-    setIsKeyOpen(true);
+    newKey.show(api_key);
   };
 
   return (
@@ -93,9 +91,9 @@ export function ApiKeySection({
       </ConfirmActionDialog>
 
       <NewApiKeyDialog
-        open={isKeyOpen}
-        onOpenChange={setIsKeyOpen}
-        apiKey={apiKey}
+        open={newKey.open}
+        onOpenChange={newKey.setOpen}
+        apiKey={newKey.value ?? ""}
         factoryName={factory.name}
       />
     </>

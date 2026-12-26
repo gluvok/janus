@@ -32,13 +32,7 @@ const lastDays = (days: number) => () => {
 };
 
 export const PRESETS: DatePreset[] = [
-  {
-    label: "Today",
-    getValue: () => {
-      const today = new Date();
-      return { from: today, to: today };
-    },
-  },
+  { label: "Today", getValue: lastDays(1) },
   {
     label: "Yesterday",
     getValue: () => {

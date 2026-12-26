@@ -1,11 +1,13 @@
 "use client";
 
-import type { ComponentType, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { ColumnHelper, Row, RowData, Table } from "@tanstack/react-table";
 import type { DataTableFeatures } from "../features";
 import {
+  FullRowActions,
   RecordRowActions,
   RowDetailsButton,
+  type FullRowActionsProps,
   type RecordRowActionsProps,
   type RowDetailsButtonProps,
 } from "../row-actions";
@@ -75,17 +77,16 @@ export function createRecordRowActionsColumn<TData extends RowData>(
   });
 }
 
-/** Details, then a row actions menu such as `FullRowActions`. */
-export function createMenuActionsColumn<TData extends RowData, TProps extends { title: string }>(
+/** Details, then the copy, edit and delete menu. */
+export function createMenuActionsColumn<TData extends RowData>(
   columnHelper: ColumnHelper<DataTableFeatures, TData>,
-  Menu: ComponentType<TProps>,
-  getActionProps: GetActionProps<TData, Omit<TProps, "title">>,
+  getActionProps: GetActionProps<TData, Omit<FullRowActionsProps, "title">>,
 ) {
   return actionsColumn(columnHelper, (context) => {
     const { details, ...menuProps } = getActionProps(context);
     return (
       <ActionsCell details={details}>
-        <Menu {...({ ...menuProps, title: details.title } as unknown as TProps)} />
+        <FullRowActions {...menuProps} title={details.title} />
       </ActionsCell>
     );
   });

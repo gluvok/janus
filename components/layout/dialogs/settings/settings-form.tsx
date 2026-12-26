@@ -12,7 +12,7 @@ import {
 } from "@/components/forms";
 import { type Factory, factoryFormSchema, type FactoryFormInput } from "@/lib/schemas/factory";
 import type { UserRole } from "@/lib/schemas/users";
-import { factoryStore } from "@/stores/use-factory-store";
+import { useFactoryStore } from "@/stores/use-factory-store";
 import { hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
 import { ApiKeySection } from "./api-key-section";
 import { FactoryForm } from "./factory-form";
@@ -47,7 +47,7 @@ export function SettingsForm({
     if (!isAdmin) return;
     try {
       const response = await http.patch<{ data: Factory }>("/api/factories", values);
-      factoryStore.getState().setFactory(response.data.data);
+      useFactoryStore.getState().setFactory(response.data.data);
 
       toast.add({
         type: "success",

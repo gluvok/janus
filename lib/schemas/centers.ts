@@ -8,7 +8,6 @@ const centerIdSchema = z.int32().positive({ error: "Center ID must be a positive
 export const centerSchema = z.strictObject({
   id: centerIdSchema,
   name: centerNameSchema,
-  factory_id: z.int32().positive({ error: "Factory ID must be a positive integer" }).optional(),
   created_at: z.string(),
   updated_at: z.string(),
 });

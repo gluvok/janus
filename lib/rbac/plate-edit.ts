@@ -9,12 +9,7 @@ import {
   type WeighmentTimestamps,
 } from "./record-changes.ts";
 
-export type PlateEditUnavailableReason =
-  | "unsupported-mode"
-  | "permission"
-  | "voided"
-  | "split"
-  | "already-edited";
+export type PlateEditUnavailableReason = "permission" | "voided" | "split" | "already-edited";
 
 export type AllowedPlateEditPolicy = Exclude<PlateEditPolicy, "none">;
 
@@ -28,7 +23,6 @@ function evaluateRolePlateEdit(
   target: "entries" | "weighments",
   mode: OperationalMode,
 ): PlateEditEvaluation {
-  if (mode !== "automatic") return { allowed: false, reason: "unsupported-mode" };
   const policy = getPlateEditPolicy(role, target, mode);
   return policy === "none" ? { allowed: false, reason: "permission" } : { allowed: true, policy };
 }

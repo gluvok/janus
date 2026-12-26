@@ -27,7 +27,6 @@ export function AccountPasswordFields({ currentUsername }: { currentUsername: st
       open={open}
       onOpenChange={setOpen}
       description="Set a new password for your account."
-      fields={["password"]}
     >
       {open && <PasswordField label="New Password" />}
       {showCurrentPassword && (

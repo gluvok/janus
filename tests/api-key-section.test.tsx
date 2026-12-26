@@ -5,7 +5,7 @@ import { ApiKeySection } from "@/components/layout/dialogs/settings/api-key-sect
 import { http } from "@/lib/http";
 import { downloadFile } from "@/lib/download-file";
 import { copyToClipboard } from "@/lib/copy-to-clipboard";
-import { factoryStore } from "@/stores/use-factory-store";
+import { useFactoryStore } from "@/stores/use-factory-store";
 import type { QueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
 import { newQueryClient, renderWithClient } from "./helpers/query-client.tsx";
@@ -22,7 +22,7 @@ const KEY = "a".repeat(64);
 
 let queryClient: QueryClient;
 beforeEach(() => {
-  factoryStore.getState().setFactory(factory);
+  useFactoryStore.getState().setFactory(factory);
   queryClient = newQueryClient();
   queryClient.setQueryData(queryKeys.myProfile("settings"), { user: { id: 1 }, factory });
 });
@@ -51,7 +51,7 @@ test("confirming shows the new key once, with copy and download", async () => {
   expect(post).toHaveBeenCalledWith("/api/factories/api-key");
   const dialog = await screen.findByRole("dialog", { name: /new api key/i });
   expect(dialog.textContent).toContain(KEY);
-  expect(factoryStore.getState().factory).toEqual(updated);
+  expect(useFactoryStore.getState().factory).toEqual(updated);
   expect(queryClient.getQueryData(queryKeys.myProfile("settings"))).toEqual({
     user: { id: 1 },
     factory: updated,
@@ -76,7 +76,7 @@ test("a failed regeneration keeps the confirm dialog open with the reason, and s
   const confirm = await screen.findByRole("dialog", { name: /regenerate api key/i });
   await waitFor(() => expect(confirm.textContent).toContain("Too many requests."));
   expect(screen.queryByRole("dialog", { name: /new api key/i })).toBeNull();
-  expect(factoryStore.getState().factory).toEqual(factory);
+  expect(useFactoryStore.getState().factory).toEqual(factory);
 });
 
 test("cancelling the confirm sends nothing", async () => {

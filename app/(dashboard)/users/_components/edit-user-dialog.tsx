@@ -52,15 +52,12 @@ function EditUserForm({
     },
   });
 
-  const onSubmit = async ({ password, ...values }: UpdateUserInput) => {
-    // The schema has already trimmed the password; an empty one means "keep the current".
-    const payload: UpdateUserInput = { ...values, ...(password ? { password } : {}) };
-
+  const onSubmit = async (values: UpdateUserInput) => {
     try {
-      await saveUser(http.patch<{ data: User }>("/api/users", payload), {
+      await saveUser(http.patch<{ data: User }>("/api/users", values), {
         upsert: userOptions.upsert,
         title: "User Updated",
-        description: `Account "${payload.username}" has been successfully updated.`,
+        description: `Account "${values.username}" has been successfully updated.`,
       });
       onClose();
       onSuccess();

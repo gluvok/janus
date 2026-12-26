@@ -5,7 +5,7 @@ import { Delete02Icon, Edit01Icon } from "@hugeicons/core-free-icons";
 import { UnavailableActionDialog } from "@/components/dialogs/unavailable-action-dialog";
 import { RowActionsMenu } from "./actions-menu";
 
-interface FullRowActionsProps {
+export interface FullRowActionsProps {
   title: string;
   copyText: string;
   copyLabel: string;

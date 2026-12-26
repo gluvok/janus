@@ -7,28 +7,23 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Key01Icon } from "@hugeicons/core-free-icons";
 import { Switch } from "@/components/ui/switch";
 
-type PasswordFieldName = "password" | "currentPassword";
-
 /**
  * A "Change password" switch over the password fields, so the form stays short until a password
- * change is asked for. Turning it off resets the fields it covers: an empty password means "keep
- * the current one" to the schemas, so a hidden field never blocks saving.
+ * change is asked for. Turning it off resets the new password: an empty one means "keep the
+ * current one" to the schemas, so a hidden field never blocks saving.
  */
 export function PasswordChangeSection({
   open,
   onOpenChange,
   description,
-  fields,
   children,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   description: string;
-  /** The password fields it covers, reset when the switch is turned off. */
-  fields: readonly PasswordFieldName[];
   children: React.ReactNode;
 }) {
-  const { resetField } = useFormContext<Partial<Record<PasswordFieldName, string>>>();
+  const { resetField } = useFormContext<{ password?: string }>();
   const id = useId();
   const switchId = `${id}-switch`;
   const regionId = `${id}-fields`;
@@ -40,7 +35,7 @@ export function PasswordChangeSection({
   }, [open]);
 
   const onCheckedChange = (checked: boolean) => {
-    if (!checked) fields.forEach((name) => resetField(name));
+    if (!checked) resetField("password");
     onOpenChange(checked);
   };
 

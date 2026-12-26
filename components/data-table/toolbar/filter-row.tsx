@@ -45,8 +45,6 @@ export function DataTableFilterRow<TData extends RowData>({
     hasMultipleSorts,
     sorting,
     setSorting,
-    removeSort,
-    resetSorting,
   } = instance;
   const filters = tableState.filters;
 
@@ -97,8 +95,6 @@ export function DataTableFilterRow<TData extends RowData>({
                 columnDisplay(columnId, table.getAllFlatColumnsById()[columnId]?.columnDef.meta)
               }
               onSortingChange={setSorting}
-              onRemoveSort={removeSort}
-              onResetSorts={resetSorting}
             />
           </ErrorBoundary>
         )}

@@ -55,6 +55,10 @@ export async function generateReceiptPdf(
         allowTaint: true,
         backgroundColor: "#ffffff",
         logging: false,
+        // Each call clones the document: leave out the app behind and the other pages.
+        ignoreElements: (el) =>
+          (el.parentElement === document.body && el !== offscreenContainer) ||
+          (el.classList.contains("receipt-page") && el !== pageEl),
       });
 
       const imgData = canvas.toDataURL("image/jpeg", 0.95);

@@ -123,7 +123,7 @@ test("an admin corrects automatic plates any number of times", () => {
 
 test.each(ROLES)("a %s can't correct voided or manual records", (role) => {
   const voided = { allowed: false, reason: "voided" };
-  const manual = { allowed: false, reason: "unsupported-mode" };
+  const manual = { allowed: false, reason: "permission" };
   expect(evaluateEntryPlateEdit(role, "automatic", { type: "void", ...unedited })).toEqual(voided);
   expect(
     evaluateEntryPlateEdit(role, "automatic", { type: "in", weighment_type: "void", ...unedited }),

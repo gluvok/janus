@@ -80,7 +80,6 @@ export function UserFormFields({ isPasswordRequired }: { isPasswordRequired: boo
             open={changePassword}
             onOpenChange={setChangePassword}
             description="Set a new password for this user."
-            fields={["password"]}
           >
             {changePassword && <PasswordField label="New Password" />}
           </PasswordChangeSection>

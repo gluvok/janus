@@ -9,7 +9,7 @@ export { createRecordRowActionsColumn, createMenuActionsColumn } from "./columns
 
 export { EDITED_ROW_CLASS, SPLIT_ROW_CLASS, VOID_ROW_CLASS } from "./row-classes";
 
-export { DetailsCellButton, FullRowActions, type RowDetailsButtonProps } from "./row-actions";
+export { DetailsCellButton, type RowDetailsButtonProps } from "./row-actions";
 
 export { type DataTableFeatures } from "./features";
 

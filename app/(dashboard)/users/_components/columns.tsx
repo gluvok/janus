@@ -8,7 +8,6 @@ import {
   createNameColumn,
   createSelectColumn,
   createMenuActionsColumn,
-  FullRowActions,
   type DataTableFeatures,
   type RowDetailsButtonProps,
 } from "@/components/data-table";
@@ -47,7 +46,7 @@ export function getColumns({ canManage }: { canManage: boolean }) {
     createRoleColumn(columnHelper, "role", (user) => user),
     createTimestampColumn(columnHelper, "created_at"),
     createTimestampColumn(columnHelper, "updated_at"),
-    createMenuActionsColumn(columnHelper, FullRowActions, ({ row, table }) => {
+    createMenuActionsColumn(columnHelper, ({ row, table }) => {
       const user = row.original;
       const meta = table.options.meta as UsersTableMeta;
       const { canEdit, canDelete } = getUserRowPermissions(meta.currentUser, user);

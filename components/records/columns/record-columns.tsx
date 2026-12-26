@@ -89,9 +89,7 @@ export function createRecordActionsColumn<TRecord extends RecordBase>(
     return {
       details: recordDetailsProps(record, meta, config),
       copyText: record.vehicle_number,
-      copyLabel: "Copy Vehicle No.",
       onEdit: onCorrectPlate && (() => onCorrectPlate(record)),
-      editLabel: "Correct Plate",
       disableEdit: meta.canCorrectPlate ? !meta.canCorrectPlate(record) : false,
       onVoid: () => meta.onVoid(record),
       voidDisabled: !meta.canVoid || isRetired || (config.isLinked?.(record) ?? false),

@@ -24,11 +24,6 @@ const PLATE_UNAVAILABLE_COPY: Record<
     getDescription: (recordLabel) =>
       `You do not have permission to correct the vehicle plate on ${recordLabel}.`,
   },
-  "unsupported-mode": {
-    title: "Plate Editing Unavailable",
-    getDescription: (recordLabel) =>
-      `Plate correction is only supported for automatic entries and weighments, not ${recordLabel}.`,
-  },
 };
 
 /** The "unavailable" dialog's title and description for a blocked plate correction. */

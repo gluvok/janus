@@ -1,16 +1,16 @@
 import { http } from "@/lib/http";
 import type { Factory } from "@/lib/schemas/factory";
 import type { User } from "@/lib/schemas/users";
-import { factoryStore } from "@/stores/use-factory-store";
-import { userStore } from "@/stores/use-user-store";
+import { useFactoryStore } from "@/stores/use-factory-store";
+import { useUserStore } from "@/stores/use-user-store";
 
 /** The signed-in user and their factory, as /api/users/me and /api/auth/login return them. */
 export type ClientSession = { user: User; factory: Factory };
 
 /** Fills or, with `null`, clears both stores the app reads the session from. */
 export function setSession(session: ClientSession | null): void {
-  userStore.getState().setUser(session?.user ?? null);
-  factoryStore.getState().setFactory(session?.factory ?? null);
+  useUserStore.getState().setUser(session?.user ?? null);
+  useFactoryStore.getState().setFactory(session?.factory ?? null);
 }
 
 /** Re-reads the signed-in user and factory and puts them in the stores. */

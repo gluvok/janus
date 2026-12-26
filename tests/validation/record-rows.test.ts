@@ -30,7 +30,6 @@ const valid = (schema: z.ZodType, value: unknown) => schema.safeParse(value).suc
 test("center rows hold int32 ids", () => {
   expect(valid(centerSchema, sampleCenter)).toBe(true);
   expect(valid(centerSchema, { ...sampleCenter, id: INT32_OVERFLOW })).toBe(false);
-  expect(valid(centerSchema, { ...sampleCenter, id: 1, factory_id: INT32_OVERFLOW })).toBe(false);
   expect(valid(updateCenterSchema, { id: INT32_MAX, name: "North Gate" })).toBe(true);
   expect(valid(updateCenterSchema, { id: INT32_OVERFLOW, name: "North Gate" })).toBe(false);
 });

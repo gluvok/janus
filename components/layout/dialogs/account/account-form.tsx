@@ -13,10 +13,9 @@ import { FullNameField, UsernameField } from "@/components/forms/user-fields";
 import { DetailsTimestamps } from "@/components/record-details";
 import { toast } from "@/components/ui/toast";
 import { createUpdateMeSchema, type UpdateMeInput, type User } from "@/lib/schemas/users";
-import { userStore } from "@/stores/use-user-store";
+import { useUserStore } from "@/stores/use-user-store";
 import { useUpdateFilterOptions } from "@/hooks/use-filter-options";
 import { AccountPasswordFields } from "./account-password-fields";
-import { buildUpdateMePayload } from "./build-update-payload";
 
 /** Mounted after the fresh session profile loads, so every opening starts from latest values. */
 export function AccountForm({
@@ -38,11 +37,9 @@ export function AccountForm({
   const { handleSubmit, setError } = form;
 
   const onSubmit = async (values: UpdateMeInput) => {
-    const payload = buildUpdateMePayload(values, user.username);
-
     let updatedUser: User;
     try {
-      const res = await http.patch<{ data: User }>("/api/users/me", payload);
+      const res = await http.patch<{ data: User }>("/api/users/me", values);
       updatedUser = res.data.data;
     } catch (err: unknown) {
       reportFormServerError(setError, err, {
@@ -53,7 +50,7 @@ export function AccountForm({
     }
 
     userOptions.upsert(updatedUser);
-    userStore.getState().setUser(updatedUser);
+    useUserStore.getState().setUser(updatedUser);
     onSaved?.();
     toast.add({
       type: "success",

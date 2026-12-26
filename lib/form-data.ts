@@ -1,20 +1,9 @@
-/**
- * Serializes a flat form payload (with primitive fields and File/Blob arrays) into FormData.
- */
-export function toFormData(values: Record<string, unknown>): FormData {
+/** Puts a validated form's values into FormData; a list of files repeats its key. */
+export function toFormData(values: Record<string, string | number | File[]>): FormData {
   const formData = new FormData();
   for (const [key, value] of Object.entries(values)) {
-    if (value === undefined || value === null) continue;
     if (Array.isArray(value)) {
-      for (const item of value) {
-        if (item instanceof Blob) {
-          formData.append(key, item);
-        } else if (item !== undefined && item !== null) {
-          formData.append(key, String(item));
-        }
-      }
-    } else if (value instanceof Blob) {
-      formData.set(key, value);
+      for (const file of value) formData.append(key, file);
     } else {
       formData.set(key, String(value));
     }

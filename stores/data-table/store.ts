@@ -29,8 +29,6 @@ interface DataTableStoreState {
     dateRange: { from?: string; to?: string } | undefined,
   ) => void;
   setTableSorting: (tableId: string, updater: Updater<SortingState>) => void;
-  removeTableSort: (tableId: string, columnId: string) => void;
-  resetTableSorting: (tableId: string) => void;
   setTablePagination: (tableId: string, updater: Updater<PaginationState>) => void;
   setTableColumnVisibility: (tableId: string, updater: Updater<ColumnVisibilityState>) => void;
   resetTableFilters: (tableId: string) => void;
@@ -83,16 +81,6 @@ export const useDataTableStore = create<DataTableStoreState>()(
         setTableSorting: (tableId, updater) =>
           updateFromFirstPage(tableId, (table) => {
             table.sorting = functionalUpdate(updater, table.sorting);
-          }),
-
-        removeTableSort: (tableId, columnId) =>
-          updateFromFirstPage(tableId, (table) => {
-            table.sorting = table.sorting.filter((s) => s.id !== columnId);
-          }),
-
-        resetTableSorting: (tableId) =>
-          updateFromFirstPage(tableId, (table) => {
-            table.sorting = [];
           }),
 
         setTablePagination: (tableId, updater) =>
