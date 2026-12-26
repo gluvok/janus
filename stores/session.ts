@@ -7,8 +7,17 @@ import { useUserStore } from "@/stores/use-user-store";
 /** The signed-in user and their factory, as /api/users/me and /api/auth/login return them. */
 export type ClientSession = { user: User; factory: Factory };
 
+// Everyone signed in on this tab since it loaded, kept when their session ends.
+const tabUserIds = new Set<number>();
+
+/** Whether this tab may still hold someone else's pages, with their open dialogs and drafts. */
+export function hasOtherUsersPages(user: User): boolean {
+  return [...tabUserIds].some((id) => id !== user.id);
+}
+
 /** Fills or, with `null`, clears both stores the app reads the session from. */
 export function setSession(session: ClientSession | null): void {
+  if (session) tabUserIds.add(session.user.id);
   useUserStore.getState().setUser(session?.user ?? null);
   useFactoryStore.getState().setFactory(session?.factory ?? null);
 }

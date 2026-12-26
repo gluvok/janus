@@ -20,7 +20,7 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { toast } from "@/components/ui/toast";
 import { loginSchema, type LoginInput } from "@/lib/schemas/users";
-import { setSession, type ClientSession } from "@/stores/session";
+import { hasOtherUsersPages, setSession, type ClientSession } from "@/stores/session";
 import { StandaloneCard } from "@/app/(standalone)/_components/standalone-card";
 
 export function LoginForm() {
@@ -49,7 +49,6 @@ export function LoginForm() {
     try {
       const res = await http.post<{ data: ClientSession }>("/api/auth/login", values);
       const { user } = res.data.data;
-      setSession(res.data.data);
 
       toast.add({
         type: "success",
@@ -57,6 +56,14 @@ export function LoginForm() {
         description: "Signed in successfully.",
       });
 
+      // Next keeps the pages an expired session left mounted, so the same user finds their work
+      // again. Anyone else gets a full page load, which clears them, as logging out does.
+      if (hasOtherUsersPages(user)) {
+        window.location.assign(nextUrl);
+        return;
+      }
+
+      setSession(res.data.data);
       router.push(nextUrl);
       // Layouts persist across navigation: re-render the server components (the root layout's
       // session) for the signed-in user. Router actions run in order, so this refreshes nextUrl.
