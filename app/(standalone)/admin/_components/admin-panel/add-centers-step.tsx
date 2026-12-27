@@ -59,28 +59,39 @@ export function AddCentersStep({
   };
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6">
-      <FormRootError control={control} />
-      <FormRequiredNotice />
-      <FieldGroup className="grid gap-3 sm:grid-cols-4">
-        <FormField control={control} name="factory_id" label="Factory" className="sm:col-span-3">
-          {(field) => (
-            <FactoryCombobox
-              {...field}
-              factories={factories.data ?? []}
-              status={factories.isPending ? "loading" : factories.isError ? "error" : "ready"}
-              onRetry={() => void factories.refetch()}
-            />
-          )}
-        </FormField>
+    <form
+      noValidate
+      onSubmit={handleSubmit(onSubmit)}
+      className="rounded-xl border border-border/80 bg-card"
+    >
+      <div className="flex flex-col gap-6 p-5 sm:p-6">
+        <FormRootError control={control} />
+        <FormRequiredNotice />
+        <FieldGroup className="grid gap-4 sm:grid-cols-4">
+          <FormField control={control} name="factory_id" label="Factory" className="sm:col-span-3">
+            {(field) => (
+              <FactoryCombobox
+                {...field}
+                factories={factories.data ?? []}
+                status={factories.isPending ? "loading" : factories.isError ? "error" : "ready"}
+                onRetry={() => void factories.refetch()}
+              />
+            )}
+          </FormField>
 
-        <FormField control={control} name="centers" label="Centers" className="sm:col-span-1">
-          {(field) => <CentersInput {...field} />}
-        </FormField>
-      </FieldGroup>
+          <FormField control={control} name="centers" label="Centers" className="sm:col-span-1">
+            {(field) => <CentersInput {...field} />}
+          </FormField>
+        </FieldGroup>
+      </div>
 
       <FormActions>
-        <SubmitButton isSubmitting={isSubmitting} icon={PlusSignIcon} label="Add centers" />
+        <SubmitButton
+          isSubmitting={isSubmitting}
+          icon={PlusSignIcon}
+          label="Add centers"
+          className="h-9 sm:w-auto sm:px-4"
+        />
       </FormActions>
     </form>
   );

@@ -10,7 +10,7 @@ import type * as z from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Download01Icon } from "@hugeicons/core-free-icons";
 import { FormRequiredNotice, SubmitButton } from "@/components/forms";
-import { FormActions } from "../shared/form-actions";
+import { FormActions, FormSummaryRail } from "../shared/form-actions";
 import { runDownload } from "../shared/run-download";
 import { useReportUnsaved } from "../shared/unsaved-forms";
 
@@ -20,6 +20,7 @@ export function LetterForm<Values extends FieldValues, Letter>({
   defaultValues,
   onDownload,
   submitLabel,
+  header,
   summary,
   children,
 }: {
@@ -27,7 +28,9 @@ export function LetterForm<Values extends FieldValues, Letter>({
   defaultValues: DefaultValues<Values>;
   onDownload: (letter: Letter) => Promise<void>;
   submitLabel: string;
-  /** What the letter comes to, beside the button. */
+  /** Optional metadata strip rendered inside the top of the form sheet. */
+  header?: ReactNode;
+  /** What the letter comes to, shown in a sticky summary rail on desktop. */
   summary?: (control: Control<Values>) => ReactNode;
   children: (control: Control<Values>) => ReactNode;
 }) {
@@ -62,17 +65,49 @@ export function LetterForm<Values extends FieldValues, Letter>({
     [subscribe, trigger],
   );
 
+  const sheet = (
+    <div className="@container min-w-0 rounded-xl border border-border/80 bg-card">
+      {header}
+      <div className="flex flex-col gap-6 p-5 sm:p-6">
+        <FormRequiredNotice />
+        {children(fieldControl)}
+      </div>
+      {!summary && (
+        <FormActions>
+          <SubmitButton
+            isSubmitting={isSubmitting}
+            icon={Download01Icon}
+            label={submitLabel}
+            className="h-9 sm:w-auto sm:px-4"
+          />
+        </FormActions>
+      )}
+    </div>
+  );
+
+  if (summary) {
+    return (
+      <form
+        noValidate
+        onSubmit={handleSubmit((letter) => runDownload(() => onDownload(letter)))}
+        className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start"
+      >
+        {sheet}
+        <FormSummaryRail summary={summary(fieldControl)}>
+          <SubmitButton
+            isSubmitting={isSubmitting}
+            icon={Download01Icon}
+            label={submitLabel}
+            className="h-9 sm:w-auto sm:px-4 lg:w-full"
+          />
+        </FormSummaryRail>
+      </form>
+    );
+  }
+
   return (
-    <form
-      noValidate
-      onSubmit={handleSubmit((letter) => runDownload(() => onDownload(letter)))}
-      className="flex flex-col gap-6"
-    >
-      <FormRequiredNotice />
-      {children(fieldControl)}
-      <FormActions summary={summary?.(fieldControl)}>
-        <SubmitButton isSubmitting={isSubmitting} icon={Download01Icon} label={submitLabel} />
-      </FormActions>
+    <form noValidate onSubmit={handleSubmit((letter) => runDownload(() => onDownload(letter)))}>
+      {sheet}
     </form>
   );
 }

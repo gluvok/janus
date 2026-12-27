@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   hikeLetterSchema,
   type HikeLetter,
@@ -21,12 +22,13 @@ const EMPTY_HIKE: HikeValues = {
   salary: DEFAULT_SALARY,
 };
 
-export function HikeForm({ letterhead }: { letterhead: Letterhead }) {
+export function HikeForm({ letterhead, header }: { letterhead: Letterhead; header?: ReactNode }) {
   return (
     <LetterForm<HikeValues, HikeLetter>
       schema={hikeLetterSchema}
       defaultValues={EMPTY_HIKE}
       submitLabel="Download hike letter"
+      header={header}
       summary={(control) => <SalarySummary control={control} />}
       onDownload={async (letter) => {
         const { downloadHikeLetter } = await import("./pdf/download-letters");

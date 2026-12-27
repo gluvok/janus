@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/combobox";
 import { InputGroupAddon, InputGroupButton } from "@/components/ui/input-group";
 import { appIcons } from "@/lib/icons";
+import { cn } from "@/lib/utils";
 
 /** What a form field hands the picker: spread a `FormField`'s field onto it. */
 export interface SingleSelectFieldProps {
@@ -41,6 +42,7 @@ export function SingleSelectCombobox<T extends { id: number; name: string }>({
   onRetry,
   renderHint,
   contentClassName,
+  inputClassName,
   value,
   onChange,
   onBlur,
@@ -55,6 +57,7 @@ export function SingleSelectCombobox<T extends { id: number; name: string }>({
   /** Muted text at the end of an item, not searched. */
   renderHint?: (item: T) => ReactNode;
   contentClassName?: string;
+  inputClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
@@ -93,7 +96,7 @@ export function SingleSelectCombobox<T extends { id: number; name: string }>({
           onBlur?.();
         }}
         triggerIcon={ChevronsDownIcon}
-        className="h-8 w-full text-xs"
+        className={cn("h-8 w-full text-xs", inputClassName)}
       >
         <InputGroupAddon align="inline-start">
           {status === "error" ? (

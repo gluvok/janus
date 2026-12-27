@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { NuqsTestingAdapter, type UrlUpdateEvent } from "nuqs/adapters/testing";
 import { beforeEach, expect, test, vi } from "vitest";
 import { AdminPanel } from "@/app/(standalone)/admin/_components/admin-panel/admin-panel";
 import { renderWithClient } from "./helpers/query-client.tsx";
@@ -20,8 +21,18 @@ const menu = () => within(screen.getByRole("navigation", { name: "Admin tasks" }
 const open = (task: string) => fireEvent.click(menu().getByRole("button", { name: task }));
 const heading = () => screen.getByRole("heading", { level: 1 }).textContent;
 
-async function unlock() {
-  renderWithClient(<AdminPanel />);
+async function unlock({
+  searchParams = "",
+  onUrlUpdate,
+}: {
+  searchParams?: string;
+  onUrlUpdate?: (event: UrlUpdateEvent) => void;
+} = {}) {
+  renderWithClient(
+    <NuqsTestingAdapter searchParams={searchParams} onUrlUpdate={onUrlUpdate}>
+      <AdminPanel />
+    </NuqsTestingAdapter>,
+  );
   expect(screen.queryByRole("navigation")).toBeNull();
   fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: "test" } });
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
@@ -195,4 +206,35 @@ test("leaving the page is questioned only while API keys are not downloaded", as
   expect(leavingIsBlocked()).toBe(true);
   fireEvent.click(button("Download API keys"));
   expect(leavingIsBlocked()).toBe(false);
+});
+
+test("switching tasks updates ?task= and unlocks directly onto a saved task", async () => {
+  const onUrlUpdate = vi.fn();
+  await unlock({ searchParams: "?task=quote", onUrlUpdate });
+  expect(heading()).toBe("Quote");
+
+  open("Add centers");
+  await waitFor(() =>
+    expect(onUrlUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ queryString: "?task=add-centers" }),
+    ),
+  );
+});
+
+test("created credentials can be copied to the clipboard", async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, "clipboard", {
+    value: { writeText },
+    configurable: true,
+  });
+
+  await unlock();
+  await createFactory();
+  fireEvent.click(button("Copy admin username"));
+  fireEvent.click(button("Copy admin password"));
+
+  await waitFor(() => {
+    expect(writeText).toHaveBeenNthCalledWith(1, "acme");
+    expect(writeText).toHaveBeenNthCalledWith(2, "first-password");
+  });
 });

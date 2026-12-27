@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   experienceLetterSchema,
   type ExperienceLetter,
@@ -16,12 +17,19 @@ const EMPTY_EXPERIENCE: ExperienceLetter = {
   includes_conduct: false,
 };
 
-export function ExperienceForm({ letterhead }: { letterhead: Letterhead }) {
+export function ExperienceForm({
+  letterhead,
+  header,
+}: {
+  letterhead: Letterhead;
+  header?: ReactNode;
+}) {
   return (
     <LetterForm<ExperienceLetter, ExperienceLetter>
       schema={experienceLetterSchema}
       defaultValues={EMPTY_EXPERIENCE}
       submitLabel="Download experience letter"
+      header={header}
       onDownload={async (letter) => {
         const { downloadExperienceLetter } = await import("./pdf/download-letters");
         await downloadExperienceLetter(letterhead, letter);

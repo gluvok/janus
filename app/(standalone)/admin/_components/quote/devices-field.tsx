@@ -40,7 +40,7 @@ export function DevicesField({ form }: { form: UseFormReturn<Quote> }) {
           step={1}
           aria-invalid={!isValid}
           aria-describedby={`${id}-help`}
-          className="h-8 w-20 shrink-0 text-xs tabular-nums"
+          className="h-9 w-20 shrink-0 text-xs tabular-nums"
         />
         {isValid ? (
           <FieldDescription id={`${id}-help`}>

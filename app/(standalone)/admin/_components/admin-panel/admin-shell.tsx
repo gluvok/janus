@@ -1,6 +1,7 @@
 "use client";
 
-import { Activity, useEffect, useRef, useState } from "react";
+import { Activity, useEffect, useRef } from "react";
+import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { useQueryClient } from "@tanstack/react-query";
 import { Delete02Icon, SquareLock02Icon } from "@hugeicons/core-free-icons";
 import { ConfirmActionDialog } from "@/components/dialogs/confirm-action-dialog";
@@ -8,18 +9,17 @@ import { useRetainedDialog } from "@/hooks/use-retained-dialog";
 import type { AppIcon } from "@/lib/icons";
 import { queryKeys } from "@/lib/query-keys";
 import type { AddedCenters, CreatedFactory } from "@/lib/schemas/onboarding";
+import { cn } from "@/lib/utils";
 import { ReportUnsavedContext } from "../shared/unsaved-forms";
 import { LettersStep } from "../letters/letters-step";
 import { QuoteStep } from "../quote/quote-step";
 import { AddCentersStep } from "./add-centers-step";
 import { AdminNav } from "./admin-nav";
-import { ADMIN_TASK_GROUPS, FIRST_TASK, type AdminTaskId } from "./admin-tasks";
+import { ADMIN_TASK_IDS, ADMIN_TASKS, FIRST_TASK } from "./admin-tasks";
 import { CreateFactoryStep } from "./create-factory-step";
 import { CreatedStep } from "./created-step";
 import { useIsAdminCreating } from "./use-admin-create";
 import { useOneTimeResult } from "./use-one-time-result";
-
-const TASKS = ADMIN_TASK_GROUPS.flatMap((group) => group.tasks);
 
 /** An action that drops something that can't be brought back. */
 interface Discard {
@@ -38,7 +38,10 @@ const keysLost = (hasPassword: boolean) =>
 /** The unlocked panel. Every task stays mounted, so moving between them loses nothing typed. */
 export function AdminShell({ password, onLock }: { password: string; onLock: () => void }) {
   const queryClient = useQueryClient();
-  const [taskId, setTaskId] = useState<AdminTaskId>(FIRST_TASK.id);
+  const [taskId, setTaskId] = useQueryState(
+    "task",
+    parseAsStringLiteral(ADMIN_TASK_IDS).withDefault(FIRST_TASK.id),
+  );
   const created = useOneTimeResult<CreatedFactory>();
   const added = useOneTimeResult<AddedCenters>();
   const isCreating = useIsAdminCreating();
@@ -48,9 +51,15 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
   const unsavedForms = useRef(new Set<string>());
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  const task = TASKS.find(({ id }) => id === taskId) ?? FIRST_TASK;
+  const task = ADMIN_TASKS.find(({ id }) => id === taskId) ?? FIRST_TASK;
   const letterKind =
     taskId === "new-factory" || taskId === "add-centers" || taskId === "quote" ? null : taskId;
+  const taskWidth =
+    taskId === "new-factory" || taskId === "add-centers"
+      ? "max-w-2xl"
+      : taskId === "relieving" || taskId === "experience"
+        ? "max-w-4xl"
+        : "max-w-6xl";
 
   // A new view starts at its heading, for the eye and for screen readers.
   const startAtHeading = () => {
@@ -110,19 +119,26 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
   };
 
   return (
-    <div className="flex min-h-svh flex-col bg-background md:flex-row">
-      <AdminNav current={taskId} onSelect={setTaskId} canLock={!isCreating} onLock={lock} />
-      <main className="min-w-0 flex-1 px-4 pt-6 pb-8 md:px-8 md:pt-10 **:scroll-mt-28 **:scroll-mb-24 md:**:scroll-mt-6">
-        <div className="@container mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="flex min-h-svh flex-col bg-background">
+      <AdminNav
+        current={taskId}
+        onSelect={(next) => void setTaskId(next)}
+        canLock={!isCreating}
+        onLock={lock}
+      />
+      <main className="min-w-0 flex-1 px-4 pt-6 pb-10 sm:px-6 lg:px-8 lg:pt-8 **:scroll-mt-28 **:scroll-mb-24 lg:**:scroll-mt-20">
+        <div className={cn("mx-auto flex w-full flex-col gap-6", taskWidth)}>
           <div className="flex flex-col gap-1">
             <h1
               ref={headingRef}
               tabIndex={-1}
-              className="outline-none font-heading text-2xl font-bold tracking-tight"
+              className="font-heading text-2xl font-bold tracking-tight outline-none"
             >
               {letterKind ? `${task.title} letter` : task.title}
             </h1>
-            <p className="text-sm text-pretty text-muted-foreground">{task.description}</p>
+            <p className="max-w-prose text-sm text-pretty text-muted-foreground">
+              {task.description}
+            </p>
           </div>
 
           <Activity mode={taskId === "new-factory" ? "visible" : "hidden"}>

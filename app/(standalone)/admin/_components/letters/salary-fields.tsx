@@ -102,15 +102,31 @@ export function SalarySummary<T extends SalaryForm>({ control }: { control: Cont
     { label: "Take-home a month", row: structure?.takeHome },
   ];
   return (
-    <dl className="grid grid-cols-3 gap-3 sm:gap-8">
-      {figures.map(({ label, row }) => (
-        <div key={label} className="flex flex-col gap-0.5">
-          <dt className="text-xs text-muted-foreground">{label}</dt>
-          <dd className="text-sm font-semibold tabular-nums sm:text-base">
-            {row ? formatRupees(row.monthly) : "–"}
-          </dd>
-        </div>
-      ))}
+    <dl className="grid grid-cols-3 gap-3 lg:grid-cols-1 lg:gap-0 lg:divide-y lg:divide-border/80">
+      {figures.map(({ label, row }, index) => {
+        const isTakeHome = index === figures.length - 1;
+        return (
+          <div
+            key={label}
+            className={
+              isTakeHome
+                ? "flex flex-col gap-0.5 lg:pt-3"
+                : "flex flex-col gap-0.5 lg:flex-row lg:items-center lg:justify-between lg:py-2.5 lg:first:pt-0"
+            }
+          >
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd
+              className={
+                isTakeHome
+                  ? "font-heading text-sm font-bold tabular-nums text-foreground sm:text-base lg:text-xl"
+                  : "text-sm font-semibold tabular-nums text-foreground sm:text-base lg:text-xs lg:font-medium"
+              }
+            >
+              {row ? formatRupees(row.monthly) : "–"}
+            </dd>
+          </div>
+        );
+      })}
     </dl>
   );
 }

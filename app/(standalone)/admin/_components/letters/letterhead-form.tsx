@@ -46,46 +46,54 @@ export function LetterheadForm({
   };
 
   return (
-    <form noValidate onSubmit={handleSubmit(save)} className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h2 className="font-heading font-semibold tracking-tight">Company details</h2>
-        <p className="text-xs text-muted-foreground">
-          They print on every letter and are saved in this browser only.
-        </p>
+    <form
+      noValidate
+      onSubmit={handleSubmit(save)}
+      className="@container w-full max-w-4xl rounded-xl border border-border/80 bg-card"
+    >
+      <div className="flex flex-col gap-6 p-5 sm:p-6">
+        <div className="flex flex-col gap-1">
+          <h2 className="font-heading text-base font-semibold tracking-tight text-foreground">
+            Company details
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            They print on every letter and are saved in this browser only.
+          </p>
+        </div>
+        <FormRequiredNotice />
+        <FormSection title="Company">
+          <TextField
+            control={control}
+            name="company_name"
+            label="Registered name"
+            placeholder="As on the registration certificate"
+          />
+          <TextField control={control} name="office_address" label="Registered office address" />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <TextField control={control} name="phone" label="Phone" type="tel" />
+            <TextField control={control} name="email" label="Email" type="email" />
+            <TextField
+              control={control}
+              name="cin"
+              label="CIN"
+              required={false}
+              description="A registered company must print it."
+            />
+            <TextField control={control} name="website" label="Website" required={false} />
+          </div>
+        </FormSection>
+        <FormSection title="Signatory">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <TextField control={control} name="signatory_name" label="Name" />
+            <TextField
+              control={control}
+              name="signatory_title"
+              label="Job title"
+              placeholder="e.g. Director"
+            />
+          </div>
+        </FormSection>
       </div>
-      <FormRequiredNotice />
-      <FormSection title="Company">
-        <TextField
-          control={control}
-          name="company_name"
-          label="Registered name"
-          placeholder="As on the registration certificate"
-        />
-        <TextField control={control} name="office_address" label="Registered office address" />
-        <div className="grid gap-3 sm:grid-cols-2">
-          <TextField control={control} name="phone" label="Phone" type="tel" />
-          <TextField control={control} name="email" label="Email" type="email" />
-          <TextField
-            control={control}
-            name="cin"
-            label="CIN"
-            required={false}
-            description="A registered company must print it."
-          />
-          <TextField control={control} name="website" label="Website" required={false} />
-        </div>
-      </FormSection>
-      <FormSection title="Signatory">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <TextField control={control} name="signatory_name" label="Name" />
-          <TextField
-            control={control}
-            name="signatory_title"
-            label="Job title"
-            placeholder="e.g. Director"
-          />
-        </div>
-      </FormSection>
       <FormActions>
         {onCancel && (
           <Button
@@ -95,12 +103,17 @@ export function LetterheadForm({
               clearUnsaved();
               onCancel();
             }}
-            className="h-8 text-xs"
+            className="h-9 px-3 text-xs font-medium cursor-pointer"
           >
             Cancel
           </Button>
         )}
-        <SubmitButton isSubmitting={false} icon={FloppyDiskIcon} label="Save company details" />
+        <SubmitButton
+          isSubmitting={false}
+          icon={FloppyDiskIcon}
+          label="Save company details"
+          className="h-9 sm:w-auto sm:px-4"
+        />
       </FormActions>
     </form>
   );

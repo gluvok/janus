@@ -34,7 +34,7 @@ export function TextField<T extends FieldValues>({
           type={type}
           placeholder={placeholder}
           autoComplete="off"
-          className="h-8 text-xs"
+          className="h-9 text-xs"
         />
       )}
     </FormField>
@@ -67,7 +67,7 @@ export function NumberField<T extends FieldValues>({
           step={step}
           inputMode={inputMode}
           placeholder={placeholder}
-          className="h-8 text-xs tabular-nums"
+          className="h-9 text-xs tabular-nums"
         />
       )}
     </FormField>

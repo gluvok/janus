@@ -42,6 +42,24 @@ export function LettersStep({
 
   if (!letterhead) return <LetterheadForm letterhead={null} onSave={save} />;
 
+  const letterheadBar = (
+    <div className="flex items-center justify-between gap-3 rounded-t-xl border-b border-border/80 bg-muted/35 px-5 py-3 text-xs sm:px-6">
+      <p className="min-w-0 wrap-anywhere text-muted-foreground">
+        From <span className="font-medium text-foreground">{letterhead.company_name}</span>, signed
+        by <span className="font-medium text-foreground">{letterhead.signatory_name}</span>
+      </p>
+      <Button
+        type="button"
+        variant="outline"
+        size="lg"
+        onClick={() => editDetails(true)}
+        className="h-8 shrink-0 px-2.5 text-xs font-medium cursor-pointer"
+      >
+        Edit details
+      </Button>
+    </div>
+  );
+
   return (
     <>
       {isEditing && (
@@ -49,24 +67,12 @@ export function LettersStep({
       )}
       {/* Hidden and not unmounted, so a half-filled letter survives an edit of the details. */}
       <Activity mode={isEditing ? "hidden" : "visible"}>
-        <div className="flex flex-col gap-6">
-          <div className="flex items-center justify-between gap-3 text-xs">
-            <p className="min-w-0 wrap-anywhere text-muted-foreground">
-              From <span className="font-medium text-foreground">{letterhead.company_name}</span>,
-              signed by{" "}
-              <span className="font-medium text-foreground">{letterhead.signatory_name}</span>
-            </p>
-            <Button type="button" variant="outline" size="sm" onClick={() => editDetails(true)}>
-              Edit details
-            </Button>
-          </div>
-          {/* Every form stays mounted, so looking at another letter doesn't clear this one. */}
-          {LETTERS.map((letter) => (
-            <Activity key={letter.kind} mode={letter.kind === kind ? "visible" : "hidden"}>
-              <letter.Form letterhead={letterhead} />
-            </Activity>
-          ))}
-        </div>
+        {/* Every form stays mounted, so looking at another letter doesn't clear this one. */}
+        {LETTERS.map((letter) => (
+          <Activity key={letter.kind} mode={letter.kind === kind ? "visible" : "hidden"}>
+            <letter.Form letterhead={letterhead} header={letterheadBar} />
+          </Activity>
+        ))}
       </Activity>
     </>
   );

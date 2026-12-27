@@ -12,7 +12,7 @@ import { NumberField, TextField } from "../shared/form-fields";
 /** NaN shows as an empty price, so a forgotten one is an error instead of ₹0. */
 const EMPTY_ITEM: QuoteItem = { description: "", quantity: 1, unit_price: Number.NaN };
 
-const COLUMNS = "@xl:grid-cols-[minmax(0,1fr)_4.5rem_7rem_7.5rem_2rem]";
+const COLUMNS = "@xl:grid-cols-[minmax(0,1fr)_4.5rem_7rem_7.5rem_2.25rem]";
 /** Once the list is wide enough, the column headings name the fields, and the labels stay for screen readers. */
 const HIDE_LABEL = "@xl:[&>label]:sr-only";
 
@@ -22,8 +22,8 @@ function ItemAmount({ control, index }: { control: Control<Quote>; index: number
     name: [`items.${index}.quantity`, `items.${index}.unit_price`],
   });
   return (
-    <span className="self-center text-xs tabular-nums @xl:flex @xl:h-8 @xl:items-center @xl:justify-end @xl:self-start">
-      <span className="text-muted-foreground @xl:sr-only">Amount </span>
+    <span className="self-center text-xs font-medium tabular-nums @xl:flex @xl:h-9 @xl:items-center @xl:justify-end @xl:self-start">
+      <span className="font-normal text-muted-foreground @xl:sr-only">Amount </span>
       {formatPaise(itemAmount({ quantity: quantity || 0, unit_price: unitPrice || 0 }))}
     </span>
   );
@@ -83,7 +83,7 @@ export function QuoteItemsFields({ control }: { control: Control<Quote> }) {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon-lg"
                   onClick={() => {
                     // The focused button goes with its row. Removed first, since a full list
                     // keeps "Add item" disabled.
@@ -91,9 +91,9 @@ export function QuoteItemsFields({ control }: { control: Control<Quote> }) {
                     addButtonRef.current?.focus();
                   }}
                   aria-label={`Remove item ${index + 1}`}
-                  className="size-8 justify-self-end text-muted-foreground hover:text-destructive"
+                  className="size-9 justify-self-end text-muted-foreground hover:text-destructive cursor-pointer"
                 >
-                  <HugeiconsIcon icon={Delete02Icon} className="size-3.5" />
+                  <HugeiconsIcon icon={Delete02Icon} className="size-3.5" aria-hidden="true" />
                 </Button>
               )}
             </div>
@@ -104,12 +104,12 @@ export function QuoteItemsFields({ control }: { control: Control<Quote> }) {
         ref={addButtonRef}
         type="button"
         variant="outline"
-        size="sm"
+        size="lg"
         onClick={() => append(EMPTY_ITEM)}
         disabled={fields.length >= MAX_QUOTE_ITEMS}
-        className="mt-2 self-start"
+        className="mt-3 h-9 self-start px-3 text-xs cursor-pointer"
       >
-        <HugeiconsIcon icon={PlusSignIcon} data-icon="inline-start" />
+        <HugeiconsIcon icon={PlusSignIcon} data-icon="inline-start" aria-hidden="true" />
         Add item
       </Button>
     </div>

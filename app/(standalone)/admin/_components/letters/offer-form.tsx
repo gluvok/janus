@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   offerLetterSchema,
   type Letterhead,
@@ -25,12 +26,13 @@ const EMPTY_OFFER: OfferValues = {
   salary: DEFAULT_SALARY,
 };
 
-export function OfferForm({ letterhead }: { letterhead: Letterhead }) {
+export function OfferForm({ letterhead, header }: { letterhead: Letterhead; header?: ReactNode }) {
   return (
     <LetterForm<OfferValues, OfferLetter>
       schema={offerLetterSchema}
       defaultValues={EMPTY_OFFER}
       submitLabel="Download offer letter"
+      header={header}
       summary={(control) => <SalarySummary control={control} />}
       onDownload={async (letter) => {
         const { downloadOfferLetter } = await import("./pdf/download-letters");

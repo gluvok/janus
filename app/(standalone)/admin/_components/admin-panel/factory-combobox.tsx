@@ -24,6 +24,7 @@ export function FactoryCombobox({
       renderHint={(factory) => countOf(factory.center_count, "center")}
       // Wider than the input when needed, so factory names aren't cut off.
       contentClassName="w-auto max-w-80"
+      inputClassName="h-9"
     />
   );
 }

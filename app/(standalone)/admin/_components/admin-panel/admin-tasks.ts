@@ -62,3 +62,7 @@ export const ADMIN_TASK_GROUPS: Array<{ label: string; tasks: AdminTask[] }> = [
     ],
   },
 ];
+
+export const ADMIN_TASKS: AdminTask[] = ADMIN_TASK_GROUPS.flatMap((group) => group.tasks);
+
+export const ADMIN_TASK_IDS: AdminTaskId[] = ADMIN_TASKS.map((task) => task.id);

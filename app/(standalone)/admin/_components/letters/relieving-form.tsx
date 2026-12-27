@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   relievingLetterSchema,
   type Letterhead,
@@ -15,12 +16,19 @@ const EMPTY_RELIEVING: RelievingLetter = {
   is_handover_complete: false,
 };
 
-export function RelievingForm({ letterhead }: { letterhead: Letterhead }) {
+export function RelievingForm({
+  letterhead,
+  header,
+}: {
+  letterhead: Letterhead;
+  header?: ReactNode;
+}) {
   return (
     <LetterForm<RelievingLetter, RelievingLetter>
       schema={relievingLetterSchema}
       defaultValues={EMPTY_RELIEVING}
       submitLabel="Download relieving letter"
+      header={header}
       onDownload={async (letter) => {
         const { downloadRelievingLetter } = await import("./pdf/download-letters");
         await downloadRelievingLetter(letterhead, letter);
