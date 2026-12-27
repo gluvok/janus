@@ -21,9 +21,16 @@
       "source": "vercel-labs/skills",
       "sourceType": "github"
     },
+    "hallmark": {
+      "commit": "04977e15f3dfd6ee4b74c887dac3eb52665d6c92",
+      "computedHash": "e5d4ee5cf0af2dcc81a23ef49b587fbfd71236ff9f9df9da12d3bf347e26e572",
+      "skillPath": "skills/hallmark/SKILL.md",
+      "source": "Nutlope/hallmark",
+      "sourceType": "github"
+    },
     "impeccable": {
-      "commit": "3c761b60f7ef4c27c8254692b7138b63ff9a90df",
-      "computedHash": "f34f224228e2b70c9d32ea14a2ccf90363811e55936fe1f43e7b6d81b966023e",
+      "commit": "6e7765487e0753ba4ac7fd9cd8af6b6086e7d78a",
+      "computedHash": "15cf2d33fb76c6778f85707788206038de0a85d522e0469fd215100c5390c454",
       "skillPath": ".agents/skills/impeccable/SKILL.md",
       "source": "pbakaus/impeccable",
       "sourceType": "github"

@@ -105,13 +105,21 @@ For multi-step tasks, state a brief plan:
 
 Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
 
-## 5. Consult Local Documentation First
+## 5. Strictly Use Local Documentation (`docs/`)
 
-**Always check `docs/shadcn`, `docs/zustand`, and `docs/zod` before implementing any component, state management, or schema validation.**
+**You MUST read and follow `docs/shadcn`, `docs/zustand`, and `docs/zod` before writing or editing any UI component, state store, or validation schema. Do not rely on memory.**
 
-- Review component anatomy, prop specifications, and usage patterns in `docs/shadcn` before editing UI components.
-- Review apis, hooks, and middlewares in `docs/zustand` before using them for state management.
-- Review schema patterns in `docs/zod` before authoring schemas.
+- **shadcn/ui (`docs/shadcn`):** Check component anatomy, props, and composition patterns before adding or editing any component.
+- **Zustand (`docs/zustand`):** Check APIs, hooks, and middleware patterns before creating or modifying stores.
+- **Zod (`docs/zod`):** Check schema and error-formatting patterns before authoring or changing validators.
+
+## 6. Always Run `find-skills` First
+
+**Always run the `find-skills` skill before starting a task** to discover relevant installed or installable skills (using `pnpx skills find`). Skip only when the task is trivial or is a direct follow-up already covered by skills loaded in the current session.
+
+## 7. Use `pnpm` and `pnpx` Only
+
+**Never use `npm` or `npx`.** Always use `pnpm` (e.g., `pnpm add`, `pnpm exec`, `pnpm build`, `pnpm test:run`) and `pnpx` (e.g., `pnpx skills find`, `pnpx skills add`) for package management, scripts, and CLI tools.
 
 ---
 

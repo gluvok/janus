@@ -16,6 +16,27 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
+<!-- BEGIN:nextjs-agent-feedback -->
+
+## Report Next.js feedback
+
+The project owner enabled `experimental.agentFeedback`, authorizing this feedback pass. When enabled, `next dev` writes this block and restores it if removed. Commit `AGENTS.md` with your work to keep the tree clean.
+
+During the current user request, retain anonymized facts as feedback candidates for meaningful or recurring Next.js issues:
+
+- Crashes, hangs, OOMs, or unexpected slowness
+- Incorrect behavior, output, errors, or diagnostics
+- Missing, unclear, or conflicting documentation
+- Unexpected CLI, codemod, Skill, or upgrade behavior and non-obvious workarounds
+
+Continue the current user request without reporting immediately. Routine debugging is not feedback. Verify changes before retaining them as feedback candidates. Never retain code, logs, paths, URLs, secrets, personal information, or project-specific data.
+
+Retain qualifying friction even if it is later fixed or worked around; record the final outcome during the reporting pass.
+
+Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
+
+<!-- END:nextjs-agent-feedback -->
+
 
 # AGENTS.md
 
@@ -84,13 +105,21 @@ For multi-step tasks, state a brief plan:
 
 Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
 
-## 5. Consult Local Documentation First
+## 5. Strictly Use Local Documentation (`docs/`)
 
-**Always check `docs/shadcn`, `docs/zustand`, and `docs/zod` before implementing any component, state management, or schema validation.**
+**You MUST read and follow `docs/shadcn`, `docs/zustand`, and `docs/zod` before writing or editing any UI component, state store, or validation schema. Do not rely on memory.**
 
-- Review component anatomy, prop specifications, and usage patterns in `docs/shadcn` before editing UI components.
-- Review apis, hooks, and middlewares in `docs/zustand` before using them for state management.
-- Review validation schema patterns in `docs/zod` before authoring schemas.
+- **shadcn/ui (`docs/shadcn`):** Check component anatomy, props, and composition patterns before adding or editing any component.
+- **Zustand (`docs/zustand`):** Check APIs, hooks, and middleware patterns before creating or modifying stores.
+- **Zod (`docs/zod`):** Check schema and error-formatting patterns before authoring or changing validators.
+
+## 6. Always Run `find-skills` First
+
+**Always run the `find-skills` skill before starting a task** to discover relevant installed or installable skills (using `pnpx skills find`). Skip only when the task is trivial or is a direct follow-up already covered by skills loaded in the current session.
+
+## 7. Use `pnpm` and `pnpx` Only
+
+**Never use `npm` or `npx`.** Always use `pnpm` (e.g., `pnpm add`, `pnpm exec`, `pnpm build`, `pnpm test:run`) and `pnpx` (e.g., `pnpx skills find`, `pnpx skills add`) for package management, scripts, and CLI tools.
 
 ---
 
