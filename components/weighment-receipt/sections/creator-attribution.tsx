@@ -15,7 +15,7 @@ export function CreatorAttribution({
     <div
       className={cn(
         "flex flex-col gap-0.5 min-w-0",
-        withDivider && "mt-1.5 pt-1.5 border-t border-paper-line/80",
+        withDivider && "mt-1 pt-1 border-t border-paper-line/80",
       )}
     >
       <div className="flex items-center justify-between gap-1.5 min-w-0">

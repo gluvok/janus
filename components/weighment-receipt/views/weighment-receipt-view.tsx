@@ -6,6 +6,7 @@ import type { OperationalMode } from "@/lib/rbac";
 import { ReceiptContinuationHeader } from "../sections/continuation-header";
 import { ReceiptDirectionBadge, ReceiptModeBadge } from "../sections/badges";
 import { ReceiptHeader } from "../sections/header";
+import { ReceiptLedger } from "../sections/section";
 import { ReceiptTransitDetails } from "../sections/transit-details";
 import { WeighmentReceiptWeights } from "../sections/weights";
 import { CommonReceiptLayout } from "./receipt-layout";
@@ -55,10 +56,10 @@ export function WeighmentReceiptView({
         />
       }
       summarySections={
-        <>
+        <ReceiptLedger>
           <ReceiptTransitDetails weighment={weighment} />
           <WeighmentReceiptWeights weighment={weighment} />
-        </>
+        </ReceiptLedger>
       }
       photosHeading="Transit Evidence"
     />

@@ -9,7 +9,7 @@ import { ReceiptModeBadge } from "../sections/badges";
 import { ReceiptHeader } from "../sections/header";
 import { EntryReceiptDetails } from "../sections/entry-details";
 import { EntryReceiptPairing } from "../sections/entry-pairing";
-import { EntryReceiptWeight } from "../sections/weights";
+import { ReceiptLedger } from "../sections/section";
 import { CommonReceiptLayout } from "./receipt-layout";
 
 interface EntryReceiptViewProps {
@@ -27,10 +27,8 @@ export function EntryReceiptView({
   printedBy,
   printedAt,
 }: EntryReceiptViewProps) {
-  const allPhotos: PhotoItem[] = entry.images.map((url) => ({
-    url,
-    direction: entry.type === "void" ? undefined : entry.type,
-  }));
+  // Direction is already shown in the weight column, so entry photos omit overlay badges.
+  const allPhotos: PhotoItem[] = entry.images.map((url) => ({ url }));
 
   return (
     <CommonReceiptLayout
@@ -57,11 +55,10 @@ export function EntryReceiptView({
         />
       }
       summarySections={
-        <>
+        <ReceiptLedger>
           <EntryReceiptDetails entry={entry} />
-          <EntryReceiptWeight weight={entry.weight} type={entry.type} />
           <EntryReceiptPairing entry={entry} />
-        </>
+        </ReceiptLedger>
       }
       photosHeading="Scale Capture Evidence"
     />

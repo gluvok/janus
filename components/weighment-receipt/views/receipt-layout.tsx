@@ -41,8 +41,8 @@ export function CommonReceiptLayout({
   summarySections,
   photosHeading,
 }: CommonReceiptLayoutProps) {
-  // How many photos fit on the first page, under the slip's details, and on each later one.
-  const [firstPage, laterPages] = factory.receipt_images_per_row === 1 ? [1, 2] : [4, 6];
+  // How many photos fit on the first page, under the compact ledger, and on each later one.
+  const [firstPage, laterPages] = factory.receipt_images_per_row === 1 ? [2, 2] : [6, 8];
   const photoPages = partitionPhotos(photos, firstPage, laterPages);
   const totalPages = photoPages.length;
 
@@ -53,7 +53,7 @@ export function CommonReceiptLayout({
         const currentStartIndex = isFirstPage ? 0 : firstPage + (pageIdx - 1) * laterPages;
 
         return (
-          <ReceiptPage key={`receipt-page-${pageIdx + 1}`}>
+          <ReceiptPage key={`receipt-page-${pageIdx + 1}`} compact>
             {isFirstPage ? (
               <>
                 {header}
@@ -68,6 +68,7 @@ export function CommonReceiptLayout({
               totalPhotosCount={photos.length}
               startIndex={currentStartIndex}
               heading={photosHeading}
+              isFirstPage={isFirstPage}
             />
 
             <ReceiptPageFooter

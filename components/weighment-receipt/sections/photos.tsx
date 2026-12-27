@@ -10,6 +10,7 @@ interface ReceiptPhotosProps {
   totalPhotosCount: number;
   startIndex: number;
   heading: string;
+  isFirstPage: boolean;
 }
 
 export function ReceiptPhotos({
@@ -18,6 +19,7 @@ export function ReceiptPhotos({
   totalPhotosCount,
   startIndex,
   heading,
+  isFirstPage,
 }: ReceiptPhotosProps) {
   if (photos.length === 0) {
     return null;
@@ -26,13 +28,13 @@ export function ReceiptPhotos({
   const isSingleColumn = imagesPerRow === 1;
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-2">
       <span className="flex items-center gap-1.5 font-heading text-xs font-bold text-paper-ink">
         <ReceiptIcon icon={Camera01Icon} color="#4a6741" className="size-3.5" />
         {heading} ({totalPhotosCount})
       </span>
 
-      <div className={cn("grid gap-3", isSingleColumn ? "grid-cols-1" : "grid-cols-2")}>
+      <div className={cn("grid gap-2.5", isSingleColumn ? "grid-cols-1" : "grid-cols-2")}>
         {photos.map((photo, idx) => {
           const photoNumber = startIndex + idx + 1;
 
@@ -40,9 +42,10 @@ export function ReceiptPhotos({
             <div
               key={`${photo.url}-${idx}`}
               className={cn(
-                "group relative aspect-video rounded-lg overflow-hidden bg-paper flex flex-col border border-paper-line",
-                // A full-width 16:9 photo is too tall for two to fit a page, so cap the height.
-                isSingleColumn && "h-72 justify-self-center",
+                "group relative w-full rounded-md overflow-hidden bg-paper border border-paper-edge",
+                // On page 1, two full-width 16:9 photos (849px) slightly exceed the ledger's
+                // remaining height; capping at 388px keeps both edge-to-edge on one page.
+                isSingleColumn ? (isFirstPage ? "h-[388px]" : "aspect-video") : "aspect-video",
               )}
             >
               {/* oxlint-disable-next-line nextjs/no-img-element -- html2canvas captures plain DOM images; next/image's lazy, optimized output would not render into the PDF */}

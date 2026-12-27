@@ -1,5 +1,4 @@
 import { Building02Icon, Clock01Icon } from "@hugeicons/core-free-icons";
-import { appIcons } from "@/lib/icons";
 import { DIRECTION_META } from "@/lib/record-types";
 import { formatDateTime } from "@/lib/utils";
 import type { Weighment } from "@/lib/schemas/weighments";
@@ -44,8 +43,6 @@ function ScaleLocationColumn({
 export function ReceiptTransitDetails({ weighment }: { weighment: Weighment }) {
   return (
     <ReceiptDetailsFrame
-      title="Vehicle and Transit"
-      icon={appIcons.weighments}
       vehicleNumber={weighment.vehicle_number}
       referenceLabel={
         <>

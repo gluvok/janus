@@ -19,12 +19,11 @@ export function ReceiptContinuationHeader({
   subtitle,
 }: ReceiptContinuationHeaderProps) {
   return (
-    <div className="flex items-center justify-between border-b border-paper-line pb-3">
+    <div className="flex items-center justify-between border-b border-paper-line pb-2">
       <div className="flex items-center gap-2 min-w-0">
         <ReceiptBranding factoryName={factory.name} compact />
-        <span className="text-2xs font-heading font-medium text-paper-muted shrink-0 flex items-center gap-1.5">
-          <span className="text-paper-dot">&bull;</span>
-          <span>{subtitle}</span>
+        <span className="border-l border-paper-line pl-2 text-2xs font-heading font-medium text-paper-muted shrink-0">
+          {subtitle}
         </span>
       </div>
       <div className="flex items-center gap-2 text-right shrink-0">

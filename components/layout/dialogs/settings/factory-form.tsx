@@ -21,13 +21,13 @@ const RECEIPT_IMAGE_OPTIONS = [
   {
     value: 1,
     label: "1 per row",
-    description: "Large photos, up to 2 per page",
+    description: "Full-width photos, 2 per page",
     icon: Image01Icon,
   },
   {
     value: 2,
     label: "2 per row (Default)",
-    description: "Smaller photos, up to 6 per page",
+    description: "Smaller photos, up to 8 per page",
     icon: Layout2ColumnIcon,
   },
 ] as const;
