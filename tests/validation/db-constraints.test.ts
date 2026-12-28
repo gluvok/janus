@@ -34,7 +34,11 @@ test("center, user and factory names take 3-50 characters after trimming", () =>
     assert.equal(factorySchema.parse({ ...baseFactory, name: candidate }).name, trimmed);
     assert.equal(updateFactorySchema.parse({ name: candidate }).name, trimmed);
     assert.equal(
-      factoryFormSchema.parse({ name: candidate, receipt_images_per_row: 2 }).name,
+      factoryFormSchema.parse({
+        name: candidate,
+        email: "factory@example.com",
+        receipt_images_per_row: 2,
+      }).name,
       trimmed,
     );
   }
@@ -47,7 +51,13 @@ test("center, user and factory names take 3-50 characters after trimming", () =>
     assert.ok(!nameSchema.safeParse(candidate).success, `nameSchema rejected ${candidate}`);
     assert.ok(!factorySchema.safeParse({ ...baseFactory, name: candidate }).success);
     assert.ok(!updateFactorySchema.safeParse({ name: candidate }).success);
-    assert.ok(!factoryFormSchema.safeParse({ name: candidate, receipt_images_per_row: 2 }).success);
+    assert.ok(
+      !factoryFormSchema.safeParse({
+        name: candidate,
+        email: "factory@example.com",
+        receipt_images_per_row: 2,
+      }).success,
+    );
   }
 });
 

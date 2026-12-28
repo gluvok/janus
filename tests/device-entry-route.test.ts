@@ -4,8 +4,10 @@ import { supabase } from "../lib/supabase.ts";
 import { freshIp } from "./helpers/requests.ts";
 
 const send = vi.hoisted(() => vi.fn());
+const scheduleEntryCreatedEmail = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/supabase", () => ({ supabase: { rpc: vi.fn() } }));
+vi.mock("@/lib/email/notifications", () => ({ scheduleEntryCreatedEmail }));
 vi.mock("@/lib/api/r2", () => ({
   r2: { send },
   R2_BUCKET: "mesto-photos",
@@ -55,6 +57,7 @@ const deletes = () => sent().filter((command) => command instanceof DeleteObject
 
 beforeEach(() => {
   send.mockReset().mockResolvedValue({});
+  scheduleEntryCreatedEmail.mockReset();
   vi.mocked(supabase.rpc).mockReset();
 });
 
@@ -73,6 +76,12 @@ test("a new reading is saved for the device's own center and keeps its photo", a
     }),
   );
   expect(deletes()).toHaveLength(0);
+  expect(scheduleEntryCreatedEmail).toHaveBeenCalledWith({
+    factoryId: 7,
+    mode: "automatic",
+    entryId: 901,
+    weighmentId: null,
+  });
 });
 
 test("a replayed reading returns 200 without uploading or deleting photos", async () => {
@@ -83,6 +92,7 @@ test("a replayed reading returns 200 without uploading or deleting photos", asyn
   expect(res.status).toBe(200);
   expect(uploads()).toHaveLength(0);
   expect(deletes()).toHaveLength(0);
+  expect(scheduleEntryCreatedEmail).not.toHaveBeenCalled();
   expect(supabase.rpc).toHaveBeenCalledTimes(1);
   expect(supabase.rpc).toHaveBeenCalledWith("automatic_entry_replay", {
     p_idempotency_key: KEY,
@@ -105,6 +115,7 @@ test("a concurrent replay removes only the photo it uploaded again", async () =>
   const res = await postEntry({ "idempotency-key": KEY });
 
   expect(res.status).toBe(200);
+  expect(scheduleEntryCreatedEmail).not.toHaveBeenCalled();
   expect(deletes()).toHaveLength(1);
   expect(deletes()[0].input.Delete?.Objects).toEqual([{ Key: uploads()[0].input.Key }]);
 });

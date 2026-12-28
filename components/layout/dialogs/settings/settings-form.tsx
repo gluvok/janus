@@ -38,6 +38,7 @@ export function SettingsForm({
     resolver: zodResolver(factoryFormSchema),
     defaultValues: {
       name: factory.name,
+      email: factory.email ?? "",
       receipt_images_per_row: factory.receipt_images_per_row,
     },
   });

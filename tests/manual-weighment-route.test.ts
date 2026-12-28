@@ -1,10 +1,13 @@
-import { expect, test, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { getAuthSession } from "../lib/auth/index.ts";
 import { supabase } from "../lib/supabase.ts";
 import { freshIp } from "./helpers/requests.ts";
 import { sampleFactory, sampleUser } from "./validation/fixtures.ts";
 
+const scheduleManualWeighmentEmail = vi.hoisted(() => vi.fn());
+
 vi.mock("@/lib/supabase", () => ({ supabase: { rpc: vi.fn() } }));
+vi.mock("@/lib/email/notifications", () => ({ scheduleManualWeighmentEmail }));
 vi.mock("@/lib/api/r2", () => ({
   r2: { send: async () => ({}) },
   R2_BUCKET: "mesto-photos",
@@ -40,6 +43,10 @@ function postWeighment() {
   );
 }
 
+beforeEach(() => {
+  scheduleManualWeighmentEmail.mockReset();
+});
+
 test("a weighment sent again within a minute is a 409", async () => {
   vi.mocked(getAuthSession).mockResolvedValue({ user: sampleUser, factory: sampleFactory });
   vi.mocked(supabase.rpc).mockResolvedValueOnce({
@@ -51,7 +58,24 @@ test("a weighment sent again within a minute is a 409", async () => {
 
   expect(supabase.rpc).toHaveBeenCalledWith("create_manual_weighment", expect.anything());
   expect(res.status).toBe(409);
+  expect(scheduleManualWeighmentEmail).not.toHaveBeenCalled();
   expect((await res.json()).error).toBe(
     "This weighment was already recorded a moment ago. Refresh the table to see it.",
   );
+});
+
+test("a recorded manual weighment schedules an email notification", async () => {
+  vi.mocked(getAuthSession).mockResolvedValue({ user: sampleUser, factory: sampleFactory });
+  vi.mocked(supabase.rpc).mockResolvedValueOnce({
+    data: { weighment_id: 55, in_entry_id: 1, out_entry_id: 2 },
+    error: null,
+  } as never);
+
+  const res = await postWeighment();
+
+  expect(res.status).toBe(201);
+  expect(scheduleManualWeighmentEmail).toHaveBeenCalledWith({
+    factory: sampleFactory,
+    weighmentId: 55,
+  });
 });

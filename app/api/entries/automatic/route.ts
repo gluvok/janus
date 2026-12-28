@@ -6,6 +6,7 @@ import { handleDeviceApiRoute } from "@/lib/api/key-route-handlers";
 import { plateCorrectionLimiter, tableReadLimiters } from "@/lib/rate-limit";
 import { handleAutomaticPlateCorrection } from "@/lib/api/plate-correction";
 import { getFormFiles, removeEntryImages, withUploadedImages } from "@/lib/api/entry-images";
+import { scheduleEntryCreatedEmail } from "@/lib/email/notifications";
 import { supabase } from "@/lib/supabase";
 import { postAutomaticEntrySchema, type EntryType } from "@/lib/schemas/entries";
 import { idempotencyKeySchema } from "@/lib/validation/helpers";
@@ -77,6 +78,13 @@ export const POST = handleDeviceApiRoute(async (request: Request, center) => {
     };
     if (!created) {
       await removeEntryImages(imageUrls); // a replay keeps the photos stored with the first request
+    } else {
+      scheduleEntryCreatedEmail({
+        factoryId: center.factory_id,
+        mode: "automatic",
+        entryId: entry.entry_id,
+        weighmentId: entry.weighment_id,
+      });
     }
 
     return NextResponse.json(

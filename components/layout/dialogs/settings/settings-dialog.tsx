@@ -12,7 +12,7 @@ import { SettingsForm } from "./settings-form";
  * width, plus the 8px of the inset that keeps focus rings unclipped. Longer content, such as a
  * save error, scrolls inside it.
  */
-const BODY_CLASS = "-m-1 flex h-[612px] flex-col overflow-y-auto p-1 sm:h-[481px]";
+const BODY_CLASS = "-m-1 flex h-[692px] flex-col overflow-y-auto p-1 sm:h-[481px]";
 
 interface SettingsDialogProps {
   open: boolean;

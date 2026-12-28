@@ -12,6 +12,7 @@ import {
   Image01Icon,
   ImagesIcon,
   Layout2ColumnIcon,
+  Mail01Icon,
   TextFontIcon,
 } from "@hugeicons/core-free-icons";
 import { cn, formatDateTime } from "@/lib/utils";
@@ -41,22 +42,43 @@ interface FactoryFormProps {
 export function FactoryForm({ factory, control, readOnly = false }: FactoryFormProps) {
   return (
     <div className="flex flex-col gap-5">
-      <FormField
-        control={control}
-        name="name"
-        label="Factory Name"
-        icon={TextFontIcon}
-        description="Shown on Home and on receipts."
-      >
-        {(field) => (
-          <Input
-            {...field}
-            placeholder="Enter factory name…"
-            disabled={readOnly}
-            className="h-8 w-full text-xs"
-          />
-        )}
-      </FormField>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <FormField
+          control={control}
+          name="name"
+          label="Factory Name"
+          icon={TextFontIcon}
+          description="Shown on Home and on receipts."
+        >
+          {(field) => (
+            <Input
+              {...field}
+              placeholder="Enter factory name…"
+              disabled={readOnly}
+              className="h-8 w-full text-xs"
+            />
+          )}
+        </FormField>
+
+        <FormField
+          control={control}
+          name="email"
+          label="Email"
+          icon={Mail01Icon}
+          description="Used for facility slip notifications."
+        >
+          {(field) => (
+            <Input
+              {...field}
+              type="email"
+              placeholder="alerts@example.com"
+              disabled={readOnly}
+              autoComplete="off"
+              className="h-8 w-full text-xs"
+            />
+          )}
+        </FormField>
+      </div>
 
       <FormField
         control={control}

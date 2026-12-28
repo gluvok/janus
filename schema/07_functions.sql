@@ -398,7 +398,8 @@ CREATE OR REPLACE FUNCTION create_factory(
   p_admin_username text,
   p_admin_name text,
   p_admin_password_hash text,
-  p_centers jsonb
+  p_centers jsonb,
+  p_email text DEFAULT NULL
 )
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -408,8 +409,8 @@ AS $$
 DECLARE
   v_factory_id int;
 BEGIN
-  INSERT INTO public.factories (name, api_key_hash)
-  VALUES (p_name, p_api_key_hash)
+  INSERT INTO public.factories (name, email, api_key_hash)
+  VALUES (p_name, NULLIF(lower(btrim(p_email)), ''), p_api_key_hash)
   RETURNING id INTO v_factory_id;
 
   INSERT INTO public.users (factory_id, username, name, role, password_hash)
@@ -1150,8 +1151,8 @@ GRANT EXECUTE ON FUNCTION public.void_automatic_weighment(int, int, int, text) T
 REVOKE ALL ON FUNCTION public.void_manual_weighment(int, int, int, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.void_manual_weighment(int, int, int, text) TO service_role;
 
-REVOKE ALL ON FUNCTION public.create_factory(text, text, text, text, text, jsonb) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.create_factory(text, text, text, text, text, jsonb) TO service_role;
+REVOKE ALL ON FUNCTION public.create_factory(text, text, text, text, text, jsonb, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.create_factory(text, text, text, text, text, jsonb, text) TO service_role;
 
 REVOKE ALL ON FUNCTION public.delete_expired_sessions() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.delete_expired_sessions() TO service_role;

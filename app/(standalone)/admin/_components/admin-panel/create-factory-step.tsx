@@ -40,7 +40,7 @@ export function CreateFactoryStep({
     formState: { isSubmitting },
   } = useForm({
     resolver: zodResolver(createFactorySchema),
-    defaultValues: { name: "", centers: 1 },
+    defaultValues: { name: "", email: "", centers: 1 },
   });
 
   const onSubmit = async (values: CreateFactoryInput) => {
@@ -82,6 +82,24 @@ export function CreateFactoryStep({
             {(field) => <CentersInput {...field} />}
           </FormField>
         </FieldGroup>
+
+        <FormField
+          control={control}
+          name="email"
+          label="Email"
+          required={false}
+          className="gap-1.5"
+        >
+          {(field) => (
+            <Input
+              {...field}
+              type="email"
+              placeholder="alerts@example.com"
+              autoComplete="off"
+              className="h-8 text-xs"
+            />
+          )}
+        </FormField>
       </div>
 
       <FormActions>

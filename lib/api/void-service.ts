@@ -10,6 +10,7 @@ import {
   type ApiContext,
 } from "@/lib/api";
 import { RBAC_MATRIX, type OperationalMode } from "@/lib/rbac";
+import { scheduleVoidEmail } from "@/lib/email/notifications";
 import { supabase } from "@/lib/supabase";
 import { voidRecordSchema } from "@/lib/validation/void";
 
@@ -69,6 +70,15 @@ export async function handleVoidRecord(
       `[${rpcName}] RPC failed`,
     );
   }
+
+  scheduleVoidEmail({
+    factory: context.factory,
+    target,
+    mode,
+    id,
+    reason,
+    actor: context.user,
+  });
 
   return NextResponse.json({
     success: true,

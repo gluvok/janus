@@ -11,6 +11,7 @@ import {
 } from "@/lib/api";
 import { manualEntryCreateLimiter, tableReadLimiters } from "@/lib/rate-limit";
 import { getFormFiles, withUploadedImages } from "@/lib/api/entry-images";
+import { scheduleEntryCreatedEmail } from "@/lib/email/notifications";
 import { RBAC_MATRIX } from "@/lib/rbac";
 import { supabase } from "@/lib/supabase";
 import { createManualEntrySchema } from "@/lib/schemas/entries";
@@ -55,6 +56,14 @@ export const POST = handleApiRoute(async (request: Request, context: ApiContext)
         "[POST /api/entries/manual] RPC failed",
       );
     }
+
+    const created = data as { entry_id: number; weighment_id: number | null };
+    scheduleEntryCreatedEmail({
+      factory: context.factory,
+      mode: "manual",
+      entryId: created.entry_id,
+      weighmentId: created.weighment_id,
+    });
 
     return NextResponse.json(
       { data, message: "Manual entry recorded successfully." },

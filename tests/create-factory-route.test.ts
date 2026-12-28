@@ -37,6 +37,7 @@ test("the factory, its admin and its centers are created in one database call", 
   expect(fn).toBe("create_factory");
   expect(args).toMatchObject({
     p_name: "Acme",
+    p_email: null,
     p_admin_username: "acme_admin",
     p_admin_name: "Admin Acme",
     p_admin_password_hash: `argon2:${data.admin.password}`,
@@ -47,6 +48,36 @@ test("the factory, its admin and its centers are created in one database call", 
   });
   // The factory's own key is returned once too, so its systems can call /api/v1.
   expect(args.p_api_key_hash).toBe(sha256Hex(data.api_key));
+});
+
+test("an optional email is normalized and passed to create_factory", async () => {
+  vi.mocked(supabase.rpc).mockResolvedValueOnce({
+    data: { id: 10, name: "Beta" },
+    error: null,
+  } as never);
+
+  const res = await create({ name: "Beta", email: "  Alerts@Beta.COM ", centers: 1 });
+
+  expect(res.status).toBe(201);
+  expect(supabase.rpc).toHaveBeenCalledWith(
+    "create_factory",
+    expect.objectContaining({ p_name: "Beta", p_email: "alerts@beta.com" }),
+  );
+});
+
+test("a taken factory email is a 409", async () => {
+  vi.mocked(supabase.rpc).mockResolvedValueOnce({
+    data: null,
+    error: {
+      code: "23505",
+      message: 'duplicate key value violates unique constraint "idx_factories_email_unique"',
+    },
+  } as never);
+
+  const res = await create({ name: "Gamma", email: "taken@example.com", centers: 1 });
+
+  expect(res.status).toBe(409);
+  expect((await res.json()).error).toBe("That email address is already used by another factory.");
 });
 
 test("a taken admin username is a 409", async () => {

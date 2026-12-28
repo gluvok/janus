@@ -6,13 +6,24 @@
 CREATE TABLE factories (
   id SERIAL PRIMARY KEY,
   name TEXT NOT NULL,
+  email TEXT,
   receipt_images_per_row INT NOT NULL DEFAULT 2 CHECK (receipt_images_per_row BETWEEN 1 AND 2),
   api_key_hash TEXT NOT NULL UNIQUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT chk_factories_name CHECK (length(trim(name)) BETWEEN 3 AND 50),
+  CONSTRAINT chk_factories_email CHECK (
+    email IS NULL OR (
+      email = lower(btrim(email))
+      AND length(email) <= 254
+      AND email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'
+    )
+  ),
   CONSTRAINT chk_factories_api_key_hash CHECK (api_key_hash ~ '^[a-f0-9]{64}$')
 );
+CREATE UNIQUE INDEX idx_factories_email_unique
+  ON factories (lower(email))
+  WHERE email IS NOT NULL;
 
 -- Centers table
 CREATE TABLE centers (

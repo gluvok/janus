@@ -18,6 +18,7 @@ import {
 
 /** The unique constraint on users.username, named by Postgres in a duplicate-key error. */
 const USERNAME_CONSTRAINT = "users_username_key";
+const EMAIL_UNIQUE_INDEX = "idx_factories_email_unique";
 
 /** Every factory with its number of centers, for the panel's "Add centers" picker. */
 export const GET = handleAdminApiRoute(async () => {
@@ -44,7 +45,7 @@ export const GET = handleAdminApiRoute(async () => {
  * response can't be read again.
  */
 export const POST = handleAdminApiRoute(async (request: Request) => {
-  const { name, centers: centerCount } = await parseJson(request, createFactorySchema);
+  const { name, email, centers: centerCount } = await parseJson(request, createFactorySchema);
   // A random password, shown once: one derived from the factory name could be guessed.
   const admin = {
     username: adminUsername(name),
@@ -59,6 +60,7 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
   // transaction, so a failure leaves nothing half-made.
   const { data: factory, error } = await supabase.rpc("create_factory", {
     p_name: name,
+    p_email: email || null,
     p_api_key_hash: sha256Hex(apiKey),
     p_admin_username: admin.username,
     p_admin_name: `Admin ${name}`,
@@ -70,6 +72,12 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
     if (error.code === PG_UNIQUE_VIOLATION && error.message.includes(USERNAME_CONSTRAINT)) {
       throw new ServiceError(
         `The username "${admin.username}" is already taken. Use a different factory name.`,
+        StatusCodes.CONFLICT,
+      );
+    }
+    if (error.code === PG_UNIQUE_VIOLATION && error.message.includes(EMAIL_UNIQUE_INDEX)) {
+      throw new ServiceError(
+        "That email address is already used by another factory.",
         StatusCodes.CONFLICT,
       );
     }

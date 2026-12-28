@@ -45,6 +45,7 @@ DROP FUNCTION IF EXISTS public.correct_automatic_weighment_plate(int, int, text,
 DROP FUNCTION IF EXISTS public.correct_automatic_weighment_plate(int, int, text, role_enum, int, text) CASCADE;
 DROP FUNCTION IF EXISTS public.delete_expired_sessions() CASCADE;
 DROP FUNCTION IF EXISTS public.create_factory(text, text, text, text, text, jsonb) CASCADE;
+DROP FUNCTION IF EXISTS public.create_factory(text, text, text, text, text, jsonb, text) CASCADE;
 DROP FUNCTION IF EXISTS public.lock_automatic_plates(int, text[]) CASCADE;
 DROP FUNCTION IF EXISTS public.lock_manual_plates(int, text[]) CASCADE;
 DROP FUNCTION IF EXISTS public.lock_plates(text, int, text[]) CASCADE;

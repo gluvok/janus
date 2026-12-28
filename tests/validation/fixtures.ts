@@ -10,6 +10,7 @@ const isoNow = "2026-11-30T10:00:00.000Z";
 export const sampleFactory: Factory = {
   id: 7,
   name: "Acme",
+  email: "factory@example.com",
   receipt_images_per_row: 2,
   created_at: "2026-12-01T00:00:00Z",
   updated_at: "2026-12-01T00:00:00Z",

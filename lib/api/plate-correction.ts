@@ -11,6 +11,7 @@ import {
   type ApiContext,
 } from "@/lib/api";
 import { canCorrectPlate } from "@/lib/rbac";
+import { schedulePlateCorrectionEmail } from "@/lib/email/notifications";
 import { supabase } from "@/lib/supabase";
 import { plateCorrectionSchema } from "@/lib/validation/helpers";
 
@@ -78,6 +79,20 @@ export async function handleAutomaticPlateCorrection(
       `[${config.logTag}] RPC failed`,
     );
   }
+
+  const weighmentIds =
+    target === "entries" && data && typeof data === "object" && "weighment_ids" in data
+      ? ((data as { weighment_ids: number[] }).weighment_ids ?? [])
+      : [];
+  schedulePlateCorrectionEmail({
+    factory: context.factory,
+    target,
+    id,
+    newPlate: vehicle_number,
+    reason,
+    actor: context.user,
+    weighmentIds,
+  });
 
   return NextResponse.json({
     data,

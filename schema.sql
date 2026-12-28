@@ -47,6 +47,7 @@ DROP FUNCTION IF EXISTS public.correct_automatic_weighment_plate(int, int, text,
 DROP FUNCTION IF EXISTS public.correct_automatic_weighment_plate(int, int, text, role_enum, int, text) CASCADE;
 DROP FUNCTION IF EXISTS public.delete_expired_sessions() CASCADE;
 DROP FUNCTION IF EXISTS public.create_factory(text, text, text, text, text, jsonb) CASCADE;
+DROP FUNCTION IF EXISTS public.create_factory(text, text, text, text, text, jsonb, text) CASCADE;
 DROP FUNCTION IF EXISTS public.lock_automatic_plates(int, text[]) CASCADE;
 DROP FUNCTION IF EXISTS public.lock_manual_plates(int, text[]) CASCADE;
 DROP FUNCTION IF EXISTS public.lock_plates(text, int, text[]) CASCADE;
@@ -102,13 +103,24 @@ CREATE TYPE change_action AS ENUM ('void', 'plate_correction', 'split');
 CREATE TABLE factories (
   id SERIAL PRIMARY KEY,
   name TEXT NOT NULL,
+  email TEXT,
   receipt_images_per_row INT NOT NULL DEFAULT 2 CHECK (receipt_images_per_row BETWEEN 1 AND 2),
   api_key_hash TEXT NOT NULL UNIQUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT chk_factories_name CHECK (length(trim(name)) BETWEEN 3 AND 50),
+  CONSTRAINT chk_factories_email CHECK (
+    email IS NULL OR (
+      email = lower(btrim(email))
+      AND length(email) <= 254
+      AND email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'
+    )
+  ),
   CONSTRAINT chk_factories_api_key_hash CHECK (api_key_hash ~ '^[a-f0-9]{64}$')
 );
+CREATE UNIQUE INDEX idx_factories_email_unique
+  ON factories (lower(email))
+  WHERE email IS NOT NULL;
 
 -- Centers table
 CREATE TABLE centers (
@@ -1290,7 +1302,8 @@ CREATE OR REPLACE FUNCTION create_factory(
   p_admin_username text,
   p_admin_name text,
   p_admin_password_hash text,
-  p_centers jsonb
+  p_centers jsonb,
+  p_email text DEFAULT NULL
 )
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -1300,8 +1313,8 @@ AS $$
 DECLARE
   v_factory_id int;
 BEGIN
-  INSERT INTO public.factories (name, api_key_hash)
-  VALUES (p_name, p_api_key_hash)
+  INSERT INTO public.factories (name, email, api_key_hash)
+  VALUES (p_name, NULLIF(lower(btrim(p_email)), ''), p_api_key_hash)
   RETURNING id INTO v_factory_id;
 
   INSERT INTO public.users (factory_id, username, name, role, password_hash)
@@ -2042,8 +2055,8 @@ GRANT EXECUTE ON FUNCTION public.void_automatic_weighment(int, int, int, text) T
 REVOKE ALL ON FUNCTION public.void_manual_weighment(int, int, int, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.void_manual_weighment(int, int, int, text) TO service_role;
 
-REVOKE ALL ON FUNCTION public.create_factory(text, text, text, text, text, jsonb) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.create_factory(text, text, text, text, text, jsonb) TO service_role;
+REVOKE ALL ON FUNCTION public.create_factory(text, text, text, text, text, jsonb, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.create_factory(text, text, text, text, text, jsonb, text) TO service_role;
 
 REVOKE ALL ON FUNCTION public.delete_expired_sessions() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.delete_expired_sessions() TO service_role;

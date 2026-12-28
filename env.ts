@@ -17,6 +17,8 @@ export const env = createEnv({
     R2_SECRET_ACCESS_KEY: z.string().min(1),
     R2_BUCKET: z.string().min(1),
     R2_PUBLIC_URL: z.url(),
+    RESEND_API_KEY: z.string().min(1),
+    RESEND_FROM_EMAIL: z.email(),
   },
   shared: {
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),

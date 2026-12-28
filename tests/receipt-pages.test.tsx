@@ -12,6 +12,7 @@ const photos = (count: number) =>
 const makeFactory = (imagesPerRow: number) => ({
   id: 7,
   name: "Acme",
+  email: null,
   receipt_images_per_row: imagesPerRow,
   created_at: TIME,
   updated_at: TIME,

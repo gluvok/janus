@@ -10,6 +10,7 @@ import {
 } from "@/lib/api";
 import { manualWeighmentCreateLimiter, tableReadLimiters } from "@/lib/rate-limit";
 import { getFormFiles, withUploadedImages } from "@/lib/api/entry-images";
+import { scheduleManualWeighmentEmail } from "@/lib/email/notifications";
 import { RBAC_MATRIX } from "@/lib/rbac";
 import { supabase } from "@/lib/supabase";
 import { executeManualWeighmentsQuery } from "@/lib/api/query/weighments";
@@ -65,6 +66,12 @@ export const POST = handleApiRoute(async (request: Request, context: ApiContext)
           "[POST /api/weighments/manual] RPC failed",
         );
       }
+
+      const created = data as { weighment_id: number };
+      scheduleManualWeighmentEmail({
+        factory: context.factory,
+        weighmentId: created.weighment_id,
+      });
 
       return NextResponse.json(
         { data, message: "Manual weighment recorded successfully." },
