@@ -121,7 +121,7 @@ export function PhotoCountCell({ count, onOpen }: { count: number; onOpen: () =>
       onClick={onOpen}
       className={cn(
         PHOTO_PILL,
-        "py-0 text-muted-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary transition-colors cursor-pointer",
+        "py-0 text-muted-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary transition-colors duration-150 ease-out cursor-pointer",
       )}
       title={`View ${countOf(count, "photo")}`}
     >

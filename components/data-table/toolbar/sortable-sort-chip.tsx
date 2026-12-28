@@ -77,7 +77,7 @@ export function SortableSortChip({
       variant="outline"
       className={cn(
         CHIP_CLASS,
-        "border-primary/35 bg-primary/10 pr-0 transition-transform duration-200 ease-out hover:bg-primary/15",
+        "border-primary/35 bg-primary/10 pr-0 transition-[color,background-color,border-color,opacity] duration-150 ease-out hover:bg-primary/15",
         isDragging && "opacity-30 border-dashed border-primary/40",
       )}
     >

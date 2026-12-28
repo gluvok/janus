@@ -29,7 +29,7 @@ export function GuidebookNav({
               event.currentTarget.scrollIntoView({ inline: "center", block: "nearest" });
             }}
             className={cn(
-              "flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0 sm:whitespace-normal",
+              "flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs whitespace-nowrap outline-none transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0 sm:whitespace-normal",
               isActive
                 ? "bg-primary/10 font-semibold text-primary"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground",

@@ -86,7 +86,7 @@ export function FactoryForm({ factory, control, readOnly = false }: FactoryFormP
                   key={opt.value}
                   htmlFor={optionId}
                   className={cn(
-                    "flex items-start gap-3 rounded-lg border p-3 transition-[color,background-color,border-color,box-shadow]",
+                    "flex items-start gap-3 rounded-lg border p-3 transition-[color,background-color,border-color,box-shadow] duration-150 ease-out",
                     readOnly ? "cursor-not-allowed opacity-70" : "cursor-pointer",
                     isSelected
                       ? "border-primary bg-primary/5 shadow-2xs"

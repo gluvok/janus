@@ -17,7 +17,7 @@ export function ChartPanelHeader({
   dimmed: boolean;
 }) {
   const figureClass = cn(
-    "font-heading font-semibold tracking-tight text-foreground tabular-nums transition-opacity",
+    "font-heading font-semibold tracking-tight text-foreground tabular-nums transition-opacity duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]",
     dimmed && "opacity-60",
   );
   return (

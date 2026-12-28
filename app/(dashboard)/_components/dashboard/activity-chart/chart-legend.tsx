@@ -20,7 +20,7 @@ export function ChartLegend({
   return (
     <ul
       className={cn(
-        "flex w-full min-w-0 flex-col divide-y divide-border/60 text-xs transition-opacity",
+        "flex w-full min-w-0 flex-col divide-y divide-border/60 text-xs transition-opacity duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]",
         dimmed && "opacity-60",
       )}
     >

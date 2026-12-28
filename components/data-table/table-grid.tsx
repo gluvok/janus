@@ -50,9 +50,7 @@ export function DataTableGrid<TData extends RowData>({
       className={cn(
         // The primitive's own scroll box is switched off: with two, neither the header nor the
         // actions column would stay pinned.
-        "@container min-h-0 overflow-auto scroll-smooth transition-opacity *:data-[slot=table-container]:overflow-visible",
-        // Rows of the previous page can't be acted on, but the table still scrolls.
-        isRefreshing && "[&_tbody]:pointer-events-none [&_tbody]:animate-table-refresh",
+        "@container min-h-0 overflow-auto scroll-smooth *:data-[slot=table-container]:overflow-visible",
       )}
     >
       <Table className="min-w-full w-max">
@@ -90,14 +88,15 @@ export function DataTableGrid<TData extends RowData>({
             </TableRow>
           ))}
         </TableHeader>
-        <TableBody>
+        {/* Rows of the previous page can't be acted on and pulse while the next page loads. */}
+        <TableBody className={cn(isRefreshing && "pointer-events-none animate-table-refresh")}>
           {rows.length ? (
             rows.map((row) => (
               <TableRow
                 key={row.id}
                 data-state={row.getIsSelected() && "selected"}
                 className={cn(
-                  "h-9 border-border/60 transition-colors",
+                  "h-9 border-border/60 transition-colors duration-150 ease-out",
                   HOVER_ROW_CLASS,
                   getRowClassName?.(row.original),
                 )}

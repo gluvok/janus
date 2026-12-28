@@ -28,14 +28,14 @@ export function PhotoStrip({ photos }: { photos: PhotoItem[] }) {
             <button
               type="button"
               onClick={() => zoom.open(idx)}
-              className="group relative block aspect-video w-full cursor-zoom-in overflow-hidden rounded-md border border-border/75 bg-muted/30 transition-colors outline-none hover:border-primary/60 after:pointer-events-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
+              className="group relative block aspect-video w-full cursor-zoom-in overflow-hidden rounded-md border border-border/75 bg-muted/30 transition-colors duration-150 ease-out outline-none hover:border-primary/60 after:pointer-events-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
             >
               {/* oxlint-disable-next-line nextjs/no-img-element -- storage photos are served from the Supabase/R2 CDN; routing each through the image optimizer adds cost and no benefit */}
               <img
                 src={photo.url}
                 alt={photoLabel(photo, idx)}
                 loading="lazy"
-                className="h-full w-full object-cover"
+                className="h-full w-full object-cover transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
               />
               {photo.direction && (
                 <span

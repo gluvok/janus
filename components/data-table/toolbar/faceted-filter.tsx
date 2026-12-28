@@ -112,7 +112,7 @@ export function DataTableFacetedFilter({
               hasSelection && !isActive && "w-0 min-w-0 p-0",
             )}
           />
-          <ComboboxTrigger className="absolute right-1.5 top-1/2 -translate-y-1/2 shrink-0 cursor-pointer p-0.5 text-muted-foreground hover:text-foreground transition-colors" />
+          <ComboboxTrigger className="absolute right-1.5 top-1/2 -translate-y-1/2 shrink-0 cursor-pointer p-0.5 text-muted-foreground hover:text-foreground transition-colors duration-150 ease-out" />
         </ComboboxChips>
         <ComboboxContent
           anchor={anchor}

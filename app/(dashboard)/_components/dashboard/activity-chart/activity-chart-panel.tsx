@@ -70,7 +70,7 @@ export function ChartPanel({
         <div ref={boxRef} className={cn(CHART_BOX, "relative")}>
           <div
             className={cn(
-              "transition-opacity lg:absolute lg:inset-0 lg:flex lg:items-center lg:justify-center",
+              "transition-opacity duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] lg:absolute lg:inset-0 lg:flex lg:items-center lg:justify-center",
               isStale && "opacity-40",
             )}
           >

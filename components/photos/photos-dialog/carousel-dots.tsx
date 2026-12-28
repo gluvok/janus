@@ -30,7 +30,7 @@ export function CarouselDots({
           >
             <span
               className={cn(
-                "h-2 rounded-full transition-colors",
+                "h-2 rounded-full transition-colors duration-150 ease-out",
                 isCurrent
                   ? "w-4 bg-primary"
                   : "w-2 bg-muted-foreground/75 group-hover:bg-muted-foreground",

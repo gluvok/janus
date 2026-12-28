@@ -67,7 +67,7 @@ export function DetailsCellButton({
           onClick={open}
           title={`View ${props.title}`}
           className={cn(
-            "cursor-pointer font-mono outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+            "cursor-pointer font-mono outline-none transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring",
             variant === "pill"
               ? "inline-flex h-5 items-center rounded-full border border-border px-2 text-2xs hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
               : "rounded-sm text-xs underline-offset-2 hover:text-primary hover:underline",

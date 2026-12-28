@@ -16,8 +16,10 @@ export function ScrollHint({ visible, onScroll }: { visible: boolean; onScroll: 
       onClick={onScroll}
       aria-label="Show more columns"
       className={cn(
-        "flex h-6 w-full items-center gap-1 rounded-md pl-2 text-2xs font-medium text-muted-foreground outline-none transition-opacity duration-300 ease-out hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
-        !visible && "opacity-0",
+        "flex h-6 w-full items-center gap-1 rounded-md pl-2 text-2xs font-medium text-muted-foreground outline-none transition-[opacity,color] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+        visible
+          ? "duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]"
+          : "opacity-0 duration-150 ease-in",
       )}
     >
       <span className="pointer-coarse:hidden">Scroll</span>

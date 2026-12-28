@@ -199,7 +199,7 @@
   }
 }
 
-.animate-table-refresh {
+@utility animate-table-refresh {
   animation: table-refresh-pulse 1.4s ease-in-out infinite;
 }
 

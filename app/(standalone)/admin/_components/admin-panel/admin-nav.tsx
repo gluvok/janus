@@ -25,7 +25,7 @@ function NavButton({
       onClick={onClick}
       aria-current={isCurrent ? "page" : undefined}
       className={cn(
-        "relative flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-sm px-3 text-sm font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:h-14 lg:rounded-none lg:px-2.5 lg:text-xs",
+        "relative flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-sm px-3 text-sm font-medium whitespace-nowrap outline-none transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:h-14 lg:rounded-none lg:px-2.5 lg:text-xs",
         isCurrent
           ? "text-foreground after:pointer-events-none after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary"
           : "text-muted-foreground hover:text-foreground",
