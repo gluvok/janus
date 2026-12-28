@@ -25,9 +25,18 @@ interface FieldProps<T extends FieldValues, V> {
 export function TextField<T extends FieldValues>({
   type,
   placeholder,
+  spellCheck,
+  autoCapitalize,
+  autoCorrect,
   className,
   ...props
-}: FieldProps<T, string> & { type?: "email" | "tel" | "date"; placeholder?: string }) {
+}: FieldProps<T, string> & {
+  type?: "email" | "tel" | "date" | "url";
+  placeholder?: string;
+  spellCheck?: boolean;
+  autoCapitalize?: string;
+  autoCorrect?: string;
+}) {
   return (
     <FormField {...props} className={cn("gap-1.5", className)}>
       {(field) => (
@@ -36,6 +45,9 @@ export function TextField<T extends FieldValues>({
           type={type}
           placeholder={placeholder}
           autoComplete="off"
+          spellCheck={spellCheck ?? (type === "email" || type === "url" ? false : undefined)}
+          autoCapitalize={autoCapitalize}
+          autoCorrect={autoCorrect}
           className="h-8 text-xs"
         />
       )}
@@ -76,7 +88,7 @@ export function NumberField<T extends FieldValues>({
         <NumberInput
           {...field}
           step={step}
-          inputMode={inputMode}
+          inputMode={inputMode ?? (step === 1 ? "numeric" : "decimal")}
           placeholder={placeholder}
           className="h-8 text-xs tabular-nums"
         />

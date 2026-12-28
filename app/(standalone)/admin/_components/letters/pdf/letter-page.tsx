@@ -39,7 +39,7 @@ function LetterFooter({
         <span>Registered office: {letterhead.office_address}</span>
         <span>{contact.join(" · ")}</span>
       </div>
-      <span className="shrink-0">
+      <span className="shrink-0 font-mono">
         Page {page} of {totalPages}
       </span>
     </div>
@@ -63,7 +63,7 @@ export function LetterPage({
       <div className="flex min-h-0 flex-1 flex-col gap-6 px-6 pt-4">
         <div className="flex items-center justify-between gap-4">
           <ReceiptBranding size={page > 1 ? "compact" : "default"} />
-          <div className="flex shrink-0 flex-col items-end text-2xs leading-4 text-paper-muted">
+          <div className="flex shrink-0 flex-col items-end font-mono text-2xs leading-4 text-paper-muted">
             <span className="font-semibold text-paper-ink">{formatDate(issue.issuedAt)}</span>
             <span>Ref. {issue.number}</span>
           </div>

@@ -98,7 +98,7 @@ export function DeleteUsersDialog({
         <>
           <div className="rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground flex flex-col gap-1.5">
             <span className="font-medium text-foreground">Will be deleted:</span>
-            <div className="flex flex-wrap gap-1">
+            <div className="flex max-h-48 flex-wrap gap-1 overflow-y-auto">
               {users.map((u) => (
                 <span
                   key={u.id}

@@ -20,6 +20,18 @@ import { toPublicEntry, toPublicWeighment } from "./serialize";
 
 const WEIGHMENT_SELECT_BASE =
   "id, type, vehicle_number, gross, tare, net, in_entry_id, in_time, in_weight, in_center_id, in_center_name, in_images, out_entry_id, out_time, out_weight, out_center_id, out_center_name, out_images, changes, created_at, updated_at";
+const ENTRY_SELECT_BASE =
+  "id, type, vehicle_number, weight, center_id, center_name, images, weighment, changes, created_at, updated_at";
+const paramsSchemaCache = new WeakMap<RecordList<unknown>, ReturnType<typeof paramsSchema>>();
+
+function getParamsSchema(list: RecordList<unknown>) {
+  let schema = paramsSchemaCache.get(list);
+  if (!schema) {
+    schema = paramsSchema(list);
+    paramsSchemaCache.set(list, schema);
+  }
+  return schema;
+}
 
 /** One v1 list: the view it reads per mode, the filters it takes and how a row is shown. */
 export interface RecordList<TRow> extends ListFilters {
@@ -40,7 +52,10 @@ export const weighmentsList: RecordList<Weighment> = {
 
 export const entriesList: RecordList<Entry> = {
   views: { automatic: "automatic_entries_view", manual: "manual_entries_view" },
-  select: { automatic: "*", manual: "*" },
+  select: {
+    automatic: ENTRY_SELECT_BASE,
+    manual: `${ENTRY_SELECT_BASE}, creator_id, creator_name, creator_role`,
+  },
   idFilters: ["id", "center_id"],
   types: ENTRY_TYPES,
   toPublic: toPublicEntry,
@@ -90,7 +105,7 @@ export async function readRecords<TRow>(
   mode: OperationalMode,
 ): Promise<NextResponse> {
   const raw = singleValuedParams(new URL(request.url).searchParams);
-  const params = parseInput(paramsSchema(list), raw) as Params;
+  const params = parseInput(getParamsSchema(list as RecordList<unknown>), raw) as Params;
   const now = new Date().toISOString();
   const pagination = toPagination(params.page, params.page_size);
   const ascending = params.sort === "asc";

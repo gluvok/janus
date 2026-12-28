@@ -1,6 +1,6 @@
 import * as z from "zod";
 
-const STATE_CODES = [
+const STATE_CODES = new Set([
   "AN",
   "AP",
   "AR",
@@ -41,7 +41,7 @@ const STATE_CODES = [
   "UA",
   "UK",
   "WB",
-] as const;
+]);
 
 export const apiKeySchema = z
   .string()
@@ -63,7 +63,7 @@ export function isValidIndianPlate(plate: string): boolean {
   if (!match) return false;
 
   const state = match[1];
-  return (STATE_CODES as readonly string[]).includes(state);
+  return STATE_CODES.has(state);
 }
 
 export const vehicleNumberSchema = z

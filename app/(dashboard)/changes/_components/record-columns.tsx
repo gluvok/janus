@@ -67,7 +67,11 @@ export const weighmentColumn = helper.accessor((row) => row.weighment_id, {
     return (
       <span className="relative flex items-center gap-1 whitespace-nowrap">
         <OptionalWeighment weighment={weighment} />
-        <HugeiconsIcon icon={ArrowRight02Icon} className="size-3 shrink-0 text-muted-foreground" />
+        <HugeiconsIcon
+          icon={ArrowRight02Icon}
+          className="size-3 shrink-0 text-muted-foreground"
+          aria-hidden="true"
+        />
         <span className="sr-only">to</span>
         <OptionalWeighment weighment={newWeighment} />
       </span>

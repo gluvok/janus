@@ -62,6 +62,9 @@ export async function generateReceiptPdf(
       });
 
       const imgData = canvas.toDataURL("image/jpeg", 0.95);
+      // Release the backing store before rendering the next page.
+      canvas.width = 0;
+      canvas.height = 0;
       if (i > 0) {
         pdf.addPage();
       }

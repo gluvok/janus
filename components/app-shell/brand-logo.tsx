@@ -5,18 +5,21 @@ import { cn } from "@/lib/utils";
 export function BrandLogo({
   size,
   priority = false,
+  alt = "Mesto",
   className,
 }: {
   /** Width and height in px. */
   size: number;
   /** Load it straight away, for a logo that is part of the first paint. */
   priority?: boolean;
+  /** Pass an empty string when the mark sits beside visible brand text. */
+  alt?: string;
   className?: string;
 }) {
   return (
     <Image
       src="/logo.png"
-      alt="Mesto Logo"
+      alt={alt}
       width={size}
       height={size}
       {...(priority && { loading: "eager", fetchPriority: "high" })}

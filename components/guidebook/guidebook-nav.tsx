@@ -15,7 +15,7 @@ export function GuidebookNav({
   return (
     <nav
       aria-label="Guidebook topics"
-      className="no-scrollbar -mx-1 flex shrink-0 gap-1 overflow-x-auto mask-r-from-90% px-1 pr-6 sm:mx-0 sm:w-48 sm:flex-col sm:overflow-x-hidden sm:overflow-y-auto sm:mask-none sm:p-0.5"
+      className="no-scrollbar -mx-1 flex shrink-0 gap-1 overflow-x-auto overscroll-contain mask-r-from-90% px-1 pr-6 sm:mx-0 sm:w-48 sm:flex-col sm:overflow-x-hidden sm:overflow-y-auto sm:mask-none sm:p-0.5"
     >
       {sections.map((section) => {
         const isActive = section.id === activeId;
@@ -35,7 +35,7 @@ export function GuidebookNav({
                 : "text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
           >
-            <HugeiconsIcon icon={section.icon} className="size-3.5 shrink-0" />
+            <HugeiconsIcon icon={section.icon} className="size-3.5 shrink-0" aria-hidden="true" />
             {section.title}
           </button>
         );

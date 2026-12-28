@@ -11,6 +11,8 @@ function isSystemDialog(url: string): url is SystemDialog {
 interface ShellDialogState {
   /** The dialog on screen. Every opening is a new object, so a late close can tell it from its own. */
   systemDialog: { url: SystemDialog } | null;
+  /** Dialogs opened at least once in this tab, kept mounted afterward so exit animations run. */
+  openedSystemDialogs: Partial<Record<SystemDialog, true>>;
   setSystemDialog: (dialog: { url: SystemDialog } | null) => void;
   commandOpen: boolean;
   setCommandOpen: (open: boolean) => void;
@@ -19,7 +21,14 @@ interface ShellDialogState {
 // Shared so the command menu can open what the sidebar opens; not saved between visits.
 export const useShellDialogStore = create<ShellDialogState>()((set) => ({
   systemDialog: null,
-  setSystemDialog: (systemDialog) => set({ systemDialog }),
+  openedSystemDialogs: {},
+  setSystemDialog: (systemDialog) =>
+    set((state) => ({
+      systemDialog,
+      openedSystemDialogs: systemDialog
+        ? { ...state.openedSystemDialogs, [systemDialog.url]: true }
+        : state.openedSystemDialogs,
+    })),
   commandOpen: false,
   setCommandOpen: (commandOpen) => set({ commandOpen }),
 }));

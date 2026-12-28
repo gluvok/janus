@@ -11,6 +11,13 @@ import { supabase } from "@/lib/supabase";
 import { postAutomaticEntrySchema, type EntryType } from "@/lib/schemas/entries";
 import { idempotencyKeySchema } from "@/lib/validation/helpers";
 
+interface AutomaticEntryResult {
+  entry_id: number;
+  type: EntryType;
+  weighment_id: number | null;
+  created: boolean;
+}
+
 export const GET = handleApiRoute(async (request: Request, context: ApiContext) => {
   return executeAutomaticEntriesQuery(request, context.factory.id);
 }, tableReadLimiters.entriesAutomatic);
@@ -41,12 +48,7 @@ export const POST = handleDeviceApiRoute(async (request: Request, center) => {
     );
   }
   if (replayData) {
-    const { created: _, ...entry } = replayData as {
-      entry_id: number;
-      type: EntryType;
-      weighment_id: number | null;
-      created: boolean;
-    };
+    const { created: _, ...entry } = replayData as AutomaticEntryResult;
     return NextResponse.json(
       { data: entry, message: "Entry already recorded." },
       { status: StatusCodes.OK },
@@ -70,12 +72,7 @@ export const POST = handleDeviceApiRoute(async (request: Request, center) => {
       );
     }
 
-    const { created, ...entry } = data as {
-      entry_id: number;
-      type: EntryType;
-      weighment_id: number | null;
-      created: boolean;
-    };
+    const { created, ...entry } = data as AutomaticEntryResult;
     if (!created) {
       await removeEntryImages(imageUrls); // a replay keeps the photos stored with the first request
     } else {

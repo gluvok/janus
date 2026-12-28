@@ -18,7 +18,7 @@ export function DialogIconBadge({
           : "flex size-7 shrink-0 items-center justify-center rounded-md border border-primary/20 bg-primary/10 text-primary"
       }
     >
-      <HugeiconsIcon icon={icon} className={iconClassName} />
+      <HugeiconsIcon icon={icon} className={iconClassName} aria-hidden="true" />
     </div>
   );
 }

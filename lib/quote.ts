@@ -39,7 +39,11 @@ export function itemAmount({ quantity, unit_price }: Omit<QuoteItem, "descriptio
 /** All in paise. The subtotal adds the rounded row amounts, so it matches the printed rows. */
 export function quoteTotals({ items, gst_rate }: Pick<Quote, "items" | "gst_rate">) {
   const subtotal = items.reduce((sum, item) => sum + itemAmount(item), 0);
-  const gst = Math.round((subtotal * toHundredths(gst_rate)) / 10_000);
+  const rate = toHundredths(gst_rate);
+  // Split quotient and remainder so intermediate multiplication stays within safe integers.
+  const q = Math.floor(subtotal / 10_000);
+  const rem = subtotal % 10_000;
+  const gst = q * rate + Math.round((rem * rate) / 10_000);
   return { subtotal, gst, total: subtotal + gst };
 }
 

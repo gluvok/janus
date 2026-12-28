@@ -88,9 +88,9 @@ export function RowDetailsDialog({
           <DialogTitle
             ref={titleRef}
             tabIndex={-1}
-            className="flex items-center gap-1.5 pr-8 text-xs font-medium text-muted-foreground outline-none"
+            className="flex items-center gap-1.5 pr-8 text-xs font-medium text-muted-foreground outline-none focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring"
           >
-            {icon && <HugeiconsIcon icon={icon} className="size-3.5 shrink-0" />}
+            {icon && <HugeiconsIcon icon={icon} className="size-3.5 shrink-0" aria-hidden="true" />}
             {title}
           </DialogTitle>
           <DialogDescription className="sr-only">Details for {title}.</DialogDescription>

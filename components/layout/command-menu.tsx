@@ -53,7 +53,7 @@ export function CommandMenuTrigger() {
       onClick={() => setOpen(true)}
       className="h-8 w-full justify-start gap-2 px-2.5 font-normal text-muted-foreground"
     >
-      <HugeiconsIcon icon={Search01Icon} className="size-3.5" />
+      <HugeiconsIcon icon={Search01Icon} className="size-3.5" aria-hidden="true" />
       <span className="truncate">Search pages or a vehicle…</span>
       <CommandShortcutKbd className="ml-auto" />
     </Button>
@@ -125,7 +125,7 @@ function CommandMenuDialog() {
                 value={item.title}
                 onSelect={() => run(() => router.push(item.url))}
               >
-                <HugeiconsIcon icon={item.icon} />
+                <HugeiconsIcon icon={item.icon} aria-hidden="true" />
                 <span>{item.title}</span>
               </CommandItem>
             ))}
@@ -137,7 +137,7 @@ function CommandMenuDialog() {
                 value={item.title}
                 onSelect={() => run(() => openSystemDialog(item.url))}
               >
-                <HugeiconsIcon icon={item.icon} />
+                <HugeiconsIcon icon={item.icon} aria-hidden="true" />
                 <span>{item.title}</span>
               </CommandItem>
             ))}
@@ -162,7 +162,7 @@ function CommandMenuDialog() {
                       })
                     }
                   >
-                    <HugeiconsIcon icon={icon} />
+                    <HugeiconsIcon icon={icon} aria-hidden="true" />
                     <span className="truncate">
                       Search {title.toLowerCase()} for “{vehicle}”
                     </span>

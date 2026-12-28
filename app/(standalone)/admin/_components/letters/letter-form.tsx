@@ -20,6 +20,7 @@ export function LetterForm<Values extends FieldValues, Letter>({
   defaultValues,
   onDownload,
   submitLabel,
+  busyLabel = "Preparing letter…",
   header,
   summary,
   children,
@@ -28,6 +29,7 @@ export function LetterForm<Values extends FieldValues, Letter>({
   defaultValues: DefaultValues<Values>;
   onDownload: (letter: Letter) => Promise<void>;
   submitLabel: string;
+  busyLabel?: string;
   /** Optional metadata strip rendered inside the top of the form sheet. */
   header?: ReactNode;
   /** What the letter comes to, shown in a sticky summary rail on desktop. */
@@ -78,6 +80,7 @@ export function LetterForm<Values extends FieldValues, Letter>({
             isSubmitting={isSubmitting}
             icon={Download01Icon}
             label={submitLabel}
+            busyLabel={busyLabel}
             className="sm:w-auto sm:px-3.5"
           />
         </FormActions>
@@ -98,6 +101,7 @@ export function LetterForm<Values extends FieldValues, Letter>({
             isSubmitting={isSubmitting}
             icon={Download01Icon}
             label={submitLabel}
+            busyLabel={busyLabel}
             className="sm:w-auto sm:px-3.5 lg:w-full"
           />
         </FormSummaryRail>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ReactTable, RowData } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -28,6 +28,7 @@ function PageInput({
   onPageChange: (page: number) => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
+  const skipBlurCommitRef = useRef(false);
 
   const commit = () => {
     if (draft === null) return;
@@ -47,16 +48,23 @@ function PageInput({
       disabled={totalPages <= 1}
       onChange={(event) => setDraft(event.target.value.replace(/\D/g, ""))}
       onFocus={(event) => {
+        skipBlurCommitRef.current = false;
         setDraft(String(currentPage));
         event.currentTarget.select();
       }}
-      onBlur={commit}
+      onBlur={() => {
+        if (skipBlurCommitRef.current) {
+          skipBlurCommitRef.current = false;
+          return;
+        }
+        commit();
+      }}
       onKeyDown={(event) => {
         if (event.key === "Enter") {
           event.preventDefault();
-          commit();
           event.currentTarget.blur();
         } else if (event.key === "Escape") {
+          skipBlurCommitRef.current = true;
           setDraft(null);
           event.currentTarget.blur();
         }
@@ -144,7 +152,7 @@ export function DataTablePagination<TData extends RowData>({
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
           >
-            <HugeiconsIcon icon={ArrowLeft01Icon} data-icon="inline-start" />
+            <HugeiconsIcon icon={ArrowLeft01Icon} data-icon="inline-start" aria-hidden="true" />
             <span className="hidden lg:inline">Previous</span>
           </Button>
           <Button
@@ -156,7 +164,7 @@ export function DataTablePagination<TData extends RowData>({
             disabled={!table.getCanNextPage()}
           >
             <span className="hidden lg:inline">Next</span>
-            <HugeiconsIcon icon={ArrowRight01Icon} data-icon="inline-end" />
+            <HugeiconsIcon icon={ArrowRight01Icon} data-icon="inline-end" aria-hidden="true" />
           </Button>
         </ButtonGroup>
       </div>

@@ -13,6 +13,7 @@ export function ReceiptBranding({
 }) {
   const compact = size === "compact";
   const header = size === "header";
+  const iconPx = compact ? 24 : header ? 32 : 36;
   return (
     <div
       className={cn("flex items-center min-w-0", compact ? "gap-2" : header ? "gap-2.5" : "gap-3")}
@@ -21,6 +22,8 @@ export function ReceiptBranding({
       <img
         src="/logo.png"
         alt="Mesto Logo"
+        width={iconPx}
+        height={iconPx}
         crossOrigin="anonymous"
         className={cn("object-contain shrink-0", compact ? "size-6" : header ? "size-8" : "size-9")}
       />

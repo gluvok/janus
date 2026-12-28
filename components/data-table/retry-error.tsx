@@ -20,7 +20,11 @@ export function RetryError({
       role="alert"
       className={cn("flex flex-col items-center justify-center gap-2 text-center", className)}
     >
-      <HugeiconsIcon icon={AlertCircleIcon} className="size-5 text-destructive" />
+      <HugeiconsIcon
+        icon={AlertCircleIcon}
+        className="size-5 text-destructive"
+        aria-hidden="true"
+      />
       <p className="text-xs text-destructive">{message}</p>
       {onRetry && (
         <Button
@@ -34,6 +38,7 @@ export function RetryError({
             icon={RefreshIcon}
             className={cn("size-3.5", isRetrying && "animate-spin")}
             data-icon="inline-start"
+            aria-hidden="true"
           />
           Try again
         </Button>

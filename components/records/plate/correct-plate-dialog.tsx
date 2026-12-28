@@ -116,10 +116,11 @@ function CorrectPlateForm({
         {(field) => (
           <Input
             {...field}
-            placeholder="e.g. MH12AB1234"
+            placeholder="e.g. MH12AB1234…"
             disabled={isSubmitting}
             className="font-mono uppercase placeholder:normal-case"
             autoComplete="off"
+            spellCheck={false}
           />
         )}
       </FormField>
@@ -127,7 +128,7 @@ function CorrectPlateForm({
       <ReasonSubmitSection
         control={control}
         name="reason"
-        placeholder="e.g. Camera misread the last digit."
+        placeholder="e.g. Camera misread the last digit…"
         isSubmitting={isSubmitting}
         onCancel={onClose}
         submitLabel="Update Plate"

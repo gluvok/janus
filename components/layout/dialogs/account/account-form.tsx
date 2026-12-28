@@ -74,8 +74,8 @@ export function AccountForm({
           <FormRootError />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <FullNameField placeholder="e.g. Alex Morgan" description="Your display name." />
-            <UsernameField placeholder="e.g. admin1" description="Lowercase handle." />
+            <FullNameField placeholder="e.g. Alex Morgan…" description="Your display name." />
+            <UsernameField placeholder="e.g. admin1…" description="Lowercase handle." />
           </div>
 
           <AccountPasswordFields currentUsername={user.username} />

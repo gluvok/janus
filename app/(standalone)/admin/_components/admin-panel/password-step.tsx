@@ -43,7 +43,12 @@ export function PasswordStep({ onUnlock }: { onUnlock: (password: string) => voi
           />
         )}
       </FormField>
-      <SubmitButton isSubmitting={isSubmitting} icon={SquareUnlock02Icon} label="Continue" />
+      <SubmitButton
+        isSubmitting={isSubmitting}
+        icon={SquareUnlock02Icon}
+        label="Continue"
+        busyLabel="Unlocking…"
+      />
     </form>
   );
 }

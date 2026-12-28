@@ -36,7 +36,7 @@ function PairedEntryCard({
     <section className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-border/75 bg-card p-3">
       <header className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-2xs text-muted-foreground">
-          <HugeiconsIcon icon={appIcons.entries} className="size-3 shrink-0" />
+          <HugeiconsIcon icon={appIcons.entries} className="size-3 shrink-0" aria-hidden="true" />
           <span>
             {label} <span className="font-mono">#{entryId}</span>
           </span>
@@ -46,7 +46,11 @@ function PairedEntryCard({
       <VehicleNumberCell value={vehicleNumber} />
       <KgValue value={weight} />
       <p className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-foreground">
-        <HugeiconsIcon icon={Building02Icon} className="size-3.5 shrink-0 text-muted-foreground" />
+        <HugeiconsIcon
+          icon={Building02Icon}
+          className="size-3.5 shrink-0 text-muted-foreground"
+          aria-hidden="true"
+        />
         <span className="truncate">
           <IdName id={center.id} name={center.name} />
         </span>
@@ -112,6 +116,7 @@ export function EntryPairing({ entry }: { entry: Entry }) {
             <HugeiconsIcon
               icon={appIcons.weighments}
               className="size-3.5 shrink-0 text-muted-foreground"
+              aria-hidden="true"
             />
             <span>
               Weighment <span className="font-mono">#{weighment.id}</span>

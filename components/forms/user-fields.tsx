@@ -30,7 +30,9 @@ export function FullNameField({
       icon={UserIcon}
       description={description}
     >
-      {(field) => <Input {...field} placeholder={placeholder} className="h-8 text-xs" />}
+      {(field) => (
+        <Input {...field} placeholder={placeholder} autoComplete="off" className="h-8 text-xs" />
+      )}
     </FormField>
   );
 }
@@ -58,6 +60,9 @@ export function UsernameField({
           placeholder={placeholder}
           className="h-8 font-mono text-xs"
           autoComplete="off"
+          spellCheck={false}
+          autoCapitalize="none"
+          autoCorrect="off"
         />
       )}
     </FormField>
@@ -78,7 +83,7 @@ export function PasswordField({ label = "Password" }: { label?: string }) {
         <PasswordInput
           {...field}
           value={field.value ?? ""}
-          placeholder="At least 6 characters"
+          placeholder="At least 6 characters…"
           className="h-8 text-xs"
           autoComplete="new-password"
         />
@@ -101,7 +106,7 @@ export function CurrentPasswordField({ description }: { description: string }) {
         <PasswordInput
           {...field}
           value={field.value ?? ""}
-          placeholder="Enter your current password"
+          placeholder="Enter your current password…"
           className="h-8 text-xs"
           autoComplete="current-password"
         />

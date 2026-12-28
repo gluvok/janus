@@ -55,7 +55,7 @@ export function EntryReceiptPairing({ entry }: { entry: Entry }) {
           </span>
           <span className="flex items-center gap-1 text-2xs text-paper-muted min-w-0">
             <ReceiptIcon icon={Building02Icon} />
-            <span className="truncate">
+            <span className="truncate tabular-nums">
               #{paired.center.id} {paired.center.name}
             </span>
           </span>

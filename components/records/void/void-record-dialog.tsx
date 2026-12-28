@@ -94,7 +94,7 @@ function VoidRecordForm({
       <ReasonSubmitSection
         control={control}
         name="reason"
-        placeholder="e.g. Duplicate reading of the same truck."
+        placeholder="e.g. Duplicate reading of the same truck…"
         isSubmitting={isSubmitting}
         onCancel={onClose}
         submitLabel="Mark as Void"

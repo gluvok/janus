@@ -22,6 +22,7 @@ export function PlateText({
         icon={CameraOff01Icon}
         color={iconColor}
         className="mr-[0.35em] inline size-[1em] align-[-0.125em]"
+        aria-hidden="true"
       />
       {plate}
     </span>

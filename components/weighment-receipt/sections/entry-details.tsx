@@ -14,7 +14,7 @@ export function EntryReceiptDetails({ entry }: { entry: Entry }) {
         <ReceiptColumn position="middle">
           <ReceiptFieldLabel icon={Building02Icon}>Scale Center</ReceiptFieldLabel>
           <span className="text-xs font-semibold text-paper-ink truncate">
-            <span className="font-mono text-paper-muted">#{entry.center_id}</span>{" "}
+            <span className="font-mono tabular-nums text-paper-muted">#{entry.center_id}</span>{" "}
             {entry.center_name}
           </span>
         </ReceiptColumn>
@@ -26,7 +26,9 @@ export function EntryReceiptDetails({ entry }: { entry: Entry }) {
         <div className="flex items-center justify-between gap-2 py-1.5 min-w-0">
           <ReceiptFieldLabel icon={UserEdit01Icon}>Recorded By</ReceiptFieldLabel>
           <div className="flex items-center gap-1.5 min-w-0">
-            <span className="font-mono text-2xs text-paper-muted shrink-0">#{creator.id}</span>
+            <span className="font-mono text-2xs tabular-nums text-paper-muted shrink-0">
+              #{creator.id}
+            </span>
             <span className="text-xs font-semibold text-paper-ink truncate">{creator.name}</span>
             <span className="font-mono text-2xs text-paper-muted truncate">
               @{creator.username}

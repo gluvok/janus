@@ -94,7 +94,7 @@ export function DataTableGrid<TData extends RowData>({
             rows.map((row) => (
               <TableRow
                 key={row.id}
-                data-state={row.getIsSelected() && "selected"}
+                data-state={row.getIsSelected() ? "selected" : undefined}
                 className={cn(
                   "h-9 border-border/60 transition-colors duration-150 ease-out",
                   HOVER_ROW_CLASS,
@@ -125,6 +125,7 @@ export function DataTableGrid<TData extends RowData>({
                   <HugeiconsIcon
                     icon={SearchVisualIcon}
                     className="size-5 text-muted-foreground/60"
+                    aria-hidden="true"
                   />
                   <span>{emptyMessage}</span>
                 </div>

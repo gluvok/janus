@@ -8,7 +8,7 @@ import type { UserReference } from "@/lib/schemas/users";
 export function ChangeActor({ id, name, username, role }: UserReference) {
   return (
     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs text-muted-foreground">
-      <HugeiconsIcon icon={UserEdit01Icon} className="size-3.5 shrink-0" />
+      <HugeiconsIcon icon={UserEdit01Icon} className="size-3.5 shrink-0" aria-hidden="true" />
       <span className="text-xs font-medium text-foreground">
         <IdName id={id} name={name} />
       </span>

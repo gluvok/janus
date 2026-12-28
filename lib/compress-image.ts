@@ -25,13 +25,17 @@ export async function compressImage(file: File): Promise<File> {
   const initialScale = Math.min(1, MAX_DIMENSION / sw);
   let scale = initialScale;
 
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    bitmap.close();
+    throw new Error("Canvas is not supported in this browser.");
+  }
+
   try {
     while (scale > initialScale * 0.1) {
-      const canvas = document.createElement("canvas");
       canvas.width = Math.round(sw * scale);
       canvas.height = Math.round(sh * scale);
-      const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("Canvas is not supported in this browser.");
       // White background so transparent PNGs don't turn black as JPEG.
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -47,6 +51,8 @@ export async function compressImage(file: File): Promise<File> {
       scale *= 0.75;
     }
   } finally {
+    canvas.width = 0;
+    canvas.height = 0;
     bitmap.close();
   }
 

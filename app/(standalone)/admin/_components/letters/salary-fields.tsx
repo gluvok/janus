@@ -110,16 +110,16 @@ export function SalarySummary<T extends SalaryForm>({ control }: { control: Cont
             key={label}
             className={
               isTakeHome
-                ? "flex flex-col gap-0.5 lg:pt-2.5"
-                : "flex flex-col gap-0.5 lg:flex-row lg:items-center lg:justify-between lg:py-2 lg:first:pt-0"
+                ? "flex min-w-0 flex-col gap-0.5 lg:pt-2.5"
+                : "flex min-w-0 flex-col gap-0.5 lg:flex-row lg:items-center lg:justify-between lg:py-2 lg:first:pt-0"
             }
           >
             <dt className="text-xs text-muted-foreground">{label}</dt>
             <dd
               className={
                 isTakeHome
-                  ? "font-heading text-sm font-bold tabular-nums text-foreground sm:text-base lg:text-lg"
-                  : "text-sm font-semibold tabular-nums text-foreground sm:text-base lg:text-xs lg:font-medium"
+                  ? "font-heading text-sm font-bold break-words tabular-nums text-foreground sm:text-base lg:text-lg"
+                  : "text-sm font-semibold break-words tabular-nums text-foreground sm:text-base lg:text-xs lg:font-medium"
               }
             >
               {row ? formatRupees(row.monthly) : "–"}

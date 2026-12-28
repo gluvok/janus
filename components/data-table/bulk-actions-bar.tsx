@@ -24,7 +24,7 @@ export function DataTableBulkActionsBar({
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/80 bg-muted/40 px-3 py-1.5 text-xs">
-      <span className="font-medium text-muted-foreground">
+      <span className="font-medium text-muted-foreground tabular-nums">
         {countOf(selectedCount, entityLabel)} selected
       </span>
       <div className="flex items-center gap-1.5">

@@ -50,8 +50,11 @@ export function useTableFetchState(
   }, [paramsKey, failures, hasCurrentRows, queryError]);
 
   const refresh = () => {
-    setHeldError(error ? { paramsKey, message: error } : null);
-    void query.refetch().then(() => setHeldError(null));
+    const next = error ? { paramsKey, message: error } : null;
+    setHeldError(next);
+    void query.refetch().finally(() => {
+      setHeldError((cur) => (cur === next ? null : cur));
+    });
   };
 
   return { loading, isRefreshing, error, refresh };

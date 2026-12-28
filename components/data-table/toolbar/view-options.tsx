@@ -25,7 +25,11 @@ export function DataTableViewOptions<TData extends RowData>({
       <DropdownMenuTrigger
         render={
           <Button variant="outline" size="sm" className="ml-auto h-7 gap-1 px-2 text-2xs">
-            <HugeiconsIcon icon={SlidersHorizontalIcon} data-icon="inline-start" />
+            <HugeiconsIcon
+              icon={SlidersHorizontalIcon}
+              data-icon="inline-start"
+              aria-hidden="true"
+            />
             <span>Columns</span>
           </Button>
         }
@@ -46,7 +50,11 @@ export function DataTableViewOptions<TData extends RowData>({
                   onCheckedChange={(value) => column.toggleVisibility(!!value)}
                 >
                   {icon ? (
-                    <HugeiconsIcon icon={icon} className="size-3.5 text-muted-foreground" />
+                    <HugeiconsIcon
+                      icon={icon}
+                      className="size-3.5 text-muted-foreground"
+                      aria-hidden="true"
+                    />
                   ) : null}
                   <span>{title}</span>
                 </DropdownMenuCheckboxItem>

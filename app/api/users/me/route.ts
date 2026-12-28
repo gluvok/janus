@@ -31,27 +31,30 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
   const isCredentialChange = Boolean(password) || username !== context.user.username;
 
   if (isCredentialChange) {
-    const { data: existingUser, error: userFetchError } = await supabase
-      .from("users")
-      .select("password_hash")
-      .eq("id", context.user.id)
-      .eq("factory_id", context.factory.id)
-      .maybeSingle();
-
-    if (userFetchError) {
-      internalError("[PATCH /api/users/me] User lookup failed", userFetchError);
-    }
-
-    if (!existingUser) {
-      throw new ServiceError("User not found.", StatusCodes.NOT_FOUND);
-    }
-
     // createUpdateMeSchema requires currentPassword whenever password or username changes.
-    // Five wrong current passwords lock credential changes for 15 minutes.
+    // Five wrong current passwords lock credential changes for 15 minutes; check the block
+    // before reading password_hash so locked-out retries fail at Redis.
     const isCurrentPasswordValid = await checkWithFailureLimit(
       accountPasswordFailureLimiter,
       String(context.user.id),
-      () => argon2.verify(existingUser.password_hash, currentPassword!),
+      async () => {
+        const { data: existingUser, error: userFetchError } = await supabase
+          .from("users")
+          .select("password_hash")
+          .eq("id", context.user.id)
+          .eq("factory_id", context.factory.id)
+          .maybeSingle();
+
+        if (userFetchError) {
+          internalError("[PATCH /api/users/me] User lookup failed", userFetchError);
+        }
+
+        if (!existingUser) {
+          throw new ServiceError("User not found.", StatusCodes.NOT_FOUND);
+        }
+
+        return argon2.verify(existingUser.password_hash, currentPassword!);
+      },
     );
     if (!isCurrentPasswordValid) {
       throw new ServiceError("Current password is incorrect.", StatusCodes.BAD_REQUEST);

@@ -90,6 +90,7 @@ export function AddCentersStep({
           isSubmitting={isSubmitting}
           icon={PlusSignIcon}
           label="Add centers"
+          busyLabel="Adding centers…"
           className="sm:w-auto sm:px-3.5"
         />
       </FormActions>

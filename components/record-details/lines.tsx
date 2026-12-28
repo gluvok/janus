@@ -16,7 +16,11 @@ export function DetailLine({
 }) {
   return (
     <div className="flex items-start gap-2.5 text-xs">
-      <HugeiconsIcon icon={icon} className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+      <HugeiconsIcon
+        icon={icon}
+        className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+        aria-hidden="true"
+      />
       <div className="flex min-w-0 flex-col">
         <span className="text-2xs text-muted-foreground">{label}</span>
         <span className="min-w-0 font-medium text-foreground wrap-break-word">{children}</span>
@@ -29,7 +33,10 @@ export function DetailLine({
 export function IdName({ id, name }: { id: number; name: string }) {
   return (
     <>
-      <span className="font-mono text-2xs font-normal text-muted-foreground">#{id}</span> {name}
+      <span className="font-mono text-2xs font-normal tabular-nums text-muted-foreground">
+        #{id}
+      </span>{" "}
+      {name}
     </>
   );
 }
@@ -38,7 +45,11 @@ export function IdName({ id, name }: { id: number; name: string }) {
 export function PlateEditedNote() {
   return (
     <p className="flex items-center gap-1.5 rounded-md border border-warning/25 bg-warning/10 px-2.5 py-1.5 text-2xs text-foreground">
-      <HugeiconsIcon icon={Edit01Icon} className="size-3 shrink-0 text-warning" />
+      <HugeiconsIcon
+        icon={Edit01Icon}
+        className="size-3 shrink-0 text-warning"
+        aria-hidden="true"
+      />
       The plate on this record was corrected after it was captured.
     </p>
   );
@@ -48,7 +59,7 @@ export function PlateEditedNote() {
 export function WeighmentSplitNote() {
   return (
     <p className="flex items-center gap-1.5 rounded-md border border-border bg-muted px-2.5 py-1.5 text-2xs text-muted-foreground">
-      <HugeiconsIcon icon={Unlink02Icon} className="size-3 shrink-0" />
+      <HugeiconsIcon icon={Unlink02Icon} className="size-3 shrink-0" aria-hidden="true" />
       A plate correction on one of its entries split this weighment. Its entries are no longer
       paired by it; it shows the plate it had.
     </p>
@@ -68,7 +79,13 @@ export function DetailsSection({
   return (
     <div className="flex flex-col gap-2">
       <h3 className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-        {icon && <HugeiconsIcon icon={icon} className="size-3.5 shrink-0 text-muted-foreground" />}
+        {icon && (
+          <HugeiconsIcon
+            icon={icon}
+            className="size-3.5 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+        )}
         {title}
       </h3>
       {children}

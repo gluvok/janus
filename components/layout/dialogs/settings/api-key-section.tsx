@@ -62,7 +62,12 @@ export function ApiKeySection({
           disabled={disabled}
           onClick={() => setIsConfirmOpen(true)}
         >
-          <HugeiconsIcon icon={RefreshIcon} className="size-3.5" data-icon="inline-start" />
+          <HugeiconsIcon
+            icon={RefreshIcon}
+            className="size-3.5"
+            data-icon="inline-start"
+            aria-hidden="true"
+          />
           Regenerate
         </Button>
       </div>

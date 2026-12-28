@@ -77,9 +77,16 @@ export function LetterheadForm({
               name="cin"
               label="CIN"
               required={false}
+              spellCheck={false}
               description="A registered company must print it."
             />
-            <TextField control={control} name="website" label="Website" required={false} />
+            <TextField
+              control={control}
+              name="website"
+              label="Website"
+              type="url"
+              required={false}
+            />
           </div>
         </FormSection>
         <FormSection title="Signatory">

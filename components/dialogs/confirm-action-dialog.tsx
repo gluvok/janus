@@ -78,15 +78,17 @@ export function ConfirmActionDialog({
         />
 
         {actionError && (
-          <Callout
-            tone="destructive"
-            icon={AlertCircleIcon}
-            iconClassName="text-destructive"
-            className="flex flex-col gap-0.5"
-          >
-            <span className="font-medium">{errorTitle}</span>
-            <span className="text-xs/relaxed">{actionError}</span>
-          </Callout>
+          <div role="alert">
+            <Callout
+              tone="destructive"
+              icon={AlertCircleIcon}
+              iconClassName="text-destructive"
+              className="flex flex-col gap-0.5"
+            >
+              <span className="font-medium">{errorTitle}</span>
+              <span className="text-xs/relaxed">{actionError}</span>
+            </Callout>
+          </div>
         )}
 
         {children}

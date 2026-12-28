@@ -28,7 +28,7 @@ interface SortChipContentProps {
 function SortChipContent({ sortRule, index, colTitle, colIcon }: SortChipContentProps) {
   return (
     <>
-      <span className="size-3 shrink-0 rounded-full bg-primary text-primary-foreground font-semibold flex items-center justify-center text-3xs shadow-2xs select-none">
+      <span className="size-3 shrink-0 rounded-full bg-primary text-primary-foreground font-semibold flex items-center justify-center text-3xs tabular-nums shadow-2xs select-none">
         {index + 1}
       </span>
       {colIcon ? (
@@ -36,12 +36,14 @@ function SortChipContent({ sortRule, index, colTitle, colIcon }: SortChipContent
           icon={colIcon}
           className="size-2.5 text-primary shrink-0"
           data-icon="inline-start"
+          aria-hidden="true"
         />
       ) : null}
       <span className="text-muted-foreground">{colTitle}:</span>
       <HugeiconsIcon
         icon={sortRule.desc ? ArrowDown01Icon : ArrowUp01Icon}
         className="size-2.5 text-primary shrink-0"
+        aria-hidden="true"
       />
       <span className="font-medium">{sortRule.desc ? "Desc" : "Asc"}</span>
     </>
@@ -81,15 +83,20 @@ export function SortableSortChip({
         isDragging && "opacity-30 border-dashed border-primary/40",
       )}
     >
-      <span
+      <button
+        type="button"
         ref={setActivatorNodeRef}
         {...attributes}
         {...listeners}
         className="inline-flex h-full cursor-grab touch-none items-center gap-1 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:cursor-grabbing"
       >
-        <HugeiconsIcon icon={DragDropVerticalIcon} className="size-2.5 shrink-0 text-primary/70" />
+        <HugeiconsIcon
+          icon={DragDropVerticalIcon}
+          className="size-2.5 shrink-0 text-primary/70"
+          aria-hidden="true"
+        />
         <SortChipContent {...content} />
-      </span>
+      </button>
       <Button
         type="button"
         variant="ghost"
@@ -98,7 +105,7 @@ export function SortableSortChip({
         className="size-6 rounded-full p-0 text-primary hover:bg-primary/20 hover:text-primary"
         aria-label={`Remove ${colTitle} sort`}
       >
-        <HugeiconsIcon icon={Cancel01Icon} className="size-2.5" />
+        <HugeiconsIcon icon={Cancel01Icon} className="size-2.5" aria-hidden="true" />
       </Button>
     </Badge>
   );
@@ -113,7 +120,11 @@ export function SortChipOverlay(props: SortChipContentProps) {
         "border-primary/50 bg-card/95 cursor-grabbing shadow-md scale-105 touch-none",
       )}
     >
-      <HugeiconsIcon icon={DragDropVerticalIcon} className="size-2.5 text-primary/80 shrink-0" />
+      <HugeiconsIcon
+        icon={DragDropVerticalIcon}
+        className="size-2.5 text-primary/80 shrink-0"
+        aria-hidden="true"
+      />
       <SortChipContent {...props} />
     </Badge>
   );

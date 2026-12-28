@@ -88,8 +88,13 @@ export function ChartPanel({
           </div>
           {loading && (
             <output className="absolute inset-0 flex items-center justify-center">
-              <Spinner className="size-6 text-primary" />
-              <span className="sr-only">Loading {title.toLowerCase()}</span>
+              <Spinner
+                className="size-6 text-primary"
+                aria-hidden="true"
+                role={undefined}
+                aria-label={undefined}
+              />
+              <span className="sr-only">Loading {title.toLowerCase()}…</span>
             </output>
           )}
         </div>

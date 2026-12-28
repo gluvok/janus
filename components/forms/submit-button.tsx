@@ -34,7 +34,12 @@ export function SubmitButton({
         </>
       ) : (
         <>
-          <HugeiconsIcon icon={icon} className="size-3.5" data-icon="inline-start" />
+          <HugeiconsIcon
+            icon={icon}
+            className="size-3.5"
+            data-icon="inline-start"
+            aria-hidden="true"
+          />
           <span>{label}</span>
         </>
       )}

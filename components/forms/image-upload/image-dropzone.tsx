@@ -45,7 +45,7 @@ export function ImageDropzone({
       {isCompressing ? (
         <Spinner data-icon="inline-start" />
       ) : (
-        <HugeiconsIcon icon={ImageAdd01Icon} className="size-4 shrink-0" />
+        <HugeiconsIcon icon={ImageAdd01Icon} className="size-4 shrink-0" aria-hidden="true" />
       )}
       {isCompressing
         ? "Compressing…"

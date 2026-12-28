@@ -51,8 +51,8 @@ export function formatTypeOptions<K extends string>(
  */
 export function prunedFilterValue(value: string, options: FacetedFilterOption[]): string | null {
   const ids = parseFilterIds(value);
+  if (ids.length === 0 || options.length === 0) return null;
   const listed = new Set(options.map((o) => o.value));
-  if (ids.length === 0 || listed.size === 0) return null;
   const kept = ids.filter((id) => listed.has(id));
   if (kept.length === ids.length) return null;
   return kept.length ? kept.join(",") : ALL_FILTER;

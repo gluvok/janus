@@ -29,7 +29,11 @@ export function Callout({
     <div
       className={cn("flex items-start gap-2.5 rounded-md border p-2.5 text-xs", TONE_CLASSES[tone])}
     >
-      <HugeiconsIcon icon={icon} className={cn("mt-0.5 size-3.5 shrink-0", iconClassName)} />
+      <HugeiconsIcon
+        icon={icon}
+        className={cn("mt-0.5 size-3.5 shrink-0", iconClassName)}
+        aria-hidden="true"
+      />
       <span className={className}>{children}</span>
     </div>
   );

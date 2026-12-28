@@ -46,6 +46,7 @@ export function PasswordChangeSection({
           <HugeiconsIcon
             icon={Key01Icon}
             className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
           />
           <span className="flex flex-col gap-0.5">
             <span className="text-xs font-medium">Change password</span>

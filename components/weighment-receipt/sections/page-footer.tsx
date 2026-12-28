@@ -24,7 +24,7 @@ export function PageFooterLine({
       <div className="flex items-center gap-1 shrink-0 whitespace-nowrap">
         <span>{label}</span>
         <span aria-hidden>&middot;</span>
-        <span>
+        <span className="tabular-nums">
           Page <strong className="font-bold text-paper-ink">{page}</strong> of{" "}
           <strong className="font-bold text-paper-ink">{totalPages}</strong>
         </span>
@@ -48,9 +48,9 @@ export function ReceiptPageFooter({
   return (
     <PageFooterLine label="Computer-generated slip" page={page} totalPages={totalPages}>
       <ReceiptIcon icon={PrinterIcon} />
-      <span>Printed {formatDateTime(printedAt)}</span>
+      <span className="tabular-nums">Printed {formatDateTime(printedAt)}</span>
       <span aria-hidden>&middot;</span>
-      <span>By #{printedBy.id}</span>
+      <span className="tabular-nums">By #{printedBy.id}</span>
       <span className="font-semibold text-paper-ink truncate">{printedBy.name}</span>
       <span>@{printedBy.username}</span>
       <ReceiptRolePill

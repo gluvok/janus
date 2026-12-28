@@ -154,6 +154,7 @@ export function QuoteStep() {
           isSubmitting={isSubmitting}
           icon={Download01Icon}
           label="Download quote"
+          busyLabel="Preparing quote…"
           className="sm:w-auto sm:px-3.5 lg:w-full"
         />
       </FormSummaryRail>

@@ -35,7 +35,7 @@ export function ToneBadge({
       variant="outline"
       className={cn("gap-1 text-2xs font-normal", TONE_CLASSES[tone], className)}
     >
-      <HugeiconsIcon icon={icon} className="size-3" />
+      <HugeiconsIcon icon={icon} className="size-3" aria-hidden="true" />
       {label}
     </Badge>
   );

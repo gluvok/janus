@@ -24,7 +24,7 @@ export function ChartPanelHeader({
     <div className="flex items-end justify-between gap-4 border-b border-border bg-muted/60 px-4 py-2.5">
       <div className="flex flex-col">
         <h3 className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-          <HugeiconsIcon icon={icon} className="size-3.5 shrink-0" />
+          <HugeiconsIcon icon={icon} className="size-3.5 shrink-0" aria-hidden="true" />
           {title}
         </h3>
         <span className={cn(figureClass, "text-2xl")}>

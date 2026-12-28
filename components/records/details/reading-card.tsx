@@ -28,11 +28,11 @@ export function ReadingCard({
             direction === "in" ? "text-primary" : "text-terracotta",
           )}
         >
-          <HugeiconsIcon icon={icon} className="size-3.5" />
+          <HugeiconsIcon icon={icon} className="size-3.5" aria-hidden="true" />
           {label}
         </span>
         <span className="inline-flex items-center gap-1 font-mono text-2xs text-muted-foreground">
-          <HugeiconsIcon icon={appIcons.entries} className="size-3" />
+          <HugeiconsIcon icon={appIcons.entries} className="size-3" aria-hidden="true" />
           Entry #{side.entryId}
         </span>
       </header>

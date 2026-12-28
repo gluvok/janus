@@ -55,7 +55,7 @@ export function NavGroup({ label, items, className }: NavGroupProps) {
                       "bg-primary/10 text-primary font-semibold hover:bg-primary/10 hover:text-primary dark:bg-primary/15 dark:text-primary [&>svg]:text-primary",
                   )}
                 >
-                  <HugeiconsIcon icon={item.icon} />
+                  <HugeiconsIcon icon={item.icon} aria-hidden="true" />
                   <span>{item.title}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>

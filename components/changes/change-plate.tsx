@@ -18,6 +18,7 @@ export function ChangePlate({
       <HugeiconsIcon
         icon={ArrowRight02Icon}
         className="size-[1em] shrink-0 text-muted-foreground"
+        aria-hidden="true"
       />
       <span className="sr-only">to</span>
       <span className="font-semibold text-foreground">

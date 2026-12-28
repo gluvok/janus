@@ -24,7 +24,7 @@ export function ScrollHint({ visible, onScroll }: { visible: boolean; onScroll: 
     >
       <span className="pointer-coarse:hidden">Scroll</span>
       <span className="hidden pointer-coarse:inline">Swipe</span>
-      <HugeiconsIcon icon={ArrowRight02Icon} className="size-3.5" />
+      <HugeiconsIcon icon={ArrowRight02Icon} className="size-3.5" aria-hidden="true" />
     </button>
   );
 }

@@ -65,7 +65,7 @@ export function ImageUploadField({
         <FieldLabel id={`${id}-label`} htmlFor={id}>
           {label}
         </FieldLabel>
-        <span className="font-mono text-2xs text-muted-foreground">
+        <span className="font-mono text-2xs tabular-nums text-muted-foreground">
           {value.length}/{MAX_IMAGES_PER_READING}
         </span>
       </div>

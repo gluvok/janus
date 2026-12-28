@@ -21,7 +21,7 @@ function LinkedEntryCard({
   side: WeighmentSide;
 }) {
   return (
-    <div className="flex flex-col gap-1 rounded-md border bg-muted/30 p-2.5 text-xs">
+    <div className="flex min-w-0 flex-col gap-1 rounded-md border bg-muted/30 p-2.5 text-xs">
       <div className="flex items-center justify-between text-2xs text-muted-foreground">
         <span>{label}</span>
         <span className="font-mono">#{side.entryId}</span>
@@ -30,7 +30,7 @@ function LinkedEntryCard({
       <span className="font-mono text-2xs text-muted-foreground">
         {formatNumber(side.weight)} kg
       </span>
-      <span className="text-2xs text-muted-foreground">
+      <span className="text-2xs text-muted-foreground wrap-break-word">
         <span className="font-mono">#{side.center.id}</span> {side.center.name}
       </span>
       <span className="text-2xs text-muted-foreground">{formatDateTime(side.time)}</span>

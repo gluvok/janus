@@ -15,6 +15,7 @@ function HeaderLabel({ icon, title }: { icon?: AppIcon; title: string }) {
           icon={icon}
           className="size-3.5 text-muted-foreground"
           data-icon="inline-start"
+          aria-hidden="true"
         />
       )}
       <span>{title}</span>
@@ -63,18 +64,19 @@ export function DataTableColumnHeader<TData extends RowData, TValue = unknown>({
             >
               <HeaderLabel icon={icon} title={title} />
               {isSorted === "desc" ? (
-                <HugeiconsIcon icon={ArrowDown01Icon} data-icon="inline-end" />
+                <HugeiconsIcon icon={ArrowDown01Icon} data-icon="inline-end" aria-hidden="true" />
               ) : isSorted === "asc" ? (
-                <HugeiconsIcon icon={ArrowUp01Icon} data-icon="inline-end" />
+                <HugeiconsIcon icon={ArrowUp01Icon} data-icon="inline-end" aria-hidden="true" />
               ) : (
                 <HugeiconsIcon
                   icon={Sorting05Icon}
                   data-icon="inline-end"
                   className="text-muted-foreground/70"
+                  aria-hidden="true"
                 />
               )}
               {sortCount > 1 && sortIndex >= 0 && (
-                <span className="flex size-3.5 items-center justify-center rounded-full bg-primary/15 text-2xs font-semibold text-primary">
+                <span className="flex size-3.5 items-center justify-center rounded-full bg-primary/15 text-2xs font-semibold tabular-nums text-primary">
                   {sortIndex + 1}
                 </span>
               )}

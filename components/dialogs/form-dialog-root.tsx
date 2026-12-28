@@ -1,7 +1,7 @@
 "use client";
 
 import type * as React from "react";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, use, useEffect, useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
 
 /** Changes the number of submits running in the dialog. Does nothing outside a FormDialogRoot. */
@@ -11,7 +11,7 @@ const SetRunningSubmitsContext = createContext<React.Dispatch<React.SetStateActi
 
 /** Tells the FormDialogRoot around it, if there is one, that a submit is running. */
 export function useReportSubmitting(isSubmitting: boolean) {
-  const setRunningSubmits = useContext(SetRunningSubmitsContext);
+  const setRunningSubmits = use(SetRunningSubmitsContext);
   useEffect(() => {
     if (!isSubmitting) return;
     setRunningSubmits((count) => count + 1);

@@ -32,7 +32,7 @@ export function ChangeList({ changes }: { changes: RecordChange[] }) {
               <EntryTypeBadge type={change.entry_type} />
             </div>
             <span className="inline-flex items-center gap-1 text-2xs text-muted-foreground">
-              <HugeiconsIcon icon={Clock01Icon} className="size-3 shrink-0" />
+              <HugeiconsIcon icon={Clock01Icon} className="size-3 shrink-0" aria-hidden="true" />
               {formatDateTime(change.created_at)}
             </span>
           </div>
@@ -47,6 +47,7 @@ export function ChangeList({ changes }: { changes: RecordChange[] }) {
             <HugeiconsIcon
               icon={Message01Icon}
               className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+              aria-hidden="true"
             />
             <span className="min-w-0 wrap-break-word">{change.reason}</span>
           </p>

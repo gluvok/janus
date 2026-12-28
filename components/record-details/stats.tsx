@@ -30,6 +30,7 @@ export function StatTile({
           <HugeiconsIcon
             icon={icon}
             className={cn("size-3 shrink-0", emphasis && "text-primary")}
+            aria-hidden="true"
           />
         )}
         <span className="truncate">{label}</span>

@@ -30,7 +30,7 @@ export function FormSummaryRail({
   children: React.ReactNode;
 }) {
   return (
-    <aside className="sticky bottom-0 z-20 -mx-4 flex flex-col gap-2.5 border-t border-border/80 bg-card/95 px-4 py-2.5 backdrop-blur-xs chrome-translucent sm:-mx-6 sm:px-6 lg:top-16 lg:bottom-auto lg:mx-0 lg:gap-3 lg:rounded-xl lg:border lg:bg-card lg:p-3.5 lg:backdrop-blur-none">
+    <aside className="sticky bottom-0 z-20 -mx-4 flex flex-col gap-2.5 border-t border-border/80 bg-card/95 px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur-xs chrome-translucent sm:-mx-6 sm:px-6 lg:top-16 lg:bottom-auto lg:mx-0 lg:gap-3 lg:rounded-xl lg:border lg:bg-card lg:p-3.5 lg:backdrop-blur-none">
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 lg:flex-col lg:items-stretch lg:gap-3">
         <div className="min-w-0 flex-1">{summary}</div>
         <div className="w-full shrink-0 sm:w-auto lg:w-full lg:border-t lg:border-border/80 lg:pt-3">

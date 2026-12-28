@@ -26,7 +26,7 @@ function PayChange({ currentCtc, newCtc }: { currentCtc: number; newCtc: number 
       {figures.map(({ label, value }) => (
         <div key={label} className="flex flex-col px-4">
           <span className="text-[11px] text-paper-muted">{label}</span>
-          <span className="font-semibold">{value}</span>
+          <span className="font-mono font-semibold">{value}</span>
         </div>
       ))}
     </div>

@@ -42,7 +42,12 @@ export function UnavailableActionDialog({
             onClick={() => onOpenChange(false)}
             className="h-8 gap-1.5 text-xs"
           >
-            <HugeiconsIcon icon={Tick02Icon} className="size-3.5" data-icon="inline-start" />
+            <HugeiconsIcon
+              icon={Tick02Icon}
+              className="size-3.5"
+              data-icon="inline-start"
+              aria-hidden="true"
+            />
             <span>Understood</span>
           </Button>
         </DialogFooter>

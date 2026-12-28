@@ -96,7 +96,9 @@ export function useUpdateFilterOptions(kind: OptionKind): {
       queryClient.setQueryData(queryKey, (list) =>
         list ? [...list.filter((o) => o.id !== id), { id, name }].sort(byName) : list,
       ),
-    remove: (ids) =>
-      queryClient.setQueryData(queryKey, (list) => list?.filter((o) => !ids.includes(o.id))),
+    remove: (ids) => {
+      const idSet = new Set(ids);
+      queryClient.setQueryData(queryKey, (list) => list?.filter((o) => !idSet.has(o.id)));
+    },
   };
 }

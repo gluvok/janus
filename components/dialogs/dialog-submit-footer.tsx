@@ -49,6 +49,7 @@ export function DialogSubmitButtons({
           icon={Cancel01Icon}
           className="size-3.5 text-muted-foreground"
           data-icon="inline-start"
+          aria-hidden="true"
         />
         <span>Cancel</span>
       </Button>
@@ -67,6 +68,7 @@ export function DialogSubmitButtons({
             icon={submitIcon}
             className={cn("size-3.5", submitIconClassName)}
             data-icon="inline-start"
+            aria-hidden="true"
           />
         )}
         <span>{submitLabel}</span>

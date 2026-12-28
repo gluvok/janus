@@ -1,14 +1,13 @@
 import type { VoidUnavailableReason } from "@/lib/rbac";
 
 /** Why a record can't be voided; `weighmentId` names the weighment an entry is paired into. */
-export interface VoidBlock {
-  reason: VoidUnavailableReason;
-  weighmentId?: number | null;
-}
+export type VoidBlock =
+  | { reason: "linked"; weighmentId: number }
+  | { reason: Exclude<VoidUnavailableReason, "linked">; weighmentId?: undefined };
 
 const VOID_UNAVAILABLE_COPY: Record<
   VoidUnavailableReason,
-  { title: string; getDescription: (recordLabel: string, weighmentId?: number | null) => string }
+  { title: string; getDescription: (recordLabel: string, weighmentId?: number) => string }
 > = {
   permission: {
     title: "Permission Required",

@@ -41,10 +41,12 @@ const FILTER_CONFIGS: DataTableFilterConfig[] = [
 export function UsersDataTable() {
   const currentUser = useUserStore((s) => s.user);
   const [createUserOpen, setCreateUserOpen] = useState(false);
+  const [hasOpenedCreate, setHasOpenedCreate] = useState(false);
   const editDialog = useRetainedDialog<User>();
   const deleteDialog = useRetainedDialog<DeleteTarget>();
 
   const [accountOpen, setAccountOpen] = useState(false);
+  const [hasOpenedAccount, setHasOpenedAccount] = useState(false);
   const canManage = hasRoleAccess(currentUser?.role, RBAC_MATRIX.users.manage);
 
   const dataTable = useDataTable<UserRow>({
@@ -55,8 +57,10 @@ export function UsersDataTable() {
       currentUser,
       // Everyone, admins included, edits their own account in the account dialog.
       onEditUser: (user) => {
-        if (user.id === currentUser?.id) setAccountOpen(true);
-        else editDialog.show(user);
+        if (user.id === currentUser?.id) {
+          setHasOpenedAccount(true);
+          setAccountOpen(true);
+        } else editDialog.show(user);
       },
       onDeleteUser: (user) => deleteDialog.show({ kind: "single", user }),
     } satisfies UsersTableMeta,
@@ -87,7 +91,10 @@ export function UsersDataTable() {
           <ToolbarActionButton
             icon={UserAdd01Icon}
             label="Add User"
-            onClick={() => setCreateUserOpen(true)}
+            onClick={() => {
+              setHasOpenedCreate(true);
+              setCreateUserOpen(true);
+            }}
           />
         ) : undefined
       }
@@ -101,7 +108,7 @@ export function UsersDataTable() {
         )
       }
     >
-      {canManage && (
+      {canManage && (hasOpenedCreate || createUserOpen) && (
         <DialogBoundary open={createUserOpen} onOpenChange={setCreateUserOpen}>
           <CreateUserDialog
             open={createUserOpen}
@@ -122,13 +129,15 @@ export function UsersDataTable() {
         </DialogBoundary>
       )}
 
-      <DialogBoundary open={accountOpen} onOpenChange={setAccountOpen}>
-        <AccountDialog
-          open={accountOpen}
-          onOpenChange={setAccountOpen}
-          onSaved={dataTable.refresh}
-        />
-      </DialogBoundary>
+      {(hasOpenedAccount || accountOpen) && (
+        <DialogBoundary open={accountOpen} onOpenChange={setAccountOpen}>
+          <AccountDialog
+            open={accountOpen}
+            onOpenChange={setAccountOpen}
+            onSaved={dataTable.refresh}
+          />
+        </DialogBoundary>
+      )}
 
       {deleteDialog.value && (
         <DeleteUsersDialog

@@ -9,7 +9,9 @@ export function CreatorAttribution({ creator }: { creator: UserReference }) {
       <div className="flex min-w-0 items-center justify-between gap-1.5">
         <div className="flex min-w-0 items-baseline gap-1">
           <ReceiptIcon icon={UserEdit01Icon} className="self-center" />
-          <span className="shrink-0 font-mono text-2xs text-paper-muted">#{creator.id}</span>
+          <span className="shrink-0 font-mono text-2xs tabular-nums text-paper-muted">
+            #{creator.id}
+          </span>
           <span className="truncate text-2xs font-semibold text-paper-ink">{creator.name}</span>
         </div>
         <ReceiptRolePill role={creator.role} />

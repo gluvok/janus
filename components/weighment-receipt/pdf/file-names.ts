@@ -27,7 +27,12 @@ export function receiptFileName(kind: RecordKind, record: ReceiptRecordIdentity,
  */
 export function batchReceiptFileName(records: ReceiptRecordIdentity[], at: Date): string {
   if (records.length === 1) return receiptFileName("weighment", records[0], at);
-  const ids = records.map((r) => r.id);
-  const range = `${Math.min(...ids)}-to-${Math.max(...ids)}`;
+  let min = Infinity;
+  let max = -Infinity;
+  for (const { id } of records) {
+    if (id < min) min = id;
+    if (id > max) max = id;
+  }
+  const range = `${min}-to-${max}`;
   return `weighments-${range}-${records.length}-slips-${fileNameTimestamp(at)}.pdf`;
 }

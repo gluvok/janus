@@ -38,9 +38,9 @@ export function ImagePreviewCarousel({
                 className="absolute top-1 right-1 size-5 rounded-full"
                 aria-label={`Remove photo ${idx + 1}`}
               >
-                <HugeiconsIcon icon={Cancel01Icon} className="size-3" />
+                <HugeiconsIcon icon={Cancel01Icon} className="size-3" aria-hidden="true" />
               </Button>
-              <span className="absolute bottom-1 left-1 rounded bg-background/80 px-1 font-mono text-[10px] text-foreground">
+              <span className="absolute bottom-1 left-1 rounded bg-background/80 px-1 font-mono text-[10px] text-foreground tabular-nums">
                 {Math.round(preview.file.size / 1024)} KB
               </span>
             </div>

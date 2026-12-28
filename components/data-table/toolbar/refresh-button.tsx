@@ -35,6 +35,7 @@ export function RefreshButton({
       <HugeiconsIcon
         icon={RefreshIcon}
         className={cn("size-3.5 shrink-0", loading && "animate-spin text-primary")}
+        aria-hidden="true"
       />
       <span className={labelClassName}>Refresh</span>
     </Button>

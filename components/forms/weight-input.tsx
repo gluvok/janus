@@ -1,15 +1,16 @@
+import { cn } from "@/lib/utils";
 import { NumberInput, type NumberInputProps } from "./number-input";
 
 /** Number input for a weight in kg. */
-export function WeightInput(props: NumberInputProps) {
+export function WeightInput({ className, ...props }: NumberInputProps) {
   return (
     <NumberInput
-      {...props}
       inputMode="decimal"
       step="0.01"
       min="0"
       placeholder="kg"
-      className="h-8 text-xs"
+      className={cn("h-8 text-xs tabular-nums", className)}
+      {...props}
     />
   );
 }

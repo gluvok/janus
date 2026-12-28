@@ -39,6 +39,7 @@ export function PhotoStrip({ photos }: { photos: PhotoItem[] }) {
               />
               {photo.direction && (
                 <span
+                  aria-hidden="true"
                   className={cn(
                     "absolute bottom-1 left-1 rounded px-1 text-[10px] font-medium",
                     SOLID_CHIP[photo.direction],

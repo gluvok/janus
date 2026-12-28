@@ -40,7 +40,7 @@ export function ReadingPanel({
             TONE_CLASSES[tone],
           )}
         >
-          <HugeiconsIcon icon={icon} className="size-4" />
+          <HugeiconsIcon icon={icon} className="size-4" aria-hidden="true" />
         </span>
         <div className="flex min-w-0 flex-col">
           <h3 id={titleId} className="text-xs font-semibold text-foreground">

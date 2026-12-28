@@ -36,7 +36,7 @@ export function ChangeWeighments({
         {weighmentLabel(before)}
         {before !== after && (
           <>
-            <HugeiconsIcon icon={ArrowRight02Icon} className="size-3 shrink-0" />
+            <HugeiconsIcon icon={ArrowRight02Icon} className="size-3 shrink-0" aria-hidden="true" />
             <span className="sr-only">to</span>
             {weighmentLabel(after)}
           </>

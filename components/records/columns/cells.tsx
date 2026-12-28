@@ -28,7 +28,11 @@ export function VehicleNumberCell({ value, edited = false }: { value: string; ed
       </span>
       {edited && (
         <>
-          <HugeiconsIcon icon={Edit01Icon} className="size-3 shrink-0 text-warning" />
+          <HugeiconsIcon
+            icon={Edit01Icon}
+            className="size-3 shrink-0 text-warning"
+            aria-hidden="true"
+          />
           <span className="sr-only">Plate corrected</span>
         </>
       )}
@@ -39,7 +43,7 @@ export function VehicleNumberCell({ value, edited = false }: { value: string; ed
 /** A weight in kilograms; `emphasis` marks the figure the row is about. */
 export function KgCell({ value, emphasis = false }: { value: number; emphasis?: boolean }) {
   return (
-    <div className="flex items-baseline gap-1 font-mono text-xs">
+    <div className="flex items-baseline gap-1 font-mono text-xs tabular-nums">
       <span className={cn("text-foreground", emphasis ? "font-bold" : "font-medium")}>
         {formatNumber(value)}
       </span>
@@ -61,7 +65,7 @@ export function CenterBadgeCell({ id, name }: { id: number; name: string }) {
 export function IdNameCell({ id, name }: { id: number; name: string }) {
   return (
     <div className="flex items-center gap-1.5 whitespace-nowrap text-xs">
-      <span className="font-mono text-muted-foreground">#{id}</span>
+      <span className="font-mono text-muted-foreground tabular-nums">#{id}</span>
       <span className="font-medium text-foreground">{name}</span>
     </div>
   );
@@ -104,11 +108,12 @@ export function PhotoCountCell({ count, onOpen }: { count: number; onOpen: () =>
       <span
         className={cn(
           PHOTO_PILL,
-          "inline-flex items-center border border-border/75 text-muted-foreground",
+          "inline-flex items-center border border-border/75 text-muted-foreground tabular-nums",
         )}
         title="No photos"
+        aria-label="No photos"
       >
-        <HugeiconsIcon icon={Image01Icon} className="size-3" />
+        <HugeiconsIcon icon={Image01Icon} className="size-3" aria-hidden="true" />
         <span>0</span>
       </span>
     );
@@ -121,11 +126,12 @@ export function PhotoCountCell({ count, onOpen }: { count: number; onOpen: () =>
       onClick={onOpen}
       className={cn(
         PHOTO_PILL,
-        "py-0 text-muted-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary transition-colors duration-150 ease-out cursor-pointer",
+        "py-0 text-muted-foreground tabular-nums hover:border-primary/40 hover:bg-primary/5 hover:text-primary transition-colors duration-150 ease-out cursor-pointer",
       )}
       title={`View ${countOf(count, "photo")}`}
+      aria-label={`View ${countOf(count, "photo")}`}
     >
-      <HugeiconsIcon icon={Image01Icon} className="size-3" />
+      <HugeiconsIcon icon={Image01Icon} className="size-3" aria-hidden="true" />
       <span>{count}</span>
     </Button>
   );

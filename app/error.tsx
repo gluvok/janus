@@ -20,7 +20,11 @@ export default function ErrorPage({
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-16 text-center [body>&]:min-h-svh">
-      <HugeiconsIcon icon={AlertCircleIcon} className="size-6 text-destructive" />
+      <HugeiconsIcon
+        icon={AlertCircleIcon}
+        className="size-6 text-destructive"
+        aria-hidden="true"
+      />
       <Heading className="font-heading text-lg font-semibold tracking-tight">
         Something went wrong
       </Heading>
@@ -29,7 +33,7 @@ export default function ErrorPage({
       </p>
       {digest && <p className="font-mono text-2xs text-muted-foreground">Error ID: {digest}</p>}
       <Button variant="outline" size="sm" onClick={() => retry()} className="gap-1.5">
-        <HugeiconsIcon icon={RefreshIcon} data-icon="inline-start" />
+        <HugeiconsIcon icon={RefreshIcon} data-icon="inline-start" aria-hidden="true" />
         Try again
       </Button>
     </div>

@@ -178,17 +178,25 @@ export function schedulePlateCorrectionEmail({
   const recipient = factory.email;
 
   runInBackground(`plate correction ${target} #${id}`, async () => {
-    const record =
+    const [record, linkedWeighments] =
       target === "entries"
-        ? await fetchEntry("automatic", id)
-        : await fetchWeighment("automatic", id);
+        ? await Promise.all([
+            fetchEntry("automatic", id),
+            weighmentIds.length > 0 ? fetchAutomaticWeighments(weighmentIds) : Promise.resolve([]),
+          ])
+        : [await fetchWeighment("automatic", id), []];
     if (!record) return;
 
-    const latestCorrection = [...record.changes]
-      .sort((a, b) => b.id - a.id)
-      .find((c) => c.action === "plate_correction" && c.new_vehicle_number === newPlate);
-    const linkedWeighments =
-      target === "entries" ? await fetchAutomaticWeighments(weighmentIds) : [];
+    let latestCorrection: (typeof record.changes)[number] | undefined;
+    for (const change of record.changes) {
+      if (
+        change.action === "plate_correction" &&
+        change.new_vehicle_number === newPlate &&
+        (!latestCorrection || change.id > latestCorrection.id)
+      ) {
+        latestCorrection = change;
+      }
+    }
 
     const content = renderPlateCorrectionEmail({
       factoryName: factory.name,

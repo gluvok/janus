@@ -25,7 +25,7 @@ export function DetailsFooterItem({
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
       <dt className="flex items-center gap-1.5 text-2xs text-muted-foreground">
-        <HugeiconsIcon icon={icon} className="size-3 shrink-0" />
+        <HugeiconsIcon icon={icon} className="size-3 shrink-0" aria-hidden="true" />
         <span className="truncate">{label}</span>
       </dt>
       <dd className="text-2xs font-medium text-foreground tabular-nums sm:text-xs">{children}</dd>

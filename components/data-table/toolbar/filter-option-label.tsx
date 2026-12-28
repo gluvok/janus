@@ -17,6 +17,7 @@ export function FilterOptionLabel({
         <HugeiconsIcon
           icon={option.icon}
           className={cn("shrink-0 text-muted-foreground", isChip ? "size-3" : "size-3.5")}
+          aria-hidden="true"
         />
       ) : option.idPrefix ? (
         <span className={cn("shrink-0 text-muted-foreground font-mono", !isChip && "tabular-nums")}>

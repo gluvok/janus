@@ -32,9 +32,13 @@ export function RowActionsMenu({
   contentClassName = "w-44",
   actions,
 }: RowActionsMenuProps) {
-  const present = actions.filter((action): action is RowMenuAction => Boolean(action));
-  const available = present.filter((action) => !action.unavailable);
-  const unavailable = present.filter((action) => action.unavailable);
+  const available: RowMenuAction[] = [];
+  const unavailable: RowMenuAction[] = [];
+  for (const action of actions) {
+    if (!action) continue;
+    if (action.unavailable) unavailable.push(action);
+    else available.push(action);
+  }
 
   return (
     <div className="flex items-center justify-end">
@@ -42,7 +46,7 @@ export function RowActionsMenu({
         <DropdownMenuTrigger
           render={
             <Button variant="ghost" size="icon-xs" className={ROW_ICON_BUTTON_CLASS}>
-              <HugeiconsIcon icon={MoreHorizontalIcon} className="size-3.5" />
+              <HugeiconsIcon icon={MoreHorizontalIcon} className="size-3.5" aria-hidden="true" />
               <span className="sr-only">Actions for {title}</span>
             </Button>
           }

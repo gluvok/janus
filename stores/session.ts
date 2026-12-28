@@ -12,7 +12,7 @@ const tabUserIds = new Set<number>();
 
 /** Whether this tab may still hold someone else's pages, with their open dialogs and drafts. */
 export function hasOtherUsersPages(user: User): boolean {
-  return [...tabUserIds].some((id) => id !== user.id);
+  return tabUserIds.size > (tabUserIds.has(user.id) ? 1 : 0);
 }
 
 /** Fills or, with `null`, clears both stores the app reads the session from. */

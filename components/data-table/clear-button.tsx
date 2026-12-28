@@ -25,7 +25,12 @@ export function DataTableClearButton({
         className,
       )}
     >
-      <HugeiconsIcon icon={Cancel01Icon} className="size-3" data-icon="inline-start" />
+      <HugeiconsIcon
+        icon={Cancel01Icon}
+        className="size-3"
+        data-icon="inline-start"
+        aria-hidden="true"
+      />
       <span>{label}</span>
     </Button>
   );

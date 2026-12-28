@@ -59,7 +59,7 @@ export function SeriesChart({
             dataKey="value"
             nameKey="key"
             rootTabIndex={-1}
-            stroke="0"
+            stroke="none"
             startAngle={90}
             endAngle={-270}
             outerRadius="100%"

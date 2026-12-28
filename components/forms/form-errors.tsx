@@ -28,6 +28,7 @@ export function ErrorBanner({
 }) {
   return (
     <div
+      role="alert"
       className={cn(
         "flex items-center gap-2 rounded-md bg-destructive/10 p-2.5 text-xs text-foreground",
         className,
@@ -37,6 +38,7 @@ export function ErrorBanner({
         icon={AlertCircleIcon}
         className="size-4 shrink-0 text-destructive"
         data-icon="inline-start"
+        aria-hidden="true"
       />
       <span>{children}</span>
     </div>

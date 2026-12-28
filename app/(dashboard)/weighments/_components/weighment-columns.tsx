@@ -34,7 +34,9 @@ export function createTimeColumn(
     ...columnLabel(id),
     cell: ({ row }) => (
       <div className="flex items-baseline gap-1.5 whitespace-nowrap text-xs">
-        <span className="text-muted-foreground">{formatDateTime(row.original[id])}</span>
+        <span className="text-muted-foreground tabular-nums">
+          {formatDateTime(row.original[id])}
+        </span>
         <span className="font-mono text-2xs text-muted-foreground">#{row.original[entryId]}</span>
       </div>
     ),

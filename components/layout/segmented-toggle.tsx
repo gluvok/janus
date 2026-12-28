@@ -52,7 +52,7 @@ export function SegmentedToggle<T extends string, O extends SegmentedOption<T>>(
             itemClassName,
           )}
         >
-          <HugeiconsIcon icon={option.icon} data-icon="inline-start" />
+          <HugeiconsIcon icon={option.icon} data-icon="inline-start" aria-hidden="true" />
           {renderLabel(option)}
         </ToggleGroupItem>
       ))}

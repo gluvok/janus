@@ -59,9 +59,9 @@ export function UserFormFields({ isPasswordRequired }: { isPasswordRequired: boo
   return (
     <>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <FullNameField placeholder="e.g. Alex Morgan" description="Staff full name." />
+        <FullNameField placeholder="e.g. Alex Morgan…" description="Staff full name." />
         <UsernameField
-          placeholder="e.g. alex_operator"
+          placeholder="e.g. alex_operator…"
           description="Unique lowercase login handle."
         />
       </div>

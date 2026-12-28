@@ -77,7 +77,7 @@ export function NavUser({
         <DropdownMenu>
           <DropdownMenuTrigger render={<SidebarMenuButton size="lg" />}>
             <UserIdentity user={user} />
-            <HugeiconsIcon icon={Sorting05Icon} />
+            <HugeiconsIcon icon={Sorting05Icon} aria-hidden="true" />
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-max max-w-72" side={isMobile ? "bottom" : "right"}>
             <DropdownMenuGroup>
@@ -96,7 +96,7 @@ export function NavUser({
                   onOpenAccount();
                 }}
               >
-                <HugeiconsIcon icon={UserCircleIcon} />
+                <HugeiconsIcon icon={UserCircleIcon} aria-hidden="true" />
                 <span>Account</span>
               </DropdownMenuItem>
             </DropdownMenuGroup>
@@ -109,7 +109,11 @@ export function NavUser({
               }}
               disabled={isLoggingOut}
             >
-              {isLoggingOut ? <Spinner /> : <HugeiconsIcon icon={Logout01Icon} />}
+              {isLoggingOut ? (
+                <Spinner />
+              ) : (
+                <HugeiconsIcon icon={Logout01Icon} aria-hidden="true" />
+              )}
               <span>{isLoggingOut ? "Logging out…" : "Log out"}</span>
             </DropdownMenuItem>
           </DropdownMenuContent>

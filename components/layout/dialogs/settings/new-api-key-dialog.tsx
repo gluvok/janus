@@ -56,7 +56,7 @@ export function NewApiKeyDialog({
                   )
                 }
               >
-                <HugeiconsIcon icon={Download01Icon} strokeWidth={2} />
+                <HugeiconsIcon icon={Download01Icon} strokeWidth={2} aria-hidden="true" />
               </Button>
               <Button
                 variant="ghost"
@@ -64,7 +64,7 @@ export function NewApiKeyDialog({
                 aria-label="Copy API key"
                 onClick={() => copyToClipboard(apiKey, "API key")}
               >
-                <HugeiconsIcon icon={Copy01Icon} strokeWidth={2} />
+                <HugeiconsIcon icon={Copy01Icon} strokeWidth={2} aria-hidden="true" />
               </Button>
             </CodeBlockActions>
           </CodeBlockHeader>

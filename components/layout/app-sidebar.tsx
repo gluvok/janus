@@ -57,8 +57,10 @@ const SYSTEM_DIALOG_COMPONENTS: Record<
 export function AppSidebar() {
   const accountUser = useUserStore((state) => state.user);
   const openDialog = useShellDialogStore((state) => state.systemDialog);
+  const openedSystemDialogs = useShellDialogStore((state) => state.openedSystemDialogs);
   const setOpenDialog = useShellDialogStore((state) => state.setSystemDialog);
   const [isAccountOpen, setIsAccountOpen] = React.useState(false);
+  const [hasOpenedAccount, setHasOpenedAccount] = React.useState(false);
   const closeMobileSidebar = useCloseMobileSidebar();
 
   // The command menu can open another dialog while one is saving. The finished save then calls
@@ -74,7 +76,7 @@ export function AppSidebar() {
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton size="lg" render={<Link href="/" />} onClick={closeMobileSidebar}>
-                <BrandLogo size={32} className="size-8 shrink-0 rounded-md" />
+                <BrandLogo size={32} alt="" className="size-8 shrink-0 rounded-md" />
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-semibold">Mesto</span>
                   <span className="truncate text-xs text-muted-foreground">Automations</span>
@@ -91,7 +93,13 @@ export function AppSidebar() {
         </SidebarContent>
         <SidebarFooter>
           {accountUser && (
-            <NavUser user={accountUser} onOpenAccount={() => setIsAccountOpen(true)} />
+            <NavUser
+              user={accountUser}
+              onOpenAccount={() => {
+                setHasOpenedAccount(true);
+                setIsAccountOpen(true);
+              }}
+            />
           )}
         </SidebarFooter>
         <SidebarRail />
@@ -100,13 +108,14 @@ export function AppSidebar() {
       {SYSTEM_DIALOGS.map((key) => {
         const SystemDialogComponent = SYSTEM_DIALOG_COMPONENTS[key];
         const open = openDialog?.url === key;
+        if (!open && !openedSystemDialogs[key]) return null;
         return (
           <DialogBoundary key={key} open={open} onOpenChange={closeDialog}>
             <SystemDialogComponent open={open} onOpenChange={closeDialog} />
           </DialogBoundary>
         );
       })}
-      {accountUser && (
+      {accountUser && (hasOpenedAccount || isAccountOpen) && (
         <DialogBoundary open={isAccountOpen} onOpenChange={setIsAccountOpen}>
           <AccountDialog open={isAccountOpen} onOpenChange={setIsAccountOpen} />
         </DialogBoundary>

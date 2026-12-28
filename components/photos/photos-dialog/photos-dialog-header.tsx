@@ -49,7 +49,7 @@ export function PhotosDialogHeader({
       {count > 0 && (
         <Badge
           variant="outline"
-          className="text-2xs font-normal border-border/75 text-muted-foreground shrink-0"
+          className="text-2xs font-normal tabular-nums border-border/75 text-muted-foreground shrink-0"
         >
           {current} of {count}
         </Badge>

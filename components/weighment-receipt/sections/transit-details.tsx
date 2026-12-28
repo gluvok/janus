@@ -30,7 +30,7 @@ function ScaleLocationColumn({
         </span>
         <span className="flex items-center gap-1 text-2xs text-paper-muted min-w-0">
           <ReceiptIcon icon={Building02Icon} />
-          <span className="truncate">
+          <span className="truncate tabular-nums">
             #{center.id} {center.name}
           </span>
         </span>

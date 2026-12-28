@@ -20,7 +20,9 @@ export function RequiredFieldLabel({
 }: RequiredFieldLabelProps) {
   return (
     <FieldLabel htmlFor={htmlFor}>
-      {icon && <HugeiconsIcon icon={icon} className="size-3.5 text-muted-foreground" />}
+      {icon && (
+        <HugeiconsIcon icon={icon} className="size-3.5 text-muted-foreground" aria-hidden="true" />
+      )}
       <span>{children}</span>
       {required && (
         <span className="font-semibold text-destructive" aria-hidden="true">

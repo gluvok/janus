@@ -110,10 +110,14 @@ export function SingleSelectCombobox<T extends { id: number; name: string }>({
                 onClick={onRetry}
                 className="cursor-pointer"
               >
-                <HugeiconsIcon icon={RefreshIcon} className="size-3.5" />
+                <HugeiconsIcon icon={RefreshIcon} className="size-3.5" aria-hidden="true" />
               </InputGroupButton>
             ) : (
-              <HugeiconsIcon icon={appIcons.search} className="size-3.5 text-muted-foreground" />
+              <HugeiconsIcon
+                icon={appIcons.search}
+                className="size-3.5 text-muted-foreground"
+                aria-hidden="true"
+              />
             )}
           </InputGroupAddon>
         </ComboboxInput>

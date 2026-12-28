@@ -47,7 +47,7 @@ export function ReceiptNetWeight({ weighment, size }: { weighment: Weights; size
   return (
     <ReceiptColumn position="last">
       <ReceiptFieldLabel icon={ScaleIcon} color="#4a6741" bold>
-        {xl ? "Net Weight (Gross - Tare)" : "Net Weight"}
+        {xl ? "Net Weight (Gross − Tare)" : "Net Weight"}
       </ReceiptFieldLabel>
       <div className="flex items-baseline gap-1">
         <span

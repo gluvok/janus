@@ -15,6 +15,7 @@ export function BusyIcon({
     <HugeiconsIcon
       icon={busy ? Loading03Icon : icon}
       className={cn("size-3.5", busy && "animate-spin", className)}
+      aria-hidden="true"
       {...props}
     />
   );

@@ -62,7 +62,7 @@ export function createTimestampColumn<
   return columnHelper.accessor((row: TData) => row[key], {
     id: key,
     cell: ({ row }) => (
-      <span className="text-xs text-muted-foreground whitespace-nowrap">
+      <span className="text-xs text-muted-foreground whitespace-nowrap tabular-nums">
         {formatDateTime(row.original[key])}
       </span>
     ),

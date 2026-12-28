@@ -100,7 +100,7 @@ function SupportForm({ onClose }: { onClose: () => void }) {
             rows={6}
             // Not disabled: that would drop the focus, which a failed send needs back.
             readOnly={isSubmitting}
-            placeholder="e.g. Weighment #37 shows the wrong tare weight."
+            placeholder="e.g. Weighment #37 shows the wrong tare weight…"
             onKeyDown={(event) => {
               // Enter sends; Shift+Enter adds a line. Ignore Enter while an IME is composing,
               // and a held key, which would otherwise send the message again and again. A touch

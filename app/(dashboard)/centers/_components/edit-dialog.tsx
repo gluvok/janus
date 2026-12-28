@@ -76,7 +76,12 @@ function CenterEditForm({
 
       <FormField control={control} name="name" label="Center Name">
         {(field) => (
-          <Input {...field} placeholder="e.g. North Gate Scale" className="h-8 text-xs" />
+          <Input
+            {...field}
+            placeholder="e.g. North Gate Scale…"
+            autoComplete="off"
+            className="h-8 text-xs"
+          />
         )}
       </FormField>
 

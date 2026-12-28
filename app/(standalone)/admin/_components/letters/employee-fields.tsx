@@ -19,7 +19,13 @@ export function EmployeeFields<T extends typeof EMPTY_EMPLOYEE>({
   return (
     <div className="grid gap-2.5 sm:grid-cols-2 @2xl:grid-cols-4">
       <TextField control={control} name="employee_name" label="Name" />
-      <TextField control={control} name="employee_id" label="Employee ID" required={false} />
+      <TextField
+        control={control}
+        name="employee_id"
+        label="Employee ID"
+        required={false}
+        spellCheck={false}
+      />
       <TextField control={control} name="designation" label="Job title" />
       <TextField control={control} name="department" label="Department" required={false} />
     </div>

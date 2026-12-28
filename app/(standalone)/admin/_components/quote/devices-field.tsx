@@ -38,6 +38,9 @@ export function DevicesField({ form }: { form: UseFormReturn<Quote> }) {
       </FieldLabel>
       <NumberInput
         id={id}
+        name="devices"
+        autoComplete="off"
+        inputMode="numeric"
         value={devices}
         onChange={handleChange}
         min={1}

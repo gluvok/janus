@@ -22,6 +22,7 @@ export function DataTableSearchInput({ value, onChange, placeholder }: DataTable
       <HugeiconsIcon
         icon={Search01Icon}
         className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+        aria-hidden="true"
       />
       <Input
         ref={inputRef}
@@ -47,7 +48,7 @@ export function DataTableSearchInput({ value, onChange, placeholder }: DataTable
           className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
           aria-label="Clear search"
         >
-          <HugeiconsIcon icon={Cancel01Icon} className="size-3" />
+          <HugeiconsIcon icon={Cancel01Icon} className="size-3" aria-hidden="true" />
         </Button>
       ) : (
         <CommandShortcutKbd className="absolute right-1.5 top-1/2 -translate-y-1/2" />

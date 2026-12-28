@@ -60,6 +60,7 @@ export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeP
                 icon={Calendar01Icon}
                 data-icon="inline-start"
                 className="size-3.5 shrink-0"
+                aria-hidden="true"
               />
               <span className="sr-only">Date range: </span>
               <RangeLabel date={date} />

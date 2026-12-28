@@ -32,18 +32,21 @@ export function ProfileDialogBody({
         <LoadingState />
       ) : !data ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-          <div role="alert">
-            <ErrorBanner className="px-3 py-2">
-              {getErrorMessage(query.error, errorFallback)}
-            </ErrorBanner>
-          </div>
+          <ErrorBanner className="px-3 py-2">
+            {getErrorMessage(query.error, errorFallback)}
+          </ErrorBanner>
           <Button
             variant="outline"
             size="sm"
             onClick={() => query.refetch()}
             className="h-8 gap-1.5 text-xs"
           >
-            <HugeiconsIcon icon={RefreshIcon} className="size-3.5" data-icon="inline-start" />
+            <HugeiconsIcon
+              icon={RefreshIcon}
+              className="size-3.5"
+              data-icon="inline-start"
+              aria-hidden="true"
+            />
             Retry
           </Button>
         </div>

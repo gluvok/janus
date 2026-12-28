@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { Geist, Geist_Mono, Manrope } from "next/font/google";
@@ -35,6 +35,10 @@ const SIDEBAR_COOKIE_NAME = "sidebar_state";
 export const metadata: Metadata = {
   title: { default: "Mesto", template: "%s | Mesto" },
   description: "Mesto Automations Platform",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#eceeea",
 };
 
 /**

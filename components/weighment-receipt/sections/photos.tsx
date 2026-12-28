@@ -29,7 +29,7 @@ export function ReceiptPhotos({
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="flex items-center gap-1.5 font-heading text-xs font-bold text-paper-ink">
+      <span className="flex items-center gap-1.5 font-heading text-xs font-bold text-paper-ink tabular-nums">
         <ReceiptIcon icon={Camera01Icon} color="#4a6741" className="size-3.5" />
         {heading} ({totalPhotosCount})
       </span>
@@ -42,7 +42,7 @@ export function ReceiptPhotos({
             <div
               key={`${photo.url}-${idx}`}
               className={cn(
-                "group relative w-full rounded-md overflow-hidden bg-paper border border-paper-edge",
+                "relative w-full rounded-md overflow-hidden bg-paper border border-paper-edge",
                 // On page 1, two full-width 16:9 photos (849px) slightly exceed the ledger's
                 // remaining height; capping at 388px keeps both edge-to-edge on one page.
                 isSingleColumn ? (isFirstPage ? "h-[388px]" : "aspect-video") : "aspect-video",
@@ -52,6 +52,8 @@ export function ReceiptPhotos({
               <img
                 src={photo.url}
                 alt={`Scale capture ${photoNumber}`}
+                width={1600}
+                height={900}
                 crossOrigin="anonymous"
                 className="w-full h-full object-cover"
               />

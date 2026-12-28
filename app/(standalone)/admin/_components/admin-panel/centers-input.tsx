@@ -9,6 +9,7 @@ export function CentersInput(props: NumberInputProps) {
       min={1}
       max={MAX_CENTERS_PER_FACTORY}
       step={1}
+      inputMode="numeric"
       className="h-8 text-xs tabular-nums"
     />
   );

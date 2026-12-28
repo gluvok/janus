@@ -96,6 +96,9 @@ export function CreateFactoryStep({
               type="email"
               placeholder="alerts@example.com"
               autoComplete="off"
+              spellCheck={false}
+              autoCapitalize="none"
+              autoCorrect="off"
               className="h-8 text-xs"
             />
           )}
@@ -107,6 +110,7 @@ export function CreateFactoryStep({
           isSubmitting={isSubmitting}
           icon={Factory01Icon}
           label="Create factory"
+          busyLabel="Creating factory…"
           className="sm:w-auto sm:px-3.5"
         />
       </FormActions>

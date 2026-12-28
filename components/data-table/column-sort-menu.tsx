@@ -31,11 +31,11 @@ export function ColumnSortMenu<TData extends RowData, TValue>({
     <DropdownMenuContent align="start" className="w-38">
       <DropdownMenuGroup>
         <DropdownMenuItem onClick={() => column.toggleSorting(false, false)}>
-          <HugeiconsIcon icon={ArrowUp01Icon} />
+          <HugeiconsIcon icon={ArrowUp01Icon} aria-hidden="true" />
           <span>{hasMultipleSorts ? "Sort only: Asc" : "Asc"}</span>
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => column.toggleSorting(true, false)}>
-          <HugeiconsIcon icon={ArrowDown01Icon} />
+          <HugeiconsIcon icon={ArrowDown01Icon} aria-hidden="true" />
           <span>{hasMultipleSorts ? "Sort only: Desc" : "Desc"}</span>
         </DropdownMenuItem>
 
@@ -43,11 +43,11 @@ export function ColumnSortMenu<TData extends RowData, TValue>({
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => column.toggleSorting(false, true)}>
-              <HugeiconsIcon icon={ArrowUp01Icon} />
+              <HugeiconsIcon icon={ArrowUp01Icon} aria-hidden="true" />
               <span>Add to sort (Asc)</span>
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => column.toggleSorting(true, true)}>
-              <HugeiconsIcon icon={ArrowDown01Icon} />
+              <HugeiconsIcon icon={ArrowDown01Icon} aria-hidden="true" />
               <span>Add to sort (Desc)</span>
             </DropdownMenuItem>
           </>
@@ -57,7 +57,7 @@ export function ColumnSortMenu<TData extends RowData, TValue>({
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => column.clearSorting()}>
-              <HugeiconsIcon icon={Cancel01Icon} />
+              <HugeiconsIcon icon={Cancel01Icon} aria-hidden="true" />
               <span>Remove from sort</span>
             </DropdownMenuItem>
           </>
@@ -67,7 +67,7 @@ export function ColumnSortMenu<TData extends RowData, TValue>({
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => column.toggleVisibility(false)}>
-              <HugeiconsIcon icon={ViewOffIcon} />
+              <HugeiconsIcon icon={ViewOffIcon} aria-hidden="true" />
               <span>Hide</span>
             </DropdownMenuItem>
           </>

@@ -92,7 +92,7 @@ export function DataTableCriteriaBar({
     >
       <div className="flex min-w-0 flex-wrap items-center gap-1.5 py-0.5">
         <div className="flex items-center gap-1 text-2xs font-medium text-primary shrink-0">
-          <HugeiconsIcon icon={Sorting05Icon} className="size-3 text-primary" />
+          <HugeiconsIcon icon={Sorting05Icon} className="size-3 text-primary" aria-hidden="true" />
           <span>Sorts:</span>
         </div>
         <SortableContext items={sorting.map((s) => s.id)} strategy={horizontalListSortingStrategy}>

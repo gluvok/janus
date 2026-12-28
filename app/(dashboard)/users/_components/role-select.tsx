@@ -41,7 +41,7 @@ export function SystemRoleSelect() {
             <SelectTrigger {...trigger} ref={ref} onBlur={onBlur} className="h-8 w-full text-xs">
               <SelectValue>
                 {() => (
-                  <span className="flex items-center gap-1.5 truncate">
+                  <span className="flex min-w-0 items-center gap-1.5">
                     <RoleOption {...selected} labelClassName="truncate" />
                   </span>
                 )}
@@ -74,7 +74,11 @@ function RoleOption({
 }) {
   return (
     <>
-      <HugeiconsIcon icon={icon} className="size-3.5 shrink-0 text-muted-foreground" />
+      <HugeiconsIcon
+        icon={icon}
+        className="size-3.5 shrink-0 text-muted-foreground"
+        aria-hidden="true"
+      />
       <span className={labelClassName}>{label}</span>
     </>
   );

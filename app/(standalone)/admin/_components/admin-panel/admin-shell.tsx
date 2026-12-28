@@ -125,13 +125,22 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
 
   return (
     <div className="flex min-h-svh flex-col bg-background">
+      <a
+        href="#admin-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-xs focus:font-medium focus:text-foreground focus:shadow-md focus:ring-2 focus:ring-ring"
+      >
+        Skip to main content
+      </a>
       <AdminNav
         current={taskId}
         onSelect={(next) => void setTaskId(next)}
         canLock={!isCreating}
         onLock={lock}
       />
-      <main className="min-w-0 flex-1 px-4 pt-4 pb-8 sm:px-6 lg:px-6 lg:pt-5 **:scroll-mt-24 **:scroll-mb-20 lg:**:scroll-mt-16">
+      <main
+        id="admin-main"
+        className="min-w-0 flex-1 px-4 pt-4 pb-8 sm:px-6 lg:px-6 lg:pt-5 **:scroll-mt-24 **:scroll-mb-20 lg:**:scroll-mt-16"
+      >
         <div className={cn("mx-auto flex w-full flex-col gap-4", containerWidth)}>
           <div className="flex flex-col gap-0.5">
             <h1

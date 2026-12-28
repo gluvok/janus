@@ -5,7 +5,7 @@ export function GuidebookTopic({ section }: { section: GuidebookSection }) {
   return (
     <section
       aria-labelledby="guidebook-topic"
-      className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto text-xs/relaxed text-muted-foreground"
+      className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain text-xs/relaxed text-muted-foreground"
     >
       <div className="flex items-center gap-3">
         <DialogIconBadge icon={section.icon} />

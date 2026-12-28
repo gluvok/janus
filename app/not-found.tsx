@@ -12,7 +12,7 @@ export default function NotFound() {
         href="/"
         className={buttonVariants({ variant: "outline", size: "sm", className: "gap-1.5" })}
       >
-        <HugeiconsIcon icon={Home01Icon} data-icon="inline-start" />
+        <HugeiconsIcon icon={Home01Icon} data-icon="inline-start" aria-hidden="true" />
         Return to Home
       </Link>
     </div>

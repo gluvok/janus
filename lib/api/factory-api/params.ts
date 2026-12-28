@@ -64,7 +64,9 @@ export function paramsSchema(list: ListFilters) {
       `type must be a comma-separated list of: ${list.types.join(", ")}.`,
       // A repeated value is harmless, so only the values are checked, not how many.
       Number.MAX_SAFE_INTEGER,
-    ).optional(),
+    )
+      .transform((values) => [...new Set(values)])
+      .optional(),
   };
   for (const name of list.idFilters) {
     shape[name] = commaList(

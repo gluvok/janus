@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import dynamic from "next/dynamic";
 import { DataTableLayout, endpointFetcher, useDataTable } from "@/components/data-table";
 import { PlusSignIcon } from "@hugeicons/core-free-icons";
@@ -21,10 +22,12 @@ import { formatEntityOptions } from "@/lib/table/filter-helpers";
 import { BulkDownloadBar } from "./bulk-download-bar";
 import { getWeighmentColumns, type WeighmentsTableMeta } from "./columns";
 import { weighmentFilterConfigs } from "./filter-configs";
-import { CorrectWeighmentPlateDialog } from "./correct-weighment-plate-dialog";
 
 const AddManualWeighmentDialog = dynamic(() =>
   import("./add-manual-weighment-dialog").then((m) => m.AddManualWeighmentDialog),
+);
+const CorrectWeighmentPlateDialog = dynamic(() =>
+  import("./correct-weighment-plate-dialog").then((m) => m.CorrectWeighmentPlateDialog),
 );
 
 export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
@@ -58,6 +61,7 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
     filterOptions.users,
   );
   const { correctPlate } = dialogs;
+  const [hasOpenedManual, setHasOpenedManual] = useState(false);
 
   return (
     <DataTableLayout
@@ -70,7 +74,10 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
           <ToolbarActionButton
             icon={PlusSignIcon}
             label="Add Manual Weighment"
-            onClick={() => addManual.setOpen(true)}
+            onClick={() => {
+              setHasOpenedManual(true);
+              addManual.setOpen(true);
+            }}
           />
         ) : undefined
       }
@@ -83,7 +90,7 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
         />
       }
     >
-      {canAddManual && (
+      {canAddManual && (hasOpenedManual || addManual.open) && (
         <DialogBoundary open={addManual.open} onOpenChange={addManual.setOpen}>
           <AddManualWeighmentDialog
             open={addManual.open}
@@ -106,14 +113,16 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
       />
 
       {canEditPlate && role && correctPlate.value && (
-        <CorrectWeighmentPlateDialog
-          open={correctPlate.open}
-          onOpenChange={correctPlate.setOpen}
-          weighment={correctPlate.value.record}
-          policy={correctPlate.value.policy}
-          userRole={role}
-          onSuccess={dataTable.refresh}
-        />
+        <DialogBoundary open={correctPlate.open} onOpenChange={correctPlate.setOpen}>
+          <CorrectWeighmentPlateDialog
+            open={correctPlate.open}
+            onOpenChange={correctPlate.setOpen}
+            weighment={correctPlate.value.record}
+            policy={correctPlate.value.policy}
+            userRole={role}
+            onSuccess={dataTable.refresh}
+          />
+        </DialogBoundary>
       )}
     </DataTableLayout>
   );

@@ -55,6 +55,7 @@ export function FactoryForm({ factory, control, readOnly = false }: FactoryFormP
               {...field}
               placeholder="Enter factory name…"
               disabled={readOnly}
+              autoComplete="off"
               className="h-8 w-full text-xs"
             />
           )}
@@ -71,9 +72,10 @@ export function FactoryForm({ factory, control, readOnly = false }: FactoryFormP
             <Input
               {...field}
               type="email"
-              placeholder="alerts@example.com"
+              placeholder="alerts@example.com…"
               disabled={readOnly}
               autoComplete="off"
+              spellCheck={false}
               className="h-8 w-full text-xs"
             />
           )}
@@ -121,6 +123,7 @@ export function FactoryForm({ factory, control, readOnly = false }: FactoryFormP
                       <HugeiconsIcon
                         icon={opt.icon}
                         className="size-3.5 text-muted-foreground shrink-0"
+                        aria-hidden="true"
                       />
                       <span className={cn(isSelected && "text-primary font-semibold")}>
                         {opt.label}
