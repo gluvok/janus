@@ -10,20 +10,20 @@ import { downloadApiKeys } from "./download-api-keys";
 
 function CredentialRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+    <div className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
       <div className="flex min-w-0 flex-col gap-0.5">
         <dt className="text-xs text-muted-foreground">{label}</dt>
-        <dd className="font-mono text-sm break-all text-foreground">{value}</dd>
+        <dd className="font-mono text-xs break-all text-foreground">{value}</dd>
       </div>
       <Button
         type="button"
         variant="ghost"
-        size="icon-lg"
+        size="icon"
         onClick={() => void copyToClipboard(value, label)}
         aria-label={`Copy ${label.toLowerCase()}`}
         className="shrink-0 text-muted-foreground hover:text-foreground cursor-pointer"
       >
-        <HugeiconsIcon icon={Copy01Icon} className="size-4" aria-hidden="true" />
+        <HugeiconsIcon icon={Copy01Icon} className="size-3.5" aria-hidden="true" />
       </Button>
     </div>
   );
@@ -47,16 +47,16 @@ export function CreatedStep({
 }) {
   const { admin, centers } = result;
   return (
-    <div className="rounded-xl border border-border/80 bg-card text-sm">
-      <div className="flex flex-col gap-6 p-5 sm:p-6">
-        <div className="flex items-start gap-3">
+    <div className="w-full max-w-lg rounded-xl border border-border/80 bg-card text-sm">
+      <div className="flex flex-col gap-4 p-4">
+        <div className="flex items-start gap-2.5">
           <HugeiconsIcon
             icon={CheckmarkCircle02Icon}
-            className="mt-0.5 size-5 shrink-0 text-success"
+            className="mt-0.5 size-4 shrink-0 text-success"
             aria-hidden="true"
           />
           <div className="flex min-w-0 flex-col gap-0.5">
-            <h2 className="font-heading text-base font-semibold tracking-tight wrap-anywhere text-foreground">
+            <h2 className="font-heading text-sm font-semibold tracking-tight wrap-anywhere text-foreground">
               {title}
             </h2>
             <p className="text-xs wrap-anywhere text-muted-foreground">{description}</p>
@@ -64,17 +64,17 @@ export function CreatedStep({
         </div>
 
         {admin && (
-          <dl className="divide-y divide-border/80 border-t border-border/80 pt-5">
+          <dl className="divide-y divide-border/80 border-t border-border/80 pt-3.5">
             <CredentialRow label="Admin username" value={admin.username} />
             <CredentialRow label="Admin password" value={admin.password} />
           </dl>
         )}
 
-        <div className="flex flex-col gap-2.5 border-t border-border/80 pt-5">
+        <div className="flex flex-col gap-2 border-t border-border/80 pt-3.5">
           <h3 className="text-xs font-medium text-muted-foreground tabular-nums">
             {countOf(centers.length, admin ? "center" : "new center")}
           </h3>
-          <ul className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
             {centers.map((center) => (
               <li key={center.name} className="wrap-anywhere text-foreground">
                 {center.name}
@@ -96,7 +96,7 @@ export function CreatedStep({
           type="button"
           variant="outline"
           onClick={onReset}
-          className="h-9 w-full px-3 text-xs font-medium cursor-pointer sm:w-auto"
+          className="h-8 w-full px-3 text-xs font-medium cursor-pointer sm:w-auto"
         >
           {resetLabel}
         </Button>
@@ -107,7 +107,7 @@ export function CreatedStep({
             toast.add({ type: "success", title: "API Keys Downloaded" });
             onDownload();
           }}
-          className="h-9 w-full px-4 text-xs font-medium cursor-pointer sm:w-auto"
+          className="h-8 w-full px-3 text-xs font-medium cursor-pointer sm:w-auto"
         >
           <HugeiconsIcon
             icon={Download01Icon}

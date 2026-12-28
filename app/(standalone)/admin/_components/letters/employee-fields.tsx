@@ -17,7 +17,7 @@ export function EmployeeFields<T extends typeof EMPTY_EMPLOYEE>({
   // Every such letter has these four fields; react-hook-form can't narrow its Control to them.
   const control = letterControl as unknown as Control<typeof EMPTY_EMPLOYEE>;
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid gap-2.5 sm:grid-cols-2 @2xl:grid-cols-4">
       <TextField control={control} name="employee_name" label="Name" />
       <TextField control={control} name="employee_id" label="Employee ID" required={false} />
       <TextField control={control} name="designation" label="Job title" />

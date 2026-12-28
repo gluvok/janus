@@ -42,7 +42,7 @@ function RegimeToggle({ control }: { control: Control<SalaryForm> }) {
       onValueChange={field.onChange}
       options={REGIME_OPTIONS}
       ariaLabel="Tax regime"
-      className="w-full"
+      className="w-full max-w-xs"
       itemClassName="flex-1 text-xs"
       renderLabel={(option) => <span>{option.label}</span>}
     />
@@ -56,7 +56,7 @@ function OldRegimeDeductions({ control }: { control: Control<SalaryForm> }) {
       <p className="text-xs text-muted-foreground">
         For the tax estimate. Leave at 0 what the person hasn&apos;t declared.
       </p>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid items-start gap-2.5 sm:grid-cols-2">
         <NumberField
           control={control}
           name="salary.monthly_rent"
@@ -110,15 +110,15 @@ export function SalarySummary<T extends SalaryForm>({ control }: { control: Cont
             key={label}
             className={
               isTakeHome
-                ? "flex flex-col gap-0.5 lg:pt-3"
-                : "flex flex-col gap-0.5 lg:flex-row lg:items-center lg:justify-between lg:py-2.5 lg:first:pt-0"
+                ? "flex flex-col gap-0.5 lg:pt-2.5"
+                : "flex flex-col gap-0.5 lg:flex-row lg:items-center lg:justify-between lg:py-2 lg:first:pt-0"
             }
           >
             <dt className="text-xs text-muted-foreground">{label}</dt>
             <dd
               className={
                 isTakeHome
-                  ? "font-heading text-sm font-bold tabular-nums text-foreground sm:text-base lg:text-xl"
+                  ? "font-heading text-sm font-bold tabular-nums text-foreground sm:text-base lg:text-lg"
                   : "text-sm font-semibold tabular-nums text-foreground sm:text-base lg:text-xs lg:font-medium"
               }
             >
@@ -147,7 +147,7 @@ export function SalaryFields<T extends SalaryForm>({
     <>
       <FormSection title={title}>
         <RegimeToggle control={control} />
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid items-start gap-2.5 sm:grid-cols-2 @xl:grid-cols-4">
           <NumberField
             control={control}
             name="salary.ctc"

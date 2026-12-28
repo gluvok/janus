@@ -12,7 +12,7 @@ import { NumberField, TextField } from "../shared/form-fields";
 /** NaN shows as an empty price, so a forgotten one is an error instead of ₹0. */
 const EMPTY_ITEM: QuoteItem = { description: "", quantity: 1, unit_price: Number.NaN };
 
-const COLUMNS = "@xl:grid-cols-[minmax(0,1fr)_4.5rem_7rem_7.5rem_2.25rem]";
+const COLUMNS = "@xl:grid-cols-[minmax(0,1fr)_4rem_6.5rem_6.5rem_2rem]";
 /** Once the list is wide enough, the column headings name the fields, and the labels stay for screen readers. */
 const HIDE_LABEL = "@xl:[&>label]:sr-only";
 
@@ -22,7 +22,7 @@ function ItemAmount({ control, index }: { control: Control<Quote>; index: number
     name: [`items.${index}.quantity`, `items.${index}.unit_price`],
   });
   return (
-    <span className="self-center text-xs font-medium tabular-nums @xl:flex @xl:h-9 @xl:items-center @xl:justify-end @xl:self-start">
+    <span className="self-center text-xs font-medium tabular-nums @xl:flex @xl:h-8 @xl:items-center @xl:justify-end @xl:self-start">
       <span className="font-normal text-muted-foreground @xl:sr-only">Amount </span>
       {formatPaise(itemAmount({ quantity: quantity || 0, unit_price: unitPrice || 0 }))}
     </span>
@@ -38,7 +38,7 @@ export function QuoteItemsFields({ control }: { control: Control<Quote> }) {
       <div
         aria-hidden
         className={cn(
-          "hidden gap-2 border-b border-border pb-2 text-xs text-muted-foreground @xl:grid",
+          "hidden gap-1.5 border-b border-border pb-1.5 text-xs text-muted-foreground @xl:grid",
           COLUMNS,
         )}
       >
@@ -47,13 +47,16 @@ export function QuoteItemsFields({ control }: { control: Control<Quote> }) {
         <span>Unit price (₹)</span>
         <span className="text-right">Amount</span>
       </div>
-      <ul className="flex flex-col divide-y divide-border @xl:divide-y-0 @xl:pt-2">
+      <ul className="flex flex-col divide-y divide-border @xl:divide-y-0 @xl:pt-1.5">
         {fields.map((item, index) => (
           <li key={item.id}>
             <div
               role="group"
               aria-label={`Item ${index + 1}`}
-              className={cn("grid grid-cols-2 gap-x-3 gap-y-2 py-3 @xl:gap-2 @xl:py-1", COLUMNS)}
+              className={cn(
+                "grid grid-cols-2 gap-x-2.5 gap-y-2 py-2 @xl:gap-1.5 @xl:py-1",
+                COLUMNS,
+              )}
             >
               <TextField
                 control={control}
@@ -91,7 +94,7 @@ export function QuoteItemsFields({ control }: { control: Control<Quote> }) {
                     addButtonRef.current?.focus();
                   }}
                   aria-label={`Remove item ${index + 1}`}
-                  className="size-9 justify-self-end text-muted-foreground hover:text-destructive cursor-pointer"
+                  className="size-8 justify-self-end text-muted-foreground hover:text-destructive cursor-pointer"
                 >
                   <HugeiconsIcon icon={Delete02Icon} className="size-3.5" aria-hidden="true" />
                 </Button>
@@ -107,7 +110,7 @@ export function QuoteItemsFields({ control }: { control: Control<Quote> }) {
         size="lg"
         onClick={() => append(EMPTY_ITEM)}
         disabled={fields.length >= MAX_QUOTE_ITEMS}
-        className="mt-3 h-9 self-start px-3 text-xs cursor-pointer"
+        className="mt-2 h-8 self-start px-2.5 text-xs cursor-pointer"
       >
         <HugeiconsIcon icon={PlusSignIcon} data-icon="inline-start" aria-hidden="true" />
         Add item

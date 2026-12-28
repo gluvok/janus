@@ -41,7 +41,7 @@ export function ExperienceForm({
             <EmployeeFields control={control} />
           </FormSection>
           <FormSection title="Service">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-2.5 sm:grid-cols-2">
               <TextField control={control} name="joining_date" label="Joining date" type="date" />
               <TextField
                 control={control}
@@ -55,7 +55,7 @@ export function ExperienceForm({
               name="duties"
               label="Main duties"
               required={false}
-              rows={3}
+              rows={2}
               placeholder="One on each line"
             />
             <CheckboxField

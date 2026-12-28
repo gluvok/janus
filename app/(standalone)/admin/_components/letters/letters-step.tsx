@@ -43,7 +43,7 @@ export function LettersStep({
   if (!letterhead) return <LetterheadForm letterhead={null} onSave={save} />;
 
   const letterheadBar = (
-    <div className="flex items-center justify-between gap-3 rounded-t-xl border-b border-border/80 bg-muted/35 px-5 py-3 text-xs sm:px-6">
+    <div className="flex items-center justify-between gap-3 rounded-t-xl border-b border-border/80 bg-muted/35 px-4 py-2 text-xs">
       <p className="min-w-0 wrap-anywhere text-muted-foreground">
         From <span className="font-medium text-foreground">{letterhead.company_name}</span>, signed
         by <span className="font-medium text-foreground">{letterhead.signatory_name}</span>

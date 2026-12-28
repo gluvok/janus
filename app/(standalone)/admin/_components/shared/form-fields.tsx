@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 
 interface FieldProps<T extends FieldValues, V> {
   control: Control<T>;
@@ -24,17 +25,18 @@ interface FieldProps<T extends FieldValues, V> {
 export function TextField<T extends FieldValues>({
   type,
   placeholder,
+  className,
   ...props
 }: FieldProps<T, string> & { type?: "email" | "tel" | "date"; placeholder?: string }) {
   return (
-    <FormField {...props}>
+    <FormField {...props} className={cn("gap-1.5", className)}>
       {(field) => (
         <Input
           {...field}
           type={type}
           placeholder={placeholder}
           autoComplete="off"
-          className="h-9 text-xs"
+          className="h-8 text-xs"
         />
       )}
     </FormField>
@@ -44,11 +46,19 @@ export function TextField<T extends FieldValues>({
 export function MultilineField<T extends FieldValues>({
   rows,
   placeholder,
+  className,
   ...props
 }: FieldProps<T, string> & { rows: number; placeholder?: string }) {
   return (
-    <FormField {...props}>
-      {(field) => <Textarea {...field} rows={rows} placeholder={placeholder} className="text-xs" />}
+    <FormField {...props} className={cn("gap-1.5", className)}>
+      {(field) => (
+        <Textarea
+          {...field}
+          rows={rows}
+          placeholder={placeholder}
+          className="min-h-12 py-1.5 text-xs"
+        />
+      )}
     </FormField>
   );
 }
@@ -57,17 +67,18 @@ export function NumberField<T extends FieldValues>({
   step = 1,
   inputMode,
   placeholder,
+  className,
   ...props
 }: FieldProps<T, number> & Pick<NumberInputProps, "step" | "inputMode" | "placeholder">) {
   return (
-    <FormField {...props}>
+    <FormField {...props} className={cn("gap-1.5", className)}>
       {(field) => (
         <NumberInput
           {...field}
           step={step}
           inputMode={inputMode}
           placeholder={placeholder}
-          className="h-9 text-xs tabular-nums"
+          className="h-8 text-xs tabular-nums"
         />
       )}
     </FormField>
@@ -86,7 +97,7 @@ export function CheckboxField<T extends FieldValues>({
   return (
     <Field orientation="horizontal">
       <Checkbox {...props} id={id} checked={value} onCheckedChange={onChange} />
-      <FieldLabel htmlFor={id} className="font-normal">
+      <FieldLabel htmlFor={id} className="text-xs leading-snug font-normal">
         {label}
       </FieldLabel>
     </Field>

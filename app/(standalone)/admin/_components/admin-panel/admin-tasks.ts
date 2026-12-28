@@ -47,7 +47,7 @@ export const ADMIN_TASK_GROUPS: Array<{ label: string; tasks: AdminTask[] }> = [
     ],
   },
   {
-    label: "Documents",
+    label: "Quote",
     tasks: [
       {
         id: "quote",
@@ -55,6 +55,11 @@ export const ADMIN_TASK_GROUPS: Array<{ label: string; tasks: AdminTask[] }> = [
         icon: Invoice01Icon,
         description: "Makes a quotation. It isn't saved, so keep the downloaded PDF.",
       },
+    ],
+  },
+  {
+    label: "Letters",
+    tasks: [
       letter("offer", "Offer", Agreement01Icon, "Offers a job, with the terms and salary breakup."),
       letter("hike", "Hike", ChartIncreaseIcon, "Tells someone their new salary and its breakup."),
       letter("relieving", "Relieving", Logout03Icon, "Confirms a resignation and the last day."),

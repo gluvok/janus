@@ -68,7 +68,7 @@ export function LetterForm<Values extends FieldValues, Letter>({
   const sheet = (
     <div className="@container min-w-0 rounded-xl border border-border/80 bg-card">
       {header}
-      <div className="flex flex-col gap-6 p-5 sm:p-6">
+      <div className="flex flex-col gap-4 p-4">
         <FormRequiredNotice />
         {children(fieldControl)}
       </div>
@@ -78,7 +78,7 @@ export function LetterForm<Values extends FieldValues, Letter>({
             isSubmitting={isSubmitting}
             icon={Download01Icon}
             label={submitLabel}
-            className="h-9 sm:w-auto sm:px-4"
+            className="sm:w-auto sm:px-3.5"
           />
         </FormActions>
       )}
@@ -90,7 +90,7 @@ export function LetterForm<Values extends FieldValues, Letter>({
       <form
         noValidate
         onSubmit={handleSubmit((letter) => runDownload(() => onDownload(letter)))}
-        className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start"
+        className="grid w-full max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-start"
       >
         {sheet}
         <FormSummaryRail summary={summary(fieldControl)}>
@@ -98,7 +98,7 @@ export function LetterForm<Values extends FieldValues, Letter>({
             isSubmitting={isSubmitting}
             icon={Download01Icon}
             label={submitLabel}
-            className="h-9 sm:w-auto sm:px-4 lg:w-full"
+            className="sm:w-auto sm:px-3.5 lg:w-full"
           />
         </FormSummaryRail>
       </form>
@@ -106,7 +106,11 @@ export function LetterForm<Values extends FieldValues, Letter>({
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit((letter) => runDownload(() => onDownload(letter)))}>
+    <form
+      noValidate
+      onSubmit={handleSubmit((letter) => runDownload(() => onDownload(letter)))}
+      className="w-full max-w-2xl"
+    >
       {sheet}
     </form>
   );

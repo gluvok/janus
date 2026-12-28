@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { NumberInput } from "@/components/forms/number-input";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { standardQuantity } from "@/lib/quote";
 import type { Quote } from "@/lib/schemas/quote";
 
@@ -29,29 +29,32 @@ export function DevicesField({ form }: { form: UseFormReturn<Quote> }) {
   };
 
   return (
-    <Field data-invalid={!isValid}>
-      <FieldLabel htmlFor={id}>Devices</FieldLabel>
-      <div className="flex items-center gap-3">
-        <NumberInput
-          id={id}
-          value={devices}
-          onChange={handleChange}
-          min={1}
-          step={1}
-          aria-invalid={!isValid}
-          aria-describedby={`${id}-help`}
-          className="h-9 w-20 shrink-0 text-xs tabular-nums"
-        />
-        {isValid ? (
-          <FieldDescription id={`${id}-help`}>
-            Sets one maintenance and three cameras per device.
-          </FieldDescription>
-        ) : (
-          <FieldError id={`${id}-help`}>
-            Enter a whole number of 1 or more. The quantities below are unchanged.
-          </FieldError>
-        )}
-      </div>
-    </Field>
+    <div
+      data-invalid={!isValid}
+      className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs data-[invalid=true]:text-destructive"
+    >
+      <FieldLabel htmlFor={id} className="text-xs text-muted-foreground">
+        Devices
+      </FieldLabel>
+      <NumberInput
+        id={id}
+        value={devices}
+        onChange={handleChange}
+        min={1}
+        step={1}
+        aria-invalid={!isValid}
+        aria-describedby={`${id}-help`}
+        className="h-8 w-16 shrink-0 text-xs tabular-nums"
+      />
+      {isValid ? (
+        <FieldDescription id={`${id}-help`} className="text-xs">
+          Sets one maintenance and three cameras per device.
+        </FieldDescription>
+      ) : (
+        <FieldError id={`${id}-help`} className="text-xs">
+          Enter a whole number of 1 or more. The quantities below are unchanged.
+        </FieldError>
+      )}
+    </div>
   );
 }

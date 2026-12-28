@@ -9,7 +9,7 @@ export function FormActions({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 rounded-b-xl border-t border-border/80 bg-muted/35 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
+    <div className="flex flex-col gap-2 rounded-b-xl border-t border-border/80 bg-muted/35 px-4 py-2.5 sm:flex-row sm:items-center">
       {summary && <div className="min-w-0">{summary}</div>}
       <div className="flex shrink-0 flex-col-reverse gap-2 sm:ml-auto sm:flex-row sm:items-center">
         {children}
@@ -30,10 +30,10 @@ export function FormSummaryRail({
   children: React.ReactNode;
 }) {
   return (
-    <aside className="sticky bottom-0 z-20 -mx-4 flex flex-col gap-3 border-t border-border/80 bg-card/95 px-4 py-3 backdrop-blur-xs chrome-translucent sm:-mx-6 sm:px-6 lg:top-20 lg:bottom-auto lg:mx-0 lg:gap-4 lg:rounded-xl lg:border lg:bg-card lg:p-5 lg:backdrop-blur-none">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 lg:flex-col lg:items-stretch lg:gap-4">
+    <aside className="sticky bottom-0 z-20 -mx-4 flex flex-col gap-2.5 border-t border-border/80 bg-card/95 px-4 py-2.5 backdrop-blur-xs chrome-translucent sm:-mx-6 sm:px-6 lg:top-16 lg:bottom-auto lg:mx-0 lg:gap-3 lg:rounded-xl lg:border lg:bg-card lg:p-3.5 lg:backdrop-blur-none">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 lg:flex-col lg:items-stretch lg:gap-3">
         <div className="min-w-0 flex-1">{summary}</div>
-        <div className="w-full shrink-0 sm:w-auto lg:w-full lg:border-t lg:border-border/80 lg:pt-4">
+        <div className="w-full shrink-0 sm:w-auto lg:w-full lg:border-t lg:border-border/80 lg:pt-3">
           {children}
         </div>
       </div>

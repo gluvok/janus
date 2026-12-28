@@ -1,14 +1,15 @@
 "use client";
 
+import { useId } from "react";
 import { useForm, useWatch, type Control } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Download01Icon } from "@hugeicons/core-free-icons";
 import { FormRequiredNotice, SubmitButton } from "@/components/forms";
+import { FieldLegend, FieldSet } from "@/components/ui/field";
 import { formatPaise, quoteTotals, STANDARD_ITEMS } from "@/lib/quote";
 import { quoteSchema, type Quote } from "@/lib/schemas/quote";
 import { FormSummaryRail } from "../shared/form-actions";
 import { MultilineField, NumberField, TextField } from "../shared/form-fields";
-import { FormSection } from "../shared/form-section";
 import { runDownload } from "../shared/run-download";
 import { useReportUnsaved } from "../shared/unsaved-forms";
 import { DevicesField } from "./devices-field";
@@ -26,17 +27,17 @@ function QuoteTotal({ control }: { control: Control<Quote> }) {
     gst_rate: gstRate || 0,
   });
   return (
-    <div className="flex flex-col gap-0.5 tabular-nums lg:gap-4">
+    <div className="flex flex-col gap-0.5 tabular-nums lg:gap-2.5">
       <div className="flex flex-col gap-0.5">
         <span className="hidden text-xs text-muted-foreground lg:block">Estimated total</span>
-        <span className="font-heading text-lg leading-tight font-bold tracking-tight text-foreground lg:text-2xl">
+        <span className="font-heading text-base leading-tight font-bold tracking-tight text-foreground lg:text-xl">
           {formatPaise(total)}
         </span>
         <span className="text-xs text-muted-foreground lg:hidden">
           {formatPaise(subtotal)} + {formatPaise(gst)} GST
         </span>
       </div>
-      <dl className="hidden flex-col gap-2 border-t border-border/80 pt-3 text-xs lg:flex">
+      <dl className="hidden flex-col gap-1.5 border-t border-border/80 pt-2.5 text-xs lg:flex">
         <div className="flex items-center justify-between gap-2">
           <dt className="text-muted-foreground">Subtotal</dt>
           <dd className="font-medium text-foreground">{formatPaise(subtotal)}</dd>
@@ -51,6 +52,7 @@ function QuoteTotal({ control }: { control: Control<Quote> }) {
 }
 
 export function QuoteStep() {
+  const itemsHeadingId = useId();
   const form = useForm<Quote>({
     resolver: zodResolver(quoteSchema),
     defaultValues: {
@@ -79,52 +81,72 @@ export function QuoteStep() {
     <form
       noValidate
       onSubmit={handleSubmit(onSubmit)}
-      className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start"
+      className="grid w-full max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-start"
     >
-      <div className="@container flex min-w-0 flex-col gap-6 rounded-xl border border-border/80 bg-card p-5 sm:p-6">
+      <div className="@container flex min-w-0 flex-col gap-4 rounded-xl border border-border/80 bg-card p-4">
         <FormRequiredNotice />
-        <FormSection title="Customer">
-          <TextField
-            control={control}
-            name="customer_name"
-            label="Name"
-            placeholder="e.g. Acme Sugar"
-          />
-          <MultilineField
-            control={control}
-            name="customer_details"
-            label="Details"
-            required={false}
-            rows={2}
-            placeholder="Address, contact person, GSTIN"
-          />
-        </FormSection>
+        <div className="grid gap-4 border-b border-border/80 pb-4 @2xl:grid-cols-2 @2xl:gap-x-5">
+          <FieldSet className="gap-2.5">
+            <FieldLegend className="mb-0 font-heading text-xs font-semibold tracking-tight text-foreground">
+              Customer
+            </FieldLegend>
+            <div className="flex min-w-0 flex-col gap-2.5">
+              <TextField
+                control={control}
+                name="customer_name"
+                label="Name"
+                placeholder="e.g. Acme Sugar"
+              />
+              <MultilineField
+                control={control}
+                name="customer_details"
+                label="Details"
+                required={false}
+                rows={2}
+                placeholder="Address, contact person, GSTIN"
+              />
+            </div>
+          </FieldSet>
 
-        <FormSection title="Items" className="gap-5">
-          <DevicesField form={form} />
-          <QuoteItemsFields control={control} />
-        </FormSection>
+          <FieldSet className="gap-2.5 border-t border-border/80 pt-4 @2xl:border-t-0 @2xl:border-l @2xl:pt-0 @2xl:pl-5">
+            <FieldLegend className="mb-0 font-heading text-xs font-semibold tracking-tight text-foreground">
+              Terms
+            </FieldLegend>
+            <div className="flex min-w-0 flex-col gap-2.5">
+              <div className="grid grid-cols-2 gap-2.5">
+                <NumberField
+                  control={control}
+                  name="gst_rate"
+                  label="GST rate (%)"
+                  inputMode="decimal"
+                  step="any"
+                />
+                <NumberField control={control} name="valid_days" label="Valid for (days)" />
+              </div>
+              <MultilineField
+                control={control}
+                name="notes"
+                label="Notes"
+                required={false}
+                rows={2}
+                placeholder="Payment terms, delivery, warranty"
+              />
+            </div>
+          </FieldSet>
+        </div>
 
-        <FormSection title="Terms">
-          <div className="grid grid-cols-2 gap-3">
-            <NumberField
-              control={control}
-              name="gst_rate"
-              label="GST rate (%)"
-              inputMode="decimal"
-              step="any"
-            />
-            <NumberField control={control} name="valid_days" label="Valid for (days)" />
+        <section aria-labelledby={itemsHeadingId} className="flex min-w-0 flex-col gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2
+              id={itemsHeadingId}
+              className="font-heading text-xs font-semibold tracking-tight text-foreground"
+            >
+              Items
+            </h2>
+            <DevicesField form={form} />
           </div>
-          <MultilineField
-            control={control}
-            name="notes"
-            label="Notes"
-            required={false}
-            rows={3}
-            placeholder="Payment terms, delivery, warranty"
-          />
-        </FormSection>
+          <QuoteItemsFields control={control} />
+        </section>
       </div>
 
       <FormSummaryRail summary={<QuoteTotal control={control} />}>
@@ -132,7 +154,7 @@ export function QuoteStep() {
           isSubmitting={isSubmitting}
           icon={Download01Icon}
           label="Download quote"
-          className="h-9 sm:w-auto sm:px-4 lg:w-full"
+          className="sm:w-auto sm:px-3.5 lg:w-full"
         />
       </FormSummaryRail>
     </form>

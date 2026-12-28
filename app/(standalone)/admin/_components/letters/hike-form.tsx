@@ -41,7 +41,7 @@ export function HikeForm({ letterhead, header }: { letterhead: Letterhead; heade
             <EmployeeFields control={control} />
           </FormSection>
           <FormSection title="Change">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid items-start gap-2.5 sm:grid-cols-3">
               <TextField
                 control={control}
                 name="effective_date"
@@ -67,7 +67,7 @@ export function HikeForm({ letterhead, header }: { letterhead: Letterhead; heade
               name="note"
               label="Note"
               required={false}
-              rows={3}
+              rows={2}
               placeholder="A line of thanks, or the reason for the raise"
             />
           </FormSection>

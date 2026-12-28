@@ -62,13 +62,13 @@ export function AddCentersStep({
     <form
       noValidate
       onSubmit={handleSubmit(onSubmit)}
-      className="rounded-xl border border-border/80 bg-card"
+      className="w-full max-w-lg rounded-xl border border-border/80 bg-card"
     >
-      <div className="flex flex-col gap-6 p-5 sm:p-6">
+      <div className="flex flex-col gap-3 p-4">
         <FormRootError control={control} />
         <FormRequiredNotice />
-        <FieldGroup className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
-          <FormField control={control} name="factory_id" label="Factory">
+        <FieldGroup className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_6.5rem]">
+          <FormField control={control} name="factory_id" label="Factory" className="gap-1.5">
             {(field) => (
               <FactoryCombobox
                 {...field}
@@ -79,7 +79,7 @@ export function AddCentersStep({
             )}
           </FormField>
 
-          <FormField control={control} name="centers" label="Centers">
+          <FormField control={control} name="centers" label="Centers" className="gap-1.5">
             {(field) => <CentersInput {...field} />}
           </FormField>
         </FieldGroup>
@@ -90,7 +90,7 @@ export function AddCentersStep({
           isSubmitting={isSubmitting}
           icon={PlusSignIcon}
           label="Add centers"
-          className="h-9 sm:w-auto sm:px-4"
+          className="sm:w-auto sm:px-3.5"
         />
       </FormActions>
     </form>

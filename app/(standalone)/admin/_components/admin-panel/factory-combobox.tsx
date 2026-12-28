@@ -22,7 +22,6 @@ export function FactoryCombobox({
       items={factories}
       noun={{ one: "factory", many: "factories" }}
       renderHint={(factory) => countOf(factory.center_count, "center")}
-      inputClassName="h-9"
     />
   );
 }

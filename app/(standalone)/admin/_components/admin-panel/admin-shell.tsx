@@ -119,17 +119,17 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
         canLock={!isCreating}
         onLock={lock}
       />
-      <main className="min-w-0 flex-1 px-4 pt-6 pb-10 sm:px-6 lg:px-8 lg:pt-8 **:scroll-mt-28 **:scroll-mb-24 lg:**:scroll-mt-20">
-        <div className="flex w-full flex-col gap-6">
-          <div className="flex flex-col gap-1">
+      <main className="min-w-0 flex-1 px-4 pt-4 pb-8 sm:px-6 lg:px-6 lg:pt-5 **:scroll-mt-24 **:scroll-mb-20 lg:**:scroll-mt-16">
+        <div className="flex w-full flex-col gap-4">
+          <div className="flex flex-col gap-0.5">
             <h1
               ref={headingRef}
               tabIndex={-1}
-              className="font-heading text-2xl font-bold tracking-tight outline-none"
+              className="font-heading text-xl leading-tight font-bold tracking-tight outline-none"
             >
               {letterKind ? `${task.title} letter` : task.title}
             </h1>
-            <p className="max-w-prose text-sm text-pretty text-muted-foreground">
+            <p className="max-w-prose text-xs text-pretty text-muted-foreground">
               {task.description}
             </p>
           </div>

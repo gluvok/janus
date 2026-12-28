@@ -49,11 +49,11 @@ export function LetterheadForm({
     <form
       noValidate
       onSubmit={handleSubmit(save)}
-      className="@container w-full rounded-xl border border-border/80 bg-card"
+      className="@container w-full max-w-2xl rounded-xl border border-border/80 bg-card"
     >
-      <div className="flex flex-col gap-6 p-5 sm:p-6">
-        <div className="flex flex-col gap-1">
-          <h2 className="font-heading text-base font-semibold tracking-tight text-foreground">
+      <div className="flex flex-col gap-4 p-4">
+        <div className="flex flex-col gap-0.5">
+          <h2 className="font-heading text-sm font-semibold tracking-tight text-foreground">
             Company details
           </h2>
           <p className="text-xs text-muted-foreground">
@@ -62,14 +62,14 @@ export function LetterheadForm({
         </div>
         <FormRequiredNotice />
         <FormSection title="Company">
-          <TextField
-            control={control}
-            name="company_name"
-            label="Registered name"
-            placeholder="As on the registration certificate"
-          />
-          <TextField control={control} name="office_address" label="Registered office address" />
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <TextField
+              control={control}
+              name="company_name"
+              label="Registered name"
+              placeholder="As on the registration certificate"
+            />
+            <TextField control={control} name="office_address" label="Registered office address" />
             <TextField control={control} name="phone" label="Phone" type="tel" />
             <TextField control={control} name="email" label="Email" type="email" />
             <TextField
@@ -83,7 +83,7 @@ export function LetterheadForm({
           </div>
         </FormSection>
         <FormSection title="Signatory">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-2.5 sm:grid-cols-2">
             <TextField control={control} name="signatory_name" label="Name" />
             <TextField
               control={control}
@@ -103,7 +103,7 @@ export function LetterheadForm({
               clearUnsaved();
               onCancel();
             }}
-            className="h-9 px-3 text-xs font-medium cursor-pointer"
+            className="h-8 px-3 text-xs font-medium cursor-pointer"
           >
             Cancel
           </Button>
@@ -112,7 +112,7 @@ export function LetterheadForm({
           isSubmitting={false}
           icon={FloppyDiskIcon}
           label="Save company details"
-          className="h-9 sm:w-auto sm:px-4"
+          className="sm:w-auto sm:px-3.5"
         />
       </FormActions>
     </form>

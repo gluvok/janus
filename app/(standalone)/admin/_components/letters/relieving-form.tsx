@@ -43,7 +43,7 @@ export function RelievingForm({
             <p className="text-xs text-muted-foreground">
               For someone who resigned. The letter says the resignation was accepted.
             </p>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-2.5 sm:grid-cols-2">
               <TextField
                 control={control}
                 name="resignation_date"

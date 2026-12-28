@@ -61,24 +61,24 @@ export function CreateFactoryStep({
     <form
       noValidate
       onSubmit={handleSubmit(onSubmit)}
-      className="rounded-xl border border-border/80 bg-card"
+      className="w-full max-w-lg rounded-xl border border-border/80 bg-card"
     >
-      <div className="flex flex-col gap-6 p-5 sm:p-6">
+      <div className="flex flex-col gap-3 p-4">
         <FormRootError control={control} />
         <FormRequiredNotice />
-        <FieldGroup className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
-          <FormField control={control} name="name" label="Factory name">
+        <FieldGroup className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_6.5rem]">
+          <FormField control={control} name="name" label="Factory name" className="gap-1.5">
             {(field) => (
               <Input
                 {...field}
                 placeholder="e.g. Acme Sugar"
                 autoComplete="off"
-                className="h-9 text-xs"
+                className="h-8 text-xs"
               />
             )}
           </FormField>
 
-          <FormField control={control} name="centers" label="Centers">
+          <FormField control={control} name="centers" label="Centers" className="gap-1.5">
             {(field) => <CentersInput {...field} />}
           </FormField>
         </FieldGroup>
@@ -89,7 +89,7 @@ export function CreateFactoryStep({
           isSubmitting={isSubmitting}
           icon={Factory01Icon}
           label="Create factory"
-          className="h-9 sm:w-auto sm:px-4"
+          className="sm:w-auto sm:px-3.5"
         />
       </FormActions>
     </form>

@@ -42,17 +42,19 @@ export function OfferForm({ letterhead, header }: { letterhead: Letterhead; head
       {(control) => (
         <>
           <FormSection title="Candidate">
-            <TextField control={control} name="candidate_name" label="Name" />
-            <MultilineField
-              control={control}
-              name="candidate_address"
-              label="Address"
-              required={false}
-              rows={2}
-            />
+            <div className="grid items-start gap-2.5 @xl:grid-cols-2">
+              <TextField control={control} name="candidate_name" label="Name" />
+              <MultilineField
+                control={control}
+                name="candidate_address"
+                label="Address"
+                required={false}
+                rows={2}
+              />
+            </div>
           </FormSection>
           <FormSection title="Role">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid items-start gap-2.5 sm:grid-cols-2 @xl:grid-cols-3">
               <TextField control={control} name="designation" label="Job title" />
               <TextField control={control} name="department" label="Department" required={false} />
               <TextField control={control} name="work_location" label="Work location" />
@@ -70,15 +72,16 @@ export function OfferForm({ letterhead, header }: { letterhead: Letterhead; head
                 description="The same for both sides."
               />
               <TextField control={control} name="accept_by" label="Accept by" type="date" />
+              <MultilineField
+                control={control}
+                name="other_terms"
+                label="Other terms"
+                required={false}
+                rows={2}
+                placeholder="Working hours, leave, joining bonus"
+                className="sm:col-span-2"
+              />
             </div>
-            <MultilineField
-              control={control}
-              name="other_terms"
-              label="Other terms"
-              required={false}
-              rows={3}
-              placeholder="Working hours, leave, joining bonus"
-            />
           </FormSection>
           <SalaryFields control={control} title="Salary" ctcLabel="Yearly CTC (₹)" />
         </>
