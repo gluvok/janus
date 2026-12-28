@@ -7,11 +7,11 @@ import { useMyProfile } from "../use-my-profile";
 import { SettingsForm } from "./settings-form";
 
 /**
- * Min-height keeps loading and loaded states steady while allowing shorter viewports to scroll
- * inside the dialog without clipping focus rings.
+ * Fixed height keeps loading, error, admin, and view-only states steady with zero layout shift,
+ * while capping on short viewports so the dialog scrolls internally without clipping focus rings.
  */
 const BODY_CLASS =
-  "-m-1 flex min-h-[24rem] max-h-[calc(100dvh-10rem)] flex-col overflow-y-auto overscroll-contain p-1 sm:min-h-[28rem]";
+  "-m-1 flex h-[692px] max-h-[calc(100dvh-10rem)] flex-col overflow-y-auto overscroll-contain p-1 sm:h-[481px]";
 
 interface SettingsDialogProps {
   open: boolean;

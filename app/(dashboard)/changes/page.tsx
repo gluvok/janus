@@ -7,7 +7,7 @@ export const instant = false;
 
 export const metadata: Metadata = {
   title: "Changes",
-  description: "Voids, plate corrections and splits on entries and weighments, with reasons.",
+  description: "Voids, plate corrections, and splits on weighments and entries, with reasons.",
 };
 
 export default function ChangesPage() {

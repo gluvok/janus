@@ -10,6 +10,7 @@ import {
   FormRootError,
   reportFormServerError,
 } from "@/components/forms";
+import { DetailsTimestamps } from "@/components/record-details";
 import { type Factory, factoryFormSchema, type FactoryFormInput } from "@/lib/schemas/factory";
 import type { UserRole } from "@/lib/schemas/users";
 import { useFactoryStore } from "@/stores/use-factory-store";
@@ -80,9 +81,11 @@ export function SettingsForm({
         </div>
       )}
 
-      <FactoryForm factory={factory} control={control} readOnly={!isAdmin} />
+      <FactoryForm control={control} readOnly={!isAdmin} />
 
       {isAdmin ? <ApiKeySection factory={factory} disabled={isSubmitting} /> : null}
+
+      <DetailsTimestamps createdAt={factory.created_at} updatedAt={factory.updated_at} />
 
       {isAdmin ? (
         <DialogActionFooter

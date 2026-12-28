@@ -143,6 +143,19 @@ describe.each(DIALOGS)("$name", ({ dialog, values, submitLabel }) => {
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
+
+  test("Cancel closes immediately without asking to discard unsaved edits", async () => {
+    renderWithClient(<Harness>{dialog}</Harness>);
+    for (const [label, value] of values) {
+      fireEvent.change(await screen.findByLabelText(label), { target: { value } });
+    }
+
+    await act(async () =>
+      fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" })),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.queryByRole("dialog", { name: "Discard Unsaved Changes?" })).toBeNull();
+  });
 });
 
 // The Settings form holds the confirm dialog for a new API key, which has its own submit.

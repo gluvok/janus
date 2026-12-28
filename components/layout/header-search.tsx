@@ -37,6 +37,7 @@ function TableSearch({ tableId, placeholder }: { tableId: string; placeholder: s
   );
   return (
     <DataTableSearchInput
+      id="header-search-input"
       placeholder={placeholder}
       value={search}
       onChange={tableActions(tableId).setSearch}

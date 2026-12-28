@@ -47,19 +47,19 @@ interface ActivityChart {
 
 export const ACTIVITY_CHARTS: ActivityChart[] = [
   {
-    title: "Entries",
-    icon: appIcons.entries,
-    variant: "radial",
-    words: ["In", "Out"],
-    keys: ["inEntries", "outEntries"],
-  },
-  {
     title: "Weighments",
     icon: appIcons.weighments,
     variant: "pie",
     words: ["Inbound", "Outbound"],
     keys: ["inbound", "outbound"],
     netKeys: ["inboundNet", "outboundNet"],
+  },
+  {
+    title: "Entries",
+    icon: appIcons.entries,
+    variant: "radial",
+    words: ["In", "Out"],
+    keys: ["inEntries", "outEntries"],
   },
 ];
 

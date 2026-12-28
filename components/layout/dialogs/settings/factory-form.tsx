@@ -12,7 +12,6 @@ import {
 } from "@/components/ui/field";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { FormField } from "@/components/forms";
-import { DetailsTimestamps } from "@/components/record-details";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Image01Icon,
@@ -22,7 +21,7 @@ import {
   TextFontIcon,
 } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
-import { type Factory, type FactoryFormInput } from "@/lib/schemas/factory";
+import { type FactoryFormInput } from "@/lib/schemas/factory";
 
 const RECEIPT_IMAGE_OPTIONS = [
   {
@@ -40,7 +39,6 @@ const RECEIPT_IMAGE_OPTIONS = [
 ] as const;
 
 interface FactoryFormProps {
-  factory: Factory;
   control: Control<FactoryFormInput>;
   readOnly?: boolean;
 }
@@ -63,8 +61,8 @@ function ReceiptImagesPerRowField({
   });
 
   return (
-    <FieldSet data-invalid={Boolean(fieldState.error)} className="gap-2">
-      <FieldLegend variant="label" className="flex items-center gap-1.5 text-xs font-medium">
+    <FieldSet data-invalid={Boolean(fieldState.error)} className="gap-1.5">
+      <FieldLegend variant="label" className="mb-0 flex items-center gap-1.5 text-xs font-medium">
         <HugeiconsIcon
           icon={ImagesIcon}
           className="size-3.5 text-muted-foreground"
@@ -72,7 +70,9 @@ function ReceiptImagesPerRowField({
         />
         Receipt Images per Row
       </FieldLegend>
-      <FieldDescription id={descriptionId}>Photos per receipt row.</FieldDescription>
+      <FieldDescription id={descriptionId} className="mb-1">
+        Photos per receipt row.
+      </FieldDescription>
       <RadioGroup
         ref={ref}
         name={name}
@@ -93,14 +93,14 @@ function ReceiptImagesPerRowField({
               key={opt.value}
               htmlFor={optionId}
               className={cn(
-                "flex items-start gap-3 rounded-lg border p-3 font-normal transition-[color,background-color,border-color,box-shadow] duration-150 ease-out",
+                "flex h-full w-full items-start gap-3 rounded-lg border p-3 font-normal transition-[color,background-color,border-color,box-shadow] duration-150 ease-out",
                 readOnly ? "cursor-not-allowed opacity-70" : "cursor-pointer",
                 isSelected
                   ? "border-primary bg-primary/5 shadow-2xs"
                   : "border-border/80 bg-background text-muted-foreground hover:border-border hover:bg-accent/30",
               )}
             >
-              <RadioGroupItem id={optionId} value={String(opt.value)} className="mt-0.5" />
+              <RadioGroupItem id={optionId} value={String(opt.value)} className="mt-0.5 shrink-0" />
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <div className="flex items-center gap-1.5 text-xs text-foreground">
                   <HugeiconsIcon
@@ -125,9 +125,9 @@ function ReceiptImagesPerRowField({
   );
 }
 
-export function FactoryForm({ factory, control, readOnly = false }: FactoryFormProps) {
+export function FactoryForm({ control, readOnly = false }: FactoryFormProps) {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <FormField
           control={control}
@@ -170,8 +170,6 @@ export function FactoryForm({ factory, control, readOnly = false }: FactoryFormP
       </div>
 
       <ReceiptImagesPerRowField control={control} readOnly={readOnly} />
-
-      <DetailsTimestamps createdAt={factory.created_at} updatedAt={factory.updated_at} />
     </div>
   );
 }

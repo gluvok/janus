@@ -1,4 +1,5 @@
-import { recordsSection } from "./records";
+import { weighmentsSection } from "./weighments";
+import { entriesSection } from "./entries";
 import { findingSection } from "./finding";
 import { manualSection } from "./manual";
 import { plateSection } from "./plate";
@@ -12,7 +13,8 @@ export type { GuidebookSection };
 
 /** The guidebook topics, in the order the nav lists them. */
 export const SECTIONS: GuidebookSection[] = [
-  recordsSection,
+  weighmentsSection,
+  entriesSection,
   findingSection,
   manualSection,
   plateSection,

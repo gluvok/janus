@@ -14,13 +14,6 @@ const SetRunningSubmitsContext = createContext<React.Dispatch<React.SetStateActi
 /** Tracks whether a form inside the dialog has unsaved edits. Does nothing outside a FormDialogRoot. */
 const SetDirtyCountContext = createContext<React.Dispatch<React.SetStateAction<number>>>(() => {});
 
-/** Requests closing the enclosing FormDialogRoot (showing the discard prompt when dirty). */
-const RequestCloseContext = createContext<((onCancel: () => void) => void) | null>(null);
-
-export function useRequestClose() {
-  return use(RequestCloseContext);
-}
-
 /** Tells the FormDialogRoot around it, if there is one, that a submit is running. */
 export function useReportSubmitting(isSubmitting: boolean) {
   const setRunningSubmits = use(SetRunningSubmitsContext);
@@ -43,7 +36,8 @@ export function useReportDirty(isDirty: boolean) {
 
 /**
  * The dialog around a form. Escape and the close button do nothing while a submit runs, and
- * confirm before discarding unsaved edits; tab close/reload warns while dirty.
+ * confirm before discarding unsaved edits; tab close/reload warns while dirty. Clicking Cancel
+ * closes directly without an extra prompt.
  */
 export function FormDialogRoot({
   open,
@@ -67,7 +61,7 @@ export function FormDialogRoot({
     return () => window.removeEventListener("beforeunload", warn);
   }, [isDirty]);
 
-  // Can't be closed mid-request: once saved, the form closes its dialog, and would close it
+  // Can’t be closed mid-request: once saved, the form closes its dialog, and would close it
   // even if it had been reopened by then, say for another record.
   const handleOpenChange = (nextOpen: boolean) => {
     if (runningSubmits > 0) return;
@@ -78,41 +72,30 @@ export function FormDialogRoot({
     onOpenChange(nextOpen);
   };
 
-  const requestClose = (onCancel: () => void) => {
-    if (runningSubmits > 0) return;
-    if (dirtyCount > 0) {
-      setConfirmDiscardOpen(true);
-      return;
-    }
-    onCancel();
-  };
-
   return (
     // A stray tap beside the dialog must not throw away what was typed.
     <Dialog open={open} onOpenChange={handleOpenChange} disablePointerDismissal>
       <SetRunningSubmitsContext value={setRunningSubmits}>
         <SetDirtyCountContext value={setDirtyCount}>
-          <RequestCloseContext value={requestClose}>
-            {children}
-            {confirmDiscardOpen ? (
-              <ConfirmActionDialog
-                open={confirmDiscardOpen}
-                onOpenChange={setConfirmDiscardOpen}
-                title="Discard Unsaved Changes?"
-                description="Closing now discards the changes you haven’t saved yet."
-                icon={Delete02Icon}
-                confirmLabel="Discard Changes"
-                confirmBusyLabel="Discarding…"
-                errorTitle="Nothing Discarded"
-                errorToastTitle="Something Went Wrong"
-                errorFallback="Something went wrong. Try again."
-                onConfirm={async () => {
-                  setConfirmDiscardOpen(false);
-                  onOpenChange(false);
-                }}
-              />
-            ) : null}
-          </RequestCloseContext>
+          {children}
+          {confirmDiscardOpen ? (
+            <ConfirmActionDialog
+              open={confirmDiscardOpen}
+              onOpenChange={setConfirmDiscardOpen}
+              title="Discard Unsaved Changes?"
+              description="Closing now discards the changes you haven’t saved yet."
+              icon={Delete02Icon}
+              confirmLabel="Discard Changes"
+              confirmBusyLabel="Discarding…"
+              errorTitle="Nothing Discarded"
+              errorToastTitle="Something Went Wrong"
+              errorFallback="Something went wrong. Try again."
+              onConfirm={async () => {
+                setConfirmDiscardOpen(false);
+                onOpenChange(false);
+              }}
+            />
+          ) : null}
         </SetDirtyCountContext>
       </SetRunningSubmitsContext>
     </Dialog>

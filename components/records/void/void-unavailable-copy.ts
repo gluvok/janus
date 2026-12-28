@@ -12,7 +12,7 @@ const VOID_UNAVAILABLE_COPY: Record<
   permission: {
     title: "Permission Required",
     getDescription: (recordLabel) =>
-      `You do not have permission to void ${recordLabel}. Only Managers and Administrators can mark entries or weighments as void.`,
+      `You do not have permission to void ${recordLabel}. Only Managers and Administrators can mark weighments or entries as void.`,
   },
   linked: {
     title: "Entry Linked to Weighment",

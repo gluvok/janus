@@ -16,6 +16,7 @@ import {
 import { FormDialogShell } from "@/components/dialogs/form-dialog-shell";
 import type { AddManualDialogProps } from "@/components/records/table/types";
 import { ReadingFields } from "@/components/records/reading-fields";
+import { useAutoSelectSingleCenter } from "@/components/records/use-auto-select-single-center";
 import { toFormData } from "@/lib/form-data";
 import { appIcons } from "@/lib/icons";
 import {
@@ -46,6 +47,8 @@ const INITIAL_VALUES: CreateManualEntryInput = {
   images: [],
 };
 
+const CENTER_FIELDS = ["center_id"] as const;
+
 /** Mounted with the dialog, so every opening starts from an empty form. */
 function AddManualEntryForm({
   onSuccess,
@@ -53,13 +56,16 @@ function AddManualEntryForm({
 }: Pick<AddManualDialogProps, "onSuccess"> & { onClose: () => void }) {
   const {
     control,
+    getValues,
     handleSubmit,
+    resetField,
     setError,
     formState: { isSubmitting },
   } = useForm({
     resolver: zodResolver(createManualEntrySchema),
     defaultValues: INITIAL_VALUES,
   });
+  useAutoSelectSingleCenter(CENTER_FIELDS, getValues, resetField);
   const [isCompressing, setIsCompressing] = useState(false);
 
   const onSubmit = async (values: CreateManualEntryInput) => {

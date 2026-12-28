@@ -7,7 +7,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import type { AppIcon } from "@/lib/icons";
 import { cn } from "@/lib/utils";
-import { useReportSubmitting, useRequestClose } from "./form-dialog-root";
+import { useReportSubmitting } from "./form-dialog-root";
 
 interface DialogSubmitButtonsProps {
   onCancel: () => void;
@@ -36,8 +36,6 @@ export function DialogSubmitButtons({
   submitDisabled = false,
 }: DialogSubmitButtonsProps) {
   useReportSubmitting(isSubmitting);
-  const requestClose = useRequestClose();
-  const handleCancel = onSubmit || !requestClose ? onCancel : () => requestClose(onCancel);
 
   return (
     <>
@@ -45,7 +43,7 @@ export function DialogSubmitButtons({
         type="button"
         variant="outline"
         size="sm"
-        onClick={handleCancel}
+        onClick={onCancel}
         disabled={isSubmitting}
         className="h-8 text-xs"
       >

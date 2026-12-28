@@ -20,7 +20,7 @@ export function CommandMenuTrigger() {
       className="h-8 w-full justify-start gap-2 px-2.5 font-normal text-muted-foreground"
     >
       <HugeiconsIcon icon={Search01Icon} className="size-3.5" aria-hidden="true" />
-      <span className="truncate">Search pages or a vehicle…</span>
+      <span className="truncate">Search pages…</span>
       <CommandShortcutKbd className="ml-auto" />
     </Button>
   );

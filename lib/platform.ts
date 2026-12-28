@@ -14,11 +14,18 @@ export const isApple =
       navigator.userAgent,
   );
 
-/** The command menu's shortcut: ⌘K on Apple devices, Ctrl+K elsewhere, never the other one. */
+/** The command menu’s shortcut: ⌘K on Apple devices, Ctrl+K elsewhere, never the other one. */
 export function isCommandMenuShortcut(
   event: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">,
   apple: boolean = isApple,
 ): boolean {
-  if (event.key.toLowerCase() !== "k" || event.altKey || event.shiftKey) return false;
+  if (
+    typeof event.key !== "string" ||
+    event.key.toLowerCase() !== "k" ||
+    event.altKey ||
+    event.shiftKey
+  ) {
+    return false;
+  }
   return apple ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
 }

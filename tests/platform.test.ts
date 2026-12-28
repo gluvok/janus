@@ -31,10 +31,22 @@ test("elsewhere only Ctrl+K opens the command menu", () => {
   expect(isCommandMenuShortcut(key("k", { metaKey: true }), false)).toBe(false);
 });
 
-test("other keys and extra modifiers do not", () => {
+test("other keys, missing keys, and extra modifiers do not", () => {
   expect(isCommandMenuShortcut(key("j", { metaKey: true }), true)).toBe(false);
   expect(isCommandMenuShortcut(key("k"), true)).toBe(false);
   expect(isCommandMenuShortcut({ ...key("k", { ctrlKey: true }), shiftKey: true }, false)).toBe(
     false,
   );
+  expect(
+    isCommandMenuShortcut(
+      {
+        key: undefined as unknown as string,
+        metaKey: true,
+        ctrlKey: false,
+        altKey: false,
+        shiftKey: false,
+      },
+      true,
+    ),
+  ).toBe(false);
 });

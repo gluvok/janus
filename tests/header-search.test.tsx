@@ -45,7 +45,7 @@ test("switching mode swaps the search in the same render, each mode keeping its 
 test("Home opens the command menu instead, and an unknown page has no search", () => {
   pathname = "/";
   const { unmount } = render(<HeaderSearch />);
-  expect(screen.getByRole("button", { name: /Search pages or a vehicle/ })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /Search pages/ })).toBeTruthy();
   unmount();
 
   pathname = "/nope";

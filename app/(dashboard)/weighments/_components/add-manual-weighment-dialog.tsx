@@ -14,6 +14,7 @@ import {
 } from "@/components/forms";
 import { FormDialogShell } from "@/components/dialogs/form-dialog-shell";
 import type { AddManualDialogProps } from "@/components/records/table/types";
+import { useAutoSelectSingleCenter } from "@/components/records/use-auto-select-single-center";
 import { toFormData } from "@/lib/form-data";
 import { appIcons } from "@/lib/icons";
 import {
@@ -52,6 +53,8 @@ const INITIAL_VALUES: CreateManualWeighmentInput = {
   out_images: [],
 };
 
+const CENTER_FIELDS = ["in_center_id", "out_center_id"] as const;
+
 /** Mounted with the dialog, so every opening starts from an empty form. */
 function AddManualWeighmentForm({
   onSuccess,
@@ -59,13 +62,16 @@ function AddManualWeighmentForm({
 }: Pick<AddManualDialogProps, "onSuccess"> & { onClose: () => void }) {
   const {
     control,
+    getValues,
     handleSubmit,
+    resetField,
     setError,
     formState: { isSubmitting },
   } = useForm({
     resolver: zodResolver(createManualWeighmentSchema),
     defaultValues: INITIAL_VALUES,
   });
+  useAutoSelectSingleCenter(CENTER_FIELDS, getValues, resetField);
   // In and out photos compress independently; track each direction idempotently.
   const [compressing, setCompressing] = useState<{ in: boolean; out: boolean }>({
     in: false,

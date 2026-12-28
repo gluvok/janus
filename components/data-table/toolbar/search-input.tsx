@@ -9,12 +9,18 @@ import { cn } from "@/lib/utils";
 import { CommandShortcutKbd } from "@/components/layout/command-shortcut";
 
 interface DataTableSearchInputProps {
+  id?: string;
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
 }
 
-export function DataTableSearchInput({ value, onChange, placeholder }: DataTableSearchInputProps) {
+export function DataTableSearchInput({
+  id,
+  value,
+  onChange,
+  placeholder,
+}: DataTableSearchInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   return (
@@ -25,6 +31,7 @@ export function DataTableSearchInput({ value, onChange, placeholder }: DataTable
         aria-hidden="true"
       />
       <Input
+        id={id}
         ref={inputRef}
         aria-label={placeholder}
         placeholder={placeholder}

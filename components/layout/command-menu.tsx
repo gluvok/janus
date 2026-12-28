@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
 import { useEventListener } from "usehooks-ts";
 import { DialogBoundary } from "@/components/app-shell/dialog-boundary";
 import { isCommandMenuShortcut } from "@/lib/platform";
@@ -15,16 +16,18 @@ const CommandMenuDialog = dynamic(() => loadCommandMenuDialog().then((m) => m.Co
 export { CommandMenuTrigger } from "./command-menu-trigger";
 
 /**
- * Jump to a page, open a System dialog, or look a vehicle up in Weighments or Entries.
- * Mounted once in the shell; ⌘ K on a Mac, Ctrl K elsewhere, opens it from any page.
+ * On Home, ⌘ K / Ctrl K opens the page-jump menu. On table pages, it focuses the header search
+ * bar instead of opening a modal.
  */
 export function CommandMenu() {
+  const pathname = usePathname();
+  const isHome = pathname === "/";
   const open = useShellDialogStore((state) => state.commandOpen);
   const setOpen = useShellDialogStore((state) => state.setCommandOpen);
   const [hasOpened, setHasOpened] = React.useState(false);
   const [query, setQuery] = React.useState("");
 
-  if (open && !hasOpened) {
+  if (isHome && open && !hasOpened) {
     setHasOpened(true);
   }
 
@@ -34,14 +37,30 @@ export function CommandMenu() {
     if (!next) setQuery("");
   };
 
+  // Close if the user navigates off Home while the menu is open.
+  React.useEffect(() => {
+    if (!isHome && open) {
+      setOpen(false);
+      setQuery("");
+    }
+  }, [isHome, open, setOpen]);
+
   // On window: a document ref can’t be made during the server render.
   useEventListener("keydown", (event) => {
     if (!isCommandMenuShortcut(event)) return;
+    if (!isHome) {
+      const searchInput = document.getElementById("header-search-input");
+      if (searchInput instanceof HTMLInputElement) {
+        event.preventDefault();
+        searchInput.focus();
+      }
+      return;
+    }
     event.preventDefault();
     changeOpen(!useShellDialogStore.getState().commandOpen);
   });
 
-  if (!hasOpened && !open) return null;
+  if (!isHome || (!hasOpened && !open)) return null;
 
   // Closing it after a failure brings the menu, and its shortcut, back.
   return (

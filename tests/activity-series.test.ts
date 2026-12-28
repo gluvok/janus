@@ -8,7 +8,7 @@ import {
 } from "../app/(dashboard)/_components/dashboard/activity-series.ts";
 import type { DashboardStats } from "../lib/schemas/dashboard.ts";
 
-const [entriesChart, weighmentsChart] = ACTIVITY_CHARTS;
+const [weighmentsChart, entriesChart] = ACTIVITY_CHARTS;
 
 const stats: DashboardStats = {
   automatic: {
