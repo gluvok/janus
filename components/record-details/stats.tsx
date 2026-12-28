@@ -26,13 +26,13 @@ export function StatTile({
       )}
     >
       <span className="flex min-w-0 items-center gap-1 text-2xs text-muted-foreground">
-        {icon && (
+        {icon ? (
           <HugeiconsIcon
             icon={icon}
             className={cn("size-3 shrink-0", emphasis && "text-primary")}
             aria-hidden="true"
           />
-        )}
+        ) : null}
         <span className="truncate">{label}</span>
       </span>
       <span className="flex flex-wrap items-baseline gap-x-1">
@@ -44,7 +44,7 @@ export function StatTile({
         >
           {value}
         </span>
-        {unit && <span className="text-2xs text-muted-foreground">{unit}</span>}
+        {unit ? <span className="text-2xs text-muted-foreground">{unit}</span> : null}
       </span>
     </div>
   );

@@ -15,7 +15,6 @@ const MIN_LABELLED_RING = 0.35;
  */
 export function toDrawnSeries(series: Series[], total: number) {
   const drawn = series.filter((item) => item.value > 0);
-  if (drawn.length === 0) return [];
   let longest = 0;
   for (const item of drawn) {
     if (item.value > longest) longest = item.value;

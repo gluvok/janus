@@ -29,7 +29,7 @@ export function DialogBoundary({
         onOpenChange(false);
         toast.add({
           type: "error",
-          title: "Couldn't Open",
+          title: "Couldn’t Open",
           description: "Something went wrong. Reload the page and try again.",
         });
       }}

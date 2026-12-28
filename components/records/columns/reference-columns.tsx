@@ -59,7 +59,7 @@ export function createPersonColumn<TData extends RowData>(
     ...columnLabel(id),
     cell: ({ row }) => {
       const person = getPerson(row.original);
-      return person && <IdNameCell id={person.id} name={person.name} />;
+      return person ? <IdNameCell id={person.id} name={person.name} /> : null;
     },
   });
 }
@@ -74,7 +74,7 @@ export function createUserIdColumn<TData extends RowData>(
     ...columnLabel(id),
     cell: ({ row }) => {
       const user = getUser(row.original);
-      return user && <UserIdCell user={user} />;
+      return user ? <UserIdCell user={user} /> : null;
     },
   });
 }
@@ -89,11 +89,11 @@ export function createUsernameColumn<TData extends RowData>(
     ...columnLabel(id),
     cell: ({ row }) => {
       const user = getUser(row.original);
-      return (
-        user && (
-          <span className="font-mono text-xs font-medium text-foreground">{user.username}</span>
-        )
-      );
+      return user ? (
+        <span translate="no" className="font-mono text-xs font-medium text-foreground">
+          {user.username}
+        </span>
+      ) : null;
     },
   });
 }
@@ -108,7 +108,7 @@ export function createRoleColumn<TData extends RowData>(
     ...columnLabel(id),
     cell: ({ row }) => {
       const user = getUser(row.original);
-      return user && <RoleBadge role={user.role} />;
+      return user ? <RoleBadge role={user.role} /> : null;
     },
   });
 }

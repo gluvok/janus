@@ -32,38 +32,38 @@ export function ColumnSortMenu<TData extends RowData, TValue>({
       <DropdownMenuGroup>
         <DropdownMenuItem onClick={() => column.toggleSorting(false, false)}>
           <HugeiconsIcon icon={ArrowUp01Icon} aria-hidden="true" />
-          <span>{hasMultipleSorts ? "Sort only: Asc" : "Asc"}</span>
+          <span>{hasMultipleSorts ? "Sort Only: Asc" : "Asc"}</span>
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => column.toggleSorting(true, false)}>
           <HugeiconsIcon icon={ArrowDown01Icon} aria-hidden="true" />
-          <span>{hasMultipleSorts ? "Sort only: Desc" : "Desc"}</span>
+          <span>{hasMultipleSorts ? "Sort Only: Desc" : "Desc"}</span>
         </DropdownMenuItem>
 
-        {!isSorted && sortCount > 0 && (
+        {!isSorted && sortCount > 0 ? (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => column.toggleSorting(false, true)}>
               <HugeiconsIcon icon={ArrowUp01Icon} aria-hidden="true" />
-              <span>Add to sort (Asc)</span>
+              <span>Add to Sort (Asc)</span>
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => column.toggleSorting(true, true)}>
               <HugeiconsIcon icon={ArrowDown01Icon} aria-hidden="true" />
-              <span>Add to sort (Desc)</span>
+              <span>Add to Sort (Desc)</span>
             </DropdownMenuItem>
           </>
-        )}
+        ) : null}
 
-        {isSorted && hasMultipleSorts && (
+        {isSorted && hasMultipleSorts ? (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => column.clearSorting()}>
               <HugeiconsIcon icon={Cancel01Icon} aria-hidden="true" />
-              <span>Remove from sort</span>
+              <span>Remove from Sort</span>
             </DropdownMenuItem>
           </>
-        )}
+        ) : null}
 
-        {column.getCanHide() && (
+        {column.getCanHide() ? (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => column.toggleVisibility(false)}>
@@ -71,7 +71,7 @@ export function ColumnSortMenu<TData extends RowData, TValue>({
               <span>Hide</span>
             </DropdownMenuItem>
           </>
-        )}
+        ) : null}
       </DropdownMenuGroup>
     </DropdownMenuContent>
   );

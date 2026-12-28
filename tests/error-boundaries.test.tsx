@@ -73,7 +73,7 @@ test("rows that fail to draw show an error in the table, and new rows try again"
     }) as never;
 
   const { rerender } = render(<DataTableContent table={table(<Broken />)} emptyMessage="" />);
-  expect(screen.getByText("Couldn't show these rows.")).toBeTruthy();
+  expect(screen.getByText("Couldn’t show these rows.")).toBeTruthy();
 
   rerender(<DataTableContent table={table("fine")} emptyMessage="" />);
   expect(screen.getByText("fine")).toBeTruthy();

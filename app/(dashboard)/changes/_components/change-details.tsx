@@ -76,7 +76,7 @@ export function ChangeDetails({ change }: { change: Changes }) {
             <span>
               <IdName id={change.actor_id} name={change.actor_name} />
             </span>
-            <span className="font-mono text-2xs font-normal text-muted-foreground">
+            <span translate="no" className="font-mono text-2xs font-normal text-muted-foreground">
               @{change.actor_username}
             </span>
             <RoleBadge role={change.actor_role} />

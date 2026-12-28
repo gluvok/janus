@@ -8,9 +8,7 @@ import { StandaloneCard } from "@/app/(standalone)/_components/standalone-card";
 import { Spinner } from "@/components/ui/spinner";
 import { PasswordStep } from "./password-step";
 
-export const preloadAdminShell = () => import("./admin-shell");
-
-const AdminShell = dynamic(() => preloadAdminShell().then((m) => m.AdminShell), {
+const AdminShell = dynamic(() => import("./admin-shell").then((m) => m.AdminShell), {
   ssr: false,
   loading: () => (
     <CenteredPage>

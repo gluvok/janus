@@ -8,7 +8,7 @@ export function WeightInput({ className, ...props }: NumberInputProps) {
       inputMode="decimal"
       step="0.01"
       min="0"
-      placeholder="kg"
+      placeholder="e.g. 1250…"
       className={cn("h-8 text-xs tabular-nums", className)}
       {...props}
     />

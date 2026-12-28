@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { usePathname } from "next/navigation";
 import { DataTableSearchInput } from "@/components/data-table/toolbar/search-input";
 import { CommandMenuTrigger } from "@/components/layout/command-menu-trigger";
@@ -35,12 +36,13 @@ function TableSearch({ tableId, placeholder }: { tableId: string; placeholder: s
   const search = useDataTableStore(
     (state) => (state.tables[tableId] ?? getDefaultTableState(tableId)).search,
   );
+  const actions = useMemo(() => tableActions(tableId), [tableId]);
   return (
     <DataTableSearchInput
       id="header-search-input"
       placeholder={placeholder}
       value={search}
-      onChange={tableActions(tableId).setSearch}
+      onChange={actions.setSearch}
     />
   );
 }

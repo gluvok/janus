@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import dynamic from "next/dynamic";
 import { DataTableLayout, endpointFetcher, useDataTable } from "@/components/data-table";
 import { PlusSignIcon } from "@hugeicons/core-free-icons";
@@ -51,7 +50,7 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
     },
     evaluatePlateEdit: evaluateWeighmentPlateEdit,
     onDownloadPdf: (weighment) => downloadReceipt(weighment, mode),
-    isDownloading,
+    isDownloading: (id) => isDownloading("weighment", id),
   });
 
   const dataTable = useDataTable<Weighment>({
@@ -67,7 +66,6 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
     filterOptions.users,
   );
   const { correctPlate } = dialogs;
-  const [hasOpenedManual, setHasOpenedManual] = useState(false);
 
   return (
     <DataTableLayout
@@ -82,10 +80,7 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
             icon={PlusSignIcon}
             label="Add Manual Weighment"
             onPreload={() => void loadAddManualWeighmentDialog()}
-            onClick={() => {
-              setHasOpenedManual(true);
-              addManual.setOpen(true);
-            }}
+            onClick={() => addManual.setOpen(true)}
           />
         ) : undefined
       }
@@ -98,7 +93,7 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
         />
       }
     >
-      {canAddManual && (hasOpenedManual || addManual.open) ? (
+      {canAddManual && addManual.mounted ? (
         <DialogBoundary open={addManual.open} onOpenChange={addManual.setOpen}>
           <AddManualWeighmentDialog
             open={addManual.open}

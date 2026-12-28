@@ -79,8 +79,12 @@ test("turning the switch on shows both passwords and focuses the new one", async
 test("turning the switch off hides the passwords and clears what was typed", async () => {
   render(<AccountHarness />);
   await act(async () => fireEvent.click(passwordSwitch()));
-  fireEvent.change(newPassword() as HTMLElement, { target: { value: "secret123" } });
-  fireEvent.change(currentPassword() as HTMLElement, { target: { value: "old-secret" } });
+  const newInput = newPassword();
+  const currentInput = currentPassword();
+  expect(newInput).not.toBeNull();
+  expect(currentInput).not.toBeNull();
+  fireEvent.change(newInput!, { target: { value: "secret123" } });
+  fireEvent.change(currentInput!, { target: { value: "old-secret" } });
 
   await act(async () => fireEvent.click(passwordSwitch()));
 

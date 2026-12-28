@@ -68,7 +68,7 @@ export function EntryReceiptPairing({ entry }: { entry: Entry }) {
           </span>
         </ReceiptColumn>
 
-        <ReceiptNetWeight weighment={weighment} size="lg" />
+        <ReceiptNetWeight weighment={weighment} variant="compact" />
       </ReceiptColumns>
     </div>
   );

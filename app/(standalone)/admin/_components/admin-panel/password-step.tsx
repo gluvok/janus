@@ -20,7 +20,6 @@ export function PasswordStep({ onUnlock }: { onUnlock: (password: string) => voi
   });
 
   const onSubmit = async ({ password }: { password: string }) => {
-    void import("./admin-shell");
     try {
       await adminPost("/verify", null, password);
       onUnlock(password);
@@ -40,6 +39,9 @@ export function PasswordStep({ onUnlock }: { onUnlock: (password: string) => voi
           <PasswordInput
             {...field}
             placeholder="••••••••"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             autoComplete="off"
             onFocus={() => void import("./admin-shell")}
             className="h-8 text-xs"

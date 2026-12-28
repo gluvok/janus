@@ -82,7 +82,7 @@ export function DataTableFacetedFilter({
         <ComboboxChips
           ref={anchor}
           className={cn(
-            "relative min-h-8 w-full border-input bg-input/20 px-2.5 pr-7 has-data-[slot=combobox-chip]:pr-7 text-2xs font-normal dark:bg-input/30 cursor-text",
+            "relative min-h-8 w-full border-input bg-input/20 px-2.5 pr-7 has-data-[slot=combobox-chip]:pr-7 text-2xs font-normal cursor-text",
             // With nothing selected, keep icon and placeholder on one line instead of wrapping.
             !hasSelection && "flex-nowrap",
           )}
@@ -105,6 +105,7 @@ export function DataTableFacetedFilter({
             ))}
           </ComboboxValue>
           <ComboboxChipsInput
+            name={title.toLowerCase().replace(/\s+/g, "_")}
             // The placeholder empties once something is picked, so it can’t be the name.
             aria-label={title}
             autoComplete="off"

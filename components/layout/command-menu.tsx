@@ -13,8 +13,6 @@ const CommandMenuDialog = dynamic(() => loadCommandMenuDialog().then((m) => m.Co
   ssr: false,
 });
 
-export { CommandMenuTrigger } from "./command-menu-trigger";
-
 /**
  * On Home, ⌘ K / Ctrl K opens the page-jump menu. On table pages, it focuses the header search
  * bar instead of opening a modal.
@@ -27,7 +25,8 @@ export function CommandMenu() {
   const [hasOpened, setHasOpened] = React.useState(false);
   const [query, setQuery] = React.useState("");
 
-  if (isHome && open && !hasOpened) {
+  const isVisible = isHome && open;
+  if (isVisible && !hasOpened) {
     setHasOpened(true);
   }
 
@@ -37,7 +36,7 @@ export function CommandMenu() {
     if (!next) setQuery("");
   };
 
-  // Close if the user navigates off Home while the menu is open.
+  // Clear store state if browser history navigates away from Home while open.
   React.useEffect(() => {
     if (!isHome && open) {
       setOpen(false);
@@ -60,13 +59,13 @@ export function CommandMenu() {
     changeOpen(!useShellDialogStore.getState().commandOpen);
   });
 
-  if (!isHome || (!hasOpened && !open)) return null;
+  if (!isHome || (!hasOpened && !isVisible)) return null;
 
   // Closing it after a failure brings the menu, and its shortcut, back.
   return (
-    <DialogBoundary open={open} onOpenChange={changeOpen}>
+    <DialogBoundary open={isVisible} onOpenChange={changeOpen}>
       <CommandMenuDialog
-        open={open}
+        open={isVisible}
         query={query}
         onQueryChange={setQuery}
         onOpenChange={changeOpen}

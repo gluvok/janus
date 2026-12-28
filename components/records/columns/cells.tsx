@@ -54,8 +54,8 @@ export function KgCell({ value, emphasis = false }: { value: number; emphasis?: 
 
 export function CenterBadgeCell({ id, name }: { id: number; name: string }) {
   return (
-    <Badge variant="secondary" className="text-xs font-normal">
-      <span className="font-mono text-muted-foreground">#{id}</span>
+    <Badge variant="secondary" className="text-xs font-normal" translate="no">
+      <span className="font-mono text-muted-foreground tabular-nums">#{id}</span>
       <span>{name}</span>
     </Badge>
   );
@@ -64,7 +64,7 @@ export function CenterBadgeCell({ id, name }: { id: number; name: string }) {
 /** "#id name" for the person who created or changed a record. */
 export function IdNameCell({ id, name }: { id: number; name: string }) {
   return (
-    <div className="flex items-center gap-1.5 whitespace-nowrap text-xs">
+    <div className="flex items-center gap-1.5 whitespace-nowrap text-xs" translate="no">
       <span className="font-mono text-muted-foreground tabular-nums">#{id}</span>
       <span className="font-medium text-foreground">{name}</span>
     </div>

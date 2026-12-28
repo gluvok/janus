@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLazyDialog } from "@/hooks/use-lazy-dialog";
 import type { VoidBlock } from "@/components/records/void/void-unavailable-copy";
 import {
   canCorrectPlate,
@@ -41,7 +41,7 @@ export function useRecordTable<TRecord extends RecordBase>({
   const canVoid = hasRoleAccess(role, RBAC_MATRIX[target].void);
   const canAddManual = mode === "manual" && hasRoleAccess(role, RBAC_MATRIX[target].createManual);
   const canEditPlate = canCorrectPlate(role, target, mode);
-  const [addManualOpen, setAddManualOpen] = useState(false);
+  const addManual = useLazyDialog();
 
   const evaluate = (record: TRecord) => evaluatePlateEdit(role, mode, record);
   const dialogs = useRecordTableDialogs<TRecord>({
@@ -65,7 +65,7 @@ export function useRecordTable<TRecord extends RecordBase>({
     role,
     canAddManual,
     canEditPlate,
-    addManual: { open: addManualOpen, setOpen: setAddManualOpen },
+    addManual,
     dialogs,
     meta,
   };

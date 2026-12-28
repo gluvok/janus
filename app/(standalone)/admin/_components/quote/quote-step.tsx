@@ -66,6 +66,8 @@ export function QuoteStep() {
   });
   const {
     control,
+    getValues,
+    setValue,
     handleSubmit,
     formState: { isSubmitting, isDirty },
   } = form;
@@ -108,8 +110,8 @@ export function QuoteStep() {
             </div>
           </FieldSet>
 
-          <FieldSet className="gap-2.5 border-t border-border/80 pt-4 @2xl:border-t-0 @2xl:border-l @2xl:pt-0 @2xl:pl-5">
-            <FieldLegend className="mb-0 font-heading text-xs font-semibold tracking-tight text-foreground">
+          <FieldSet className="gap-0 border-t border-border/80 pt-4 @2xl:border-t-0 @2xl:border-l @2xl:pt-0 @2xl:pl-5">
+            <FieldLegend className="float-left mb-2.5 font-heading text-xs font-semibold tracking-tight text-foreground">
               Terms
             </FieldLegend>
             <div className="flex min-w-0 flex-col gap-2.5">
@@ -143,7 +145,7 @@ export function QuoteStep() {
             >
               Items
             </h2>
-            <DevicesField form={form} />
+            <DevicesField control={control} getValues={getValues} setValue={setValue} />
           </div>
           <QuoteItemsFields control={control} />
         </section>

@@ -7,8 +7,6 @@ export {
 
 export { createRecordRowActionsColumn, createMenuActionsColumn } from "./columns/actions-columns";
 
-export { EDITED_ROW_CLASS, SPLIT_ROW_CLASS, VOID_ROW_CLASS } from "./row-classes";
-
 export { DetailsCellButton, type RowDetailsButtonProps } from "./row-actions";
 
 export { type DataTableFeatures } from "./features";

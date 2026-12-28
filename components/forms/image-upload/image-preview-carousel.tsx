@@ -26,6 +26,8 @@ export function ImagePreviewCarousel({
               <img
                 src={preview.url}
                 alt={`${label} ${idx + 1}`}
+                width={1600}
+                height={900}
                 className="size-full object-cover"
               />
               <Button

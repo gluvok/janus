@@ -10,18 +10,18 @@ import { useDataTableStore } from "@/stores/data-table";
 
 /** Setters for one table's saved state (search, filters, sorting, paging), bound to its id. */
 export function tableActions(tableId: string) {
-  const store = () => useDataTableStore.getState();
   return {
-    setSearch: (val: string) => store().setTableSearch(tableId, val),
+    setSearch: (val: string) => useDataTableStore.getState().setTableSearch(tableId, val),
     setFilter: (key: string, val: string, options?: { keepPage?: boolean }) =>
-      store().setTableFilter(tableId, key, val, options),
+      useDataTableStore.getState().setTableFilter(tableId, key, val, options),
     setDateRange: (range: DateRange | undefined) =>
-      store().setTableDateRange(tableId, toStoredRange(range)),
-    setSorting: (updater: Updater<SortingState>) => store().setTableSorting(tableId, updater),
+      useDataTableStore.getState().setTableDateRange(tableId, toStoredRange(range)),
+    setSorting: (updater: Updater<SortingState>) =>
+      useDataTableStore.getState().setTableSorting(tableId, updater),
     setPagination: (updater: Updater<PaginationState>) =>
-      store().setTablePagination(tableId, updater),
+      useDataTableStore.getState().setTablePagination(tableId, updater),
     setColumnVisibility: (updater: Updater<ColumnVisibilityState>) =>
-      store().setTableColumnVisibility(tableId, updater),
-    resetAllFilters: () => store().resetTableFilters(tableId),
+      useDataTableStore.getState().setTableColumnVisibility(tableId, updater),
+    resetAllFilters: () => useDataTableStore.getState().resetTableFilters(tableId),
   };
 }

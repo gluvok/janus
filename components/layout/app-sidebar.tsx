@@ -46,18 +46,10 @@ const SYSTEM_DIALOG_LOADERS: Record<
 const loadAccountDialog = () =>
   import("@/components/layout/dialogs/account/account-dialog").then((m) => m.AccountDialog);
 
-const SettingsDialog = dynamic(() =>
-  SYSTEM_DIALOG_LOADERS["#settings"]().then((defaultComponent) => ({ default: defaultComponent })),
-);
-const AccountDialog = dynamic(() =>
-  loadAccountDialog().then((defaultComponent) => ({ default: defaultComponent })),
-);
-const GuidebookDialog = dynamic(() =>
-  SYSTEM_DIALOG_LOADERS["#guidebook"]().then((defaultComponent) => ({ default: defaultComponent })),
-);
-const SupportDialog = dynamic(() =>
-  SYSTEM_DIALOG_LOADERS["#support"]().then((defaultComponent) => ({ default: defaultComponent })),
-);
+const SettingsDialog = dynamic(SYSTEM_DIALOG_LOADERS["#settings"]);
+const AccountDialog = dynamic(loadAccountDialog);
+const GuidebookDialog = dynamic(SYSTEM_DIALOG_LOADERS["#guidebook"]);
+const SupportDialog = dynamic(SYSTEM_DIALOG_LOADERS["#support"]);
 
 function preloadSystemDialog(url: string) {
   if (url in SYSTEM_DIALOG_LOADERS) {
@@ -145,11 +137,11 @@ export function AppSidebar() {
           </DialogBoundary>
         );
       })}
-      {accountUser && (hasOpenedAccount || isAccountOpen) && (
+      {accountUser && (hasOpenedAccount || isAccountOpen) ? (
         <DialogBoundary open={isAccountOpen} onOpenChange={setIsAccountOpen}>
           <AccountDialog open={isAccountOpen} onOpenChange={setIsAccountOpen} />
         </DialogBoundary>
-      )}
+      ) : null}
     </>
   );
 }

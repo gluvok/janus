@@ -22,7 +22,7 @@ CREATE TABLE factories (
   CONSTRAINT chk_factories_api_key_hash CHECK (api_key_hash ~ '^[a-f0-9]{64}$')
 );
 CREATE UNIQUE INDEX idx_factories_email_unique
-  ON factories (lower(email))
+  ON factories (email)
   WHERE email IS NOT NULL;
 
 -- Centers table

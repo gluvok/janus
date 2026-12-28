@@ -50,18 +50,18 @@ export function LoginForm() {
       const res = await http.post<{ data: ClientSession }>("/api/auth/login", values);
       const { user } = res.data.data;
 
-      toast.add({
-        type: "success",
-        title: `Welcome Back, ${user.name}!`,
-        description: "You’re signed in.",
-      });
-
       // Next keeps the pages an expired session left mounted, so the same user finds their work
       // again. Anyone else gets a full page load, which clears them, as logging out does.
       if (hasOtherUsersPages(user)) {
         window.location.assign(nextUrl);
         return;
       }
+
+      toast.add({
+        type: "success",
+        title: `Welcome Back, ${user.name}!`,
+        description: "You’re signed in.",
+      });
 
       setSession(res.data.data);
       router.push(nextUrl);
@@ -104,6 +104,9 @@ export function LoginForm() {
               <PasswordInput
                 {...field}
                 placeholder="••••••••"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 autoComplete="current-password"
                 className="h-8 text-xs"
               />

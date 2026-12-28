@@ -24,16 +24,23 @@ function LinkedEntryCard({
     <div className="flex min-w-0 flex-col gap-1 rounded-md border bg-muted/30 p-2.5 text-xs">
       <div className="flex items-center justify-between text-2xs text-muted-foreground">
         <span>{label}</span>
-        <span className="font-mono">#{side.entryId}</span>
+        <span className="font-mono tabular-nums">#{side.entryId}</span>
       </div>
-      <span className="font-mono font-semibold text-foreground">{vehicleNumber}</span>
-      <span className="font-mono text-2xs text-muted-foreground">
-        {formatNumber(side.weight)} kg
+      <span translate="no" className="font-mono font-semibold text-foreground">
+        {vehicleNumber}
+      </span>
+      <span className="whitespace-nowrap font-mono text-2xs tabular-nums text-muted-foreground">
+        {formatNumber(side.weight)}
+        {"\u00A0"}kg
       </span>
       <span className="text-2xs text-muted-foreground wrap-break-word">
-        <span className="font-mono">#{side.center.id}</span> {side.center.name}
+        <span translate="no">
+          <span className="font-mono tabular-nums">#{side.center.id}</span> {side.center.name}
+        </span>
       </span>
-      <span className="text-2xs text-muted-foreground">{formatDateTime(side.time)}</span>
+      <span className="text-2xs tabular-nums text-muted-foreground">
+        {formatDateTime(side.time)}
+      </span>
     </div>
   );
 }
@@ -74,7 +81,7 @@ export function CorrectWeighmentPlateDialog({
       open={open}
       onOpenChange={onOpenChange}
       currentPlate={weighment.vehicle_number}
-      description={`Saving changes the vehicle registration number on weighment #${weighment.id} and on both of its linked entries below.`}
+      description={`Saving changes the vehicle registration number on Weighment #${weighment.id} and on both of its linked entries below.`}
       policy={policy}
       userRole={userRole}
       onSubmitPlate={handleSubmitPlate}

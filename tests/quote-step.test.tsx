@@ -3,8 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { QuoteStep } from "@/app/(standalone)/admin/_components/quote/quote-step";
 
-const quantities = () =>
-  screen.getAllByLabelText(/^Qty/).map((input) => (input as HTMLInputElement).value);
+const quantities = () => screen.getAllByLabelText<HTMLInputElement>(/^Qty/).map((i) => i.value);
 
 test("the form starts at one device's price, and Devices scales the price-list rows", () => {
   render(<QuoteStep />);

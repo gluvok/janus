@@ -32,7 +32,10 @@ export function ChangeWeighments({
   return (
     <span className="inline-flex flex-wrap items-center gap-1 text-2xs text-muted-foreground">
       Weighment
-      <span className="relative inline-flex items-center gap-1 font-mono">
+      <span
+        translate="no"
+        className="relative inline-flex items-center gap-1 font-mono tabular-nums"
+      >
         {weighmentLabel(before)}
         {before !== after ? (
           <>

@@ -37,7 +37,9 @@ export function createTimeColumn(
         <span className="text-muted-foreground tabular-nums">
           {formatDateTime(row.original[id])}
         </span>
-        <span className="font-mono text-2xs text-muted-foreground">#{row.original[entryId]}</span>
+        <span className="font-mono text-2xs tabular-nums text-muted-foreground">
+          #{row.original[entryId]}
+        </span>
       </div>
     ),
   });

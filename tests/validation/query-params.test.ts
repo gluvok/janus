@@ -1,15 +1,14 @@
-import assert from "node:assert/strict";
-import { test } from "vitest";
+import { expect, test } from "vitest";
 import { paginationQuerySchema } from "../../lib/api/query/pagination.ts";
 import { sanitizePostgrestSearch } from "../../lib/api/query/search.ts";
 import { sanitizeRedirectPath } from "../../lib/redirect.ts";
 
 test("paginationQuerySchema", () => {
-  assert.deepEqual(paginationQuerySchema.parse({ page: "invalid", page_size: "999" }), {
+  expect(paginationQuerySchema.parse({ page: "invalid", page_size: "999" })).toEqual({
     page: 1,
     page_size: 15,
   });
-  assert.deepEqual(paginationQuerySchema.parse({ page: "3", page_size: "25" }), {
+  expect(paginationQuerySchema.parse({ page: "3", page_size: "25" })).toEqual({
     page: 3,
     page_size: 25,
   });
@@ -17,27 +16,24 @@ test("paginationQuerySchema", () => {
 
 test("Redirect and PostgREST search sanitization", () => {
   // Redirect sanitization (open-redirect defense)
-  assert.equal(
-    sanitizeRedirectPath("/weighments/automatic?page=2"),
-    "/weighments/automatic?page=2",
-  );
-  assert.equal(sanitizeRedirectPath("//evil.com"), "/");
-  assert.equal(sanitizeRedirectPath("/\\evil.com"), "/");
-  assert.equal(sanitizeRedirectPath("https://evil.com/phish"), "/");
-  assert.equal(sanitizeRedirectPath("/login?next=/"), "/");
-  assert.equal(sanitizeRedirectPath("javascript:alert(1)"), "/");
-  assert.equal(sanitizeRedirectPath(null), "/");
+  expect(sanitizeRedirectPath("/weighments/automatic?page=2")).toBe("/weighments/automatic?page=2");
+  expect(sanitizeRedirectPath("//evil.com")).toBe("/");
+  expect(sanitizeRedirectPath("/\\evil.com")).toBe("/");
+  expect(sanitizeRedirectPath("https://evil.com/phish")).toBe("/");
+  expect(sanitizeRedirectPath("/login?next=/")).toBe("/");
+  expect(sanitizeRedirectPath("javascript:alert(1)")).toBe("/");
+  expect(sanitizeRedirectPath(null)).toBe("/");
   // Dot segments are only removed by URL parsing, which leaves "//evil.com".
-  assert.equal(sanitizeRedirectPath("/.//evil.com"), "/");
-  assert.equal(sanitizeRedirectPath("/x/..//evil.com"), "/");
-  assert.equal(sanitizeRedirectPath("/%2e//evil.com"), "/");
-  assert.equal(sanitizeRedirectPath("/centers/../entries?page=2#top"), "/entries?page=2#top");
-  assert.equal(sanitizeRedirectPath("/entries?next=//evil.com"), "/entries?next=//evil.com");
+  expect(sanitizeRedirectPath("/.//evil.com")).toBe("/");
+  expect(sanitizeRedirectPath("/x/..//evil.com")).toBe("/");
+  expect(sanitizeRedirectPath("/%2e//evil.com")).toBe("/");
+  expect(sanitizeRedirectPath("/centers/../entries?page=2#top")).toBe("/entries?page=2#top");
+  expect(sanitizeRedirectPath("/entries?next=//evil.com")).toBe("/entries?next=//evil.com");
 
   // PostgREST search sanitization (filter injection defense)
-  assert.equal(sanitizePostgrestSearch("MH12AB1028"), "MH12AB1028");
-  assert.equal(sanitizePostgrestSearch("foo,id.gt.0"), "fooid.gt.0");
-  assert.equal(sanitizePostgrestSearch("test)*(all)"), "testall");
-  assert.equal(sanitizePostgrestSearch("100%_test"), "100\\%\\_test");
-  assert.equal(sanitizePostgrestSearch(',()"*'), "");
+  expect(sanitizePostgrestSearch("MH12AB1028")).toBe("MH12AB1028");
+  expect(sanitizePostgrestSearch("foo,id.gt.0")).toBe("fooid.gt.0");
+  expect(sanitizePostgrestSearch("test)*(all)")).toBe("testall");
+  expect(sanitizePostgrestSearch("100%_test")).toBe("100\\%\\_test");
+  expect(sanitizePostgrestSearch(',()"*')).toBe("");
 });

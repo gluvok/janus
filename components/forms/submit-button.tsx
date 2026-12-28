@@ -29,7 +29,12 @@ export function SubmitButton({
     >
       {isSubmitting ? (
         <>
-          <Spinner className="size-3.5" />
+          <Spinner
+            className="size-3.5"
+            aria-hidden="true"
+            role={undefined}
+            aria-label={undefined}
+          />
           <span>{busyLabel ?? label}</span>
         </>
       ) : (

@@ -31,15 +31,22 @@ export function ChartPanelHeader({
           {total === null ? "–" : formatNumber(total)}
         </span>
       </div>
-      {netTotal !== undefined && (
+      {netTotal !== undefined ? (
         <div className="flex flex-col items-end">
           <span className="text-xs font-medium text-muted-foreground">Net weight</span>
-          <span className={cn(figureClass, "text-lg")}>
-            {netTotal === null ? "–" : formatNumber(netTotal)}
-            <span className="ml-1 text-xs font-normal text-muted-foreground">kg</span>
+          <span className={cn(figureClass, "whitespace-nowrap text-lg")}>
+            {netTotal === null ? (
+              "–"
+            ) : (
+              <>
+                {formatNumber(netTotal)}
+                {"\u00A0"}
+                <span className="text-xs font-normal text-muted-foreground">kg</span>
+              </>
+            )}
           </span>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

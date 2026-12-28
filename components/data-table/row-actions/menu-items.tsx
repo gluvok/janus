@@ -14,9 +14,8 @@ export interface RowMenuAction {
   icon: AppIcon;
   label: string;
   onClick?: () => void;
-  /** Listed under "Not available", muted; clicking it explains why the action can't be taken. */
-  unavailable?: boolean;
-  tone?: "default" | "destructive" | "primary";
+  /** `"unavailable"` lists the item under "Not Available", muted; clicking explains why. */
+  tone?: "default" | "destructive" | "primary" | "unavailable";
   /** The action is running: its icon spins and the item can't be chosen again. */
   busy?: boolean;
 }
@@ -25,10 +24,10 @@ export function RowMenuItem({
   icon,
   label,
   onClick,
-  unavailable = false,
   tone = "default",
   busy = false,
 }: Omit<RowMenuAction, "key">) {
+  const unavailable = tone === "unavailable";
   return (
     <DropdownMenuItem
       onClick={onClick}
@@ -48,7 +47,7 @@ export function RowMenuItem({
         className={cn(
           "shrink-0",
           (tone === "default" || unavailable) && "text-muted-foreground",
-          tone === "primary" && !unavailable && "text-primary",
+          tone === "primary" && "text-primary",
         )}
       />
       <span>{label}</span>

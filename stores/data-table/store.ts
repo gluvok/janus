@@ -108,7 +108,7 @@ export const useDataTableStore = create<DataTableStoreState>()(
     {
       name: "mesto_tables_state",
       version: 1,
-      storage: browserStorage<PersistedTablesPayload>(),
+      storage: browserStorage<PersistedTablesPayload>("localStorage", { skipUnchanged: true }),
       partialize: (state): PersistedTablesPayload => ({
         tables: Object.fromEntries(
           (Object.entries(state.tables) as [string, TableItemState][]).map(([id, t]) => [

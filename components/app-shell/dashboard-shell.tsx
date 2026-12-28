@@ -46,13 +46,13 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         </header>
         {/* No bottom padding: pages end their own content, so the table's last row of controls sits as
               far off the bottom as the sidebar's user button. */}
-        <div
+        <main
           id="main-content"
           tabIndex={-1}
-          className="flex flex-1 flex-col gap-2.5 sm:gap-3.5 px-2.5 pt-2.5 sm:px-4 sm:pt-4 md:px-6 min-w-0 min-h-0 overflow-hidden outline-none"
+          className="flex flex-1 flex-col gap-2.5 sm:gap-3.5 px-2.5 pt-2.5 sm:px-4 sm:pt-4 md:px-6 min-w-0 min-h-0 overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
           {children}
-        </div>
+        </main>
       </SidebarInset>
       <CommandMenu />
     </SidebarProvider>

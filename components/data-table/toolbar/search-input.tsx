@@ -32,6 +32,7 @@ export function DataTableSearchInput({
       />
       <Input
         id={id}
+        name="search"
         ref={inputRef}
         aria-label={placeholder}
         placeholder={placeholder}

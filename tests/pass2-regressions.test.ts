@@ -1,4 +1,4 @@
-import { expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import { quoteTotals } from "@/lib/quote";
 import { getInitials } from "@/lib/utils";
 import { paramsSchema } from "@/lib/api/factory-api/params";
@@ -7,8 +7,6 @@ import { useDataTableStore } from "@/stores/data-table";
 import { sanitizePersistedModes, useModeStore } from "@/stores/use-mode-store";
 import { restoreDashboardDays, useDashboardRangeStore } from "@/stores/use-dashboard-range-store";
 import { getDefaultTableState, type TableItemState } from "@/lib/table/defaults";
-
-vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
 test("quoteTotals preserves safe-integer precision on large subtotals", () => {
   const result = quoteTotals({
@@ -71,7 +69,8 @@ test("sanitizePersistedTables strips transient search/pageIndex, unsafe keys, an
   });
   expect(sanitized.tables.users?.pagination).toBeUndefined();
 
-  const merged = mergePersistedTables(malicious, { tables: {} as Record<string, TableItemState> });
+  const initial: { tables: Record<string, TableItemState> } = { tables: {} };
+  const merged = mergePersistedTables(malicious, initial);
   expect(merged.tables.entries.search).toBe("");
   expect(merged.tables.entries.pagination).toEqual({ pageIndex: 0, pageSize: 30 });
   expect(merged.tables.users.pagination).toEqual({

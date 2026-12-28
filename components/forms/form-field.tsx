@@ -68,8 +68,8 @@ export function FormField<T extends FieldValues, N extends FieldPath<T>>({
           [fieldState.error && errorId, description && descriptionId].filter(Boolean).join(" ") ||
           undefined,
       })}
-      {fieldState.error && <FieldError id={errorId} errors={[fieldState.error]} />}
-      {description && <FieldDescription id={descriptionId}>{description}</FieldDescription>}
+      {fieldState.error ? <FieldError id={errorId} errors={[fieldState.error]} /> : null}
+      {description ? <FieldDescription id={descriptionId}>{description}</FieldDescription> : null}
     </Field>
   );
 }

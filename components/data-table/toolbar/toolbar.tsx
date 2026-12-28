@@ -49,11 +49,11 @@ export function DataTableToolbar<TData extends RowData>({
         />
 
         <div className="order-2 flex w-full items-center gap-2 @2xl:order-3 @2xl:ml-auto @2xl:w-auto">
-          {actions && (
+          {actions ? (
             <div className="flex-1 @md:flex-none [&>button]:w-full @md:[&>button]:w-auto">
               {actions}
             </div>
-          )}
+          ) : null}
           <div className="ml-auto flex shrink-0 items-center gap-2">
             <RefreshButton onClick={refresh} loading={loading || isRefreshing} />
             <DataTableViewOptions table={table} />

@@ -12,7 +12,9 @@ export function ChangeActor({ id, name, username, role }: UserReference) {
       <span className="text-xs font-medium text-foreground">
         <IdName id={id} name={name} />
       </span>
-      <span className="font-mono">@{username}</span>
+      <span translate="no" className="font-mono">
+        @{username}
+      </span>
       <RoleBadge role={role} />
     </span>
   );

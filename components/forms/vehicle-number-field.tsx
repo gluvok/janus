@@ -18,7 +18,7 @@ export function VehicleNumberField<T extends FieldValues>({
       {(field) => (
         <Input
           {...field}
-          placeholder="e.g. MH12AB1234…"
+          placeholder="e.g. MH12AB1234…"
           autoComplete="off"
           spellCheck={false}
           autoCapitalize="characters"

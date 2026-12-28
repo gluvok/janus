@@ -24,14 +24,26 @@ beforeEach(() => {
   pathname = "/";
 });
 
-test("on Home, the menu shows pages and system without vehicle lookup, and shortcut close clears the query", async () => {
+test("on Home, the menu splits pages into 3 sidebar groups above System without vehicle lookup, and shortcut close clears the query", async () => {
   render(<CommandMenu />);
 
   pressShortcut();
   const input = await screen.findByPlaceholderText(PLACEHOLDER);
-  expect(screen.getByText("Pages")).toBeTruthy();
+  expect(screen.getByText("Operations")).toBeTruthy();
+  expect(screen.getByText("Audit")).toBeTruthy();
+  expect(screen.getByText("Management")).toBeTruthy();
   expect(screen.getByText("System")).toBeTruthy();
+  expect(screen.queryByText("Pages")).toBeNull();
   expect(screen.queryByText("Vehicle")).toBeNull();
+
+  // Filtering hides empty groups and keeps matching ones visible.
+  fireEvent.change(input, { target: { value: "Users" } });
+  expect(screen.getByText("Management").closest("[cmdk-group]")?.hasAttribute("hidden")).toBe(
+    false,
+  );
+  expect(screen.getByText("Operations").closest("[cmdk-group]")?.hasAttribute("hidden")).toBe(true);
+  expect(screen.getByText("Audit").closest("[cmdk-group]")?.hasAttribute("hidden")).toBe(true);
+  expect(screen.getByText("System").closest("[cmdk-group]")?.hasAttribute("hidden")).toBe(true);
 
   fireEvent.change(input, { target: { value: "AB12" } });
   expect(input).toHaveProperty("value", "AB12");

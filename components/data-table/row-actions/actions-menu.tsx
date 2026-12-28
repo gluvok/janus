@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -12,13 +13,17 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Copy01Icon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
-import { UnavailableActionDialog } from "@/components/dialogs/unavailable-action-dialog";
+const UnavailableActionDialog = dynamic(
+  () =>
+    import("@/components/dialogs/unavailable-action-dialog").then((m) => m.UnavailableActionDialog),
+  { ssr: false },
+);
 import { copyToClipboard } from "@/lib/copy-to-clipboard";
 import type { AppIcon } from "@/lib/icons";
 import { RowMenuItem, type RowMenuAction } from "./menu-items";
 import { ROW_ICON_BUTTON_CLASS } from "./row-details";
 
-export interface UnavailableDialogConfig {
+interface UnavailableDialogConfig {
   icon: AppIcon;
   title: string;
   description: string;
@@ -50,7 +55,7 @@ export function RowActionsMenu({
   const unavailable: RowMenuAction[] = [];
   for (const action of actions) {
     if (!action) continue;
-    if (action.unavailable) unavailable.push(action);
+    if (action.tone === "unavailable") unavailable.push(action);
     else available.push(action);
   }
 
@@ -97,7 +102,7 @@ export function RowActionsMenu({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {unavailableDialog ? (
+      {unavailableDialog && infoOpen ? (
         <UnavailableActionDialog
           open={infoOpen}
           onOpenChange={setInfoOpen}

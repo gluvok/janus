@@ -12,7 +12,7 @@ export function ReceiptPage({
   return (
     <div
       className={cn(
-        "receipt-page bg-white text-paper-ink flex flex-col font-sans text-xs relative box-border w-[794px] h-[1123px] min-h-[1123px] max-h-[1123px]",
+        "receipt-page bg-white text-paper-ink flex flex-col font-sans text-xs relative box-border w-[794px] h-[1123px] shrink-0",
         compact ? "p-6 gap-3" : "p-8 gap-4",
       )}
     >

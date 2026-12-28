@@ -23,7 +23,7 @@ test("pagination PageInput cancels on Escape and commits once on Enter", () => {
   const setPageIndex = vi.fn();
   render(<DataTablePagination table={mockTable(0, 5, setPageIndex)} loading={false} />);
 
-  const input = screen.getByRole("textbox", { name: "Page" }) as HTMLInputElement;
+  const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Page" });
   fireEvent.focus(input);
   fireEvent.change(input, { target: { value: "4" } });
   fireEvent.keyDown(input, { key: "Escape" });
@@ -50,7 +50,7 @@ test("SingleSelectCombobox shows single ellipsis while loading centers", () => {
       onRetry={() => {}}
     />,
   );
-  const input = screen.getByRole("combobox") as HTMLInputElement;
+  const input = screen.getByRole<HTMLInputElement>("combobox");
   expect(input.placeholder).toContain("Loading centers…");
   expect(input.placeholder).not.toContain("….");
 });

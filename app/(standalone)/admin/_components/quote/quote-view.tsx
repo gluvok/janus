@@ -89,7 +89,9 @@ function QuoteTotals({ quote }: { quote: Quote }) {
         <span>{formatPaise(subtotal)}</span>
       </div>
       <div className="flex justify-between">
-        <span className="font-sans text-paper-muted">GST ({quote.gst_rate}%)</span>
+        <span className="font-sans text-paper-muted">
+          GST ({formatIndianNumber(quote.gst_rate)}%)
+        </span>
         <span>{formatPaise(gst)}</span>
       </div>
       <div className="flex items-baseline justify-between border-t border-paper-edge pt-2 font-bold text-paper-green">

@@ -25,11 +25,9 @@ export function ReceiptDetailsFrame({
               unreadClassName="tracking-normal"
             />
           </span>
-          {referenceLabel && (
-            <span className="font-mono text-2xs text-paper-muted tabular-nums">
-              {referenceLabel}
-            </span>
-          )}
+          {referenceLabel ? (
+            <span className="font-mono text-2xs text-paper-muted">{referenceLabel}</span>
+          ) : null}
         </ReceiptColumn>
         {children}
       </ReceiptColumns>

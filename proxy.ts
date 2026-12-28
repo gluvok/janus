@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { StatusCodes } from "http-status-codes";
-import { SESSION_COOKIE_NAME, isSignedToken } from "@/lib/auth";
+import { SESSION_COOKIE_NAME } from "@/lib/auth/cookies";
+import { isSignedToken } from "@/lib/auth/session";
 import { toErrorResponse } from "@/lib/api/errors";
 import { sanitizeRedirectPath } from "@/lib/redirect";
 import { RateLimitError, anonymousLimiter, enforceRateLimit, getClientIp } from "@/lib/rate-limit";

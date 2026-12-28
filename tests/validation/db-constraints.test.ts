@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { test } from "vitest";
+import { expect, test } from "vitest";
 import { newApiKey } from "../../lib/auth/hash.ts";
 import { apiKeySchema } from "../../lib/validation/helpers.ts";
 import { nameSchema, usernameSchema } from "../../lib/schemas/users.ts";
@@ -13,12 +12,14 @@ import { sampleFactory } from "./fixtures.ts";
 
 test("an API key is 64 lowercase hex characters, trimmed", () => {
   const sampleDeviceKey = newApiKey();
-  assert.ok(apiKeySchema.safeParse(sampleDeviceKey).success);
-  assert.equal(apiKeySchema.parse(`  ${sampleDeviceKey}  `), sampleDeviceKey);
-  assert.ok(!apiKeySchema.safeParse(sampleDeviceKey.toUpperCase().replace(/^./, "A")).success);
-  assert.ok(!apiKeySchema.safeParse(sampleDeviceKey.slice(0, 63)).success);
-  assert.ok(!apiKeySchema.safeParse(`${sampleDeviceKey}a`).success);
-  assert.ok(!apiKeySchema.safeParse(null).success);
+  expect(apiKeySchema.safeParse(sampleDeviceKey).success).toBe(true);
+  expect(apiKeySchema.parse(`  ${sampleDeviceKey}  `)).toBe(sampleDeviceKey);
+  expect(apiKeySchema.safeParse(sampleDeviceKey.toUpperCase().replace(/^./, "A")).success).toBe(
+    false,
+  );
+  expect(apiKeySchema.safeParse(sampleDeviceKey.slice(0, 63)).success).toBe(false);
+  expect(apiKeySchema.safeParse(`${sampleDeviceKey}a`).success).toBe(false);
+  expect(apiKeySchema.safeParse(null).success).toBe(false);
 });
 
 test("center, user and factory names take 3-50 characters after trimming", () => {
@@ -29,41 +30,40 @@ test("center, user and factory names take 3-50 characters after trimming", () =>
 
   for (const candidate of validNames) {
     const trimmed = candidate.trim();
-    assert.equal(centerNameSchema.parse(candidate), trimmed);
-    assert.equal(nameSchema.parse(candidate), trimmed);
-    assert.equal(factorySchema.parse({ ...baseFactory, name: candidate }).name, trimmed);
-    assert.equal(updateFactorySchema.parse({ name: candidate }).name, trimmed);
-    assert.equal(
+    expect(centerNameSchema.parse(candidate)).toBe(trimmed);
+    expect(nameSchema.parse(candidate)).toBe(trimmed);
+    expect(factorySchema.parse({ ...baseFactory, name: candidate }).name).toBe(trimmed);
+    expect(updateFactorySchema.parse({ name: candidate }).name).toBe(trimmed);
+    expect(
       factoryFormSchema.parse({
         name: candidate,
         email: "factory@example.com",
         receipt_images_per_row: 2,
       }).name,
-      trimmed,
-    );
+    ).toBe(trimmed);
   }
 
   for (const candidate of invalidNames) {
-    assert.ok(
-      !centerNameSchema.safeParse(candidate).success,
+    expect(
+      centerNameSchema.safeParse(candidate).success,
       `centerNameSchema rejected ${candidate}`,
-    );
-    assert.ok(!nameSchema.safeParse(candidate).success, `nameSchema rejected ${candidate}`);
-    assert.ok(!factorySchema.safeParse({ ...baseFactory, name: candidate }).success);
-    assert.ok(!updateFactorySchema.safeParse({ name: candidate }).success);
-    assert.ok(
-      !factoryFormSchema.safeParse({
+    ).toBe(false);
+    expect(nameSchema.safeParse(candidate).success, `nameSchema rejected ${candidate}`).toBe(false);
+    expect(factorySchema.safeParse({ ...baseFactory, name: candidate }).success).toBe(false);
+    expect(updateFactorySchema.safeParse({ name: candidate }).success).toBe(false);
+    expect(
+      factoryFormSchema.safeParse({
         name: candidate,
         email: "factory@example.com",
         receipt_images_per_row: 2,
       }).success,
-    );
+    ).toBe(false);
   }
 });
 
 test("a username takes 3-50 characters", () => {
-  assert.ok(usernameSchema.safeParse("abc").success);
-  assert.ok(usernameSchema.safeParse("a".repeat(50)).success);
-  assert.ok(!usernameSchema.safeParse("ab").success);
-  assert.ok(!usernameSchema.safeParse("a".repeat(51)).success);
+  expect(usernameSchema.safeParse("abc").success).toBe(true);
+  expect(usernameSchema.safeParse("a".repeat(50)).success).toBe(true);
+  expect(usernameSchema.safeParse("ab").success).toBe(false);
+  expect(usernameSchema.safeParse("a".repeat(51)).success).toBe(false);
 });

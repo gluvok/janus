@@ -29,7 +29,7 @@ export function DetailsHeadline({
         </p>
         {badge}
       </div>
-      {action && <div className="shrink-0">{action}</div>}
+      {action ? <div className="shrink-0">{action}</div> : null}
     </div>
   );
 }
@@ -63,11 +63,11 @@ export function DetailsHero({
         <p className="text-base font-semibold tracking-tight text-foreground wrap-break-word">
           {title}
         </p>
-        {children && (
+        {children ? (
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             {children}
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );

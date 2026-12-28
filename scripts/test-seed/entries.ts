@@ -121,14 +121,14 @@ export async function seedEntries(
         opts.centerIds[i % opts.centerIds.length],
         plate,
         inWeight,
-        daysAgo(Math.floor(i / 3), (i % 24) * 20),
+        daysAgo(Math.floor(i / 3), (i % 24) * 20 + 45),
       );
       push(
         "pairedOut",
         opts.centerIds[(i + 1) % opts.centerIds.length],
         plate,
         pairOutWeight(inWeight, i, 10000 + ((i * 150) % 3000), 9500 + ((i * 200) % 4000)),
-        daysAgo(Math.floor(i / 3), (i % 24) * 20 - 45),
+        daysAgo(Math.floor(i / 3), (i % 24) * 20),
       );
     }
 

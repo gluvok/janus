@@ -6,6 +6,8 @@ export interface SortRule<T extends string = string> {
   ascending: boolean;
 }
 
+const SORT_PAIR_SEPARATOR = /[.:]/;
+
 /**
  * Reads `sort=col.asc,col.desc`. Unknown columns are dropped rather than rejected, so stale saved
  * table state still loads; `none` means unsorted, and nothing usable means `defaultSort`.
@@ -19,7 +21,7 @@ export function parseSorting<T extends string>(
   if (requested === "none") return [];
   const isAllowed = (col: string): col is T => (allowedColumns as readonly string[]).includes(col);
   const rules = (requested ?? "").split(",").flatMap((part) => {
-    const [col = "", dir] = part.split(/[.:]/).map((piece) => piece.trim());
+    const [col = "", dir] = part.split(SORT_PAIR_SEPARATOR).map((piece) => piece.trim());
     return isAllowed(col) ? [{ col, ascending: dir?.toLowerCase() !== "desc" }] : [];
   });
   return rules.length > 0 ? rules : [defaultSort];

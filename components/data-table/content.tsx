@@ -42,7 +42,7 @@ export function DataTableContent<TData extends RowData>({
             fallbackRender={({ resetErrorBoundary }) => (
               <RetryError
                 className="p-6"
-                message="Couldn't show these rows."
+                message="Couldn’t show these rows."
                 // Fetched again too: drawing the same rows again would only fail again.
                 onRetry={() => {
                   onRetry?.();

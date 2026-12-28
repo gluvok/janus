@@ -95,13 +95,13 @@ export async function seedChanges({
           p_reason: "Checked against the gate pass, earlier correction was wrong",
         },
       },
+      // Unique per entry: a repeated plate would pair it with an earlier run's entry.
       {
         rpc: "correct_automatic_entry_plate",
         args: {
           ...base,
           p_entry_id: auto.standaloneIds[0],
-          // Unique per entry: a repeated plate would pair it with an earlier run's entry.
-          p_vehicle_number: `MH12ZZ${String(auto.standaloneIds[0]).padStart(4, "0")}`,
+          p_vehicle_number: `${factory.plates[0].slice(0, 6)}${String(auto.standaloneIds[0]).padStart(4, "0")}`,
           p_role: "manager",
           p_actor_id: factory.manager,
           p_reason: "Plate was covered in mud, read from the photo",
@@ -114,7 +114,7 @@ export async function seedChanges({
         args: {
           ...base,
           p_entry_id: auto.pairedInEntryIds[2],
-          p_vehicle_number: `MH12ZY${String(auto.pairedInEntryIds[2]).padStart(4, "0")}`,
+          p_vehicle_number: `${factory.plates[0].slice(0, 4)}ZY${String(auto.pairedInEntryIds[2]).padStart(4, "0")}`,
           p_role: "manager",
           p_actor_id: factory.manager,
           p_reason: "Plate read from the wrong vehicle in the queue",
@@ -167,10 +167,19 @@ export async function seedChanges({
     }
   }
 
-  const [{ count: autoCount }, { count: manualCount }] = await Promise.all([
+  const [
+    { count: autoCount, error: autoCountError },
+    { count: manualCount, error: manualCountError },
+  ] = await Promise.all([
     supabase.from("automatic_changes").select("id", { count: "exact", head: true }),
     supabase.from("manual_changes").select("id", { count: "exact", head: true }),
   ]);
+  if (autoCountError) {
+    throw new Error(`Failed to count automatic_changes: ${autoCountError.message}`);
+  }
+  if (manualCountError) {
+    throw new Error(`Failed to count manual_changes: ${manualCountError.message}`);
+  }
   console.log(
     `  ✓ Seeded ${autoCount ?? 0} automatic_changes and ${manualCount ?? 0} manual_changes.`,
   );

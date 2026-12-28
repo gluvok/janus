@@ -18,21 +18,20 @@ const DEFAULT_MODES: Record<ModeEntity, OperationalMode> = {
   changes: "automatic",
 };
 
-const MODE_ENTITIES: readonly ModeEntity[] = ["dashboard", "entries", "weighments", "changes"];
 const modeSchema = z.enum(OPERATIONAL_MODES);
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
 
 export function sanitizePersistedModes(persisted: unknown): {
   modes: Record<ModeEntity, OperationalMode>;
 } {
   const modes = { ...DEFAULT_MODES };
-  if (persisted !== null && typeof persisted === "object" && !Array.isArray(persisted)) {
-    const rawModes = (persisted as Record<string, unknown>).modes;
-    if (rawModes !== null && typeof rawModes === "object" && !Array.isArray(rawModes)) {
-      for (const entity of MODE_ENTITIES) {
-        const parsed = modeSchema.safeParse((rawModes as Record<string, unknown>)[entity]);
-        if (parsed.success) modes[entity] = parsed.data;
-      }
-    }
+  if (!isPlainObject(persisted) || !isPlainObject(persisted.modes)) return { modes };
+  for (const entity of Object.keys(DEFAULT_MODES) as ModeEntity[]) {
+    const parsed = modeSchema.safeParse(persisted.modes[entity]);
+    if (parsed.success) modes[entity] = parsed.data;
   }
   return { modes };
 }

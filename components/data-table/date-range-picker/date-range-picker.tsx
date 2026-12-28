@@ -26,6 +26,7 @@ interface DatePickerWithRangeProps {
 
 export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeProps) {
   const [open, setOpen] = React.useState(false);
+  const [openedAt, setOpenedAt] = React.useState<Date | undefined>(undefined);
   const isMobile = useIsMobile();
 
   const handleSelect = (selected: DateRange | undefined) => {
@@ -43,7 +44,12 @@ export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeP
         open={open}
         // In a transition, the popover stays closed until the panel's code has arrived instead
         // of opening empty and then growing.
-        onOpenChange={(next) => React.startTransition(() => setOpen(next))}
+        onOpenChange={(next) =>
+          React.startTransition(() => {
+            if (next) setOpenedAt(new Date());
+            setOpen(next);
+          })
+        }
       >
         <PopoverTrigger
           onPointerEnter={loadPanel}
@@ -63,7 +69,7 @@ export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeP
                 aria-hidden="true"
               />
               <span className="sr-only">Date range: </span>
-              <RangeLabel date={date} />
+              <RangeLabel date={date} now={openedAt} />
             </Button>
           }
         />
@@ -77,7 +83,8 @@ export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeP
           >
             <RangePickerPanel
               date={date}
-              isMobile={isMobile}
+              now={openedAt}
+              layout={isMobile ? "chips" : "column"}
               onSelect={handleSelect}
               onPresetSelect={handlePresetSelect}
               onClear={() => {

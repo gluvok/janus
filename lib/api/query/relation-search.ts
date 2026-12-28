@@ -20,8 +20,9 @@ export async function resolveRelationIds(
   searchParam: string | null,
   relations: readonly RelationSearch[] = [],
 ): Promise<RelationIds> {
-  const search = sanitizePostgrestSearch(searchParam?.trim() ?? "");
-  if (!search || relations.length === 0 || NUMERIC_SEARCH_REGEX.test(search)) return {};
+  const rawSearch = searchParam?.trim() ?? "";
+  const search = sanitizePostgrestSearch(rawSearch);
+  if (!search || relations.length === 0 || NUMERIC_SEARCH_REGEX.test(rawSearch)) return {};
 
   const pattern = `%${search}%`;
   const lookups = {

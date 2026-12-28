@@ -56,8 +56,7 @@ export function RecordRowActions({
           icon: Download01Icon,
           label: "Download PDF",
           onClick: disableDownloadPdf ? undefined : onDownloadPdf,
-          unavailable: disableDownloadPdf,
-          tone: "primary",
+          tone: disableDownloadPdf ? "unavailable" : "primary",
           busy: isDownloadingPdf,
         },
         onViewChanges && {
@@ -71,15 +70,14 @@ export function RecordRowActions({
           icon: Edit01Icon,
           label: "Correct Plate",
           onClick: onEdit,
-          unavailable: disableEdit,
+          tone: disableEdit ? "unavailable" : "default",
         },
         {
           key: "void",
           icon: CircleMinusIcon,
           label: "Mark as Void",
           onClick: onVoid,
-          unavailable: voidDisabled,
-          tone: "destructive",
+          tone: voidDisabled ? "unavailable" : "destructive",
         },
       ]}
     />

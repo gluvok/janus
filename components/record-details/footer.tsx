@@ -48,7 +48,7 @@ export function DetailsTimestamps({
       <DetailsFooterItem icon={Calendar01Icon} label={createdLabel}>
         {formatDateTime(createdAt)}
       </DetailsFooterItem>
-      <DetailsFooterItem icon={Clock01Icon} label="Last updated">
+      <DetailsFooterItem icon={Clock01Icon} label="Last Updated">
         {formatDateTime(updatedAt)}
       </DetailsFooterItem>
     </DetailsFooter>

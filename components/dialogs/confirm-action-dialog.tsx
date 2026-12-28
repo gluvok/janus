@@ -20,11 +20,11 @@ interface ConfirmActionDialogProps {
   confirmLabel: string;
   confirmBusyLabel?: string;
   /** Heads the failure notice shown in the dialog. */
-  errorTitle: string;
-  errorToastTitle: string;
+  errorTitle?: string;
+  errorToastTitle?: string;
   /** Shown when the failure carries no message of its own. */
-  errorFallback: string;
-  onConfirm: () => Promise<void>;
+  errorFallback?: string;
+  onConfirm: () => void | Promise<void>;
   children?: React.ReactNode;
 }
 
@@ -37,9 +37,9 @@ export function ConfirmActionDialog({
   icon,
   confirmLabel,
   confirmBusyLabel,
-  errorTitle,
-  errorToastTitle,
-  errorFallback,
+  errorTitle = "Action Failed",
+  errorToastTitle = "Action Failed",
+  errorFallback = "Something went wrong. Try again.",
   onConfirm,
   children,
 }: ConfirmActionDialogProps) {

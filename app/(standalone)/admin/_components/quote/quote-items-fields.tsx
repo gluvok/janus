@@ -36,7 +36,7 @@ export function QuoteItemsFields({ control }: { control: Control<Quote> }) {
   return (
     <div className="@container flex flex-col">
       <div
-        aria-hidden
+        aria-hidden="true"
         className={cn(
           "hidden gap-1.5 border-b border-border pb-1.5 text-xs text-muted-foreground @xl:grid",
           COLUMNS,
@@ -94,7 +94,7 @@ export function QuoteItemsFields({ control }: { control: Control<Quote> }) {
                     addButtonRef.current?.focus();
                   }}
                   aria-label={`Remove item ${index + 1}`}
-                  className="size-8 justify-self-end text-muted-foreground hover:text-destructive cursor-pointer"
+                  className="justify-self-end text-muted-foreground hover:text-destructive cursor-pointer"
                 >
                   <HugeiconsIcon icon={Delete02Icon} className="size-3.5" aria-hidden="true" />
                 </Button>
@@ -110,7 +110,7 @@ export function QuoteItemsFields({ control }: { control: Control<Quote> }) {
         size="lg"
         onClick={() => append(EMPTY_ITEM)}
         disabled={fields.length >= MAX_QUOTE_ITEMS}
-        className="mt-2 h-8 self-start px-2.5 text-xs cursor-pointer"
+        className="mt-2 self-start text-xs cursor-pointer"
       >
         <HugeiconsIcon icon={PlusSignIcon} data-icon="inline-start" aria-hidden="true" />
         Add Item

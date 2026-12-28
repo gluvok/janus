@@ -10,6 +10,7 @@ import {
 } from "date-fns";
 import type { DateRange } from "react-day-picker";
 
+// Fixed locale keeps server and browser date labels identical.
 const RANGE_FORMATTER = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "2-digit",

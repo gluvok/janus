@@ -46,22 +46,22 @@ function RowDetailsBody({
 
   return (
     <>
-      {showNote && (
+      {showNote ? (
         <p
           id={noteId}
           className="rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-xs text-muted-foreground"
         >
           {voidDownloadReason(title)}
         </p>
-      )}
+      ) : null}
       {renderDetails(
-        onDownload && (
+        onDownload ? (
           <DownloadPdfButton
             onClick={onDownload}
             isDownloading={isDownloading}
             unavailableNoteId={showNote ? noteId : undefined}
           />
-        ),
+        ) : undefined,
       )}
     </>
   );
@@ -90,7 +90,9 @@ export function RowDetailsDialog({
             tabIndex={-1}
             className="flex items-center gap-1.5 pr-8 text-xs font-medium text-muted-foreground outline-none focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring"
           >
-            {icon && <HugeiconsIcon icon={icon} className="size-3.5 shrink-0" aria-hidden="true" />}
+            {icon ? (
+              <HugeiconsIcon icon={icon} className="size-3.5 shrink-0" aria-hidden="true" />
+            ) : null}
             {title}
           </DialogTitle>
           <DialogDescription className="sr-only">Details for {title}.</DialogDescription>

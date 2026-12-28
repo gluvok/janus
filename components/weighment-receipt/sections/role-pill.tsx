@@ -1,12 +1,12 @@
 import { ROLE_META } from "@/lib/roles";
 import type { UserRole } from "@/lib/schemas/users";
 import { cn } from "@/lib/utils";
-import { ReceiptPill } from "./section";
+import { AMBER_HEX, DIRECTION_HEX, ReceiptPill } from "./section";
 
 const ROLE_HEX: Record<UserRole, string> = {
   admin: "#745063",
-  manager: "#8c5e1a",
-  operator: "#4a6741",
+  manager: AMBER_HEX,
+  operator: DIRECTION_HEX.in,
 };
 
 export function ReceiptRolePill({ role, className }: { role: UserRole; className?: string }) {

@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { test } from "vitest";
+import { expect, test } from "vitest";
 import {
   CHANGE_REASON_MAX_LENGTH,
   CHANGE_REASON_MIN_LENGTH,
@@ -17,40 +16,46 @@ import {
 } from "./fixtures.ts";
 
 test("Entry types, weighment types and voids", () => {
-  assert.equal(entryTypeSchema.parse("in"), "in");
-  assert.equal(entryTypeSchema.parse("out"), "out");
-  assert.equal(entryTypeSchema.parse("void"), "void");
-  assert.ok(!entryTypeSchema.safeParse("inbound").success);
+  expect(entryTypeSchema.parse("in")).toBe("in");
+  expect(entryTypeSchema.parse("out")).toBe("out");
+  expect(entryTypeSchema.parse("void")).toBe("void");
+  expect(entryTypeSchema.safeParse("inbound").success).toBe(false);
 
-  assert.equal(weighmentTypeSchema.parse("inbound"), "inbound");
-  assert.equal(weighmentTypeSchema.parse("outbound"), "outbound");
-  assert.equal(weighmentTypeSchema.parse("void"), "void");
-  assert.equal(weighmentTypeSchema.parse("split"), "split");
-  assert.ok(!weighmentTypeSchema.safeParse("in").success);
+  expect(weighmentTypeSchema.parse("inbound")).toBe("inbound");
+  expect(weighmentTypeSchema.parse("outbound")).toBe("outbound");
+  expect(weighmentTypeSchema.parse("void")).toBe("void");
+  expect(weighmentTypeSchema.parse("split")).toBe("split");
+  expect(weighmentTypeSchema.safeParse("in").success).toBe(false);
 
   const voidReason = "Duplicate reading";
-  assert.deepEqual(voidRecordSchema.parse({ id: 42, reason: `  ${voidReason}  ` }), {
+  expect(voidRecordSchema.parse({ id: 42, reason: `  ${voidReason}  ` })).toEqual({
     id: 42,
     reason: voidReason,
   });
-  assert.ok(!voidRecordSchema.safeParse({ id: 0, reason: voidReason }).success);
-  assert.ok(!voidRecordSchema.safeParse({ id: -5, reason: voidReason }).success);
-  assert.ok(!voidRecordSchema.safeParse({ id: "42", reason: voidReason }).success);
-  assert.ok(!voidRecordSchema.safeParse({ id: 42, reason: voidReason, extra: true }).success);
-  assert.ok(!voidRecordSchema.safeParse({ id: 42 }).success);
+  expect(voidRecordSchema.safeParse({ id: 0, reason: voidReason }).success).toBe(false);
+  expect(voidRecordSchema.safeParse({ id: -5, reason: voidReason }).success).toBe(false);
+  expect(voidRecordSchema.safeParse({ id: "42", reason: voidReason }).success).toBe(false);
+  expect(voidRecordSchema.safeParse({ id: 42, reason: voidReason, extra: true }).success).toBe(
+    false,
+  );
+  expect(voidRecordSchema.safeParse({ id: 42 }).success).toBe(false);
 });
 
 test("changeReasonSchema takes 5-500 characters after trimming", () => {
-  assert.ok(!changeReasonSchema.safeParse(null).success);
-  assert.ok(!changeReasonSchema.safeParse("").success);
-  assert.ok(!changeReasonSchema.safeParse("  abc   ").success);
-  assert.ok(!changeReasonSchema.safeParse("👍👍a").success);
-  assert.ok(changeReasonSchema.safeParse("a".repeat(CHANGE_REASON_MIN_LENGTH)).success);
-  assert.ok(changeReasonSchema.safeParse("a".repeat(CHANGE_REASON_MAX_LENGTH)).success);
+  expect(changeReasonSchema.safeParse(null).success).toBe(false);
+  expect(changeReasonSchema.safeParse("").success).toBe(false);
+  expect(changeReasonSchema.safeParse("  abc   ").success).toBe(false);
+  expect(changeReasonSchema.safeParse("👍👍a").success).toBe(false);
+  expect(changeReasonSchema.safeParse("a".repeat(CHANGE_REASON_MIN_LENGTH)).success).toBe(true);
+  expect(changeReasonSchema.safeParse("a".repeat(CHANGE_REASON_MAX_LENGTH)).success).toBe(true);
   // The maximum counts characters like the database does, so 500 emoji fit and 501 do not
-  assert.ok(changeReasonSchema.safeParse("👍".repeat(CHANGE_REASON_MAX_LENGTH)).success);
-  assert.ok(!changeReasonSchema.safeParse("👍".repeat(CHANGE_REASON_MAX_LENGTH + 1)).success);
-  assert.ok(!changeReasonSchema.safeParse("a".repeat(CHANGE_REASON_MAX_LENGTH + 1)).success);
+  expect(changeReasonSchema.safeParse("👍".repeat(CHANGE_REASON_MAX_LENGTH)).success).toBe(true);
+  expect(changeReasonSchema.safeParse("👍".repeat(CHANGE_REASON_MAX_LENGTH + 1)).success).toBe(
+    false,
+  );
+  expect(changeReasonSchema.safeParse("a".repeat(CHANGE_REASON_MAX_LENGTH + 1)).success).toBe(
+    false,
+  );
 });
 
 test("change rows embed their entry and the weighments before and after", () => {
@@ -77,9 +82,9 @@ test("change rows embed their entry and the weighments before and after", () => 
     weighment: null,
     new_weighment: null,
   };
-  assert.ok(changeSchema.safeParse(sampleChange).success);
+  expect(changeSchema.safeParse(sampleChange).success).toBe(true);
   // The weighments before and after the change are embedded as their view rows, or null
-  assert.ok(
+  expect(
     changeSchema.safeParse({
       ...sampleChange,
       weighment_id: 1,
@@ -87,11 +92,13 @@ test("change rows embed their entry and the weighments before and after", () => 
       weighment: { ...sampleAutomaticWeighment, type: "split" },
       new_weighment: sampleManualWeighment,
     }).success,
+  ).toBe(true);
+  expect(changeSchema.safeParse({ ...sampleChange, new_weighment_id: undefined }).success).toBe(
+    false,
   );
-  assert.ok(!changeSchema.safeParse({ ...sampleChange, new_weighment_id: undefined }).success);
-  assert.ok(!changeSchema.safeParse({ ...sampleChange, new_weighment: undefined }).success);
+  expect(changeSchema.safeParse({ ...sampleChange, new_weighment: undefined }).success).toBe(false);
   // A split row: the partner of a corrected entry, with no plates and the weighment it left
-  assert.ok(
+  expect(
     changeSchema.safeParse({
       ...sampleChange,
       action: "split",
@@ -102,12 +109,12 @@ test("change rows embed their entry and the weighments before and after", () => 
       new_weighment_id: null,
       weighment: { ...sampleAutomaticWeighment, type: "split" },
     }).success,
-  );
-  assert.ok(changeSchema.safeParse({ ...sampleChange, entry: sampleManualEntry }).success);
-  assert.ok(!changeSchema.safeParse({ ...sampleChange, entry: null }).success);
-  assert.ok(!changeSchema.safeParse({ ...sampleChange, action: "delete" }).success);
+  ).toBe(true);
+  expect(changeSchema.safeParse({ ...sampleChange, entry: sampleManualEntry }).success).toBe(true);
+  expect(changeSchema.safeParse({ ...sampleChange, entry: null }).success).toBe(false);
+  expect(changeSchema.safeParse({ ...sampleChange, action: "delete" }).success).toBe(false);
   // A voided entry can't be changed again, so "void" is never the type before a change.
-  assert.ok(!changeSchema.safeParse({ ...sampleChange, entry_type: "void" }).success);
+  expect(changeSchema.safeParse({ ...sampleChange, entry_type: "void" }).success).toBe(false);
 });
 
 test("entry and weighment rows embed their changes without the center and factory columns", () => {
@@ -127,25 +134,25 @@ test("entry and weighment rows embed their changes without the center and factor
     actor_role: "manager",
     created_at: "2026-11-30T10:00:00.000Z",
   };
-  assert.ok(
+  expect(
     automaticEntrySchema.safeParse({ ...sampleAutomaticEntry, changes: [sampleRecordChange] })
       .success,
-  );
-  assert.ok(
-    !automaticEntrySchema.safeParse({
+  ).toBe(true);
+  expect(
+    automaticEntrySchema.safeParse({
       ...sampleAutomaticEntry,
       changes: [{ ...sampleRecordChange, center_id: 1 }],
     }).success,
-  );
-  assert.ok(
+  ).toBe(false);
+  expect(
     automaticEntrySchema.safeParse({
       ...sampleAutomaticEntry,
       changes: [{ ...sampleRecordChange, action: "split", weighment_id: 3 }],
     }).success,
-  );
+  ).toBe(true);
   const { new_weighment_id: _, ...withoutNewWeighment } = sampleRecordChange;
-  assert.ok(
-    !automaticEntrySchema.safeParse({ ...sampleAutomaticEntry, changes: [withoutNewWeighment] })
+  expect(
+    automaticEntrySchema.safeParse({ ...sampleAutomaticEntry, changes: [withoutNewWeighment] })
       .success,
-  );
+  ).toBe(false);
 });

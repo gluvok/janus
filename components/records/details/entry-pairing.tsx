@@ -71,10 +71,10 @@ export function EntryPairing({ entry }: { entry: Entry }) {
     return (
       <PairingNote>
         {entry.type === "void"
-          ? "This entry is void and can't be paired."
+          ? "This entry is void and can’t be paired."
           : entry.vehicle_number === NO_PLATE_DETECTED
             ? "Not paired yet. Assign a valid vehicle plate to allow weighment pairing."
-            : "Not paired yet. It becomes part of a weighment when the vehicle's next reading arrives."}
+            : "Not paired yet. It becomes part of a weighment when the vehicle’s next reading arrives."}
       </PairingNote>
     );
   }
@@ -85,12 +85,12 @@ export function EntryPairing({ entry }: { entry: Entry }) {
 
   return (
     <div className="flex flex-col gap-2">
-      {isSplit && (
+      {isSplit ? (
         <PairingNote>
           Weighment #{weighment.id} was split by a plate correction. These are the entries it held;
           open the entry from the Entries page to see how it is paired now.
         </PairingNote>
-      )}
+      ) : null}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <PairedEntryCard
           label="This entry"

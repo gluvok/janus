@@ -27,7 +27,7 @@ export function ReceiptContinuationHeader({
         </span>
       </div>
       <div className="flex items-center gap-2 text-right shrink-0">
-        <span className="font-mono text-2xs font-semibold text-paper-ink tabular-nums">
+        <span className="font-mono text-2xs font-semibold text-paper-ink">
           {idPrefix} #{id}
         </span>
         <span className="font-mono text-2xs font-semibold text-paper-ink bg-paper border border-paper-line px-2 py-0.5 rounded-md">

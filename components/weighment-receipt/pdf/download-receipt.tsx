@@ -61,7 +61,7 @@ async function renderWeighmentSlips(weighments: ReceiptRecordIdentity[], mode: O
   );
 }
 
-export async function downloadWeighmentReceipt({
+export function downloadWeighmentReceipt({
   weighment,
   mode,
 }: {
@@ -74,7 +74,7 @@ export async function downloadWeighmentReceipt({
   });
 }
 
-export async function downloadEntryReceipt({
+export function downloadEntryReceipt({
   entry,
   mode,
 }: {
@@ -105,7 +105,7 @@ export async function downloadEntryReceipt({
   });
 }
 
-export async function downloadWeighmentsBatchReceipt({
+export function downloadWeighmentsBatchReceipt({
   weighments,
   mode,
 }: {

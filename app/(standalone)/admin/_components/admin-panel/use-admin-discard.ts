@@ -5,7 +5,7 @@ import type { AppIcon } from "@/lib/icons";
 import { queryKeys } from "@/lib/query-keys";
 
 /** An action that drops something that can’t be brought back. */
-export interface DiscardAction {
+interface DiscardAction {
   title: string;
   description: string;
   label: string;
@@ -15,7 +15,7 @@ export interface DiscardAction {
 }
 
 /** A new factory’s admin password goes with its keys. */
-export const keysLostMessage = (hasPassword: boolean) =>
+const keysLostMessage = (hasPassword: boolean) =>
   `The new API keys ${hasPassword ? "and the admin password " : ""}can’t be shown again. Download them first.`;
 
 export function useAdminDiscard({

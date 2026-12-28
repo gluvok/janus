@@ -28,7 +28,7 @@ export function SystemRoleSelect() {
       icon={SecurityCheckIcon}
       description="Permission tier for system access."
     >
-      {({ value, onChange, onBlur, ref, ...trigger }) => {
+      {({ value, onChange, ...trigger }) => {
         const selected = ROLE_META[value];
         return (
           <Select
@@ -38,7 +38,7 @@ export function SystemRoleSelect() {
               if (next) onChange(next);
             }}
           >
-            <SelectTrigger {...trigger} ref={ref} onBlur={onBlur} className="h-8 w-full text-xs">
+            <SelectTrigger {...trigger} className="h-8 w-full text-xs">
               <SelectValue>
                 {() => (
                   <span className="flex min-w-0 items-center gap-1.5">

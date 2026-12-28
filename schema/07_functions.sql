@@ -16,12 +16,11 @@ DECLARE
   max_id bigint;
 BEGIN
   SELECT pg_get_serial_sequence(p_table, 'id') INTO seq_name;
-  IF seq_name IS NOT NULL THEN
-    EXECUTE format('SELECT COALESCE(MAX(id), 0) FROM %I', p_table) INTO max_id;
-    -- setval, unlike ALTER SEQUENCE, needs no ownership, so service_role can run this.
-    -- is_called = false on an empty table makes the next id 1.
-    PERFORM setval(seq_name, GREATEST(max_id, 1), max_id > 0);
-  END IF;
+  IF seq_name IS NULL THEN RETURN; END IF;
+  EXECUTE format('SELECT COALESCE(MAX(id), 0) FROM %I', p_table) INTO max_id;
+  -- setval, unlike ALTER SEQUENCE, needs no ownership, so service_role can run this.
+  -- is_called = false on an empty table makes the next id 1.
+  PERFORM setval(seq_name, GREATEST(max_id, 1), max_id > 0);
 END;
 $$;
 
@@ -81,10 +80,6 @@ DECLARE
   v_weighment RECORD;
   v_locked_plates text[];
 BEGIN
-  IF p_role NOT IN ('admin'::role_enum, 'manager'::role_enum, 'operator'::role_enum) THEN
-    RAISE EXCEPTION 'Forbidden';
-  END IF;
-
   IF p_vehicle_number IS NULL OR p_vehicle_number = 'NO_PLATE_DETECTED' THEN
     RAISE EXCEPTION 'Vehicle number cannot be NO_PLATE_DETECTED';
   END IF;
@@ -141,12 +136,11 @@ BEGIN
     RAISE EXCEPTION 'Cannot correct plate on a voided weighment';
   END IF;
 
-  IF p_role IN ('operator'::role_enum, 'manager'::role_enum) THEN
-    IF v_weighment.w_created_at <> v_weighment.w_updated_at
-       OR v_weighment.in_created_at <> v_weighment.in_updated_at
-       OR v_weighment.out_created_at <> v_weighment.out_updated_at THEN
-      RAISE EXCEPTION 'Plate has already been edited once';
-    END IF;
+  IF p_role IN ('operator'::role_enum, 'manager'::role_enum)
+     AND (v_weighment.w_created_at <> v_weighment.w_updated_at
+          OR v_weighment.in_created_at <> v_weighment.in_updated_at
+          OR v_weighment.out_created_at <> v_weighment.out_updated_at) THEN
+    RAISE EXCEPTION 'Plate has already been edited once';
   END IF;
 
   -- A correction that changes nothing must not use up the single edit or mark the record edited
@@ -211,10 +205,6 @@ DECLARE
   v_created_ids int[] := '{}';
   v_locked_plates text[];
 BEGIN
-  IF p_role NOT IN ('admin'::role_enum, 'manager'::role_enum, 'operator'::role_enum) THEN
-    RAISE EXCEPTION 'Forbidden';
-  END IF;
-
   IF p_vehicle_number IS NULL OR p_vehicle_number = 'NO_PLATE_DETECTED' THEN
     RAISE EXCEPTION 'Vehicle number cannot be NO_PLATE_DETECTED';
   END IF;

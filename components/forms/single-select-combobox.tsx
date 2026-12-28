@@ -14,7 +14,6 @@ import {
 } from "@/components/ui/combobox";
 import { InputGroupAddon, InputGroupButton } from "@/components/ui/input-group";
 import { appIcons } from "@/lib/icons";
-import { cn } from "@/lib/utils";
 
 /** What a form field hands the picker: spread a `FormField`'s field onto it. */
 export interface SingleSelectFieldProps {
@@ -42,8 +41,6 @@ export function SingleSelectCombobox<T extends { id: number; name: string }>({
   status,
   onRetry,
   renderHint,
-  contentClassName,
-  inputClassName,
   value,
   onChange,
   onBlur,
@@ -57,8 +54,6 @@ export function SingleSelectCombobox<T extends { id: number; name: string }>({
   onRetry: () => void;
   /** Muted text at the end of an item, not searched. */
   renderHint?: (item: T) => ReactNode;
-  contentClassName?: string;
-  inputClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
@@ -99,7 +94,7 @@ export function SingleSelectCombobox<T extends { id: number; name: string }>({
             onBlur?.();
           }}
           triggerIcon={ChevronsDownIcon}
-          className={cn("h-8 w-full text-xs", inputClassName)}
+          className="h-8 w-full text-xs"
         >
           <InputGroupAddon align="inline-start">
             {status === "error" ? (
@@ -122,7 +117,7 @@ export function SingleSelectCombobox<T extends { id: number; name: string }>({
           </InputGroupAddon>
         </ComboboxInput>
       </div>
-      <ComboboxContent anchor={anchor} className={contentClassName}>
+      <ComboboxContent anchor={anchor}>
         <ComboboxEmpty className="py-2 text-center text-xs text-muted-foreground">
           {status === "error" ? (
             <div className="flex flex-col items-center gap-1.5">

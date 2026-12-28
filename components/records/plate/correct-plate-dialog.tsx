@@ -122,6 +122,7 @@ function CorrectPlateForm({
             readOnly={isSubmitting}
             className="font-mono uppercase placeholder:normal-case"
             autoComplete="off"
+            autoCapitalize="characters"
             spellCheck={false}
           />
         )}

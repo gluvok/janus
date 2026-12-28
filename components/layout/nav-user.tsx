@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Spinner } from "@/components/ui/spinner";
-import { RoleBadge } from "@/components/badges/role-badge";
+import { ROLE_META } from "@/lib/roles";
 import type { User } from "@/lib/schemas/users";
 import { getInitials } from "@/lib/utils";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -28,11 +28,21 @@ import { useLogout } from "./use-logout";
 
 type NavUserData = Pick<User, "name" | "username" | "role">;
 
+function RoleText({ role }: { role: NavUserData["role"] }) {
+  const { icon, label } = ROLE_META[role];
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1 text-2xs leading-4 text-muted-foreground">
+      <HugeiconsIcon icon={icon} className="size-3 shrink-0" aria-hidden="true" />
+      <span>{label}</span>
+    </span>
+  );
+}
+
 /**
  * Rounded-square initials beside name over @username: two 16px lines next to the 32px avatar,
- * so the text is exactly as tall as it. `badge` follows the @username.
+ * so the text is exactly as tall as it. `roleLabel` follows the @username.
  */
-function UserIdentity({ user, badge }: { user: NavUserData; badge?: React.ReactNode }) {
+function UserIdentity({ user, roleLabel }: { user: NavUserData; roleLabel?: React.ReactNode }) {
   const username = (
     <span className="truncate text-2xs leading-4 text-muted-foreground" translate="no">
       @{user.username}
@@ -41,17 +51,17 @@ function UserIdentity({ user, badge }: { user: NavUserData; badge?: React.ReactN
   return (
     <>
       {/* The avatar draws its border on ::after, which needs the same corners. */}
-      <Avatar className="rounded-lg after:rounded-lg">
+      <Avatar aria-hidden="true" className="rounded-lg after:rounded-lg">
         <AvatarFallback className="rounded-lg text-xs font-medium">
           {getInitials(user.name)}
         </AvatarFallback>
       </Avatar>
       <div className="grid min-w-0 flex-1">
         <span className="truncate text-xs leading-4 font-medium">{user.name}</span>
-        {badge ? (
-          <div className="flex h-4 min-w-0 items-center gap-1.5">
+        {roleLabel ? (
+          <div className="flex h-4 min-w-0 items-center gap-2">
             {username}
-            {badge}
+            {roleLabel}
           </div>
         ) : (
           username
@@ -91,10 +101,7 @@ export function NavUser({
           <DropdownMenuContent className="w-max max-w-72" side={isMobile ? "bottom" : "right"}>
             <DropdownMenuGroup>
               <DropdownMenuLabel className="flex items-center gap-2 px-1 py-1.5 text-left font-normal text-foreground">
-                <UserIdentity
-                  user={user}
-                  badge={<RoleBadge role={user.role} className="h-4 rounded-sm px-1.5" />}
-                />
+                <UserIdentity user={user} roleLabel={<RoleText role={user.role} />} />
               </DropdownMenuLabel>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />

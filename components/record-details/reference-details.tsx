@@ -52,7 +52,9 @@ export function UserReferenceDetails({
   return (
     <div className="flex flex-col gap-3">
       <DetailsHero initials={getInitials(name)} title={name}>
-        <span className="font-mono">@{username}</span>
+        <span translate="no" className="font-mono">
+          @{username}
+        </span>
       </DetailsHero>
       <DetailsFieldGroup className="grid grid-cols-2 gap-3">
         <DetailLine icon={HashtagIcon} label="User ID">

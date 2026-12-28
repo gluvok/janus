@@ -3,7 +3,7 @@ import type { AppIcon } from "@/lib/icons";
 import { WEIGHMENT_TYPE_META } from "@/lib/record-types";
 import type { WeighmentType } from "@/lib/schemas/weighments";
 import type { OperationalMode } from "@/lib/rbac";
-import { DIRECTION_HEX, ReceiptPill } from "./section";
+import { AMBER_HEX, DIRECTION_HEX, ReceiptPill } from "./section";
 
 interface BadgeConfig {
   label: string;
@@ -20,8 +20,8 @@ const TYPE_CONFIG: Record<WeighmentType, BadgeConfig> = {
 
 // The same icons as the app’s mode switcher.
 const MODE_CONFIG: Record<OperationalMode, BadgeConfig & { icon: AppIcon }> = {
-  automatic: { label: "Automatic", icon: CpuIcon, hex: "#4a6741" },
-  manual: { label: "Manual", icon: UserEdit01Icon, hex: "#8c5e1a" },
+  automatic: { label: "Automatic", icon: CpuIcon, hex: DIRECTION_HEX.in },
+  manual: { label: "Manual", icon: UserEdit01Icon, hex: AMBER_HEX },
 };
 
 // Icons come from the app’s weighment type badge.

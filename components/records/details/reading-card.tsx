@@ -43,11 +43,11 @@ export function ReadingCard({
       <DetailLine icon={Clock01Icon} label="Recorded">
         {formatDateTime(side.time)}
       </DetailLine>
-      {creator && (
-        <DetailLine icon={UserEdit01Icon} label="Created by">
+      {creator ? (
+        <DetailLine icon={UserEdit01Icon} label="Created By">
           <IdName id={creator.id} name={creator.name} />
         </DetailLine>
-      )}
+      ) : null}
     </section>
   );
 }

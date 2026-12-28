@@ -32,12 +32,12 @@ export function DetailLine({
 /** "#id name" pairing used for centers and people. */
 export function IdName({ id, name }: { id: number; name: string }) {
   return (
-    <>
+    <span translate="no">
       <span className="font-mono text-2xs font-normal tabular-nums text-muted-foreground">
         #{id}
       </span>{" "}
       {name}
-    </>
+    </span>
   );
 }
 

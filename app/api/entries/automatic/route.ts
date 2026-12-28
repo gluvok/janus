@@ -31,6 +31,13 @@ export const GET = handleApiRoute(async (request: Request, context: ApiContext) 
 export const POST = handleDeviceApiRoute(async (request: Request, center) => {
   const idempotencyKey = parseInput(idempotencyKeySchema, request.headers.get("idempotency-key"));
 
+  // Kick off the replay check alongside multipart body parsing; both only depend on the header
+  // and authenticated center.
+  const replayPromise = supabase.rpc("automatic_entry_replay", {
+    p_idempotency_key: idempotencyKey,
+    p_center_id: center.id,
+  });
+
   const formData = await parseFormData(request);
   const plate = formData.get("vehicle_number");
   const { vehicle_number, weight, images } = parseInput(postAutomaticEntrySchema, {
@@ -42,10 +49,7 @@ export const POST = handleDeviceApiRoute(async (request: Request, center) => {
 
   // Short-circuit hardware retries before uploading images to R2; create_automatic_entry repeats
   // this check under its lock for concurrent requests.
-  const { data: replayData, error: replayError } = await supabase.rpc("automatic_entry_replay", {
-    p_idempotency_key: idempotencyKey,
-    p_center_id: center.id,
-  });
+  const { data: replayData, error: replayError } = await replayPromise;
   if (replayError) {
     rpcError(
       replayError,

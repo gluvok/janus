@@ -4,18 +4,20 @@ import { getDefaultTableState, PAGE_SIZES, type TableItemState } from "@/lib/tab
 const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const ALLOWED_PAGE_SIZES = new Set<number>(PAGE_SIZES);
 
-const isoDateString = z.string().refine((s) => !Number.isNaN(Date.parse(s)));
+const isoDateString = z.iso.datetime({ offset: true });
 
 const persistedSortingSchema = z.array(
   z.strictObject({ id: z.string().min(1), desc: z.boolean() }),
 );
 
-const persistedDateRangeSchema = z.object({
-  from: isoDateString.optional(),
-  to: isoDateString.optional(),
-});
+const persistedDateRangeSchema = z
+  .object({
+    from: isoDateString.optional(),
+    to: isoDateString.optional(),
+  })
+  .refine((range) => range.from !== undefined || range.to !== undefined);
 
-export type PersistedTableState = Partial<
+type PersistedTableState = Partial<
   Pick<TableItemState, "dateRange" | "sorting" | "columnVisibility" | "filters"> & {
     pagination: { pageSize: number };
   }

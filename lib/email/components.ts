@@ -25,7 +25,7 @@ export function renderPill(
   return `<span style="display:inline-block;padding:3px 9px;border:1px solid ${border};border-radius:999px;background:${bg};color:${color};font-family:${FONT.sans};font-size:11px;font-weight:600;line-height:1.25;${margin}white-space:nowrap;">${escapeHtml(label)}</span>`;
 }
 
-export function renderModePill(mode: OperationalMode): string {
+function renderModePill(mode: OperationalMode): string {
   return mode === "automatic"
     ? renderPill("Automatic", COLOR.matcha, COLOR.matchaBg, COLOR.matchaBorder)
     : renderPill("Manual", COLOR.ink, COLOR.chipBg, COLOR.border);
@@ -46,7 +46,7 @@ export function renderTypePill(type: Entry["type"] | Weighment["type"]): string 
   return renderPill(capitalize(type), COLOR.muted, COLOR.chipBg, COLOR.border);
 }
 
-export function renderBanner(banner: BannerSpec): string {
+function renderBanner(banner: BannerSpec): string {
   const palette =
     banner.tone === "danger"
       ? { color: COLOR.terracotta, bg: COLOR.terracottaBg, border: COLOR.terracottaBorder }

@@ -7,6 +7,22 @@ import { SliceTooltipContent } from "./slice-tooltip";
 
 type DrawnSeries = ReturnType<typeof toDrawnSeries>;
 
+function SeriesTooltip({ config }: { config: ChartConfig }) {
+  return (
+    <ChartTooltip
+      cursor={false}
+      content={(props) => (
+        <SliceTooltipContent
+          config={config}
+          active={props.active}
+          payload={props.payload}
+          label={props.label}
+        />
+      )}
+    />
+  );
+}
+
 function ChartFrame({ config, children }: { config: ChartConfig; children: React.ReactElement }) {
   // The legend beside it lists every figure as text, so the drawing is left out of the page’s
   // reading and tab order.
@@ -39,17 +55,7 @@ export function RadialSeriesChart({
         outerRadius="100%"
         barSize={ringSize}
       >
-        <ChartTooltip
-          cursor={false}
-          content={(props) => (
-            <SliceTooltipContent
-              config={config}
-              active={props.active}
-              payload={props.payload}
-              label={props.label}
-            />
-          )}
-        />
+        <SeriesTooltip config={config} />
         <RadialBar
           dataKey="value"
           background={{ fill: "var(--muted)" }}
@@ -70,29 +76,11 @@ export function RadialSeriesChart({
 }
 
 /** Pie chart of the series. */
-export function PieSeriesChart({
-  config,
-  drawn,
-  compactLabels,
-}: {
-  config: ChartConfig;
-  drawn: DrawnSeries;
-  compactLabels: boolean;
-}) {
+export function PieSeriesChart({ config, drawn }: { config: ChartConfig; drawn: DrawnSeries }) {
   return (
     <ChartFrame config={config}>
       <PieChart accessibilityLayer={false}>
-        <ChartTooltip
-          cursor={false}
-          content={(props) => (
-            <SliceTooltipContent
-              config={config}
-              active={props.active}
-              payload={props.payload}
-              label={props.label}
-            />
-          )}
-        />
+        <SeriesTooltip config={config} />
         <Pie
           data={drawn}
           dataKey="value"
@@ -103,7 +91,7 @@ export function PieSeriesChart({
           endAngle={-270}
           outerRadius="100%"
           labelLine={false}
-          label={(props) => renderSliceLabel(props, compactLabels)}
+          label={renderSliceLabel}
         />
       </PieChart>
     </ChartFrame>

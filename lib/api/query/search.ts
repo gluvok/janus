@@ -27,7 +27,7 @@ export interface SearchColumns {
 export type RelationIds = Readonly<Record<string, readonly number[]>>;
 
 const MAX_INT4 = 2_147_483_647;
-export const INTEGER_SEARCH_REGEX = /^\d+$/;
+const INTEGER_SEARCH_REGEX = /^\d+$/;
 export const NUMERIC_SEARCH_REGEX = /^-?\d+(\.\d+)?$/;
 
 /**
@@ -99,7 +99,7 @@ export function applySearch(
 
   if (
     rawSearch.includes(" ") &&
-    NO_PLATE_DETECTED.includes(rawSearch.toUpperCase().replaceAll(" ", "_"))
+    NO_PLATE_DETECTED.includes(rawSearch.toUpperCase().replace(/\s+/g, "_"))
   ) {
     for (const col of plateColumns) {
       conditions.push(`${col}.eq.${NO_PLATE_DETECTED}`);

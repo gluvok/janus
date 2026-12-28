@@ -55,8 +55,10 @@ export function TextField<T extends FieldValues>({
           placeholder={placeholder}
           autoComplete="off"
           spellCheck={spellCheck ?? (type === "email" || type === "url" ? false : undefined)}
-          autoCapitalize={autoCapitalize}
-          autoCorrect={autoCorrect}
+          autoCapitalize={
+            autoCapitalize ?? (type === "email" || type === "url" ? "none" : undefined)
+          }
+          autoCorrect={autoCorrect ?? (type === "email" || type === "url" ? "off" : undefined)}
           className="h-8 text-xs"
         />
       )}

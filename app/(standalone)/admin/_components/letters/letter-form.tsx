@@ -16,13 +16,14 @@ import { FormActions, FormSummaryRail } from "../shared/form-actions";
 import { runDownload } from "../shared/run-download";
 import { useReportUnsaved } from "../shared/unsaved-forms";
 
+const DEFAULT_BUSY_LABEL = "Preparing Letter…";
+
 /** The frame every letter’s form shares: FormProvider context, required notice, and download action. */
 export function LetterForm<Values extends FieldValues, Letter>({
   schema,
   defaultValues,
   onDownload,
   submitLabel,
-  busyLabel = "Preparing Letter…",
   revalidateTargets,
   header,
   summary,
@@ -32,9 +33,8 @@ export function LetterForm<Values extends FieldValues, Letter>({
   defaultValues: DefaultValues<Values>;
   onDownload: (letter: Letter) => Promise<void>;
   submitLabel: string;
-  busyLabel?: string;
   /** Maps a changed field name to dependent field paths that share a cross-field rule. */
-  revalidateTargets?: Readonly<Record<string, readonly Path<Values>[]>>;
+  revalidateTargets: Readonly<Record<string, readonly Path<Values>[]>>;
   /** Optional metadata strip rendered inside the top of the form sheet. */
   header?: ReactNode;
   /** What the letter comes to, shown in a sticky summary rail on desktop. */
@@ -64,14 +64,9 @@ export function LetterForm<Values extends FieldValues, Letter>({
       subscribe({
         formState: { values: true },
         callback: ({ name, isSubmitted }) => {
-          if (!isSubmitted) return;
-          if (!revalidateTargets) {
-            void trigger();
-            return;
-          }
-          if (!name) return;
+          if (!isSubmitted || !name) return;
           const targets = revalidateTargets[name];
-          if (targets?.length) void trigger(targets as Path<Values>[]);
+          if (targets?.length) void trigger([...targets]);
         },
       }),
     [revalidateTargets, subscribe, trigger],
@@ -101,7 +96,7 @@ export function LetterForm<Values extends FieldValues, Letter>({
                 isSubmitting={isSubmitting}
                 icon={Download01Icon}
                 label={submitLabel}
-                busyLabel={busyLabel}
+                busyLabel={DEFAULT_BUSY_LABEL}
                 className="sm:w-auto sm:px-3.5"
               />
             </FormActions>
@@ -113,7 +108,7 @@ export function LetterForm<Values extends FieldValues, Letter>({
               isSubmitting={isSubmitting}
               icon={Download01Icon}
               label={submitLabel}
-              busyLabel={busyLabel}
+              busyLabel={DEFAULT_BUSY_LABEL}
               className="sm:w-auto sm:px-3.5 lg:w-full"
             />
           </FormSummaryRail>

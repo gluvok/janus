@@ -72,7 +72,7 @@ export const weighmentColumn = helper.accessor((row) => row.weighment_id, {
           className="size-3 shrink-0 text-muted-foreground"
           aria-hidden="true"
         />
-        <span className="sr-only">to</span>
+        <span className="sr-only">{" to "}</span>
         <OptionalWeighment weighment={newWeighment} />
       </span>
     );

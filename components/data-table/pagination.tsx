@@ -96,7 +96,7 @@ export function DataTablePagination<TData extends RowData>({
   return (
     <nav
       aria-label="Pagination"
-      inert={loading || undefined}
+      inert={loading}
       className={cn(
         "flex flex-col items-center justify-between gap-2.5 px-0.5 pt-2 pb-3.5 sm:px-2.5 lg:flex-row lg:gap-3 transition-opacity duration-150 ease-out",
         loading && "opacity-40 pointer-events-none select-none",
@@ -119,7 +119,7 @@ export function DataTablePagination<TData extends RowData>({
         <div className="flex items-center gap-2">
           <label htmlFor={pageSizeId} className="whitespace-nowrap text-xs font-medium">
             <span className="sm:hidden">Rows</span>
-            <span className="hidden sm:inline">Rows per page</span>
+            <span className="hidden sm:inline">Rows per Page</span>
           </label>
           <Select
             items={PAGE_SIZE_OPTIONS}

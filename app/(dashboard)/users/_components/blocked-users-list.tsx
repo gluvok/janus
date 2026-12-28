@@ -8,10 +8,12 @@ export interface BlockedUser {
 
 export function BlockedUsersList({ blocked }: { blocked: BlockedUser[] }) {
   return (
-    <ul className="flex max-h-48 flex-col gap-1.5 overflow-y-auto rounded-md border border-border bg-muted/30 p-3 text-xs">
+    <ul className="flex max-h-48 flex-col gap-1.5 overflow-y-auto overscroll-contain rounded-md border border-border bg-muted/30 p-3 text-xs">
       {blocked.map(({ user, reason }) => (
         <li key={user.id} className="flex flex-col gap-0.5">
-          <span className="font-mono text-2xs font-medium text-foreground">@{user.username}</span>
+          <span translate="no" className="font-mono text-2xs font-medium text-foreground">
+            @{user.username}
+          </span>
           <span className="text-muted-foreground">{reason}</span>
         </li>
       ))}

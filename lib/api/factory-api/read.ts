@@ -43,7 +43,7 @@ export const weighmentsList: RecordList<Weighment> = {
   views: { automatic: "automatic_weighments_view", manual: "manual_weighments_view" },
   select: {
     automatic: WEIGHMENT_SELECT_BASE,
-    manual: `${WEIGHMENT_SELECT_BASE}, in_creator_name, in_creator_role, out_creator_name, out_creator_role`,
+    manual: `${WEIGHMENT_SELECT_BASE}, in_creator_id, in_creator_name, in_creator_username, in_creator_role, in_entry_updated_at, out_creator_id, out_creator_name, out_creator_username, out_creator_role, out_entry_updated_at`,
   },
   idFilters: ["id", "in_center_id", "out_center_id"],
   types: WEIGHMENT_TYPES,

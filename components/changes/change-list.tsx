@@ -31,16 +31,16 @@ export function ChangeList({ changes }: { changes: RecordChange[] }) {
               </span>
               <EntryTypeBadge type={change.entry_type} />
             </div>
-            <span className="inline-flex items-center gap-1 text-2xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1 text-2xs tabular-nums text-muted-foreground">
               <HugeiconsIcon icon={Clock01Icon} className="size-3 shrink-0" aria-hidden="true" />
               {formatDateTime(change.created_at)}
             </span>
           </div>
-          {change.action === "split" && (
+          {change.action === "split" ? (
             <p className="text-2xs text-muted-foreground">
-              Split by a plate correction on this entry&apos;s partner.
+              Split by a plate correction on this entry’s partner.
             </p>
-          )}
+          ) : null}
           <ChangePlate change={change} />
           <ChangeWeighments change={change} />
           <p className="flex items-start gap-1.5 text-foreground">

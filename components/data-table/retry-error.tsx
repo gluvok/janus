@@ -26,7 +26,7 @@ export function RetryError({
         aria-hidden="true"
       />
       <p className="text-xs text-destructive">{message}</p>
-      {onRetry && (
+      {onRetry ? (
         <Button
           variant="outline"
           size="sm"
@@ -40,9 +40,9 @@ export function RetryError({
             data-icon="inline-start"
             aria-hidden="true"
           />
-          Try again
+          Try Again
         </Button>
-      )}
+      ) : null}
     </div>
   );
 }

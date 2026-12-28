@@ -36,14 +36,19 @@ export async function clearDatabase(options?: ClearDatabaseOptions): Promise<voi
 
   if (dryRun) {
     console.log("🔍 [Dry Run] Counting existing records (nothing will be deleted)...");
-    for (const table of TABLES_IN_CLEAR_ORDER) {
-      const { count, error } = await supabase
-        .from(table)
-        .select("*", { count: "exact", head: true });
-      if (error) {
-        throw new Error(`Failed to count table '${table}': ${error.message}`);
-      }
-      console.log(`  • ${table}: ${count ?? 0} row(s)`);
+    const counts = await Promise.all(
+      TABLES_IN_CLEAR_ORDER.map(async (table) => {
+        const { count, error } = await supabase
+          .from(table)
+          .select("*", { count: "exact", head: true });
+        if (error) {
+          throw new Error(`Failed to count table '${table}': ${error.message}`);
+        }
+        return { table, count: count ?? 0 };
+      }),
+    );
+    for (const { table, count } of counts) {
+      console.log(`  • ${table}: ${count} row(s)`);
     }
 
     const { listed } = await clearR2Objects({ dryRun: true });

@@ -34,20 +34,22 @@ export function PhotoStrip({ photos }: { photos: PhotoItem[] }) {
               <img
                 src={photo.url}
                 alt={photoLabel(photo, idx)}
+                width={1600}
+                height={900}
                 loading="lazy"
                 className="h-full w-full object-cover transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
               />
-              {photo.direction && (
+              {photo.direction ? (
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "absolute bottom-1 left-1 rounded px-1 text-[10px] font-medium",
+                    "absolute bottom-1 left-1 rounded px-1 text-2xs font-medium",
                     SOLID_CHIP[photo.direction],
                   )}
                 >
                   {directionLabel}
                 </span>
-              )}
+              ) : null}
             </button>
           </li>
         );

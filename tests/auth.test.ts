@@ -10,7 +10,7 @@ import { issueSessionToken } from "./helpers/session-token.ts";
 import { sampleFactory, sampleUser } from "./validation/fixtures.ts";
 
 const { lookedUpHashes, lookup } = vi.hoisted(() => ({
-  lookedUpHashes: [] as string[],
+  lookedUpHashes: new Array<string>(),
   // Every session lookup misses unless a test sets the row.
   lookup: { data: null as unknown, error: null },
 }));
@@ -21,9 +21,9 @@ vi.mock("next/server", async (importOriginal) => ({
   after: vi.fn(),
 }));
 vi.mock("@/lib/supabase", async () => ({
-  supabase: (await import("./helpers/supabase.ts")).sessionLookupClient(lookup, (_column, hash) =>
-    lookedUpHashes.push(hash as string),
-  ),
+  supabase: (await import("./helpers/supabase.ts")).sessionLookupClient(lookup, (_column, hash) => {
+    if (typeof hash === "string") lookedUpHashes.push(hash);
+  }),
 }));
 
 const requestWithCookie = (cookie?: string) =>

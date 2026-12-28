@@ -10,6 +10,7 @@ import {
   WeighmentSplitNote,
   WeighmentWeights,
 } from "@/components/record-details";
+import { PlateText } from "@/components/records/plate/plate-text";
 import { PhotoStrip } from "@/components/photos/photo-strip";
 import { weighmentPhotos } from "@/components/photos/types";
 import { isAutomaticWeighmentEdited } from "@/lib/rbac";
@@ -31,13 +32,13 @@ export function WeighmentDetails({
         badge={<WeighmentTypeBadge type={weighment.type} />}
         action={downloadAction}
       >
-        {weighment.vehicle_number}
+        <PlateText plate={weighment.vehicle_number} />
       </DetailsHeadline>
 
-      {weighment.type === "split" && <WeighmentSplitNote />}
-      {!isManualWeighment(weighment) && isAutomaticWeighmentEdited(weighment) && (
+      {weighment.type === "split" ? <WeighmentSplitNote /> : null}
+      {!isManualWeighment(weighment) && isAutomaticWeighmentEdited(weighment) ? (
         <PlateEditedNote />
-      )}
+      ) : null}
 
       <WeighmentWeights weighment={weighment} />
 

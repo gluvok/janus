@@ -47,10 +47,6 @@ export const recordNotFoundRule = (label: "Entry" | "Weighment"): RpcErrorRule =
   StatusCodes.NOT_FOUND,
 ];
 
-export function hasErrorCode(err: unknown): err is { code?: string; message?: string } {
-  return typeof err === "object" && err !== null;
-}
-
 export function throwIfFactoryEmailTaken(err: { code?: string; message?: string }): void {
   if (err.code === PG_UNIQUE_VIOLATION && err.message?.includes(EMAIL_UNIQUE_INDEX)) {
     throw new ServiceError(

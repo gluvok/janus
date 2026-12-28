@@ -100,7 +100,7 @@ export function DeleteUsersDialog({
         <>
           <div className="flex flex-col gap-1.5 rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
             <span className="font-medium text-foreground">Selected for deletion:</span>
-            <div className="flex max-h-48 flex-wrap gap-1 overflow-y-auto">
+            <div className="flex max-h-48 flex-wrap gap-1 overflow-y-auto overscroll-contain">
               {users.map((u) => (
                 <span
                   key={u.id}

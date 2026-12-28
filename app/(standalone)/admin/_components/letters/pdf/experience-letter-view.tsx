@@ -35,9 +35,9 @@ export function ExperienceLetterView({
       </p>
       <p>
         The last position held was <strong>{designation}</strong>
-        {department && ` in ${department}`}.
+        {department ? ` in ${department}` : null}.
       </p>
-      {letter.duties && (
+      {letter.duties ? (
         <div className="flex flex-col gap-1">
           <span>The main duties were:</span>
           <ul className="flex flex-col gap-1">
@@ -52,7 +52,7 @@ export function ExperienceLetterView({
               ))}
           </ul>
         </div>
-      )}
+      ) : null}
       {letter.includes_conduct ? (
         <p>To the best of our knowledge, {employee_name}’s conduct during this time was good.</p>
       ) : null}

@@ -13,12 +13,28 @@ export interface PhotoTarget {
   photoIndex: number;
 }
 
-export function buildStoragePath(target: PhotoTarget): string {
-  return `${target.factoryId}/entry_${target.entryIndex}_${target.direction}_${target.photoIndex}.jpg`;
+function imageFormat(
+  url: string,
+  contentTypeHeader?: string | null,
+): {
+  ext: "png" | "jpg";
+  contentType: "image/png" | "image/jpeg";
+} {
+  if (contentTypeHeader?.includes("image/png") || /\.png(?:$|\?)/i.test(url)) {
+    return { ext: "png", contentType: "image/png" };
+  }
+  return { ext: "jpg", contentType: "image/jpeg" };
+}
+
+export function buildStoragePath(target: PhotoTarget, ext: "png" | "jpg" = "jpg"): string {
+  return `${target.factoryId}/entry_${target.entryIndex}_${target.direction}_${target.photoIndex}.${ext}`;
 }
 
 // Each Commons photo is downloaded once and reused across the entries that cycle through it.
-const baseImagePromiseCache = new Map<number, Promise<Buffer | null>>();
+const baseImagePromiseCache = new Map<
+  number,
+  Promise<{ buffer: Buffer; contentType: "image/png" | "image/jpeg"; ext: "png" | "jpg" } | null>
+>();
 let wikimediaUnreachable = false;
 let consecutiveFetchFailures = 0;
 
@@ -30,14 +46,15 @@ function noteFetchFailure(message: string): null {
   return null;
 }
 
-function getBaseImageBuffer(photoIndex: number): Promise<Buffer | null> {
+function getBaseImageBuffer(photoIndex: number) {
   const cached = baseImagePromiseCache.get(photoIndex);
   if (cached) return cached;
   if (wikimediaUnreachable) return Promise.resolve(null);
 
   const fetchPromise = (async () => {
     try {
-      const res = await fetch(COMMONS_PHOTO_URLS[photoIndex], {
+      const url = COMMONS_PHOTO_URLS[photoIndex];
+      const res = await fetch(url, {
         headers: {
           "User-Agent":
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
@@ -50,7 +67,8 @@ function getBaseImageBuffer(photoIndex: number): Promise<Buffer | null> {
         );
       }
       consecutiveFetchFailures = 0;
-      return Buffer.from(await res.arrayBuffer());
+      const { ext, contentType } = imageFormat(url, res.headers.get("content-type"));
+      return { buffer: Buffer.from(await res.arrayBuffer()), contentType, ext };
     } catch {
       return noteFetchFailure(
         "  ℹ️ Wikimedia network timeout; switching to direct open-license URLs.",
@@ -85,14 +103,15 @@ export async function uploadPhotos(targets: PhotoTarget[]): Promise<Map<string, 
         // The query string keeps each entry's fallback URL distinct.
         const fallbackUrl = `${COMMONS_PHOTO_URLS[photoIndex]}?transit=${target.factoryId}_${target.entryIndex}_${target.direction}_${target.photoIndex}`;
 
-        const buffer = storageError ? null : await getBaseImageBuffer(photoIndex);
-        if (!buffer) {
+        const image = storageError ? null : await getBaseImageBuffer(photoIndex);
+        if (!image) {
           urlMap.set(storagePath, fallbackUrl);
           return;
         }
 
         try {
-          const publicUrl = await uploadR2Object(storagePath, buffer, "image/jpeg");
+          const uploadPath = buildStoragePath(target, image.ext);
+          const publicUrl = await uploadR2Object(uploadPath, image.buffer, image.contentType);
           uploadSuccessCount++;
           urlMap.set(storagePath, publicUrl);
         } catch (err) {
@@ -105,9 +124,10 @@ export async function uploadPhotos(targets: PhotoTarget[]): Promise<Map<string, 
 
   if (uploadSuccessCount > 0) {
     console.log(`  ✓ Uploaded ${uploadSuccessCount} photos to '${R2_BUCKET}' bucket.`);
-  } else if (storageError) {
+  }
+  if (storageError) {
     console.warn(
-      `  ⚠️ Cloudflare R2 upload failed (${storageError}). Used direct open-license Wikimedia Commons photo URLs.`,
+      `  ⚠️ Cloudflare R2 upload failed (${storageError}). Used direct open-license Wikimedia Commons photo URLs for failed uploads.`,
     );
   }
 

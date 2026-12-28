@@ -65,7 +65,7 @@ export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
   );
 
   return (
-    <section aria-labelledby="activity-heading" className="flex flex-1 flex-col gap-4">
+    <div className="flex flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         {heading}
         <div className="flex w-full items-center justify-between gap-3 sm:ml-auto sm:w-auto">
@@ -100,23 +100,25 @@ export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
         </div>
       </div>
 
-      {error ? (
-        <ActivityError message={error} onRetry={reload} />
-      ) : (
-        <div aria-busy={isLoading} className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
-          {ACTIVITY_CHARTS.map((chart) => (
-            <ErrorBoundary key={chart.title} resetKeys={chartResetKeys} fallback={chartError}>
-              <ChartPanel
-                title={chart.title}
-                icon={chart.icon}
-                variant={chart.variant}
-                {...buildChart(stats, mode, chart)}
-                loading={isLoading}
-              />
-            </ErrorBoundary>
-          ))}
-        </div>
-      )}
-    </section>
+      <section aria-labelledby="activity-heading" className="flex flex-1 flex-col">
+        {error ? (
+          <ActivityError message={error} onRetry={reload} />
+        ) : (
+          <div aria-busy={isLoading} className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
+            {ACTIVITY_CHARTS.map((chart) => (
+              <ErrorBoundary key={chart.title} resetKeys={chartResetKeys} fallback={chartError}>
+                <ChartPanel
+                  title={chart.title}
+                  icon={chart.icon}
+                  variant={chart.variant}
+                  {...buildChart(stats, mode, chart)}
+                  loading={isLoading}
+                />
+              </ErrorBoundary>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
   );
 }

@@ -46,7 +46,7 @@ export function FullRowActions({
               key: "delete",
               icon: Delete02Icon,
               label: deleteLabel,
-              unavailable: true,
+              tone: "unavailable",
             }
           : onDelete && {
               key: "delete",

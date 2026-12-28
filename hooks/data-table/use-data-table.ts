@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useTable, type RowData, type TableMeta, type TableOptions } from "@tanstack/react-table";
 import { DataTableColumnHeader } from "@/components/data-table/column-header";
 import { features, type DataTableFeatures } from "@/components/data-table/features";
@@ -19,6 +20,8 @@ interface UseDataTableOptions<TData extends RowData> {
   meta?: TableMeta<DataTableFeatures, TData>;
 }
 
+const NO_ROWS: never[] = [];
+
 export function useDataTable<TData extends RowData>({
   tableId,
   columns,
@@ -30,7 +33,7 @@ export function useDataTable<TData extends RowData>({
   const { search, sorting, pagination, columnVisibility, filters } = tableState;
   const fromIso = tableState.dateRange?.from;
   const toIso = tableState.dateRange?.to;
-  const dateRange = fromStoredRange(tableState.dateRange);
+  const dateRange = fromStoredRange(fromIso || toIso ? { from: fromIso, to: toIso } : undefined);
 
   // Serialize filters, sorting, and pageSize so selection resets whenever visible rows change.
   const sortKey = sorting.map((s) => `${s.id}:${s.desc ? 1 : 0}`).join(",");
@@ -51,13 +54,11 @@ export function useDataTable<TData extends RowData>({
     setPagination,
     setColumnVisibility,
     resetAllFilters,
-  } = tableActions(tableId);
+  } = useMemo(() => tableActions(tableId), [tableId]);
 
-  const { data, totalCount, isPrevious, freshCount, loading, isRefreshing, error, refresh } =
-    useTableQuery({
-      tableId,
-      fetchData,
-      queryParams: buildQueryParams({
+  const queryParams = useMemo(
+    () =>
+      buildQueryParams({
         pagination,
         sorting,
         search: debouncedSearch,
@@ -65,6 +66,14 @@ export function useDataTable<TData extends RowData>({
         to: toIso,
         filters,
       }),
+    [pagination, sorting, debouncedSearch, fromIso, toIso, filters],
+  );
+
+  const { data, totalCount, isPrevious, freshCount, loading, isRefreshing, error, refresh } =
+    useTableQuery({
+      tableId,
+      fetchData,
+      queryParams,
       // Typing resets the page at once but the search itself is debounced: wait for it, or a page
       // past the first would fetch twice (old search, then new).
       enabled: search === debouncedSearch,
@@ -99,7 +108,9 @@ export function useDataTable<TData extends RowData>({
     },
   });
 
-  const selectedRows = table.getSelectedRowModel().rows.map((r) => r.original);
+  const selectedModelRows = table.getSelectedRowModel().rows;
+  const selectedRows =
+    selectedModelRows.length === 0 ? NO_ROWS : selectedModelRows.map((r) => r.original);
 
   return {
     table,

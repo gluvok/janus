@@ -51,22 +51,14 @@ export function DataTableFilterRow<TData extends RowData>({
   // A saved choice can name a user or center that has since been removed. Drop the ids the lists
   // no longer hold, again whenever a re-fetch changes them, so the filter and its rows agree. A
   // removed user or center has no rows, so the page stays where it was.
-  const pruneUpdates = filtersLoading
-    ? []
-    : filterConfigs.flatMap((config) => {
-        const saved = filters[config.key];
-        const next = saved ? prunedFilterValue(saved, config.options) : null;
-        return next !== null ? ([[config.key, next]] as const) : [];
-      });
-  const pruneKey = pruneUpdates.length > 0 ? JSON.stringify(pruneUpdates) : "";
-
   useEffect(() => {
-    if (!pruneKey) return;
-    const updates = JSON.parse(pruneKey) as Array<[string, string]>;
-    for (const [key, next] of updates) {
-      setFilter(key, next, { keepPage: true });
+    if (filtersLoading) return;
+    for (const config of filterConfigs) {
+      const saved = filters[config.key];
+      const next = saved ? prunedFilterValue(saved, config.options) : null;
+      if (next !== null) setFilter(config.key, next, { keepPage: true });
     }
-  }, [pruneKey, setFilter]);
+  }, [filterConfigs, filters, filtersLoading, setFilter]);
 
   return (
     <div className={className}>

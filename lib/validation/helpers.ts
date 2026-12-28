@@ -59,8 +59,6 @@ export const emailSchema = (max = 254) =>
         .max(max, { error: `Shorten the email address to ${max} characters or fewer.` }),
     );
 
-export const recordIdSchema = z.int32().positive({ error: "Invalid record ID." });
-
 /** A device upload's Idempotency-Key header: a retried upload resends it and is recorded once. */
 export const idempotencyKeySchema = z.uuidv7({ error: "Idempotency-Key header must be a UUIDv7." });
 

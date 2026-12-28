@@ -1,5 +1,10 @@
 import { useId, useState } from "react";
-import type { UseFormReturn } from "react-hook-form";
+import {
+  useFormState,
+  type Control,
+  type UseFormGetValues,
+  type UseFormSetValue,
+} from "react-hook-form";
 import { NumberInput } from "@/components/forms/number-input";
 import { FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { standardQuantity } from "@/lib/quote";
@@ -8,8 +13,17 @@ import type { Quote } from "@/lib/schemas/quote";
 const isWholeCount = (value: number) => Number.isInteger(value) && value > 0;
 
 /** Sets the quantities of the price-list rows; rows that were added or renamed keep theirs. */
-export function DevicesField({ form }: { form: UseFormReturn<Quote> }) {
+export function DevicesField({
+  control,
+  getValues,
+  setValue,
+}: {
+  control: Control<Quote>;
+  getValues: UseFormGetValues<Quote>;
+  setValue: UseFormSetValue<Quote>;
+}) {
   const [devices, setDevices] = useState(1);
+  const { isSubmitted } = useFormState({ control, name: "items" });
   const id = useId();
 
   const isValid = isWholeCount(devices);
@@ -17,12 +31,12 @@ export function DevicesField({ form }: { form: UseFormReturn<Quote> }) {
   const handleChange = (value: number) => {
     setDevices(value);
     if (!isWholeCount(value)) return;
-    form.getValues("items").forEach((item, index) => {
+    getValues("items").forEach((item, index) => {
       const quantity = standardQuantity(item.description, value);
       if (quantity !== undefined) {
-        form.setValue(`items.${index}.quantity`, quantity, {
+        setValue(`items.${index}.quantity`, quantity, {
           shouldDirty: true,
-          shouldValidate: form.formState.isSubmitted,
+          shouldValidate: isSubmitted,
         });
       }
     });

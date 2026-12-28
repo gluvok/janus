@@ -2,6 +2,7 @@ import { MAX_IMAGE_BYTES } from "@/lib/validation/images";
 
 const MAX_DIMENSION = 1600;
 const QUALITY_STEPS = [0.85, 0.75, 0.65, 0.55, 0.45];
+const FILE_EXTENSION_REGEX = /\.[^.]+$/;
 
 function canvasToBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob | null> {
   return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
@@ -44,7 +45,7 @@ export async function compressImage(file: File): Promise<File> {
       for (const quality of QUALITY_STEPS) {
         const blob = await canvasToBlob(canvas, quality);
         if (blob && blob.size <= MAX_IMAGE_BYTES) {
-          const baseName = file.name.replace(/\.[^.]+$/, "") || "photo";
+          const baseName = file.name.replace(FILE_EXTENSION_REGEX, "") || "photo";
           return new File([blob], `${baseName}.jpg`, { type: "image/jpeg" });
         }
       }

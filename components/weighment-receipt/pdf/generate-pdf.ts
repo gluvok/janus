@@ -11,6 +11,8 @@ export async function generateReceiptPdf(
   subject = "Scale slip",
 ): Promise<void> {
   const offscreenContainer = document.createElement("div");
+  offscreenContainer.setAttribute("aria-hidden", "true");
+  offscreenContainer.inert = true;
   offscreenContainer.style.position = "fixed";
   offscreenContainer.style.left = "-9999px";
   offscreenContainer.style.top = "0";

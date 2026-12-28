@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, useEffect, useRef, useState } from "react";
+import { Activity, useCallback, useEffect, useRef, useState } from "react";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { ConfirmActionDialog } from "@/components/dialogs/confirm-action-dialog";
 import type { AddedCenters, CreatedFactory } from "@/lib/schemas/onboarding";
@@ -19,7 +19,21 @@ import { useIsAdminCreating } from "./use-admin-create";
 import { useOneTimeResult } from "./use-one-time-result";
 import { useUnsavedFormsGuard } from "./use-unsaved-forms-guard";
 
-/** The unlocked panel. Every task stays mounted, so moving between them loses nothing typed. */
+function getContainerWidth(
+  taskId: string,
+  letterKind: string | null,
+  isEditingOrMissingLetterhead: boolean,
+): string {
+  if (taskId === "new-factory" || taskId === "add-centers") return "max-w-lg";
+  if (
+    taskId === "relieving" ||
+    taskId === "experience" ||
+    (letterKind !== null && isEditingOrMissingLetterhead)
+  ) {
+    return "max-w-2xl";
+  }
+  return "max-w-5xl";
+}
 export function AdminShell({ password, onLock }: { password: string; onLock: () => void }) {
   const [taskId, setTaskId] = useQueryState(
     "task",
@@ -35,21 +49,20 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
   const task = ADMIN_TASKS.find(({ id }) => id === taskId) ?? FIRST_TASK;
   const letterKind =
     taskId === "new-factory" || taskId === "add-centers" || taskId === "quote" ? null : taskId;
-  const containerWidth =
-    taskId === "new-factory" || taskId === "add-centers"
-      ? "max-w-lg"
-      : taskId === "relieving" ||
-          taskId === "experience" ||
-          (letterKind !== null && (isLetterheadMissing || isEditingLetterhead))
-        ? "max-w-2xl"
-        : "max-w-5xl";
+  const containerWidth = getContainerWidth(
+    taskId,
+    letterKind,
+    isLetterheadMissing || isEditingLetterhead,
+  );
 
   // A new view starts at its heading, for the eye and for screen readers.
-  const startAtHeading = () => {
+  const startAtHeading = useCallback(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
     headingRef.current?.focus({ preventScroll: true });
-  };
-  useEffect(startAtHeading, [taskId]);
+  }, []);
+  useEffect(() => {
+    startAtHeading();
+  }, [startAtHeading, taskId]);
 
   const { reportUnsaved, hasUnsavedForms } = useUnsavedFormsGuard({
     hasUnsavedKeys: created.isUnsaved || added.isUnsaved,
@@ -86,7 +99,7 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
       <main
         id="admin-main"
         tabIndex={-1}
-        className="min-w-0 flex-1 px-4 pt-4 pb-8 outline-none sm:px-6 lg:px-6 lg:pt-5 **:scroll-mt-24 **:scroll-mb-20 lg:**:scroll-mt-16"
+        className="min-w-0 flex-1 px-4 pt-4 pb-8 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-6 lg:px-6 lg:pt-5 **:scroll-mt-24 **:scroll-mb-20 lg:**:scroll-mt-16"
       >
         <div className={cn("mx-auto flex w-full flex-col gap-4", containerWidth)}>
           <div className="flex flex-col gap-0.5">
@@ -166,10 +179,7 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
           icon={discard.icon}
           confirmLabel={discard.label}
           confirmBusyLabel={discard.busyLabel}
-          errorTitle="Nothing Discarded"
-          errorToastTitle="Something Went Wrong"
-          errorFallback="Something went wrong. Try again."
-          onConfirm={async () => discard.run()}
+          onConfirm={() => discard.run()}
         />
       ) : null}
     </div>

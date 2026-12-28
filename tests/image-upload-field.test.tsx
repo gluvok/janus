@@ -118,7 +118,7 @@ test("photos can't be removed while new ones are being compressed", async () => 
   const finishCompression = holdNextCompression();
 
   await drop([file("b.png", "image/png")]);
-  const remove = screen.getByRole("button", { name: "Remove photos 1" }) as HTMLButtonElement;
+  const remove = screen.getByRole<HTMLButtonElement>("button", { name: "Remove photos 1" });
   expect(remove.disabled).toBe(true);
 
   await act(async () => finishCompression());

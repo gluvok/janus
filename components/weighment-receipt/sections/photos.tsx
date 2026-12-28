@@ -30,7 +30,7 @@ export function ReceiptPhotos({
   return (
     <div className="flex flex-col gap-2">
       <span className="flex items-center gap-1.5 font-heading text-xs font-bold text-paper-ink">
-        <ReceiptIcon icon={Camera01Icon} color="#4a6741" className="size-3.5" />
+        <ReceiptIcon icon={Camera01Icon} color={DIRECTION_HEX.in} className="size-3.5" />
         {heading} (<span className="font-mono">{totalPhotosCount}</span>)
       </span>
 

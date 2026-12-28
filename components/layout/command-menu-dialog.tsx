@@ -17,16 +17,15 @@ import {
   managementNavItems,
   operationsNavItems,
   systemNavItems,
-  type NavItem,
 } from "@/lib/navigation";
+import { cn } from "@/lib/utils";
 import { openSystemDialog } from "@/stores/use-shell-dialog-store";
 
-const PAGES: NavItem[] = [
-  homeNavItem,
-  ...operationsNavItems,
-  ...auditNavItems,
-  ...managementNavItems,
-];
+const PAGE_COLUMNS = [
+  { heading: "Operations", items: [homeNavItem, ...operationsNavItems] },
+  { heading: "Audit", items: auditNavItems },
+  { heading: "Management", items: managementNavItems },
+] as const;
 
 export function CommandMenuDialog({
   open,
@@ -40,6 +39,10 @@ export function CommandMenuDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
+  const normalizedQuery = query.trim().toLowerCase();
+  const hasVisiblePage = PAGE_COLUMNS.some((col) =>
+    col.items.some((item) => item.title.toLowerCase().includes(normalizedQuery)),
+  );
 
   const run = (action: () => void) => {
     onOpenChange(false);
@@ -52,24 +55,39 @@ export function CommandMenuDialog({
       onOpenChange={onOpenChange}
       title="Search"
       description="Go to a page or open settings."
+      className="sm:max-w-xl"
     >
       <Command>
         <CommandInput placeholder="Search pages…" value={query} onValueChange={onQueryChange} />
-        <CommandList>
+        <CommandList className="max-h-96">
           <CommandEmpty>Nothing matches.</CommandEmpty>
-          <CommandGroup heading="Pages">
-            {PAGES.map((item) => (
-              <CommandItem
-                key={item.url}
-                value={item.title}
-                onSelect={() => run(() => router.push(item.url))}
+          <div className="flex flex-col sm:flex-row">
+            {PAGE_COLUMNS.map((group) => (
+              <CommandGroup
+                key={group.heading}
+                heading={group.heading}
+                className="min-w-0 sm:flex-1"
               >
-                <HugeiconsIcon icon={item.icon} aria-hidden="true" />
-                <span>{item.title}</span>
-              </CommandItem>
+                {group.items.map((item) => (
+                  <CommandItem
+                    key={item.url}
+                    value={item.title}
+                    onSelect={() => run(() => router.push(item.url))}
+                  >
+                    <HugeiconsIcon icon={item.icon} aria-hidden="true" />
+                    <span>{item.title}</span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
             ))}
-          </CommandGroup>
-          <CommandGroup heading="System">
+          </div>
+          <CommandGroup
+            heading="System"
+            className={cn(
+              "**:[[cmdk-group-items]]:grid **:[[cmdk-group-items]]:grid-cols-1 **:[[cmdk-group-items]]:gap-0.5 sm:**:[[cmdk-group-items]]:grid-cols-3",
+              hasVisiblePage && "border-t border-border/50",
+            )}
+          >
             {systemNavItems.map((item) => (
               <CommandItem
                 key={item.url}

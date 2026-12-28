@@ -134,7 +134,7 @@ export function LetterheadForm({
               clearUnsaved();
               onCancel();
             }}
-            className="h-8 px-3 text-xs font-medium cursor-pointer"
+            className="h-8 px-3 text-xs cursor-pointer"
           >
             Cancel
           </Button>

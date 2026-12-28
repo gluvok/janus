@@ -85,9 +85,10 @@ export function NewApiKeyDialog({
                   variant="ghost"
                   size="icon-xs"
                   aria-label="Copy API key"
-                  onClick={() => {
-                    void copyToClipboard(apiKey, "API key");
-                    setHasSavedKey(true);
+                  onClick={async () => {
+                    if (await copyToClipboard(apiKey, "API key")) {
+                      setHasSavedKey(true);
+                    }
                   }}
                 >
                   <HugeiconsIcon icon={Copy01Icon} strokeWidth={2} aria-hidden="true" />
@@ -124,12 +125,7 @@ export function NewApiKeyDialog({
         description="You haven’t copied or downloaded this API key yet. Once closed, it can’t be shown again."
         confirmLabel="Close Anyway"
         confirmBusyLabel="Closing…"
-        errorTitle="Couldn’t Close"
-        errorToastTitle="Couldn’t Close"
-        errorFallback="Try closing the dialog again."
-        onConfirm={async () => {
-          closeDialog();
-        }}
+        onConfirm={closeDialog}
       />
     </>
   );

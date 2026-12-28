@@ -65,7 +65,7 @@ export function AccountForm({
       <DetailsTimestamps
         createdAt={user.created_at}
         updatedAt={user.updated_at}
-        createdLabel="Member since"
+        createdLabel="Member Since"
       />
 
       <FormProvider {...form}>

@@ -5,6 +5,7 @@ import {
   DataTableBulkActionsBar,
 } from "@/components/data-table/bulk-actions-bar";
 import { Download01Icon } from "@hugeicons/core-free-icons";
+import { formatNumber } from "@/lib/utils";
 import { isRetiredRecordType, type Weighment } from "@/lib/schemas/weighments";
 
 /** Shown while weighments are selected: downloads the slips of the ones that aren't void or split. */
@@ -38,7 +39,7 @@ export function BulkDownloadBar({
         icon={Download01Icon}
         label={
           hasSkipped && downloadable.length > 0
-            ? `Download ${downloadable.length} of ${selectedRows.length}`
+            ? `Download ${formatNumber(downloadable.length)} of ${formatNumber(selectedRows.length)}`
             : "Download PDF"
         }
         loading={isDownloading}

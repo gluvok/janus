@@ -145,10 +145,12 @@ JOIN public.users ou ON ou.id = oe.creator_id;
 -- so the planner drops the ones a query doesn't read (notably the row count behind each page).
 -- changes is the record's own history, newest first, so the tables know which rows have one
 -- without a second request. Each item is the whole *_changes row plus its actor, so a column
--- added to those tables also reaches recordChangeSchema, which must accept it. A weighment's history is every change whose weighment_id or
+-- added to those tables also reaches recordChangeSchema, which must accept it. On
+-- automatic_weighments_view, a weighment's history is every change whose weighment_id or
 -- new_weighment_id is the weighment (so a split weighment keeps the correction that split it, and
--- a weighment formed by a re-match shows the correction that formed it), plus the changes made to
--- its entries before they were paired (rows with neither id, up to the weighment's creation).
+-- a weighment formed by a re-match shows the correction that formed it), plus changes made while
+-- unpaired that precede the entry's next weighment-naming change row, or belong to its current
+-- unsplit weighment.
 -- The automatic view joins on active_in_entry_id / active_out_entry_id, which are NULL on a split
 -- weighment, so an entry still has one row, for the weighment it is in now, and the joins stay
 -- on unique keys. Manual weighments are never split, so the manual view joins the entry ids.

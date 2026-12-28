@@ -24,7 +24,11 @@ export function GuidebookDialog({ open, onOpenChange }: GuidebookDialogProps) {
         <IconDialogHeader
           icon={appIcons.guidebook}
           title="Guidebook"
-          description="How to use Mesto, one topic at a time."
+          description={
+            <>
+              How to use <span translate="no">Mesto</span>, one topic at a time.
+            </>
+          }
           descriptionClassName=""
         />
 

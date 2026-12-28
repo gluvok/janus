@@ -10,23 +10,23 @@ import { downloadApiKeys } from "./download-api-keys";
 
 function CredentialRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <dt className="text-xs text-muted-foreground">{label}</dt>
-        <dd translate="no" className="font-mono text-xs break-all text-foreground">
+    <div className="flex flex-col gap-0.5 py-2 first:pt-0 last:pb-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="flex items-center justify-between gap-2">
+        <span translate="no" className="min-w-0 font-mono text-xs break-all text-foreground">
           {value}
-        </dd>
-      </div>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        onClick={() => void copyToClipboard(value, label)}
-        aria-label={`Copy ${label.toLowerCase()}`}
-        className="shrink-0 text-muted-foreground hover:text-foreground cursor-pointer"
-      >
-        <HugeiconsIcon icon={Copy01Icon} className="size-3.5" aria-hidden="true" />
-      </Button>
+        </span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={() => void copyToClipboard(value, label)}
+          aria-label={`Copy ${label.toLowerCase()}`}
+          className="shrink-0 text-muted-foreground hover:text-foreground cursor-pointer"
+        >
+          <HugeiconsIcon icon={Copy01Icon} className="size-3.5" aria-hidden="true" />
+        </Button>
+      </dd>
     </div>
   );
 }
@@ -98,7 +98,7 @@ export function CreatedStep({
           type="button"
           variant="outline"
           onClick={onReset}
-          className="h-8 w-full px-3 text-xs font-medium cursor-pointer sm:w-auto"
+          className="h-8 w-full px-3 text-xs cursor-pointer sm:w-auto"
         >
           {resetLabel}
         </Button>
@@ -109,7 +109,7 @@ export function CreatedStep({
             toast.add({ type: "success", title: "API Keys Downloaded" });
             onDownload();
           }}
-          className="h-8 w-full px-3 text-xs font-medium cursor-pointer sm:w-auto"
+          className="h-8 w-full px-3 text-xs cursor-pointer sm:w-auto"
         >
           <HugeiconsIcon
             icon={Download01Icon}

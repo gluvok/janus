@@ -76,6 +76,7 @@ async function main() {
   );
 
   const centers = args.center_names.map((name) => ({ name, api_key: newApiKey() }));
+  const factoryApiKey = newApiKey();
 
   console.log(
     `\n🏭 Creating factory '${factoryName}' with admin '${adminUsername}' and ${centers.length} center(s)...`,
@@ -84,7 +85,7 @@ async function main() {
   // transaction, so a failure leaves nothing half-made (records can't be deleted afterwards).
   const { data: factory, error: factoryError } = await supabase.rpc("create_factory", {
     p_name: factoryName,
-    p_api_key_hash: sha256Hex(newApiKey()),
+    p_api_key_hash: sha256Hex(factoryApiKey),
     p_admin_username: adminUsername,
     p_admin_name: adminName,
     p_admin_password_hash: await argon2.hash(adminPassword),
@@ -114,6 +115,7 @@ async function main() {
   console.log(
     `  • Factory:   ${factory.name} (ID: ${factory.id}, receipt images per row: ${args.receipt_images_per_row})`,
   );
+  console.log(`  • Factory API Key (/api/v1): ${factoryApiKey}`);
   console.log(`  • Admin:     ${adminUsername} / ${adminPassword}`);
   console.log("  • Centers & Scale API Keys:");
   for (const center of centers) {

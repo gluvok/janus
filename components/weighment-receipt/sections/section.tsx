@@ -8,6 +8,7 @@ export const PAPER_HEX = "#f7f6f2";
 
 /** The slip’s in and out colors (the app’s matcha and terracotta) as literal hex; see ReceiptIcon. */
 export const DIRECTION_HEX: Record<Direction, string> = { in: "#4a6741", out: "#9c4a2d" };
+export const AMBER_HEX = "#8c5e1a";
 
 /**
  * An icon on the slip. The color is a literal hex because html2canvas rasterizes each SVG on
@@ -45,7 +46,7 @@ export function ReceiptSection({
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-paper-edge bg-paper p-4">
       <span className="flex items-center gap-1.5 font-heading text-xs font-bold text-paper-ink">
-        {icon ? <ReceiptIcon icon={icon} color="#4a6741" className="size-3.5" /> : null}
+        {icon ? <ReceiptIcon icon={icon} color={DIRECTION_HEX.in} className="size-3.5" /> : null}
         {title}
       </span>
       {children}
@@ -133,7 +134,7 @@ export function ReceiptPill({
       )}
       style={{
         color: hex,
-        ...(isNeutral ? null : { backgroundColor: `${hex}1f`, borderColor: `${hex}40` }),
+        ...(isNeutral ? {} : { backgroundColor: `${hex}1f`, borderColor: `${hex}40` }),
       }}
     >
       <ReceiptIcon icon={icon} color={hex} />

@@ -2,14 +2,9 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import * as z from "zod";
-import {
-  CONCURRENT_CHANGE_RULE,
-  parseJson,
-  recordNotFoundRule,
-  rpcError,
-  ServiceError,
-  type ApiContext,
-} from "@/lib/api";
+import { CONCURRENT_CHANGE_RULE, recordNotFoundRule, rpcError, ServiceError } from "./errors";
+import { parseJson } from "./request";
+import type { ApiContext } from "./route-handlers";
 import { canCorrectPlate } from "@/lib/rbac";
 import { schedulePlateCorrectionEmail } from "@/lib/email/notifications";
 import { supabase } from "@/lib/supabase";

@@ -107,6 +107,8 @@ export function PhotosDialog({
                         <img
                           src={item.url}
                           alt={`${title}, ${idx + 1} of ${images.length}`}
+                          width={1600}
+                          height={900}
                           className="max-h-full max-w-full rounded-lg border border-border/75"
                           loading="lazy"
                         />

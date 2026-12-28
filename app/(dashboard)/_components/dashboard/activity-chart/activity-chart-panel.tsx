@@ -10,7 +10,7 @@ import type { Series } from "../activity-series";
 import { ChartEmptyState } from "./chart-empty-state";
 import { ChartLegend } from "./chart-legend";
 import { ChartPanelHeader } from "./chart-panel-header";
-import { CHART_BOX, COMPACT_LABEL_BELOW } from "./constants";
+import { CHART_BOX } from "./constants";
 import { toDrawnSeries } from "./drawn-series";
 import { PieSeriesChart, RadialSeriesChart } from "./series-chart";
 
@@ -45,8 +45,7 @@ export function ChartPanel({
   const showNet = netTotal !== undefined;
   // The numbers on screen are the previous range’s.
   const isStale = loading && Boolean(series);
-  // The chart grows with the card: the radial rings get thicker with it, and small pies
-  // wrap each slice’s name onto two lines.
+  // The chart grows with the card: the radial rings get thicker with it.
   const boxRef = useRef<HTMLDivElement>(null);
   // 192 stands in until the box is first measured. The cast: usehooks-ts v3 types its ref
   // without React 19’s `| null`.
@@ -55,7 +54,6 @@ export function ChartPanel({
   });
   const chartSize = Math.min(width, height);
   const ringSize = Math.round(Math.max(18, chartSize * 0.058));
-  const compactLabels = chartSize < COMPACT_LABEL_BELOW;
   const drawn = series && total !== null && total > 0 ? toDrawnSeries(series, total) : null;
 
   return (
@@ -75,12 +73,12 @@ export function ChartPanel({
               isStale && "opacity-40",
             )}
           >
-            {!series || total === null ? null : total === 0 ? (
+            {!series || total === null ? null : total === 0 || !drawn ? (
               <ChartEmptyState title={title} icon={icon} />
             ) : variant === "radial" ? (
-              <RadialSeriesChart config={config} drawn={drawn ?? []} ringSize={ringSize} />
+              <RadialSeriesChart config={config} drawn={drawn} ringSize={ringSize} />
             ) : (
-              <PieSeriesChart config={config} drawn={drawn ?? []} compactLabels={compactLabels} />
+              <PieSeriesChart config={config} drawn={drawn} />
             )}
           </div>
           {loading ? (

@@ -94,7 +94,7 @@ function AddManualWeighmentForm({
       onSuccess();
     } catch (err: unknown) {
       reportFormServerError(setError, err, {
-        title: "Failed to Add Manual Weighment",
+        title: "Couldn’t Add Weighment",
         fallback: "Couldn’t add the manual weighment. Check both readings and try again.",
       });
     }
@@ -124,6 +124,12 @@ function AddManualWeighmentForm({
           />
         ))}
       </div>
+
+      {isCompressing ? (
+        <p role="status" className="text-2xs text-muted-foreground">
+          Optimizing photos…
+        </p>
+      ) : null}
 
       <DialogActionFooter
         control={control}

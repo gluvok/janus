@@ -43,7 +43,7 @@ export function EntryDetails({
         />
       </DetailsHeadline>
 
-      {!isManualEntry(entry) && isAutomaticEntryEdited(entry) && <PlateEditedNote />}
+      {!isManualEntry(entry) && isAutomaticEntryEdited(entry) ? <PlateEditedNote /> : null}
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <StatTile
@@ -57,11 +57,11 @@ export function EntryDetails({
           <DetailLine icon={Building02Icon} label="Center">
             <IdName id={entry.center_id} name={entry.center_name} />
           </DetailLine>
-          {creator && (
-            <DetailLine icon={UserEdit01Icon} label="Created by">
+          {creator ? (
+            <DetailLine icon={UserEdit01Icon} label="Created By">
               <IdName id={creator.id} name={creator.name} />
             </DetailLine>
-          )}
+          ) : null}
         </DetailsFieldGroup>
       </div>
 

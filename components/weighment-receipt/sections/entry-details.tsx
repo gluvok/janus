@@ -19,7 +19,9 @@ export function EntryReceiptDetails({ entry }: { entry: Entry }) {
           </span>
         </ReceiptColumn>
 
-        <EntryWeightColumn weight={entry.weight} type={entry.type} />
+        {entry.type !== "void" ? (
+          <EntryWeightColumn weight={entry.weight} type={entry.type} />
+        ) : null}
       </ReceiptDetailsFrame>
 
       {creator ? (

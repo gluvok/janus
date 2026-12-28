@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import dynamic from "next/dynamic";
 import { DataTableLayout, useDataTable, endpointFetcher } from "@/components/data-table";
 import { PlusSignIcon } from "@hugeicons/core-free-icons";
@@ -43,9 +42,7 @@ export function EntriesDataTable({ mode }: { mode: OperationalMode }) {
   const filterOptions = useFilterOptions({ includeUsers: mode === "manual" });
   const centerOptions = formatEntityOptions(filterOptions.centers);
 
-  const { downloadEntryReceipt, isDownloading } = useWeighmentPdfDownload();
-  // Its own instance: an entry and a weighment can share an id, and each tracks one download.
-  const weighmentPdf = useWeighmentPdfDownload();
+  const { downloadEntryReceipt, downloadReceipt, isDownloading } = useWeighmentPdfDownload();
 
   const { role, canAddManual, canEditPlate, addManual, dialogs, meta } = useRecordTable<Entry>({
     kind: "entry",
@@ -53,13 +50,13 @@ export function EntriesDataTable({ mode }: { mode: OperationalMode }) {
     getVoidBlock: entryVoidBlock,
     evaluatePlateEdit: evaluateEntryPlateEdit,
     onDownloadPdf: (entry) => downloadEntryReceipt(entry, mode),
-    isDownloading,
+    isDownloading: (id) => isDownloading("entry", id),
   });
 
   const tableMeta: EntriesTableMeta = {
     ...meta,
-    onDownloadWeighment: (weighment) => weighmentPdf.downloadReceipt(weighment, mode),
-    isDownloadingWeighment: weighmentPdf.isDownloading,
+    onDownloadWeighment: (weighment) => downloadReceipt(weighment, mode),
+    isDownloadingWeighment: (id) => isDownloading("weighment", id),
   };
 
   const dataTable = useDataTable<Entry>({
@@ -71,7 +68,6 @@ export function EntriesDataTable({ mode }: { mode: OperationalMode }) {
 
   const filterConfigs = entryFilterConfigs(mode, centerOptions, filterOptions.users);
   const { correctPlate } = dialogs;
-  const [hasOpenedManual, setHasOpenedManual] = useState(false);
 
   return (
     <DataTableLayout
@@ -86,15 +82,12 @@ export function EntriesDataTable({ mode }: { mode: OperationalMode }) {
             icon={PlusSignIcon}
             label="Add Manual Entry"
             onPreload={() => void loadAddManualEntryDialog()}
-            onClick={() => {
-              setHasOpenedManual(true);
-              addManual.setOpen(true);
-            }}
+            onClick={() => addManual.setOpen(true)}
           />
         ) : undefined
       }
     >
-      {canAddManual && (hasOpenedManual || addManual.open) ? (
+      {canAddManual && addManual.mounted ? (
         <DialogBoundary open={addManual.open} onOpenChange={addManual.setOpen}>
           <AddManualEntryDialog
             open={addManual.open}

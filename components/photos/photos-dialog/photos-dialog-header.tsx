@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { DialogIconBadge } from "@/components/dialogs/dialog-icon-badge";
 import { Image01Icon } from "@hugeicons/core-free-icons";
@@ -43,7 +43,9 @@ export function PhotosDialogHeader({
               </Badge>
             ) : null}
           </div>
-          <div className="text-xs text-muted-foreground wrap-break-word">{subtitle}</div>
+          <DialogDescription className="text-xs text-muted-foreground wrap-break-word">
+            {subtitle}
+          </DialogDescription>
         </div>
       </div>
       {count > 0 ? (

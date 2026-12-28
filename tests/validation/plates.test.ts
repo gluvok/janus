@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { test } from "vitest";
+import { expect, test } from "vitest";
 import {
   correctPlateSchema,
   isValidIndianPlate,
@@ -9,9 +8,9 @@ import {
 import { NO_PLATE_DETECTED } from "../../lib/schemas/entries/index.ts";
 
 test("normalizeVehicleNumber drops spaces and dashes and upper-cases", () => {
-  assert.equal(normalizeVehicleNumber("mh 12 ab 1028"), "MH12AB1028");
-  assert.equal(normalizeVehicleNumber("  gj-03  ab  1234 "), "GJ03AB1234");
-  assert.equal(normalizeVehicleNumber("MH-12-AB-1028"), "MH12AB1028");
+  expect(normalizeVehicleNumber("mh 12 ab 1028")).toBe("MH12AB1028");
+  expect(normalizeVehicleNumber("  gj-03  ab  1234 ")).toBe("GJ03AB1234");
+  expect(normalizeVehicleNumber("MH-12-AB-1028")).toBe("MH12AB1028");
 });
 
 test("commercial plates are valid; unknown states and BH or VA series are not", () => {
@@ -27,9 +26,9 @@ test("commercial plates are valid; unknown states and BH or VA series are not", 
   ];
 
   for (const plate of validPlates) {
-    assert.ok(isValidIndianPlate(plate), `Expected ${plate} to be valid`);
+    expect(isValidIndianPlate(plate), `Expected ${plate} to be valid`).toBe(true);
     const parsed = vehicleNumberSchema.safeParse(plate);
-    assert.ok(parsed.success, `Expected zod schema to pass for ${plate}`);
+    expect(parsed.success, `Expected zod schema to pass for ${plate}`).toBe(true);
   }
 
   const invalidPlates = [
@@ -43,15 +42,15 @@ test("commercial plates are valid; unknown states and BH or VA series are not", 
   ];
 
   for (const plate of invalidPlates) {
-    assert.ok(!isValidIndianPlate(plate), `Expected ${plate} to be invalid`);
+    expect(isValidIndianPlate(plate), `Expected ${plate} to be invalid`).toBe(false);
     const parsed = vehicleNumberSchema.safeParse(plate);
-    assert.ok(!parsed.success, `Expected zod schema to fail for ${plate}`);
+    expect(parsed.success, `Expected zod schema to fail for ${plate}`).toBe(false);
   }
 });
 
 test("correctPlateSchema normalizes and enforces 8-11 characters", () => {
-  assert.equal(correctPlateSchema.parse("  mh-12 ab 1028 "), "MH12AB1028");
-  assert.ok(!correctPlateSchema.safeParse("DL1A123").success); // 7 chars (< 8)
-  assert.ok(!correctPlateSchema.safeParse(NO_PLATE_DETECTED).success);
-  assert.ok(!correctPlateSchema.safeParse(null).success);
+  expect(correctPlateSchema.parse("  mh-12 ab 1028 ")).toBe("MH12AB1028");
+  expect(correctPlateSchema.safeParse("DL1A123").success).toBe(false); // 7 chars (< 8)
+  expect(correctPlateSchema.safeParse(NO_PLATE_DETECTED).success).toBe(false);
+  expect(correctPlateSchema.safeParse(null).success).toBe(false);
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AlertCircleIcon, Key01Icon, RefreshIcon } from "@hugeicons/core-free-icons";
@@ -14,7 +15,10 @@ import { queryKeys } from "@/lib/query-keys";
 import type { Factory, RegeneratedApiKey } from "@/lib/schemas/factory";
 import type { ClientSession } from "@/stores/session";
 import { useFactoryStore } from "@/stores/use-factory-store";
-import { NewApiKeyDialog } from "./new-api-key-dialog";
+const NewApiKeyDialog = dynamic(
+  () => import("./new-api-key-dialog").then((m) => m.NewApiKeyDialog),
+  { ssr: false },
+);
 
 /**
  * The factory’s key for /api/v1. Only its digest is stored, so a lost key can’t be shown again:
@@ -96,12 +100,14 @@ export function ApiKeySection({
         </Callout>
       </ConfirmActionDialog>
 
-      <NewApiKeyDialog
-        open={newKey.open}
-        onOpenChange={newKey.setOpen}
-        apiKey={newKey.value ?? ""}
-        factoryName={factory.name}
-      />
+      {newKey.value !== null ? (
+        <NewApiKeyDialog
+          open={newKey.open}
+          onOpenChange={newKey.setOpen}
+          apiKey={newKey.value}
+          factoryName={factory.name}
+        />
+      ) : null}
     </>
   );
 }

@@ -14,19 +14,16 @@ import { getServerSession } from "@/lib/auth";
 const manrope = Manrope({
   subsets: ["latin"],
   variable: "--font-heading",
-  preload: true,
 });
 
 const geistSans = Geist({
   subsets: ["latin"],
   variable: "--font-sans",
-  preload: true,
 });
 
 const geistMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
-  preload: true,
 });
 
 // Written by the sidebar in components/ui when it is opened or closed.
@@ -38,10 +35,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#eceeea" },
-    { media: "(prefers-color-scheme: dark)", color: "#161914" },
-  ],
+  themeColor: "#eceeea",
 };
 
 /**

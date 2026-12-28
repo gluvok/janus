@@ -31,12 +31,12 @@ export function ReceiptHeader({
           <span className="font-heading text-sm leading-tight font-bold tracking-tight text-paper-ink">
             {documentTitle}
           </span>
-          <span className="font-mono text-sm leading-tight font-bold text-paper-green tabular-nums">
+          <span className="font-mono text-sm leading-tight font-bold text-paper-green">
             {titleLabel}
           </span>
           {badges}
         </div>
-        <span className="flex items-center gap-1 text-2xs font-mono text-paper-muted tabular-nums">
+        <span className="flex items-center gap-1 text-2xs font-mono text-paper-muted">
           <ReceiptIcon icon={Calendar01Icon} />
           Recorded: {formatDateTime(createdAt)}
         </span>

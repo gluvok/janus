@@ -32,7 +32,7 @@ export const R2_BUCKET = env.R2_BUCKET;
 /** Public base URL of the bucket (its r2.dev address or custom domain), without a trailing slash. */
 const R2_PUBLIC_URL = env.R2_PUBLIC_URL.replace(/\/$/, "");
 
-export function r2PublicUrl(key: string): string {
+function r2PublicUrl(key: string): string {
   return `${R2_PUBLIC_URL}/${key}`;
 }
 
@@ -72,9 +72,7 @@ export async function clearR2Objects(options?: {
       }),
     );
 
-    const keys = (page.Contents ?? [])
-      .map((obj) => obj.Key)
-      .filter((key): key is string => key !== undefined);
+    const keys = (page.Contents ?? []).flatMap((obj) => (obj.Key !== undefined ? [obj.Key] : []));
     listed += keys.length;
 
     if (!dryRun && keys.length > 0) {
