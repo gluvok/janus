@@ -61,7 +61,7 @@ export function CreateFactoryStep({
     <form
       noValidate
       onSubmit={handleSubmit(onSubmit)}
-      className="w-full max-w-lg rounded-xl border border-border/80 bg-card"
+      className="w-full rounded-xl border border-border/80 bg-card"
     >
       <div className="flex flex-col gap-3 p-4">
         <FormRootError control={control} />

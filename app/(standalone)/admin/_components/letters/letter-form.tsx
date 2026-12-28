@@ -90,7 +90,7 @@ export function LetterForm<Values extends FieldValues, Letter>({
       <form
         noValidate
         onSubmit={handleSubmit((letter) => runDownload(() => onDownload(letter)))}
-        className="grid w-full max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-start"
+        className="grid w-full gap-4 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-start"
       >
         {sheet}
         <FormSummaryRail summary={summary(fieldControl)}>
@@ -109,7 +109,7 @@ export function LetterForm<Values extends FieldValues, Letter>({
     <form
       noValidate
       onSubmit={handleSubmit((letter) => runDownload(() => onDownload(letter)))}
-      className="w-full max-w-2xl"
+      className="w-full"
     >
       {sheet}
     </form>

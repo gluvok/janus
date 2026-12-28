@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, useEffect, useRef } from "react";
+import { Activity, useEffect, useRef, useState } from "react";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { useQueryClient } from "@tanstack/react-query";
 import { Delete02Icon, SquareLock02Icon } from "@hugeicons/core-free-icons";
@@ -9,6 +9,8 @@ import { useRetainedDialog } from "@/hooks/use-retained-dialog";
 import type { AppIcon } from "@/lib/icons";
 import { queryKeys } from "@/lib/query-keys";
 import type { AddedCenters, CreatedFactory } from "@/lib/schemas/onboarding";
+import { cn } from "@/lib/utils";
+import { useLetterheadStore } from "@/stores/use-letterhead-store";
 import { ReportUnsavedContext } from "../shared/unsaved-forms";
 import { LettersStep } from "../letters/letters-step";
 import { QuoteStep } from "../quote/quote-step";
@@ -44,6 +46,8 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
   const created = useOneTimeResult<CreatedFactory>();
   const added = useOneTimeResult<AddedCenters>();
   const isCreating = useIsAdminCreating();
+  const [isEditingLetterhead, setIsEditingLetterhead] = useState(false);
+  const isLetterheadMissing = useLetterheadStore((state) => state.letterhead === null);
   const discardDialog = useRetainedDialog<Discard>();
   const discard = discardDialog.value;
   // The quote and letter forms that hold typed values.
@@ -53,6 +57,14 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
   const task = ADMIN_TASKS.find(({ id }) => id === taskId) ?? FIRST_TASK;
   const letterKind =
     taskId === "new-factory" || taskId === "add-centers" || taskId === "quote" ? null : taskId;
+  const containerWidth =
+    taskId === "new-factory" || taskId === "add-centers"
+      ? "max-w-lg"
+      : taskId === "relieving" ||
+          taskId === "experience" ||
+          (letterKind !== null && (isLetterheadMissing || isEditingLetterhead))
+        ? "max-w-2xl"
+        : "max-w-5xl";
 
   // A new view starts at its heading, for the eye and for screen readers.
   const startAtHeading = () => {
@@ -120,7 +132,7 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
         onLock={lock}
       />
       <main className="min-w-0 flex-1 px-4 pt-4 pb-8 sm:px-6 lg:px-6 lg:pt-5 **:scroll-mt-24 **:scroll-mb-20 lg:**:scroll-mt-16">
-        <div className="flex w-full flex-col gap-4">
+        <div className={cn("mx-auto flex w-full flex-col gap-4", containerWidth)}>
           <div className="flex flex-col gap-0.5">
             <h1
               ref={headingRef}
@@ -179,7 +191,11 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
               <QuoteStep />
             </Activity>
             <Activity mode={letterKind ? "visible" : "hidden"}>
-              <LettersStep kind={letterKind} onViewChange={startAtHeading} />
+              <LettersStep
+                kind={letterKind}
+                onViewChange={startAtHeading}
+                onEditingChange={setIsEditingLetterhead}
+              />
             </Activity>
           </ReportUnsavedContext>
         </div>

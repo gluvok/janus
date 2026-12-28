@@ -78,6 +78,8 @@ test("renderEntrySlipEmail escapes HTML, filters unsafe photo URLs, and caps thu
 
   expect(email.html).toContain("&lt;Acme &amp; Sons&gt;");
   expect(email.html).toContain("North &lt;Gate&gt;");
+  expect(email.html).toContain("fonts.googleapis.com");
+  expect(email.html).toContain("Mesto Automations");
   expect(email.html).not.toContain("javascript:alert(1)");
   expect(email.html.match(/<img /g)).toHaveLength(6);
   expect(email.html).toContain("+2 more photos recorded.");
@@ -90,8 +92,9 @@ test("renderWeighmentSlipEmail, plate correction, and void emails render banners
     mode: "manual",
     weighment: sampleAutomaticWeighment,
   });
-  expect(linked.html).toContain("Gross Weight");
-  expect(linked.html).toContain("Net Weight");
+  expect(linked.html).toContain("Gross weight");
+  expect(linked.html).toContain("Net weight");
+  expect(linked.html).toContain("#4a6741");
 
   const correction = renderPlateCorrectionEmail({
     factoryName: "Acme",
@@ -105,6 +108,7 @@ test("renderWeighmentSlipEmail, plate correction, and void emails render banners
   });
   expect(correction.subject).toContain("MH12AB1000 → MH12AB1028");
   expect(correction.html).toContain("OCR &lt;misread&gt;");
+  expect(correction.html).toContain("#b45309");
   expect(correction.html).toContain("Linked Weighment Slip #88");
 
   const voided = renderVoidSlipEmail({
@@ -116,6 +120,7 @@ test("renderWeighmentSlipEmail, plate correction, and void emails render banners
     actor: sampleUser,
   });
   expect(voided.subject).toContain("Voided");
+  expect(voided.html).toContain("#9c4a2d");
   expect(voided.html).toContain("Record marked as void");
   expect(voided.text).toContain("Reason: Duplicate reading");
 });

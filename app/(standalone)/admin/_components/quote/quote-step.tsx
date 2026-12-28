@@ -81,7 +81,7 @@ export function QuoteStep() {
     <form
       noValidate
       onSubmit={handleSubmit(onSubmit)}
-      className="grid w-full max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-start"
+      className="grid w-full gap-4 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-start"
     >
       <div className="@container flex min-w-0 flex-col gap-4 rounded-xl border border-border/80 bg-card p-4">
         <FormRequiredNotice />

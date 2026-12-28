@@ -23,16 +23,20 @@ export type LetterKind = (typeof LETTERS)[number]["kind"];
 export function LettersStep({
   kind,
   onViewChange,
+  onEditingChange,
 }: {
   kind: LetterKind | null;
   /** Called when the company details take the letter's place, or the other way round. */
   onViewChange: () => void;
+  /** Optional listener notified when the company details editor opens or closes. */
+  onEditingChange?: (isEditing: boolean) => void;
 }) {
   const { letterhead, setLetterhead } = useLetterheadStore();
   const [isEditing, setIsEditing] = useState(false);
 
   const editDetails = (next: boolean) => {
     setIsEditing(next);
+    onEditingChange?.(next);
     onViewChange();
   };
   const save = (saved: Letterhead) => {

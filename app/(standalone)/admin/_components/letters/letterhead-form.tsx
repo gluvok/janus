@@ -49,7 +49,7 @@ export function LetterheadForm({
     <form
       noValidate
       onSubmit={handleSubmit(save)}
-      className="@container w-full max-w-2xl rounded-xl border border-border/80 bg-card"
+      className="@container w-full rounded-xl border border-border/80 bg-card"
     >
       <div className="flex flex-col gap-4 p-4">
         <div className="flex flex-col gap-0.5">

@@ -47,7 +47,7 @@ export function CreatedStep({
 }) {
   const { admin, centers } = result;
   return (
-    <div className="w-full max-w-lg rounded-xl border border-border/80 bg-card text-sm">
+    <div className="w-full rounded-xl border border-border/80 bg-card text-sm">
       <div className="flex flex-col gap-4 p-4">
         <div className="flex items-start gap-2.5">
           <HugeiconsIcon
