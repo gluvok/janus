@@ -1,9 +1,11 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { BrandHeading } from "@/app/(standalone)/_components/brand-heading";
 import { CenteredPage } from "@/app/(standalone)/_components/centered-page";
 import { LoginForm } from "@/app/(standalone)/login/_components/login-form";
 import { Spinner } from "@/components/ui/spinner";
+import { getServerSession } from "@/lib/auth";
 
 // BootingScreen renders pages only in the browser, once saved table state has loaded, so the
 // server has nothing to validate for instant navigation here.
@@ -14,7 +16,10 @@ export const metadata: Metadata = {
   description: "Login to Mesto Automations Platform",
 };
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  if (await getServerSession()) {
+    redirect("/");
+  }
   return (
     <CenteredPage>
       <BrandHeading subtitle="Automations Platform" />

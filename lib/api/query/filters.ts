@@ -11,7 +11,7 @@ const commaSeparatedIdsSchema = z
     val
       .split(",")
       .map((s) => Number(s.trim()))
-      .filter((n) => !Number.isNaN(n) && n > 0),
+      .filter((n) => n > 0),
   )
   .pipe(z.array(z.int32().positive()));
 

@@ -5,6 +5,8 @@ import { dashboardReadLimiter } from "@/lib/rate-limit";
 import { supabase } from "@/lib/supabase";
 import type { DashboardStats } from "@/lib/schemas/dashboard";
 
+const MAX_DASHBOARD_RANGE_MS = 366 * 24 * 60 * 60 * 1000;
+
 // The browser sends exact instants (start of the first day, end of the last day in its own
 // time zone), so "today" means the viewer's today rather than the server's.
 const statsQuerySchema = z
@@ -14,6 +16,10 @@ const statsQuerySchema = z
   })
   .refine((v) => new Date(v.from) <= new Date(v.to), {
     error: "Start of range must be before the end.",
+    path: ["to"],
+  })
+  .refine((v) => new Date(v.to).getTime() - new Date(v.from).getTime() <= MAX_DASHBOARD_RANGE_MS, {
+    error: "Date range cannot exceed 366 days.",
     path: ["to"],
   });
 

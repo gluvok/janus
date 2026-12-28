@@ -47,8 +47,7 @@ async function SessionShell({ children }: { children: React.ReactNode }) {
 
   return (
     <BootingScreen
-      initialUser={session?.user ?? null}
-      initialFactory={session?.factory ?? null}
+      initialSession={session}
       sidebarOpen={cookieStore.get(SIDEBAR_COOKIE_NAME)?.value !== "false"}
     >
       {children}

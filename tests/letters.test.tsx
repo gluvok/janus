@@ -103,7 +103,7 @@ test("company details are asked for once, then kept in the browser", async () =>
   fireEvent.click(screen.getByRole("button", { name: "Save company details" }));
 
   expect(await screen.findByRole("button", { name: "Download offer letter" })).toBeTruthy();
-  const saved: unknown = JSON.parse(localStorage.getItem("mesto_letterhead") ?? "").state;
+  const saved: unknown = JSON.parse(localStorage.getItem("mesto_letterhead")!).state;
   expect(restoreLetterhead(saved)).toEqual(letterhead);
 });
 

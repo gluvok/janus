@@ -67,8 +67,8 @@ export function AddCentersStep({
       <div className="flex flex-col gap-6 p-5 sm:p-6">
         <FormRootError control={control} />
         <FormRequiredNotice />
-        <FieldGroup className="grid gap-4 sm:grid-cols-4">
-          <FormField control={control} name="factory_id" label="Factory" className="sm:col-span-3">
+        <FieldGroup className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
+          <FormField control={control} name="factory_id" label="Factory">
             {(field) => (
               <FactoryCombobox
                 {...field}
@@ -79,7 +79,7 @@ export function AddCentersStep({
             )}
           </FormField>
 
-          <FormField control={control} name="centers" label="Centers" className="sm:col-span-1">
+          <FormField control={control} name="centers" label="Centers">
             {(field) => <CentersInput {...field} />}
           </FormField>
         </FieldGroup>

@@ -15,13 +15,16 @@ const filterOptionsQuery = (kind: OptionKind) =>
   queryOptions({
     queryKey: queryKeys.filterOptions(kind),
     queryFn: async ({ signal }) => {
-      const res = await http.get<{ data: FilterOption[] }>(`/api/${kind}?all=true&sort=name.asc`, {
-        signal,
-      });
+      const fieldsParam = kind === "users" ? "&fields=options" : "";
+      const res = await http.get<{ data: FilterOption[] }>(
+        `/api/${kind}?all=true&sort=name.asc${fieldsParam}`,
+        { signal },
+      );
       return res.data.data;
     },
-    // Users and centers change: every table that mounts fetches the list again. The last list
-    // is kept so the filters show at once while that fetch runs, and if it fails.
+    // Mutations keep these lists up to date via useUpdateFilterOptions, so avoid refetching on
+    // every table mount and mode switch.
+    staleTime: 5 * 60 * 1000,
     gcTime: Infinity,
   });
 

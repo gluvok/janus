@@ -56,7 +56,6 @@ export function ChartPanel({
   const chartSize = Math.min(width, height);
   const ringSize = Math.round(Math.max(18, chartSize * 0.058));
   const compactLabels = chartSize < COMPACT_LABEL_BELOW;
-  const drawn = toDrawnSeries(series, total);
 
   return (
     <div className="flex min-w-0 flex-col @container overflow-hidden rounded-xl border border-border bg-card shadow-xs">
@@ -75,13 +74,13 @@ export function ChartPanel({
               isStale && "opacity-40",
             )}
           >
-            {!series ? null : total === 0 ? (
+            {!series || total === null ? null : total === 0 ? (
               <ChartEmptyState title={title} icon={icon} />
             ) : (
               <SeriesChart
                 variant={variant}
                 config={config}
-                drawn={drawn}
+                drawn={toDrawnSeries(series, total)}
                 ringSize={ringSize}
                 compactLabels={compactLabels}
               />

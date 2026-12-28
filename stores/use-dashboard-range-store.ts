@@ -4,7 +4,7 @@ import { persist } from "zustand/middleware";
 import { browserStorage } from "./browser-storage";
 
 /** Local calendar days as "yyyy-MM-dd". No start day means today. */
-export interface DashboardDays {
+interface DashboardDays {
   from: string | null;
   to: string | null;
 }

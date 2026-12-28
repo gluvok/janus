@@ -1,13 +1,13 @@
 "use client";
 
-import type { Control, FieldPath, FieldValues } from "react-hook-form";
+import type { Control, FieldPathByValue, FieldValues } from "react-hook-form";
 import { Textarea } from "@/components/ui/textarea";
 import { CHANGE_REASON_MAX_LENGTH } from "@/lib/validation/helpers";
 import { DescriptionWithCount } from "./character-count";
 import { FormField } from "./form-field";
 
 /** The reason a change is made (a void, a plate correction), recorded in Changes. */
-export function ReasonField<T extends FieldValues, N extends FieldPath<T>>({
+export function ReasonField<T extends FieldValues, N extends FieldPathByValue<T, string>>({
   control,
   name,
   placeholder,

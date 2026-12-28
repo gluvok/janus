@@ -37,7 +37,7 @@ interface CorrectPlateDialogShellProps {
   /** From the plate-edit evaluation that let the dialog open. */
   policy: AllowedPlateEditPolicy;
   /** Names the role in the "once only" notice. */
-  userRole: UserRole | null | undefined;
+  userRole: UserRole;
   onSubmitPlate: (newPlate: string, reason: string) => Promise<void>;
   children?: React.ReactNode;
 }
@@ -80,7 +80,7 @@ function CorrectPlateForm({
     },
   });
 
-  const onceOnlyRole = policy === "once" && userRole ? ROLE_META[userRole].label : null;
+  const onceOnlyRole = policy === "once" ? ROLE_META[userRole].label : null;
 
   const onSubmit = async (values: { vehicle_number: string; reason: string }) => {
     try {

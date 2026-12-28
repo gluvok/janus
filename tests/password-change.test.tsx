@@ -59,7 +59,7 @@ test("turning the switch off hides the passwords and clears what was typed", asy
 
   expect(newPassword()).toBeNull();
   expect(currentPassword()).toBeNull();
-  const values = JSON.parse(screen.getByLabelText("Form values").textContent ?? "{}");
+  const values = JSON.parse(screen.getByLabelText("Form values").textContent!);
   expect(values.password).toBe("");
   expect(values.currentPassword).toBe("");
 });

@@ -100,7 +100,7 @@ export function EntriesDataTable({ mode }: { mode: OperationalMode }) {
         onChanged={dataTable.refresh}
       />
 
-      {canEditPlate && correctPlate.value && !isManualEntry(correctPlate.value.record) && (
+      {canEditPlate && role && correctPlate.value && !isManualEntry(correctPlate.value.record) && (
         <CorrectEntryPlateDialog
           open={correctPlate.open}
           onOpenChange={correctPlate.setOpen}

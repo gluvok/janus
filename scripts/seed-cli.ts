@@ -54,7 +54,7 @@ export const cliOptionsSchema = z
     path: ["center_names"],
   });
 
-export type CliOptions = z.output<typeof cliOptionsSchema>;
+type CliOptions = z.output<typeof cliOptionsSchema>;
 
 export function parseCliArgs(argv: string[]): CliOptions {
   const raw: Record<string, unknown> = {};

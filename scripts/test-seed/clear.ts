@@ -20,7 +20,7 @@ const TABLES_IN_CLEAR_ORDER = [
   "factories",
 ] as const;
 
-export interface ClearDatabaseOptions {
+interface ClearDatabaseOptions {
   /**
    * Clear the entire R2 bucket instead of only seeded factory prefixes 1/ and 2/, and throw
    * instead of warning if sequence reset or R2 cleanup fails.

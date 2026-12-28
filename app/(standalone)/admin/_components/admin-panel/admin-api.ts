@@ -1,7 +1,7 @@
 import { ADMIN_PANEL_PATH } from "@/lib/auth/admin-panel-path";
 import { http } from "@/lib/http";
 
-// The panel's API checks this header on every request (lib/api/route-handlers.ts).
+// The panel's API checks this header on every request (lib/api/admin-route-handler.ts).
 function adminConfig(password: string, signal?: AbortSignal) {
   return { headers: { "x-admin-password": password }, signal };
 }

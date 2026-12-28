@@ -1,40 +1,20 @@
 import { UserEdit01Icon } from "@hugeicons/core-free-icons";
 import type { UserReference } from "@/lib/schemas/users";
-import { cn } from "@/lib/utils";
 import { ReceiptRolePill } from "./role-pill";
 import { ReceiptIcon } from "./section";
 
-export function CreatorAttribution({
-  creator,
-  withDivider = false,
-}: {
-  creator: UserReference;
-  withDivider?: boolean;
-}) {
+export function CreatorAttribution({ creator }: { creator: UserReference }) {
   return (
-    <div
-      className={cn(
-        "flex flex-col gap-0.5 min-w-0",
-        withDivider && "mt-1 pt-1 border-t border-paper-line/80",
-      )}
-    >
-      <div className="flex items-center justify-between gap-1.5 min-w-0">
-        <div className="flex items-baseline gap-1 min-w-0">
-          {/* The entry slip's "Recorded By" label carries this icon already. */}
-          {withDivider && <ReceiptIcon icon={UserEdit01Icon} className="self-center" />}
-          <span className="font-mono text-2xs text-paper-muted shrink-0">#{creator.id}</span>
-          <span
-            className={cn(
-              "font-semibold text-paper-ink truncate",
-              withDivider ? "text-2xs" : "text-xs",
-            )}
-          >
-            {creator.name}
-          </span>
+    <div className="mt-1 flex min-w-0 flex-col gap-0.5 border-t border-paper-line/80 pt-1">
+      <div className="flex min-w-0 items-center justify-between gap-1.5">
+        <div className="flex min-w-0 items-baseline gap-1">
+          <ReceiptIcon icon={UserEdit01Icon} className="self-center" />
+          <span className="shrink-0 font-mono text-2xs text-paper-muted">#{creator.id}</span>
+          <span className="truncate text-2xs font-semibold text-paper-ink">{creator.name}</span>
         </div>
         <ReceiptRolePill role={creator.role} />
       </div>
-      <span className="font-mono text-2xs text-paper-muted truncate">@{creator.username}</span>
+      <span className="truncate font-mono text-2xs text-paper-muted">@{creator.username}</span>
     </div>
   );
 }

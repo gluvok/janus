@@ -21,7 +21,7 @@ export function ReceiptContinuationHeader({
   return (
     <div className="flex items-center justify-between border-b border-paper-line pb-2">
       <div className="flex items-center gap-2 min-w-0">
-        <ReceiptBranding factoryName={factory.name} compact />
+        <ReceiptBranding factoryName={factory.name} size="compact" />
         <span className="border-l border-paper-line pl-2 text-2xs font-heading font-medium text-paper-muted shrink-0">
           {subtitle}
         </span>

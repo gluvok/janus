@@ -43,7 +43,7 @@ interface CorrectWeighmentPlateDialogProps {
   onOpenChange: (open: boolean) => void;
   weighment: Weighment;
   policy: AllowedPlateEditPolicy;
-  userRole: UserRole | null | undefined;
+  userRole: UserRole;
   onSuccess: () => void;
 }
 

@@ -45,7 +45,7 @@ export async function deleteUserAccounts(targetIds: number[], factoryId: number)
     internalError("[deleteUserAccounts] Delete failed", deleteErr);
   }
 
-  if (!data || data.length === 0) {
+  if (data.length === 0) {
     throw new ServiceError("No users found matching the specified ID(s).", StatusCodes.NOT_FOUND);
   }
 

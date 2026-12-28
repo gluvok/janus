@@ -74,7 +74,7 @@ export function CreatedStep({
           <h3 className="text-xs font-medium text-muted-foreground tabular-nums">
             {countOf(centers.length, admin ? "center" : "new center")}
           </h3>
-          <ul className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
+          <ul className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2 lg:grid-cols-3">
             {centers.map((center) => (
               <li key={center.name} className="wrap-anywhere text-foreground">
                 {center.name}

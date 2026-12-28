@@ -6,25 +6,33 @@ import { cn } from "@/lib/utils";
  */
 export function ReceiptBranding({
   factoryName,
-  compact = false,
+  size = "default",
 }: {
   factoryName?: string;
-  compact?: boolean;
+  size?: "default" | "header" | "compact";
 }) {
+  const compact = size === "compact";
+  const header = size === "header";
   return (
-    <div className={cn("flex items-center min-w-0", compact ? "gap-2" : "gap-3")}>
+    <div
+      className={cn("flex items-center min-w-0", compact ? "gap-2" : header ? "gap-2.5" : "gap-3")}
+    >
       {/* oxlint-disable-next-line nextjs/no-img-element -- html2canvas captures plain DOM images; next/image's lazy, optimized output would not render into the PDF */}
       <img
         src="/logo.png"
         alt="Mesto Logo"
         crossOrigin="anonymous"
-        className={cn("object-contain shrink-0", compact ? "size-6" : "size-9")}
+        className={cn("object-contain shrink-0", compact ? "size-6" : header ? "size-8" : "size-9")}
       />
       <div className={cn("flex min-w-0", compact ? "items-baseline gap-2" : "flex-col gap-0.5")}>
         <span
           className={cn(
-            "font-heading font-semibold tracking-tight text-paper-ink whitespace-normal",
-            compact ? "text-xs" : "text-xl leading-tight",
+            "font-heading tracking-tight text-paper-ink",
+            compact
+              ? "text-xs font-semibold whitespace-normal"
+              : header
+                ? "text-base font-bold leading-tight wrap-break-word"
+                : "text-xl font-semibold leading-tight whitespace-normal",
           )}
         >
           {factoryName ?? "Mesto Automations"}
@@ -32,8 +40,12 @@ export function ReceiptBranding({
         {factoryName && (
           <span
             className={cn(
-              "font-heading font-semibold text-paper-muted whitespace-normal",
-              compact ? "text-2xs" : "text-xs leading-snug",
+              "font-heading text-paper-muted",
+              compact
+                ? "text-2xs font-semibold whitespace-normal"
+                : header
+                  ? "text-2xs font-medium leading-tight"
+                  : "text-xs font-semibold leading-snug whitespace-normal",
             )}
           >
             Mesto Automations

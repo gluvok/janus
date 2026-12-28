@@ -25,7 +25,7 @@ export function useLogout() {
       window.location.assign("/login");
     } catch (err: unknown) {
       // Still signed in: going to /login would only bounce back here without a word.
-      if (toastId) toast.close(toastId);
+      toast.close(toastId);
       toast.add({
         type: "error",
         title: "Couldn't Sign You Out",

@@ -36,7 +36,7 @@ test("a date-only `to` keeps every moment of that day, down to its last microsec
   expect(query.calls).toEqual([["lte", "created_at", "2026-12-14T23:59:59.999999Z"]]);
 });
 
-test("a date-only `to` at a month's end rolls into the next month", () => {
+test("a date-only `to` at a year's end stays on that day down to its last microsecond", () => {
   const query = recordingQuery();
   applyDateRange(query, new URLSearchParams({ to: "2026-12-31" }));
   expect(query.calls).toEqual([["lte", "created_at", "2026-12-31T23:59:59.999999Z"]]);

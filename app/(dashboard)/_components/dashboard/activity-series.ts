@@ -34,7 +34,7 @@ function seriesKey(direction: Direction, mode: OperationalMode): SeriesKey {
 }
 
 /** One dashboard card: which stats it draws and the words for its two directions. */
-export interface ActivityChart {
+interface ActivityChart {
   title: string;
   icon: AppIcon;
   variant: "radial" | "pie";

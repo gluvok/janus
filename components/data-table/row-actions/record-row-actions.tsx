@@ -19,7 +19,7 @@ export interface RecordRowActionsProps {
   disableDownloadPdf?: boolean;
   onEdit?: () => void;
   disableEdit?: boolean;
-  onVoid?: () => void;
+  onVoid: () => void;
   voidDisabled?: boolean;
   onViewChanges?: () => void;
 }
@@ -69,7 +69,7 @@ export function RecordRowActions({
             onClick: onEdit,
             unavailable: disableEdit,
           },
-          onVoid && {
+          {
             key: "void",
             icon: CircleMinusIcon,
             label: "Mark as Void",

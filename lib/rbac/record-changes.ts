@@ -1,7 +1,7 @@
 import type { EntryType } from "../schemas/entries/schemas.ts";
 import { isRetiredRecordType, type WeighmentType } from "../schemas/weighments/schemas.ts";
 
-export function hasTimestampBeenEdited(createdAt?: string, updatedAt?: string): boolean {
+function hasTimestampBeenEdited(createdAt?: string, updatedAt?: string): boolean {
   if (!createdAt || !updatedAt) return false;
   return Date.parse(createdAt) !== Date.parse(updatedAt);
 }

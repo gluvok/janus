@@ -105,3 +105,10 @@ test("with no search, nothing is looked up", async () => {
   );
   expect(supabase.from).not.toHaveBeenCalled();
 });
+
+test("purely numeric searches skip relation name lookups", async () => {
+  expect(
+    await resolveRelationIds(1, "12345.5", [{ idColumn: "center_id", source: "centers" }]),
+  ).toEqual({});
+  expect(supabase.from).not.toHaveBeenCalled();
+});

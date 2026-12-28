@@ -23,6 +23,7 @@ import { applySorting, applySortingAndPagination, parseSorting, type SortRule } 
 /** Every table and view these queries may read; each one is filtered by the caller's factory. */
 type TenantTable =
   | "centers"
+  | "users"
   | "users_view"
   | `${OperationalMode}_${"entries" | "weighments" | "changes"}_view`;
 

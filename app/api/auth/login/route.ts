@@ -8,11 +8,12 @@ import { AuthError, startSession } from "@/lib/auth";
 import { assertSameOrigin, internalError, parseJson, toErrorResponse } from "@/lib/api";
 import {
   assertNotBlocked,
-  checkWithFailureLimit,
+  clearFailures,
   enforceRateLimit,
   getClientIp,
   loginAttemptLimiter,
   loginFailureLimiter,
+  recordFailure,
 } from "@/lib/rate-limit";
 
 const INVALID_CREDENTIALS = "Invalid username or password.";
@@ -48,16 +49,16 @@ export async function POST(request: Request) {
       internalError("[POST /api/auth/login] User query failed", userError);
     }
 
-    const passwordMatches = await checkWithFailureLimit(
-      loginFailureLimiter,
-      failureKey,
-      async () => {
-        if (user) return argon2.verify(user.password_hash, password);
-        dummyPasswordHash ??= argon2.hash("mesto-no-such-user");
-        await argon2.verify(await dummyPasswordHash, password);
-        return false;
-      },
-    );
+    let passwordMatches = false;
+    if (user) {
+      passwordMatches = await argon2.verify(user.password_hash, password);
+    } else {
+      dummyPasswordHash ??= argon2.hash("mesto-no-such-user");
+      await argon2.verify(await dummyPasswordHash, password);
+    }
+    await (passwordMatches
+      ? clearFailures(loginFailureLimiter, failureKey)
+      : recordFailure(loginFailureLimiter, failureKey));
     if (!user || !passwordMatches) {
       throw new AuthError(INVALID_CREDENTIALS, StatusCodes.UNAUTHORIZED);
     }

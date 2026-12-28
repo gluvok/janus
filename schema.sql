@@ -122,6 +122,7 @@ CREATE TABLE centers (
   CONSTRAINT chk_centers_name CHECK (length(trim(name)) BETWEEN 3 AND 50),
   CONSTRAINT chk_centers_api_key_hash CHECK (api_key_hash ~ '^[a-f0-9]{64}$')
 );
+CREATE INDEX idx_centers_name_trgm ON centers USING gin (name gin_trgm_ops);
 
 -- Users table
 CREATE TABLE users (
@@ -180,10 +181,9 @@ CREATE TABLE automatic_entries (
     vehicle_number = 'NO_PLATE_DETECTED' OR length(trim(vehicle_number)) BETWEEN 8 AND 11
   )
 );
-CREATE INDEX idx_automatic_entries_center_created ON automatic_entries (center_id, created_at DESC);
+CREATE INDEX idx_automatic_entries_center_created ON automatic_entries (center_id, created_at DESC NULLS LAST, id DESC NULLS LAST) INCLUDE (type);
 CREATE INDEX idx_automatic_entries_vehicle_latest ON automatic_entries (vehicle_number, id DESC);
-CREATE INDEX idx_automatic_entries_type ON automatic_entries (type);
-CREATE INDEX idx_automatic_entries_created_at ON automatic_entries (created_at DESC);
+CREATE INDEX idx_automatic_entries_created_at ON automatic_entries (created_at DESC NULLS LAST, id DESC NULLS LAST);
 CREATE INDEX idx_automatic_entries_vehicle_trgm ON automatic_entries USING gin (vehicle_number gin_trgm_ops);
 
 -- Manual Entries table (raw operator-entered scale readings at centers)
@@ -199,11 +199,10 @@ CREATE TABLE manual_entries (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT chk_manual_entries_vehicle CHECK (length(trim(vehicle_number)) BETWEEN 8 AND 11)
 );
-CREATE INDEX idx_manual_entries_center_created ON manual_entries (center_id, created_at DESC);
+CREATE INDEX idx_manual_entries_center_created ON manual_entries (center_id, created_at DESC NULLS LAST, id DESC NULLS LAST) INCLUDE (type);
 CREATE INDEX idx_manual_entries_creator_id ON manual_entries (creator_id);
 CREATE INDEX idx_manual_entries_vehicle_latest ON manual_entries (vehicle_number, id DESC);
-CREATE INDEX idx_manual_entries_type ON manual_entries (type);
-CREATE INDEX idx_manual_entries_created_at ON manual_entries (created_at DESC);
+CREATE INDEX idx_manual_entries_created_at ON manual_entries (created_at DESC NULLS LAST, id DESC NULLS LAST);
 CREATE INDEX idx_manual_entries_vehicle_trgm ON manual_entries USING gin (vehicle_number gin_trgm_ops);
 
 -- Automatic Weighments table (pairs automatic in-entry and out-entry)
@@ -236,11 +235,10 @@ CREATE TABLE automatic_weighments (
 -- The UNIQUEs are on the active_* columns, so the FK columns need indexes of their own
 CREATE INDEX idx_automatic_weighments_in_entry_id ON automatic_weighments (in_entry_id);
 CREATE INDEX idx_automatic_weighments_out_entry_id ON automatic_weighments (out_entry_id);
-CREATE INDEX idx_automatic_weighments_created_at ON automatic_weighments (created_at DESC);
+CREATE INDEX idx_automatic_weighments_created_at ON automatic_weighments (created_at DESC NULLS LAST, id DESC NULLS LAST) INCLUDE (type, net, in_entry_id);
 CREATE INDEX idx_automatic_weighments_gross ON automatic_weighments (gross);
 CREATE INDEX idx_automatic_weighments_tare  ON automatic_weighments (tare);
 CREATE INDEX idx_automatic_weighments_net   ON automatic_weighments (net);
-CREATE INDEX idx_automatic_weighments_type  ON automatic_weighments (type);
 
 -- Manual Weighments table (pairs manual in-entry and out-entry)
 CREATE TABLE manual_weighments (
@@ -260,11 +258,10 @@ CREATE TABLE manual_weighments (
   -- Manual weighments are never split (there is no manual entry plate correction)
   CONSTRAINT chk_manual_weighments_not_split CHECK (type <> 'split'::weighment_type)
 );
-CREATE INDEX idx_manual_weighments_created_at ON manual_weighments (created_at DESC);
+CREATE INDEX idx_manual_weighments_created_at ON manual_weighments (created_at DESC NULLS LAST, id DESC NULLS LAST) INCLUDE (type, net, in_entry_id);
 CREATE INDEX idx_manual_weighments_gross ON manual_weighments (gross);
 CREATE INDEX idx_manual_weighments_tare  ON manual_weighments (tare);
 CREATE INDEX idx_manual_weighments_net   ON manual_weighments (net);
-CREATE INDEX idx_manual_weighments_type  ON manual_weighments (type);
 
 -- Automatic changes: one row per entry affected by a void, a plate correction or a split.
 -- Insert-only. weighment_id is the weighment the entry was in before the change and
@@ -298,13 +295,19 @@ CREATE TABLE automatic_changes (
   ),
   CONSTRAINT chk_automatic_changes_split CHECK (action <> 'split'::change_action OR weighment_id IS NOT NULL)
 );
-CREATE INDEX idx_automatic_changes_entry_id ON automatic_changes (entry_id);
+CREATE INDEX idx_automatic_changes_entry_id_id ON automatic_changes (entry_id, id);
+CREATE INDEX idx_automatic_changes_unpaired ON automatic_changes (entry_id, id)
+  WHERE weighment_id IS NULL AND new_weighment_id IS NULL;
 CREATE INDEX idx_automatic_changes_weighment_id ON automatic_changes (weighment_id)
   WHERE weighment_id IS NOT NULL;
+CREATE INDEX idx_automatic_changes_split_plate ON automatic_changes (weighment_id, id DESC)
+  WHERE weighment_id IS NOT NULL AND action = 'plate_correction';
 CREATE INDEX idx_automatic_changes_new_weighment_id ON automatic_changes (new_weighment_id)
   WHERE new_weighment_id IS NOT NULL;
 CREATE INDEX idx_automatic_changes_actor_id ON automatic_changes (actor_id);
-CREATE INDEX idx_automatic_changes_created_at ON automatic_changes (created_at DESC);
+CREATE INDEX idx_automatic_changes_created_at ON automatic_changes (created_at DESC NULLS LAST, id DESC NULLS LAST);
+CREATE INDEX idx_automatic_changes_search_trgm ON automatic_changes
+  USING gin (old_vehicle_number gin_trgm_ops, new_vehicle_number gin_trgm_ops, reason gin_trgm_ops);
 
 -- Manual changes: one row per entry affected by a void or plate correction. Insert-only, with
 -- the same weighment_id / new_weighment_id meaning as automatic_changes. Manual weighments are
@@ -334,7 +337,9 @@ CREATE INDEX idx_manual_changes_weighment_id ON manual_changes (weighment_id)
 CREATE INDEX idx_manual_changes_new_weighment_id ON manual_changes (new_weighment_id)
   WHERE new_weighment_id IS NOT NULL;
 CREATE INDEX idx_manual_changes_actor_id ON manual_changes (actor_id);
-CREATE INDEX idx_manual_changes_created_at ON manual_changes (created_at DESC);
+CREATE INDEX idx_manual_changes_created_at ON manual_changes (created_at DESC NULLS LAST, id DESC NULLS LAST);
+CREATE INDEX idx_manual_changes_search_trgm ON manual_changes
+  USING gin (old_vehicle_number gin_trgm_ops, new_vehicle_number gin_trgm_ops, reason gin_trgm_ops);
 -- ----------------------------------------------------------------------------
 -- 5. Views
 -- ----------------------------------------------------------------------------
@@ -604,26 +609,30 @@ SELECT
   u.role AS actor_role,
   l.created_at,
   e.vehicle_number,
-  (
-    SELECT to_jsonb(ev)
-    FROM public.automatic_entries_view ev
-    WHERE ev.id = l.entry_id
-  ) AS entry,
+  ev.j AS entry,
   l.new_weighment_id,
-  (
-    SELECT to_jsonb(wv)
-    FROM public.automatic_weighments_view wv
-    WHERE wv.id = l.weighment_id
-  ) AS weighment,
-  (
-    SELECT to_jsonb(wv)
-    FROM public.automatic_weighments_view wv
-    WHERE wv.id = l.new_weighment_id
-  ) AS new_weighment
+  wv.j AS weighment,
+  CASE WHEN l.new_weighment_id = l.weighment_id THEN wv.j ELSE nwv.j END AS new_weighment
 FROM public.automatic_changes l
 JOIN public.automatic_entries e ON e.id = l.entry_id
 JOIN public.centers c ON c.id = e.center_id
-JOIN public.users u ON u.id = l.actor_id;
+JOIN public.users u ON u.id = l.actor_id
+LEFT JOIN LATERAL (
+  SELECT to_jsonb(ev) AS j
+  FROM public.automatic_entries_view ev
+  WHERE ev.id = l.entry_id
+) ev ON true
+LEFT JOIN LATERAL (
+  SELECT to_jsonb(wv) AS j
+  FROM public.automatic_weighments_view wv
+  WHERE wv.id = l.weighment_id
+) wv ON true
+LEFT JOIN LATERAL (
+  SELECT to_jsonb(nwv) AS j
+  FROM public.automatic_weighments_view nwv
+  WHERE nwv.id = l.new_weighment_id
+    AND l.new_weighment_id IS DISTINCT FROM l.weighment_id
+) nwv ON true;
 
 -- Security invoker view exposing manual changes with center and actor details
 CREATE OR REPLACE VIEW manual_changes_view WITH (security_invoker = true) AS
@@ -645,26 +654,30 @@ SELECT
   u.role AS actor_role,
   l.created_at,
   e.vehicle_number,
-  (
-    SELECT to_jsonb(ev)
-    FROM public.manual_entries_view ev
-    WHERE ev.id = l.entry_id
-  ) AS entry,
+  ev.j AS entry,
   l.new_weighment_id,
-  (
-    SELECT to_jsonb(wv)
-    FROM public.manual_weighments_view wv
-    WHERE wv.id = l.weighment_id
-  ) AS weighment,
-  (
-    SELECT to_jsonb(wv)
-    FROM public.manual_weighments_view wv
-    WHERE wv.id = l.new_weighment_id
-  ) AS new_weighment
+  wv.j AS weighment,
+  CASE WHEN l.new_weighment_id = l.weighment_id THEN wv.j ELSE nwv.j END AS new_weighment
 FROM public.manual_changes l
 JOIN public.manual_entries e ON e.id = l.entry_id
 JOIN public.centers c ON c.id = e.center_id
-JOIN public.users u ON u.id = l.actor_id;
+JOIN public.users u ON u.id = l.actor_id
+LEFT JOIN LATERAL (
+  SELECT to_jsonb(ev) AS j
+  FROM public.manual_entries_view ev
+  WHERE ev.id = l.entry_id
+) ev ON true
+LEFT JOIN LATERAL (
+  SELECT to_jsonb(wv) AS j
+  FROM public.manual_weighments_view wv
+  WHERE wv.id = l.weighment_id
+) wv ON true
+LEFT JOIN LATERAL (
+  SELECT to_jsonb(nwv) AS j
+  FROM public.manual_weighments_view nwv
+  WHERE nwv.id = l.new_weighment_id
+    AND l.new_weighment_id IS DISTINCT FROM l.weighment_id
+) nwv ON true;
 
 -- Users with is_linked: true when another record references the user through an ON DELETE
 -- RESTRICT key (a manual entry they created, a change they made, or a support request), so
@@ -1189,21 +1202,39 @@ BEGIN
 
     SELECT e.vehicle_number INTO v_plate FROM public.automatic_entries e WHERE e.id = v_id;
 
-    -- The nearest earlier entry, else the nearest later one (false sorts before true)
-    SELECT e.id
-    INTO v_candidate_id
-    FROM public.automatic_entries e
-    JOIN public.centers c ON c.id = e.center_id
-    WHERE c.factory_id = p_factory_id
-      AND e.vehicle_number = v_plate
-      AND e.type <> 'void'::entry_type
-      AND e.id <> v_id
-      AND NOT EXISTS (
-        SELECT 1 FROM public.automatic_weighments w
-        WHERE (w.active_in_entry_id = e.id OR w.active_out_entry_id = e.id)
+    -- Nearest earlier entry, else nearest later one (two probes let Postgres scan the plate/id index).
+    v_candidate_id := COALESCE(
+      (
+        SELECT e.id
+        FROM public.automatic_entries e
+        JOIN public.centers c ON c.id = e.center_id
+        WHERE c.factory_id = p_factory_id
+          AND e.vehicle_number = v_plate
+          AND e.type <> 'void'::entry_type
+          AND e.id < v_id
+          AND NOT EXISTS (
+            SELECT 1 FROM public.automatic_weighments w
+            WHERE (w.active_in_entry_id = e.id OR w.active_out_entry_id = e.id)
+          )
+        ORDER BY e.id DESC
+        LIMIT 1
+      ),
+      (
+        SELECT e.id
+        FROM public.automatic_entries e
+        JOIN public.centers c ON c.id = e.center_id
+        WHERE c.factory_id = p_factory_id
+          AND e.vehicle_number = v_plate
+          AND e.type <> 'void'::entry_type
+          AND e.id > v_id
+          AND NOT EXISTS (
+            SELECT 1 FROM public.automatic_weighments w
+            WHERE (w.active_in_entry_id = e.id OR w.active_out_entry_id = e.id)
+          )
+        ORDER BY e.id ASC
+        LIMIT 1
       )
-    ORDER BY e.id > v_id, abs(e.id - v_id)
-    LIMIT 1;
+    );
 
     IF v_candidate_id IS NOT NULL THEN
       -- trg_automatic_weighments_auto_populate computes gross/tare/type and syncs entry types
@@ -1933,6 +1964,7 @@ AS $$
     WHERE ic.factory_id = p_factory_id
       AND w.created_at >= p_from
       AND w.created_at <= p_to
+      AND w.type IN ('inbound'::weighment_type, 'outbound'::weighment_type)
   ) aw,
   (
     SELECT
@@ -1957,6 +1989,7 @@ AS $$
     WHERE ic.factory_id = p_factory_id
       AND w.created_at >= p_from
       AND w.created_at <= p_to
+      AND w.type IN ('inbound'::weighment_type, 'outbound'::weighment_type)
   ) mw;
 $$;
 

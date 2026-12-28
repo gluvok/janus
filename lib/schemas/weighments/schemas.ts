@@ -13,7 +13,7 @@ export const weighmentTypeSchema = z.enum(WEIGHMENT_TYPES);
  * downloaded again, and the database refuses both actions on them. Takes an entry or weighment
  * type; only weighments can be split.
  */
-export function isRetiredRecordType(type: string | null | undefined): boolean {
+export function isRetiredRecordType(type: string): boolean {
   return type === "void" || type === "split";
 }
 

@@ -26,6 +26,7 @@ CREATE TABLE centers (
   CONSTRAINT chk_centers_name CHECK (length(trim(name)) BETWEEN 3 AND 50),
   CONSTRAINT chk_centers_api_key_hash CHECK (api_key_hash ~ '^[a-f0-9]{64}$')
 );
+CREATE INDEX idx_centers_name_trgm ON centers USING gin (name gin_trgm_ops);
 
 -- Users table
 CREATE TABLE users (

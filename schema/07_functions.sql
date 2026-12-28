@@ -310,21 +310,39 @@ BEGIN
 
     SELECT e.vehicle_number INTO v_plate FROM public.automatic_entries e WHERE e.id = v_id;
 
-    -- The nearest earlier entry, else the nearest later one (false sorts before true)
-    SELECT e.id
-    INTO v_candidate_id
-    FROM public.automatic_entries e
-    JOIN public.centers c ON c.id = e.center_id
-    WHERE c.factory_id = p_factory_id
-      AND e.vehicle_number = v_plate
-      AND e.type <> 'void'::entry_type
-      AND e.id <> v_id
-      AND NOT EXISTS (
-        SELECT 1 FROM public.automatic_weighments w
-        WHERE (w.active_in_entry_id = e.id OR w.active_out_entry_id = e.id)
+    -- Nearest earlier entry, else nearest later one (two probes let Postgres scan the plate/id index).
+    v_candidate_id := COALESCE(
+      (
+        SELECT e.id
+        FROM public.automatic_entries e
+        JOIN public.centers c ON c.id = e.center_id
+        WHERE c.factory_id = p_factory_id
+          AND e.vehicle_number = v_plate
+          AND e.type <> 'void'::entry_type
+          AND e.id < v_id
+          AND NOT EXISTS (
+            SELECT 1 FROM public.automatic_weighments w
+            WHERE (w.active_in_entry_id = e.id OR w.active_out_entry_id = e.id)
+          )
+        ORDER BY e.id DESC
+        LIMIT 1
+      ),
+      (
+        SELECT e.id
+        FROM public.automatic_entries e
+        JOIN public.centers c ON c.id = e.center_id
+        WHERE c.factory_id = p_factory_id
+          AND e.vehicle_number = v_plate
+          AND e.type <> 'void'::entry_type
+          AND e.id > v_id
+          AND NOT EXISTS (
+            SELECT 1 FROM public.automatic_weighments w
+            WHERE (w.active_in_entry_id = e.id OR w.active_out_entry_id = e.id)
+          )
+        ORDER BY e.id ASC
+        LIMIT 1
       )
-    ORDER BY e.id > v_id, abs(e.id - v_id)
-    LIMIT 1;
+    );
 
     IF v_candidate_id IS NOT NULL THEN
       -- trg_automatic_weighments_auto_populate computes gross/tare/type and syncs entry types
@@ -1054,6 +1072,7 @@ AS $$
     WHERE ic.factory_id = p_factory_id
       AND w.created_at >= p_from
       AND w.created_at <= p_to
+      AND w.type IN ('inbound'::weighment_type, 'outbound'::weighment_type)
   ) aw,
   (
     SELECT
@@ -1078,6 +1097,7 @@ AS $$
     WHERE ic.factory_id = p_factory_id
       AND w.created_at >= p_from
       AND w.created_at <= p_to
+      AND w.type IN ('inbound'::weighment_type, 'outbound'::weighment_type)
   ) mw;
 $$;
 

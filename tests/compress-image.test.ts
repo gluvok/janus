@@ -24,7 +24,7 @@ test.each([1600, 16_000, 32_000])("an image %i px wide is scaled to 1600 px", as
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
     fillRect: vi.fn(),
     drawImage,
-  } as unknown as null);
+  } as unknown as CanvasRenderingContext2D);
   vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((done) => done(new Blob()));
 
   const result = await compressImage(new File([], "scan.png"));

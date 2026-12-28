@@ -31,13 +31,6 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
   const isCredentialChange = Boolean(password) || username !== context.user.username;
 
   if (isCredentialChange) {
-    if (!currentPassword) {
-      throw new ServiceError(
-        "Current password is required to change your username or password.",
-        StatusCodes.BAD_REQUEST,
-      );
-    }
-
     const { data: existingUser, error: userFetchError } = await supabase
       .from("users")
       .select("password_hash")
@@ -53,11 +46,12 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
       throw new ServiceError("User not found.", StatusCodes.NOT_FOUND);
     }
 
+    // createUpdateMeSchema requires currentPassword whenever password or username changes.
     // Five wrong current passwords lock credential changes for 15 minutes.
     const isCurrentPasswordValid = await checkWithFailureLimit(
       accountPasswordFailureLimiter,
       String(context.user.id),
-      () => argon2.verify(existingUser.password_hash, currentPassword),
+      () => argon2.verify(existingUser.password_hash, currentPassword!),
     );
     if (!isCurrentPasswordValid) {
       throw new ServiceError("Current password is incorrect.", StatusCodes.BAD_REQUEST);

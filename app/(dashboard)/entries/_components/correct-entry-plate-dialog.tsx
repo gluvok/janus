@@ -15,7 +15,7 @@ interface CorrectEntryPlateDialogProps {
   onOpenChange: (open: boolean) => void;
   entry: AutomaticEntry;
   policy: AllowedPlateEditPolicy;
-  userRole: UserRole | null | undefined;
+  userRole: UserRole;
   onSuccess: () => void;
 }
 

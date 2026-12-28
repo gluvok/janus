@@ -50,7 +50,7 @@ export async function seedCenters({
   const secondaryCenterIds = idsFor(secondaryFactoryId, SECONDARY_CENTERS);
 
   console.log(
-    `  ✓ Centers ready: ${primaryCenterIds.length} for Alpha, ${secondaryCenterIds.length} for Apex.`,
+    `  ✓ Centers ready: ${primaryCenterIds.length} for primary factory, ${secondaryCenterIds.length} for Apex.`,
   );
 
   return { primaryCenterIds, secondaryCenterIds };

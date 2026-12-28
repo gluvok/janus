@@ -145,7 +145,10 @@ test("each mode reads its own view, scoped to the key's factory, newest first", 
   expect(viewCalls("select")[0]).toEqual({
     table: "automatic_weighments_view",
     method: "select",
-    args: ["*", { count: "exact", head: false }],
+    args: [
+      "id, type, vehicle_number, gross, tare, net, in_entry_id, in_time, in_weight, in_center_id, in_center_name, in_images, out_entry_id, out_time, out_weight, out_center_id, out_center_name, out_images, changes, created_at, updated_at",
+      { count: "exact", head: false },
+    ],
   });
   expect(viewCalls("eq")).toContainEqual({
     table: "automatic_weighments_view",

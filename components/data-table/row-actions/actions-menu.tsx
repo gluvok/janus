@@ -22,7 +22,7 @@ interface RowActionsMenuProps {
   copyLabel: string;
   contentClassName?: string;
   /** After Copy; unavailable ones move to a "Not available" group below. */
-  actions?: Array<RowMenuAction | false | null | undefined>;
+  actions: Array<RowMenuAction | false | null | undefined>;
 }
 
 export function RowActionsMenu({
@@ -30,7 +30,7 @@ export function RowActionsMenu({
   copyText,
   copyLabel,
   contentClassName = "w-44",
-  actions = [],
+  actions,
 }: RowActionsMenuProps) {
   const present = actions.filter((action): action is RowMenuAction => Boolean(action));
   const available = present.filter((action) => !action.unavailable);

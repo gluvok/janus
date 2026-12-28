@@ -96,7 +96,7 @@ export function WeighmentReceiptWeights({ weighment }: { weighment: Weights }) {
 }
 
 export function EntryWeightColumn({ weight, type }: { weight: number; type: EntryType }) {
-  // A void entry keeps the in colour.
+  // Void entries are filtered out before printing, so they keep the in colour here.
   const accent = DIRECTION_HEX[type === "out" ? "out" : "in"];
   return (
     <ReceiptColumn position="last">

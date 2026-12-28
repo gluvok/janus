@@ -37,14 +37,16 @@ export async function seedFactories(): Promise<{
         const { error } = await supabase
           .from("factories")
           .update({ api_key_hash: f.api_key_hash })
-          .eq("id", ids.get(f.name));
+          .eq("id", requireId(ids, f.name));
         if (error) throw error;
       }),
   );
 
   const primaryFactoryId = requireId(ids, PRIMARY_FACTORY);
   const secondaryFactoryId = requireId(ids, SECONDARY_FACTORY);
-  console.log(`  ✓ Factories ready (Alpha: ${primaryFactoryId}, Apex: ${secondaryFactoryId})`);
+  console.log(
+    `  ✓ Factories ready (${PRIMARY_FACTORY}: ${primaryFactoryId}, Apex: ${secondaryFactoryId})`,
+  );
   for (const [name, rawKey] of rawKeys) {
     console.log(`  ✓ Factory '${name}' (ID: ${ids.get(name)}) API Key: ${rawKey}`);
   }

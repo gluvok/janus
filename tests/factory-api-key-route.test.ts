@@ -21,7 +21,7 @@ function signInAs(role: UserRole) {
   // A user of its own per test, so the regenerate limiter never trips across tests.
   vi.mocked(getAuthSession).mockResolvedValue({
     user: { id: ++userId, role } as never,
-    factory: factory as never,
+    factory,
   });
 }
 

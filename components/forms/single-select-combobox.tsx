@@ -10,6 +10,7 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
+  useComboboxAnchor,
 } from "@/components/ui/combobox";
 import { InputGroupAddon, InputGroupButton } from "@/components/ui/input-group";
 import { appIcons } from "@/lib/icons";
@@ -61,6 +62,7 @@ export function SingleSelectCombobox<T extends { id: number; name: string }>({
 }) {
   const [open, setOpen] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
+  const anchor = useComboboxAnchor();
   const valueOf = (item: T | null) => (item ? String(item.id) : "");
 
   const unavailable =
@@ -84,37 +86,39 @@ export function SingleSelectCombobox<T extends { id: number; name: string }>({
       isItemEqualToValue={(a: T | null, b: T | null) => valueOf(a) === valueOf(b)}
       disabled={disabled}
     >
-      <ComboboxInput
-        {...inputProps}
-        placeholder={
-          unavailable ?? (open || isFocused ? `Search ${noun.many}…` : `Select ${noun.one}`)
-        }
-        disabled={disabled || status === "loading"}
-        onFocus={() => setIsFocused(true)}
-        onBlur={() => {
-          setIsFocused(false);
-          onBlur?.();
-        }}
-        triggerIcon={ChevronsDownIcon}
-        className={cn("h-8 w-full text-xs", inputClassName)}
-      >
-        <InputGroupAddon align="inline-start">
-          {status === "error" ? (
-            <InputGroupButton
-              size="icon-xs"
-              aria-label={`Retry loading ${noun.many}`}
-              title="Retry"
-              onClick={onRetry}
-              className="cursor-pointer"
-            >
-              <HugeiconsIcon icon={RefreshIcon} className="size-3.5" />
-            </InputGroupButton>
-          ) : (
-            <HugeiconsIcon icon={appIcons.search} className="size-3.5 text-muted-foreground" />
-          )}
-        </InputGroupAddon>
-      </ComboboxInput>
-      <ComboboxContent className={contentClassName}>
+      <div ref={anchor} className="w-full">
+        <ComboboxInput
+          {...inputProps}
+          placeholder={
+            unavailable ?? (open || isFocused ? `Search ${noun.many}…` : `Select ${noun.one}`)
+          }
+          disabled={disabled || status === "loading"}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => {
+            setIsFocused(false);
+            onBlur?.();
+          }}
+          triggerIcon={ChevronsDownIcon}
+          className={cn("h-8 w-full text-xs", inputClassName)}
+        >
+          <InputGroupAddon align="inline-start">
+            {status === "error" ? (
+              <InputGroupButton
+                size="icon-xs"
+                aria-label={`Retry loading ${noun.many}`}
+                title="Retry"
+                onClick={onRetry}
+                className="cursor-pointer"
+              >
+                <HugeiconsIcon icon={RefreshIcon} className="size-3.5" />
+              </InputGroupButton>
+            ) : (
+              <HugeiconsIcon icon={appIcons.search} className="size-3.5 text-muted-foreground" />
+            )}
+          </InputGroupAddon>
+        </ComboboxInput>
+      </div>
+      <ComboboxContent anchor={anchor} className={contentClassName}>
         <ComboboxEmpty className="py-2 text-center text-xs text-muted-foreground">
           {unavailable ? `${unavailable}.` : `No ${noun.one} found.`}
         </ComboboxEmpty>

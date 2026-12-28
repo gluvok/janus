@@ -81,22 +81,17 @@ export function ReceiptColumns({ children }: { children: React.ReactNode }) {
 }
 
 const COLUMN_PADDING = { first: "pr-3", middle: "px-3", last: "pl-3" } as const;
-const COLUMN_SPAN = { 4: "col-span-4", 8: "col-span-8" } as const;
 
 /** One column of a ReceiptColumns band; its position keeps the rules evenly padded. */
 export function ReceiptColumn({
   position,
-  span = 4,
   children,
 }: {
   position: keyof typeof COLUMN_PADDING;
-  span?: keyof typeof COLUMN_SPAN;
   children: React.ReactNode;
 }) {
   return (
-    <div
-      className={cn("flex min-w-0 flex-col gap-0.5", COLUMN_SPAN[span], COLUMN_PADDING[position])}
-    >
+    <div className={cn("flex min-w-0 flex-col gap-0.5 col-span-4", COLUMN_PADDING[position])}>
       {children}
     </div>
   );

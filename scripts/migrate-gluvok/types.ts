@@ -3,7 +3,7 @@
 import type { EntryType } from "../../lib/schemas/entries/schemas.ts";
 import type { WeighmentType } from "../../lib/schemas/weighments/schemas.ts";
 
-export type GluvokFactory = {
+type GluvokFactory = {
   id: number;
   name: string;
   receipt_images_per_row: number;
@@ -12,7 +12,7 @@ export type GluvokFactory = {
   updated_at: string;
   deleted_at: string | null;
 };
-export type GluvokCenter = {
+type GluvokCenter = {
   id: number;
   name: string;
   factory_id: number;
@@ -20,7 +20,7 @@ export type GluvokCenter = {
   updated_at: string;
   deleted_at: string | null;
 };
-export type GluvokUser = {
+type GluvokUser = {
   id: number;
   username: string;
   password_hash: string;
@@ -45,7 +45,7 @@ export type GluvokEntry = {
   updated_at: string;
   deleted_at: string | null;
 };
-export type GluvokWeighment = {
+type GluvokWeighment = {
   id: number;
   in_entry_id: number;
   out_entry_id: number;

@@ -12,7 +12,7 @@ import type { LetterKind } from "../letters/letters-step";
 
 export type AdminTaskId = "new-factory" | "add-centers" | "quote" | LetterKind;
 
-export interface AdminTask {
+interface AdminTask {
   id: AdminTaskId;
   title: string;
   icon: AppIcon;

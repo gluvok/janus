@@ -207,9 +207,9 @@ export function transform(gluvok: GluvokData, options: TransformOptions): Transf
     const common = {
       id: e.id,
       center_id: e.center_id,
-      vehicle_number: plateById.get(e.id) ?? e.vehicle_number,
+      vehicle_number: plateById.get(e.id)!,
       weight: Number(e.weight),
-      type: entryType.get(e.id) ?? "in",
+      type: entryType.get(e.id)!,
       images: rewriteImages(e),
       created_at: e.created_at,
       updated_at: e.updated_at,

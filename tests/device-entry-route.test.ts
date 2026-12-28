@@ -36,10 +36,18 @@ function postEntry(headers: Record<string, string>) {
 }
 
 const answer = (created: boolean) =>
-  vi.mocked(supabase.rpc).mockResolvedValue({
-    data: { entry_id: 901, type: "in", weighment_id: null, created },
-    error: null,
-  } as never);
+  vi.mocked(supabase.rpc).mockImplementation((fn) => {
+    if (fn === "automatic_entry_replay") {
+      return Promise.resolve({
+        data: created ? null : { entry_id: 901, type: "in", weighment_id: null, created: false },
+        error: null,
+      }) as never;
+    }
+    return Promise.resolve({
+      data: { entry_id: 901, type: "in", weighment_id: null, created },
+      error: null,
+    }) as never;
+  });
 
 const sent = () => send.mock.calls.map(([command]) => command);
 const uploads = () => sent().filter((command) => command instanceof PutObjectCommand);
@@ -67,8 +75,32 @@ test("a new reading is saved for the device's own center and keeps its photo", a
   expect(deletes()).toHaveLength(0);
 });
 
-test("a replayed reading removes only the photo it uploaded again", async () => {
+test("a replayed reading returns 200 without uploading or deleting photos", async () => {
   answer(false);
+
+  const res = await postEntry({ "idempotency-key": KEY });
+
+  expect(res.status).toBe(200);
+  expect(uploads()).toHaveLength(0);
+  expect(deletes()).toHaveLength(0);
+  expect(supabase.rpc).toHaveBeenCalledTimes(1);
+  expect(supabase.rpc).toHaveBeenCalledWith("automatic_entry_replay", {
+    p_idempotency_key: KEY,
+    p_center_id: 3,
+  });
+});
+
+test("a concurrent replay removes only the photo it uploaded again", async () => {
+  vi.mocked(supabase.rpc).mockImplementation(
+    (fn) =>
+      Promise.resolve({
+        data:
+          fn === "automatic_entry_replay"
+            ? null
+            : { entry_id: 901, type: "in", weighment_id: null, created: false },
+        error: null,
+      }) as never,
+  );
 
   const res = await postEntry({ "idempotency-key": KEY });
 

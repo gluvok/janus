@@ -39,11 +39,10 @@ const PAGES: NavItem[] = [
 ];
 
 /** Tables a vehicle number can be looked up in: the Operations pages. */
-const VEHICLE_TABLES = operationsNavItems.map((item) => ({
-  entity: item.url.slice(1) as "weighments" | "entries",
-  title: item.title,
-  icon: item.icon,
-}));
+const VEHICLE_TABLES = [
+  { entity: "weighments", title: "Weighments", icon: operationsNavItems[0].icon },
+  { entity: "entries", title: "Entries", icon: operationsNavItems[1].icon },
+] as const;
 
 /** Opens the command menu; Home shows it where table pages show their search. */
 export function CommandMenuTrigger() {

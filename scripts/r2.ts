@@ -18,7 +18,7 @@ const env = parseEnv(
 );
 
 /** Cloudflare R2 bucket for entry photos, reached through its S3-compatible API. */
-export const r2 = new S3Client({
+const r2 = new S3Client({
   region: "auto",
   endpoint: `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
   credentials: {
@@ -30,7 +30,7 @@ export const r2 = new S3Client({
 export const R2_BUCKET = env.R2_BUCKET;
 
 /** Public base URL of the bucket (its r2.dev address or custom domain), without a trailing slash. */
-export const R2_PUBLIC_URL = env.R2_PUBLIC_URL.replace(/\/$/, "");
+const R2_PUBLIC_URL = env.R2_PUBLIC_URL.replace(/\/$/, "");
 
 export function r2PublicUrl(key: string): string {
   return `${R2_PUBLIC_URL}/${key}`;

@@ -52,7 +52,7 @@ export function DataTableGrid<TData extends RowData>({
         // actions column would stay pinned.
         "@container min-h-0 overflow-auto scroll-smooth transition-opacity *:data-[slot=table-container]:overflow-visible",
         // Rows of the previous page can't be acted on, but the table still scrolls.
-        isRefreshing && "opacity-60 [&_tbody]:pointer-events-none",
+        isRefreshing && "[&_tbody]:pointer-events-none [&_tbody]:animate-table-refresh",
       )}
     >
       <Table className="min-w-full w-max">

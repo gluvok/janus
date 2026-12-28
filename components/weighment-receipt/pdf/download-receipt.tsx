@@ -112,10 +112,6 @@ export async function downloadWeighmentsBatchReceipt({
   weighments: ReceiptRecordIdentity[];
   mode: OperationalMode;
 }): Promise<void> {
-  if (weighments.length === 0) {
-    return;
-  }
-
   const slips = countOf(weighments.length, "weighment slip");
   return runPdfPrintJob({
     preparingDescription: `Preparing ${slips}…`,

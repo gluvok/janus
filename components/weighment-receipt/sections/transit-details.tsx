@@ -35,7 +35,7 @@ function ScaleLocationColumn({
           </span>
         </span>
       </div>
-      {creator && <CreatorAttribution creator={creator} withDivider />}
+      {creator && <CreatorAttribution creator={creator} />}
     </ReceiptColumn>
   );
 }

@@ -25,7 +25,7 @@ interface Reading {
   entered_by: Person | null;
 }
 
-export interface PublicChange {
+interface PublicChange {
   action: RecordChange["action"];
   entry_id: number;
   /** The weighment the entry was in before the change; null when it was unpaired. */
@@ -65,11 +65,11 @@ interface PublicWeighmentBody {
   out: Reading;
 }
 
-export interface PublicWeighment extends PublicWeighmentBody, Timestamps {
+interface PublicWeighment extends PublicWeighmentBody, Timestamps {
   changes: PublicChange[];
 }
 
-export interface PublicEntry extends Timestamps {
+interface PublicEntry extends Timestamps {
   id: number;
   mode: OperationalMode;
   type: Entry["type"];

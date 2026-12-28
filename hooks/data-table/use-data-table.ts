@@ -67,7 +67,7 @@ export function useDataTable<TData extends RowData>({
     });
 
   // The store drops a filter set back to "all", so any saved one is active.
-  const hasActiveFilters = Boolean(tableState.dateRange?.from) || Object.keys(filters).length > 0;
+  const hasActiveFilters = Boolean(fromIso) || Object.keys(filters).length > 0;
 
   useClampPage(pagination, freshCount, setPagination);
 

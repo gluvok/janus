@@ -118,7 +118,7 @@ export function QuoteView({
               <QuoteHeader quote={quote} number={number} issuedAt={issuedAt} />
             ) : (
               <div className="flex items-center justify-between">
-                <ReceiptBranding compact />
+                <ReceiptBranding size="compact" />
                 <span className="font-mono text-2xs font-semibold tabular-nums">{number}</span>
               </div>
             )}

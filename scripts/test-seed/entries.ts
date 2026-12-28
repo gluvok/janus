@@ -195,7 +195,7 @@ export async function seedEntries(
   ];
 
   const resolvedPhotoUrls = await uploadPhotos(photoTargets);
-  const images = (spec: EntrySpec) => spec.photoPaths.map((p) => resolvedPhotoUrls.get(p) ?? p);
+  const images = (spec: EntrySpec) => spec.photoPaths.map((p) => resolvedPhotoUrls.get(p)!);
 
   const { data: createdAuto, error: autoErr } = await supabase
     .from("automatic_entries")

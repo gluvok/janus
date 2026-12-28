@@ -16,11 +16,7 @@ function fileNameTimestamp(at: Date): string {
 }
 
 /** e.g. weighment-412-OD02AB1234-2026-12-15T10-48.pdf */
-export function receiptFileName(
-  kind: RecordKind,
-  record: ReceiptRecordIdentity,
-  at: Date = new Date(),
-): string {
+export function receiptFileName(kind: RecordKind, record: ReceiptRecordIdentity, at: Date): string {
   const plate = fileNamePart(record.vehicle_number);
   return [kind, record.id, plate, fileNameTimestamp(at)].filter(Boolean).join("-") + ".pdf";
 }
@@ -29,10 +25,7 @@ export function receiptFileName(
  * One file for several slips. Listing every plate would make the name unbounded, so it carries the
  * id range and the count instead, e.g. weighments-412-to-430-3-slips-2026-12-15T10-48.pdf.
  */
-export function batchReceiptFileName(
-  records: ReceiptRecordIdentity[],
-  at: Date = new Date(),
-): string {
+export function batchReceiptFileName(records: ReceiptRecordIdentity[], at: Date): string {
   if (records.length === 1) return receiptFileName("weighment", records[0], at);
   const ids = records.map((r) => r.id);
   const range = `${Math.min(...ids)}-to-${Math.max(...ids)}`;

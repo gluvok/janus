@@ -2,6 +2,7 @@ import type * as React from "react";
 import { Calendar01Icon } from "@hugeicons/core-free-icons";
 import { formatDateTime } from "@/lib/utils";
 import type { Factory } from "@/lib/schemas/factory";
+import { ReceiptBranding } from "./branding";
 import { ReceiptIcon } from "./section";
 
 interface ReceiptHeaderProps {
@@ -23,23 +24,7 @@ export function ReceiptHeader({
 }: ReceiptHeaderProps) {
   return (
     <div className="flex items-center justify-between gap-4">
-      <div className="flex items-center gap-2.5 min-w-0">
-        {/* oxlint-disable-next-line nextjs/no-img-element -- html2canvas captures plain DOM images; next/image's lazy, optimized output would not render into the PDF */}
-        <img
-          src="/logo.png"
-          alt="Mesto Logo"
-          crossOrigin="anonymous"
-          className="size-8 object-contain shrink-0"
-        />
-        <div className="flex flex-col min-w-0">
-          <span className="font-heading text-base font-bold leading-tight tracking-tight text-paper-ink wrap-break-word">
-            {factory.name}
-          </span>
-          <span className="font-heading text-2xs font-medium leading-tight text-paper-muted">
-            Mesto Automations
-          </span>
-        </div>
-      </div>
+      <ReceiptBranding factoryName={factory.name} size="header" />
 
       <div className="flex flex-col items-end text-right shrink-0 gap-1">
         <div className="flex items-center gap-2">

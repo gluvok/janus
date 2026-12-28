@@ -53,7 +53,7 @@ export function LettersStep({
         variant="outline"
         size="lg"
         onClick={() => editDetails(true)}
-        className="h-8 shrink-0 px-2.5 text-xs font-medium cursor-pointer"
+        className="shrink-0 text-xs cursor-pointer"
       >
         Edit details
       </Button>

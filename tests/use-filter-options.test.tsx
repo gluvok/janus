@@ -102,7 +102,7 @@ test("a list that isn't cached yet is left alone", () => {
   expect(client.getQueryData(queryKeys.filterOptions("users"))).toBeUndefined();
 });
 
-test("a page opened later shows the last lists at once and refreshes them quietly", async () => {
+test("a page opened later reuses fresh cached lists without refetching", async () => {
   const client = newQueryClient();
   const first = renderHookWithClient(() => useFilterOptions({ includeUsers: true }), client);
   await waitFor(() => expect(first.result.current.loading).toBe(false));
@@ -114,20 +114,18 @@ test("a page opened later shows the last lists at once and refreshes them quietl
   const second = renderHookWithClient(() => useFilterOptions({ includeUsers: true }), client);
 
   expect(second.result.current).toMatchObject({ loading: false, centers: CENTERS, users: USERS });
-  await waitFor(() =>
-    expect(second.result.current.centers).toEqual([{ id: 1, name: "South gate" }]),
-  );
-  expect(second.result.current.loading).toBe(false);
-  expect(requestsFor("centers")).toBe(2);
-  expect(requestsFor("users")).toBe(2);
+  expect(requestsFor("centers")).toBe(1);
+  expect(requestsFor("users")).toBe(1);
 });
 
-test("a failed re-fetch keeps the last lists and never shows loading", async () => {
+test("a stale list re-fetch that fails keeps the last lists and never shows loading", async () => {
   const client = newQueryClient();
   const first = renderHookWithClient(() => useFilterOptions({ includeUsers: true }), client);
   await waitFor(() => expect(first.result.current.loading).toBe(false));
   first.unmount();
 
+  await client.invalidateQueries({ queryKey: queryKeys.filterOptions("centers") });
+  await client.invalidateQueries({ queryKey: queryKeys.filterOptions("users") });
   get.mockRejectedValue(new Error("offline"));
   const second = renderHookWithClient(() => useFilterOptions({ includeUsers: true }), client);
 

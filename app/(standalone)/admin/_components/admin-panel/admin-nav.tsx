@@ -51,7 +51,7 @@ export function AdminNav({
 }) {
   return (
     <header className="sticky top-0 z-30 border-b border-border/80 bg-background/90 backdrop-blur-xs chrome-translucent">
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center lg:flex lg:h-14 lg:gap-6 lg:px-8">
+      <div className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center lg:flex lg:h-14 lg:gap-6 lg:px-8">
         <div className="flex h-12 shrink-0 items-center gap-2.5 px-4 sm:px-6 lg:h-auto lg:px-0">
           <BrandLogo size={28} priority className="size-7 rounded-md" />
           <div className="flex items-baseline gap-1.5 leading-none">
@@ -102,7 +102,7 @@ export function AdminNav({
             size="lg"
             disabled={!canLock}
             onClick={onLock}
-            className="h-8 gap-1.5 px-2.5 text-xs font-medium cursor-pointer"
+            className="gap-1.5 text-xs cursor-pointer"
           >
             <HugeiconsIcon
               icon={SquareLock02Icon}

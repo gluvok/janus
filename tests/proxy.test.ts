@@ -53,13 +53,11 @@ const signedOut = (path: string, token: string) =>
     }),
   );
 
-test("a signed-out page request goes to login and keeps where it was going", async () => {
-  const { token, storedHash } = await issueSessionToken();
+test("a signed page request passes through so the server render does the single session lookup", async () => {
+  const { token } = await issueSessionToken();
   const response = await signedOut("/entries?page=2", token);
-  expect(getRedirectUrl(response)).toBe("http://localhost/login?next=%2Fentries%3Fpage%3D2");
-  expect(lookedUpHashes).toEqual([storedHash]);
-  // The stale cookie is cleared so the next request doesn't look it up again.
-  expect(response.headers.get("set-cookie")).toMatch(/mesto_session=;/);
+  expect(response.status).toBe(200);
+  expect(lookedUpHashes).toEqual([]);
 });
 
 test("a made-up session cookie goes to login without a lookup", async () => {

@@ -26,6 +26,32 @@ export const POST = handleDeviceApiRoute(async (request: Request, center) => {
     images: getFormFiles(formData, "images"),
   });
 
+  // Short-circuit hardware retries before uploading images to R2; create_automatic_entry repeats
+  // this check under its lock for concurrent requests.
+  const { data: replayData, error: replayError } = await supabase.rpc("automatic_entry_replay", {
+    p_idempotency_key: idempotencyKey,
+    p_center_id: center.id,
+  });
+  if (replayError) {
+    rpcError(
+      replayError,
+      [["Idempotency key conflict", "Idempotency key conflict.", StatusCodes.CONFLICT]],
+      "[POST /api/entries/automatic] Replay check failed",
+    );
+  }
+  if (replayData) {
+    const { created: _, ...entry } = replayData as {
+      entry_id: number;
+      type: EntryType;
+      weighment_id: number | null;
+      created: boolean;
+    };
+    return NextResponse.json(
+      { data: entry, message: "Entry already recorded." },
+      { status: StatusCodes.OK },
+    );
+  }
+
   return withUploadedImages(center.factory_id, [images], async ([imageUrls]) => {
     const { data, error } = await supabase.rpc("create_automatic_entry", {
       p_center_id: center.id,

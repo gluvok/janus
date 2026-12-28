@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { StatusCodes } from "http-status-codes";
-import { SESSION_COOKIE_NAME, getSessionUser } from "@/lib/auth";
+import { SESSION_COOKIE_NAME, isSignedToken } from "@/lib/auth";
 import { toErrorResponse } from "@/lib/api/errors";
 import { sanitizeRedirectPath } from "@/lib/redirect";
 import { RateLimitError, anonymousLimiter, enforceRateLimit, getClientIp } from "@/lib/rate-limit";
@@ -84,27 +84,11 @@ async function route(request: NextRequest): Promise<NextResponse> {
     return sessionToken ? NextResponse.next() : handleUnauthenticatedRequest(request, undefined);
   }
 
-  let session = null;
-  if (sessionToken) {
-    try {
-      session = await getSessionUser(sessionToken);
-    } catch (err: unknown) {
-      // The session store could not be read. Keep the cookie: the session may be fine.
-      console.error("[proxy] Session lookup failed:", err);
-      return new NextResponse("Service temporarily unavailable. Please try again.", {
-        status: StatusCodes.SERVICE_UNAVAILABLE,
-        headers: { "Retry-After": "5" },
-      });
-    }
-  }
-
-  if (!session) {
+  // Page routes verify the DB session once inside the server render (React cache shares it
+  // across layout.tsx and (dashboard)/layout.tsx). Here, the HMAC signature turns away forged
+  // cookies without spending a second database lookup.
+  if (!sessionToken || !isSignedToken(sessionToken)) {
     return handleUnauthenticatedRequest(request, sessionToken);
-  }
-
-  if (pathname === "/login") {
-    const safeNext = sanitizeRedirectPath(request.nextUrl.searchParams.get("next"));
-    return NextResponse.redirect(new URL(safeNext, request.url));
   }
 
   return NextResponse.next();

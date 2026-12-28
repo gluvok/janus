@@ -36,7 +36,7 @@ function signToken(id: string): string {
  * Whether startSession issued `token`. Digests are compared so the comparison takes the same
  * time whatever was sent, and a token of any length or format is simply refused.
  */
-function isSignedToken(token: string): boolean {
+export function isSignedToken(token: string): boolean {
   const [id] = token.split(".", 1);
   return crypto.timingSafeEqual(
     Buffer.from(sha256Hex(token)),

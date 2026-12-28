@@ -95,7 +95,7 @@ async function main() {
     { factories, centers, users, entries, weighments },
     {
       gluvokImagePrefix: `${env.GLUVOK_SUPABASE_URL.replace(/\/$/, "")}/storage/v1/object/public/${GLUVOK_BUCKET}/`,
-      janusImageUrl: (path) => r2PublicUrl(path),
+      janusImageUrl: r2PublicUrl,
     },
   );
 

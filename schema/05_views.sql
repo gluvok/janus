@@ -267,26 +267,30 @@ SELECT
   u.role AS actor_role,
   l.created_at,
   e.vehicle_number,
-  (
-    SELECT to_jsonb(ev)
-    FROM public.automatic_entries_view ev
-    WHERE ev.id = l.entry_id
-  ) AS entry,
+  ev.j AS entry,
   l.new_weighment_id,
-  (
-    SELECT to_jsonb(wv)
-    FROM public.automatic_weighments_view wv
-    WHERE wv.id = l.weighment_id
-  ) AS weighment,
-  (
-    SELECT to_jsonb(wv)
-    FROM public.automatic_weighments_view wv
-    WHERE wv.id = l.new_weighment_id
-  ) AS new_weighment
+  wv.j AS weighment,
+  CASE WHEN l.new_weighment_id = l.weighment_id THEN wv.j ELSE nwv.j END AS new_weighment
 FROM public.automatic_changes l
 JOIN public.automatic_entries e ON e.id = l.entry_id
 JOIN public.centers c ON c.id = e.center_id
-JOIN public.users u ON u.id = l.actor_id;
+JOIN public.users u ON u.id = l.actor_id
+LEFT JOIN LATERAL (
+  SELECT to_jsonb(ev) AS j
+  FROM public.automatic_entries_view ev
+  WHERE ev.id = l.entry_id
+) ev ON true
+LEFT JOIN LATERAL (
+  SELECT to_jsonb(wv) AS j
+  FROM public.automatic_weighments_view wv
+  WHERE wv.id = l.weighment_id
+) wv ON true
+LEFT JOIN LATERAL (
+  SELECT to_jsonb(nwv) AS j
+  FROM public.automatic_weighments_view nwv
+  WHERE nwv.id = l.new_weighment_id
+    AND l.new_weighment_id IS DISTINCT FROM l.weighment_id
+) nwv ON true;
 
 -- Security invoker view exposing manual changes with center and actor details
 CREATE OR REPLACE VIEW manual_changes_view WITH (security_invoker = true) AS
@@ -308,26 +312,30 @@ SELECT
   u.role AS actor_role,
   l.created_at,
   e.vehicle_number,
-  (
-    SELECT to_jsonb(ev)
-    FROM public.manual_entries_view ev
-    WHERE ev.id = l.entry_id
-  ) AS entry,
+  ev.j AS entry,
   l.new_weighment_id,
-  (
-    SELECT to_jsonb(wv)
-    FROM public.manual_weighments_view wv
-    WHERE wv.id = l.weighment_id
-  ) AS weighment,
-  (
-    SELECT to_jsonb(wv)
-    FROM public.manual_weighments_view wv
-    WHERE wv.id = l.new_weighment_id
-  ) AS new_weighment
+  wv.j AS weighment,
+  CASE WHEN l.new_weighment_id = l.weighment_id THEN wv.j ELSE nwv.j END AS new_weighment
 FROM public.manual_changes l
 JOIN public.manual_entries e ON e.id = l.entry_id
 JOIN public.centers c ON c.id = e.center_id
-JOIN public.users u ON u.id = l.actor_id;
+JOIN public.users u ON u.id = l.actor_id
+LEFT JOIN LATERAL (
+  SELECT to_jsonb(ev) AS j
+  FROM public.manual_entries_view ev
+  WHERE ev.id = l.entry_id
+) ev ON true
+LEFT JOIN LATERAL (
+  SELECT to_jsonb(wv) AS j
+  FROM public.manual_weighments_view wv
+  WHERE wv.id = l.weighment_id
+) wv ON true
+LEFT JOIN LATERAL (
+  SELECT to_jsonb(nwv) AS j
+  FROM public.manual_weighments_view nwv
+  WHERE nwv.id = l.new_weighment_id
+    AND l.new_weighment_id IS DISTINCT FROM l.weighment_id
+) nwv ON true;
 
 -- Users with is_linked: true when another record references the user through an ON DELETE
 -- RESTRICT key (a manual entry they created, a change they made, or a support request), so

@@ -189,6 +189,20 @@
   }
 }
 
+@keyframes table-refresh-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}
+
+.animate-table-refresh {
+  animation: table-refresh-pulse 1.4s ease-in-out infinite;
+}
+
 /* People who asked for less motion get instant state changes: dialogs, popovers and panels
    still open and close, without sliding or zooming. Nothing loops except spinners, which fade
    instead of turning, so waiting never looks frozen. */
@@ -204,6 +218,11 @@
 
   .animate-spin {
     animation: busy-fade 2s ease-in-out infinite !important;
+  }
+
+  .animate-table-refresh {
+    animation: none !important;
+    opacity: 0.35;
   }
 }
 

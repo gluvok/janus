@@ -1,6 +1,6 @@
 import { createJSONStorage } from "zustand/middleware";
 
-export type BrowserStorageKind = "localStorage" | "sessionStorage";
+type BrowserStorageKind = "localStorage" | "sessionStorage";
 
 export function browserStorage<S>(kind: BrowserStorageKind = "localStorage") {
   return createJSONStorage<S>(() =>

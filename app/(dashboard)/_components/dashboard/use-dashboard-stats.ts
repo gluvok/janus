@@ -21,6 +21,7 @@ export function useDashboardStats(range: DayRange) {
       });
       return res.data.data;
     },
+    staleTime: 30_000,
     ...keepPreviousData,
   });
 }

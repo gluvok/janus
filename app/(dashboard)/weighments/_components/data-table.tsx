@@ -105,7 +105,7 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
         onChanged={dataTable.refresh}
       />
 
-      {canEditPlate && correctPlate.value && (
+      {canEditPlate && role && correctPlate.value && (
         <CorrectWeighmentPlateDialog
           open={correctPlate.open}
           onOpenChange={correctPlate.setOpen}

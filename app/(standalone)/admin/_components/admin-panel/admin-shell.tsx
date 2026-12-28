@@ -9,7 +9,6 @@ import { useRetainedDialog } from "@/hooks/use-retained-dialog";
 import type { AppIcon } from "@/lib/icons";
 import { queryKeys } from "@/lib/query-keys";
 import type { AddedCenters, CreatedFactory } from "@/lib/schemas/onboarding";
-import { cn } from "@/lib/utils";
 import { ReportUnsavedContext } from "../shared/unsaved-forms";
 import { LettersStep } from "../letters/letters-step";
 import { QuoteStep } from "../quote/quote-step";
@@ -54,12 +53,6 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
   const task = ADMIN_TASKS.find(({ id }) => id === taskId) ?? FIRST_TASK;
   const letterKind =
     taskId === "new-factory" || taskId === "add-centers" || taskId === "quote" ? null : taskId;
-  const taskWidth =
-    taskId === "new-factory" || taskId === "add-centers"
-      ? "max-w-2xl"
-      : taskId === "relieving" || taskId === "experience"
-        ? "max-w-4xl"
-        : "max-w-6xl";
 
   // A new view starts at its heading, for the eye and for screen readers.
   const startAtHeading = () => {
@@ -127,7 +120,7 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
         onLock={lock}
       />
       <main className="min-w-0 flex-1 px-4 pt-6 pb-10 sm:px-6 lg:px-8 lg:pt-8 **:scroll-mt-28 **:scroll-mb-24 lg:**:scroll-mt-20">
-        <div className={cn("mx-auto flex w-full flex-col gap-6", taskWidth)}>
+        <div className="flex w-full flex-col gap-6">
           <div className="flex flex-col gap-1">
             <h1
               ref={headingRef}

@@ -5,7 +5,7 @@ import { MAX_WEIGHT } from "../../lib/validation/weights.ts";
 
 export const INT32_MAX = 2_147_483_647;
 export const INT32_OVERFLOW = INT32_MAX + 1;
-export const isoNow = "2026-11-30T10:00:00.000Z";
+const isoNow = "2026-11-30T10:00:00.000Z";
 
 export const sampleFactory: Factory = {
   id: 7,

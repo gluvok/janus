@@ -19,7 +19,7 @@ export function formatLocalDay(day: Date): string {
 /** A chosen range always has a start day; clearing the picker goes back to today. */
 export type DayRange = { from: Date; to?: Date };
 
-export function todayRange(): DayRange {
+function todayRange(): DayRange {
   const today = new Date();
   return { from: today, to: today };
 }

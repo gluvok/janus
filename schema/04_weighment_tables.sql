@@ -17,10 +17,9 @@ CREATE TABLE automatic_entries (
     vehicle_number = 'NO_PLATE_DETECTED' OR length(trim(vehicle_number)) BETWEEN 8 AND 11
   )
 );
-CREATE INDEX idx_automatic_entries_center_created ON automatic_entries (center_id, created_at DESC);
+CREATE INDEX idx_automatic_entries_center_created ON automatic_entries (center_id, created_at DESC NULLS LAST, id DESC NULLS LAST) INCLUDE (type);
 CREATE INDEX idx_automatic_entries_vehicle_latest ON automatic_entries (vehicle_number, id DESC);
-CREATE INDEX idx_automatic_entries_type ON automatic_entries (type);
-CREATE INDEX idx_automatic_entries_created_at ON automatic_entries (created_at DESC);
+CREATE INDEX idx_automatic_entries_created_at ON automatic_entries (created_at DESC NULLS LAST, id DESC NULLS LAST);
 CREATE INDEX idx_automatic_entries_vehicle_trgm ON automatic_entries USING gin (vehicle_number gin_trgm_ops);
 
 -- Manual Entries table (raw operator-entered scale readings at centers)
@@ -36,11 +35,10 @@ CREATE TABLE manual_entries (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT chk_manual_entries_vehicle CHECK (length(trim(vehicle_number)) BETWEEN 8 AND 11)
 );
-CREATE INDEX idx_manual_entries_center_created ON manual_entries (center_id, created_at DESC);
+CREATE INDEX idx_manual_entries_center_created ON manual_entries (center_id, created_at DESC NULLS LAST, id DESC NULLS LAST) INCLUDE (type);
 CREATE INDEX idx_manual_entries_creator_id ON manual_entries (creator_id);
 CREATE INDEX idx_manual_entries_vehicle_latest ON manual_entries (vehicle_number, id DESC);
-CREATE INDEX idx_manual_entries_type ON manual_entries (type);
-CREATE INDEX idx_manual_entries_created_at ON manual_entries (created_at DESC);
+CREATE INDEX idx_manual_entries_created_at ON manual_entries (created_at DESC NULLS LAST, id DESC NULLS LAST);
 CREATE INDEX idx_manual_entries_vehicle_trgm ON manual_entries USING gin (vehicle_number gin_trgm_ops);
 
 -- Automatic Weighments table (pairs automatic in-entry and out-entry)
@@ -73,11 +71,10 @@ CREATE TABLE automatic_weighments (
 -- The UNIQUEs are on the active_* columns, so the FK columns need indexes of their own
 CREATE INDEX idx_automatic_weighments_in_entry_id ON automatic_weighments (in_entry_id);
 CREATE INDEX idx_automatic_weighments_out_entry_id ON automatic_weighments (out_entry_id);
-CREATE INDEX idx_automatic_weighments_created_at ON automatic_weighments (created_at DESC);
+CREATE INDEX idx_automatic_weighments_created_at ON automatic_weighments (created_at DESC NULLS LAST, id DESC NULLS LAST) INCLUDE (type, net, in_entry_id);
 CREATE INDEX idx_automatic_weighments_gross ON automatic_weighments (gross);
 CREATE INDEX idx_automatic_weighments_tare  ON automatic_weighments (tare);
 CREATE INDEX idx_automatic_weighments_net   ON automatic_weighments (net);
-CREATE INDEX idx_automatic_weighments_type  ON automatic_weighments (type);
 
 -- Manual Weighments table (pairs manual in-entry and out-entry)
 CREATE TABLE manual_weighments (
@@ -97,11 +94,10 @@ CREATE TABLE manual_weighments (
   -- Manual weighments are never split (there is no manual entry plate correction)
   CONSTRAINT chk_manual_weighments_not_split CHECK (type <> 'split'::weighment_type)
 );
-CREATE INDEX idx_manual_weighments_created_at ON manual_weighments (created_at DESC);
+CREATE INDEX idx_manual_weighments_created_at ON manual_weighments (created_at DESC NULLS LAST, id DESC NULLS LAST) INCLUDE (type, net, in_entry_id);
 CREATE INDEX idx_manual_weighments_gross ON manual_weighments (gross);
 CREATE INDEX idx_manual_weighments_tare  ON manual_weighments (tare);
 CREATE INDEX idx_manual_weighments_net   ON manual_weighments (net);
-CREATE INDEX idx_manual_weighments_type  ON manual_weighments (type);
 
 -- Automatic changes: one row per entry affected by a void, a plate correction or a split.
 -- Insert-only. weighment_id is the weighment the entry was in before the change and
@@ -135,13 +131,19 @@ CREATE TABLE automatic_changes (
   ),
   CONSTRAINT chk_automatic_changes_split CHECK (action <> 'split'::change_action OR weighment_id IS NOT NULL)
 );
-CREATE INDEX idx_automatic_changes_entry_id ON automatic_changes (entry_id);
+CREATE INDEX idx_automatic_changes_entry_id_id ON automatic_changes (entry_id, id);
+CREATE INDEX idx_automatic_changes_unpaired ON automatic_changes (entry_id, id)
+  WHERE weighment_id IS NULL AND new_weighment_id IS NULL;
 CREATE INDEX idx_automatic_changes_weighment_id ON automatic_changes (weighment_id)
   WHERE weighment_id IS NOT NULL;
+CREATE INDEX idx_automatic_changes_split_plate ON automatic_changes (weighment_id, id DESC)
+  WHERE weighment_id IS NOT NULL AND action = 'plate_correction';
 CREATE INDEX idx_automatic_changes_new_weighment_id ON automatic_changes (new_weighment_id)
   WHERE new_weighment_id IS NOT NULL;
 CREATE INDEX idx_automatic_changes_actor_id ON automatic_changes (actor_id);
-CREATE INDEX idx_automatic_changes_created_at ON automatic_changes (created_at DESC);
+CREATE INDEX idx_automatic_changes_created_at ON automatic_changes (created_at DESC NULLS LAST, id DESC NULLS LAST);
+CREATE INDEX idx_automatic_changes_search_trgm ON automatic_changes
+  USING gin (old_vehicle_number gin_trgm_ops, new_vehicle_number gin_trgm_ops, reason gin_trgm_ops);
 
 -- Manual changes: one row per entry affected by a void or plate correction. Insert-only, with
 -- the same weighment_id / new_weighment_id meaning as automatic_changes. Manual weighments are
@@ -171,4 +173,6 @@ CREATE INDEX idx_manual_changes_weighment_id ON manual_changes (weighment_id)
 CREATE INDEX idx_manual_changes_new_weighment_id ON manual_changes (new_weighment_id)
   WHERE new_weighment_id IS NOT NULL;
 CREATE INDEX idx_manual_changes_actor_id ON manual_changes (actor_id);
-CREATE INDEX idx_manual_changes_created_at ON manual_changes (created_at DESC);
+CREATE INDEX idx_manual_changes_created_at ON manual_changes (created_at DESC NULLS LAST, id DESC NULLS LAST);
+CREATE INDEX idx_manual_changes_search_trgm ON manual_changes
+  USING gin (old_vehicle_number gin_trgm_ops, new_vehicle_number gin_trgm_ops, reason gin_trgm_ops);

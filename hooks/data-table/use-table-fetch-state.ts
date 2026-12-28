@@ -12,8 +12,8 @@ const FALLBACK_ERROR = "An unexpected error occurred.";
  * and a failed refetch, asked for or automatic, keeps rows that are still right and reports the
  * failure in a toast.
  */
-export function useTableFetchState<TResult>(
-  query: UseQueryResult<TResult>,
+export function useTableFetchState(
+  query: UseQueryResult<unknown>,
   /** Identifies the page, search and filters the query is for. */
   paramsKey: string,
 ) {

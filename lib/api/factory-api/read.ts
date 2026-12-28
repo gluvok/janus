@@ -18,13 +18,21 @@ import {
 import { paramsSchema, singleValuedParams, type ListFilters, type Params } from "./params";
 import { toPublicEntry, toPublicWeighment } from "./serialize";
 
+const WEIGHMENT_SELECT_BASE =
+  "id, type, vehicle_number, gross, tare, net, in_entry_id, in_time, in_weight, in_center_id, in_center_name, in_images, out_entry_id, out_time, out_weight, out_center_id, out_center_name, out_images, changes, created_at, updated_at";
+
 /** One v1 list: the view it reads per mode, the filters it takes and how a row is shown. */
 export interface RecordList<TRow> extends ListFilters {
+  select: Record<OperationalMode, string>;
   toPublic: (row: TRow, mode: OperationalMode) => unknown;
 }
 
 export const weighmentsList: RecordList<Weighment> = {
   views: { automatic: "automatic_weighments_view", manual: "manual_weighments_view" },
+  select: {
+    automatic: WEIGHMENT_SELECT_BASE,
+    manual: `${WEIGHMENT_SELECT_BASE}, in_creator_name, in_creator_role, out_creator_name, out_creator_role`,
+  },
   idFilters: ["id", "in_center_id", "out_center_id"],
   types: WEIGHMENT_TYPES,
   toPublic: toPublicWeighment,
@@ -32,13 +40,14 @@ export const weighmentsList: RecordList<Weighment> = {
 
 export const entriesList: RecordList<Entry> = {
   views: { automatic: "automatic_entries_view", manual: "manual_entries_view" },
+  select: { automatic: "*", manual: "*" },
   idFilters: ["id", "center_id"],
   types: ENTRY_TYPES,
   toPublic: toPublicEntry,
 };
 
 function filteredQuery(
-  list: ListFilters,
+  list: Pick<RecordList<unknown>, "views" | "idFilters" | "types" | "select">,
   mode: OperationalMode,
   params: Params,
   factoryId: number,
@@ -47,7 +56,7 @@ function filteredQuery(
 ): TableQuery {
   let query: TableQuery = supabase
     .from(list.views[mode])
-    .select("*", { count: "exact", head })
+    .select((head ? "*" : list.select[mode]) as "*", { count: "exact", head })
     .eq("factory_id", factoryId);
 
   if (params.from) {
@@ -103,7 +112,7 @@ export async function readRecords<TRow>(
   }
   if (error) internalError(`[readRecords] ${list.views[mode]} query failed`, error);
 
-  const rows = (data ?? []) as unknown as TRow[];
+  const rows = (data ?? []) as TRow[];
   return NextResponse.json(
     formatPaginatedResponse(
       rows.map((row) => list.toPublic(row, mode)),

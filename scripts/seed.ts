@@ -1,5 +1,5 @@
 /**
- * Client onboarding seed script for GluVok, following the rules in schema.sql.
+ * Client onboarding seed script for Mesto, following the rules in schema.sql.
  * Provisions core infrastructure required to onboard a new client:
  * 1. A new Factory (with receipt_images_per_row constraint validation: 1-2, auto-generated API key)
  * 2. A new Admin user (dynamically numbered based on existing admins)
