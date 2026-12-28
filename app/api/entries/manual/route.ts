@@ -57,12 +57,11 @@ export const POST = handleApiRoute(async (request: Request, context: ApiContext)
       );
     }
 
-    const created = data as { entry_id: number; weighment_id: number | null };
+    const created = data as { entry_id: number };
     scheduleEntryCreatedEmail({
       factory: context.factory,
       mode: "manual",
       entryId: created.entry_id,
-      weighmentId: created.weighment_id,
     });
 
     return NextResponse.json(

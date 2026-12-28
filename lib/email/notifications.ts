@@ -100,7 +100,6 @@ export function scheduleEntryCreatedEmail(
   ) & {
     mode: OperationalMode;
     entryId: number;
-    weighmentId: number | null;
   },
 ): void {
   if (params.factory && !params.factory.email) return;
@@ -109,27 +108,30 @@ export function scheduleEntryCreatedEmail(
     const target = params.factory ?? (await fetchFactory(params.factoryId));
     if (!target?.email) return;
 
-    if (params.weighmentId !== null) {
-      const weighment = await fetchWeighment(params.mode, params.weighmentId);
-      if (!weighment) return;
-      const content = renderWeighmentSlipEmail({
+    const entry = await fetchEntry(params.mode, params.entryId);
+    if (!entry) return;
+
+    const entryContent = renderEntrySlipEmail({
+      factoryName: target.name,
+      mode: params.mode,
+      entry,
+    });
+    await sendEmail({ to: target.email, ...entryContent });
+
+    // Sequential send avoids bursting past Resend's 2 req/sec free-tier limit.
+    if (entry.weighment !== null) {
+      const weighmentContent = renderWeighmentSlipEmail({
         factoryName: target.name,
         mode: params.mode,
-        weighment,
+        weighment: entry.weighment,
         banner: {
           title: "Weighment linked",
           tone: "info",
-          lines: [`Triggered by ${params.mode} entry #${params.entryId}.`],
+          lines: [`Triggered by ${params.mode} entry #${entry.id}.`],
         },
       });
-      await sendEmail({ to: target.email, ...content });
-      return;
+      await sendEmail({ to: target.email, ...weighmentContent });
     }
-
-    const entry = await fetchEntry(params.mode, params.entryId);
-    if (!entry) return;
-    const content = renderEntrySlipEmail({ factoryName: target.name, mode: params.mode, entry });
-    await sendEmail({ to: target.email, ...content });
   });
 }
 

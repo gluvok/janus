@@ -83,7 +83,6 @@ export const POST = handleDeviceApiRoute(async (request: Request, center) => {
         factoryId: center.factory_id,
         mode: "automatic",
         entryId: entry.entry_id,
-        weighmentId: entry.weighment_id,
       });
     }
 

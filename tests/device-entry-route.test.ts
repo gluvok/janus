@@ -80,7 +80,6 @@ test("a new reading is saved for the device's own center and keeps its photo", a
     factoryId: 7,
     mode: "automatic",
     entryId: 901,
-    weighmentId: null,
   });
 });
 
