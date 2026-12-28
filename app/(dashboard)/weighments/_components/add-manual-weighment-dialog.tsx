@@ -34,7 +34,7 @@ export function AddManualWeighmentDialog({
       title="Add Manual Weighment"
       icon={appIcons.weighments}
       className="pb-3 sm:max-w-lg md:max-w-3xl"
-      description="Fill in both readings for the vehicle. Gross, tare, and net are calculated automatically."
+      description="Fill in both readings for the vehicle. Mesto calculates gross, tare, and net automatically."
     >
       <AddManualWeighmentForm onClose={() => onOpenChange(false)} {...formProps} />
     </FormDialogShell>
@@ -66,10 +66,12 @@ function AddManualWeighmentForm({
     resolver: zodResolver(createManualWeighmentSchema),
     defaultValues: INITIAL_VALUES,
   });
-  // In and out photos compress independently, so count the fields that are still busy.
-  const [compressingFields, setCompressingFields] = useState(0);
-  const trackCompressing = (isCompressing: boolean) =>
-    setCompressingFields((count) => count + (isCompressing ? 1 : -1));
+  // In and out photos compress independently; track each direction idempotently.
+  const [compressing, setCompressing] = useState<{ in: boolean; out: boolean }>({
+    in: false,
+    out: false,
+  });
+  const isCompressing = compressing.in || compressing.out;
 
   const onSubmit = async (values: CreateManualWeighmentInput) => {
     try {
@@ -87,7 +89,7 @@ function AddManualWeighmentForm({
     } catch (err: unknown) {
       reportFormServerError(setError, err, {
         title: "Failed to Add Manual Weighment",
-        fallback: "Failed to add manual weighment.",
+        fallback: "Couldn’t add the manual weighment. Check both readings and try again.",
       });
     }
   };
@@ -108,7 +110,11 @@ function AddManualWeighmentForm({
             direction={direction}
             control={control}
             disabled={isSubmitting}
-            onCompressingChange={trackCompressing}
+            onCompressingChange={(busy) =>
+              setCompressing((prev) =>
+                prev[direction] === busy ? prev : { ...prev, [direction]: busy },
+              )
+            }
           />
         ))}
       </div>
@@ -117,7 +123,9 @@ function AddManualWeighmentForm({
         control={control}
         onCancel={onClose}
         submitLabel="Add Weighment"
-        submitDisabled={compressingFields > 0}
+        busyLabel="Adding Weighment…"
+        submitDisabled={isCompressing}
+        requireDirty={false}
       />
     </form>
   );

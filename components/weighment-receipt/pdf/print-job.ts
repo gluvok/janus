@@ -1,5 +1,5 @@
 import { toast } from "@/components/ui/toast";
-import { getErrorMessage } from "@/lib/utils";
+import { getErrorMessage } from "@/lib/http";
 
 export async function runPdfPrintJob({
   documentName = "Slip",

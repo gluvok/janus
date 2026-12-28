@@ -17,7 +17,7 @@ import { useFactoryStore } from "@/stores/use-factory-store";
 import { NewApiKeyDialog } from "./new-api-key-dialog";
 
 /**
- * The factory's key for /api/v1. Only its digest is stored, so a lost key can't be shown again:
+ * The factory’s key for /api/v1. Only its digest is stored, so a lost key can’t be shown again:
  * an admin regenerates it, and the new key is shown once.
  */
 export function ApiKeySection({
@@ -51,7 +51,7 @@ export function ApiKeySection({
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="font-medium text-foreground">API Key</span>
           <span className="text-2xs text-muted-foreground">
-            For systems reading /api/v1. Lost it? Regenerate it.
+            For systems reading <code translate="no">/api/v1</code>. Regenerate if you’ve lost it.
           </span>
         </div>
         <Button
@@ -76,12 +76,13 @@ export function ApiKeySection({
         open={isConfirmOpen}
         onOpenChange={setIsConfirmOpen}
         title="Regenerate API Key"
-        description="A new key replaces the current one, and is shown only once."
+        description="A new key replaces the current one, and appears only once."
         icon={RefreshIcon}
-        confirmLabel="Regenerate"
-        errorTitle="Couldn't Regenerate Key"
+        confirmLabel="Regenerate API Key"
+        confirmBusyLabel="Regenerating…"
+        errorTitle="Couldn’t Regenerate Key"
         errorToastTitle="Regeneration Failed"
-        errorFallback="Failed to regenerate the API key."
+        errorFallback="Couldn’t regenerate the API key. Try again in a moment."
         onConfirm={regenerate}
       >
         <Callout
@@ -90,8 +91,8 @@ export function ApiKeySection({
           tone="warning"
           className="text-xs/relaxed"
         >
-          The current key stops working at once. Systems still sending it get 401 errors until they
-          are given the new key.
+          The current key stops working right away. Systems still sending it receive{" "}
+          <span translate="no">401</span> errors until you update them.
         </Callout>
       </ConfirmActionDialog>
 

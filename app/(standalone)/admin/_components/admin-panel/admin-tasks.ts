@@ -23,14 +23,14 @@ const letter = (id: LetterKind, title: string, icon: AppIcon, purpose: string): 
   id,
   title,
   icon,
-  description: `${purpose} It isn't saved, so keep the downloaded PDF.`,
+  description: `${purpose} It isn’t saved, so keep the downloaded PDF.`,
 });
 
 export const FIRST_TASK: AdminTask = {
   id: "new-factory",
-  title: "New factory",
+  title: "New Factory",
   icon: Factory01Icon,
-  description: "Creates the factory, its admin user and its centers.",
+  description: "Creates the factory, its admin user, and its centers.",
 };
 
 export const ADMIN_TASK_GROUPS: Array<{ label: string; tasks: AdminTask[] }> = [
@@ -40,7 +40,7 @@ export const ADMIN_TASK_GROUPS: Array<{ label: string; tasks: AdminTask[] }> = [
       FIRST_TASK,
       {
         id: "add-centers",
-        title: "Add centers",
+        title: "Add Centers",
         icon: PlusSignIcon,
         description: "Adds centers to an existing factory, numbered after its current ones.",
       },
@@ -53,7 +53,7 @@ export const ADMIN_TASK_GROUPS: Array<{ label: string; tasks: AdminTask[] }> = [
         id: "quote",
         title: "Quote",
         icon: Invoice01Icon,
-        description: "Makes a quotation. It isn't saved, so keep the downloaded PDF.",
+        description: "Makes a quotation. It isn’t saved, so keep the downloaded PDF.",
       },
     ],
   },

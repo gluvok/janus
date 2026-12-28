@@ -10,12 +10,21 @@ import {
 } from "date-fns";
 import type { DateRange } from "react-day-picker";
 
-/** How a single day of a range is written, e.g. "Mar 01, 2026". */
-export const DAY_FORMAT = "LLL dd, y";
+const RANGE_FORMATTER = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "2-digit",
+  year: "numeric",
+});
+
+/** Formats a single day or range using locale-aware separators and deduplicated year/month. */
+export function formatDayRange(from: Date, to?: Date): string {
+  if (!to || isSameDay(from, to)) return RANGE_FORMATTER.format(from);
+  return RANGE_FORMATTER.formatRange(from, to);
+}
 
 interface DatePreset {
   label: string;
-  getValue: () => { from: Date; to: Date };
+  getValue: (now?: Date) => { from: Date; to: Date };
 }
 
 export function normalizeDateRange(range: DateRange | undefined): DateRange | undefined {
@@ -26,53 +35,56 @@ export function normalizeDateRange(range: DateRange | undefined): DateRange | un
   };
 }
 
-const lastDays = (days: number) => () => {
-  const today = new Date();
-  return { from: subDays(today, days - 1), to: today };
-};
+const lastDays =
+  (days: number) =>
+  (now = new Date()) => ({
+    from: subDays(now, days - 1),
+    to: now,
+  });
 
 export const PRESETS: DatePreset[] = [
   { label: "Today", getValue: lastDays(1) },
   {
     label: "Yesterday",
-    getValue: () => {
-      const yesterday = subDays(new Date(), 1);
+    getValue: (now = new Date()) => {
+      const yesterday = subDays(now, 1);
       return { from: yesterday, to: yesterday };
     },
   },
-  { label: "Last 7 days", getValue: lastDays(7) },
-  { label: "Last 30 days", getValue: lastDays(30) },
-  { label: "Last 90 days", getValue: lastDays(90) },
+  { label: "Last 7 Days", getValue: lastDays(7) },
+  { label: "Last 30 Days", getValue: lastDays(30) },
+  { label: "Last 90 Days", getValue: lastDays(90) },
   {
-    label: "This month",
-    getValue: () => {
-      const today = new Date();
-      return { from: startOfMonth(today), to: endOfMonth(today) };
-    },
+    label: "This Month",
+    getValue: (now = new Date()) => ({ from: startOfMonth(now), to: endOfMonth(now) }),
   },
   {
-    label: "Last month",
-    getValue: () => {
-      const prevMonth = subMonths(new Date(), 1);
+    label: "Last Month",
+    getValue: (now = new Date()) => {
+      const prevMonth = subMonths(now, 1);
       return { from: startOfMonth(prevMonth), to: endOfMonth(prevMonth) };
     },
   },
   {
-    label: "Last 3 months",
-    getValue: () => {
-      const today = new Date();
-      return { from: addDays(subMonths(today, 3), 1), to: today };
-    },
+    label: "Last 3 Months",
+    getValue: (now = new Date()) => ({ from: addDays(subMonths(now, 3), 1), to: now }),
   },
 ];
 
-export function isPresetSelected(preset: DatePreset, current: DateRange | undefined): boolean {
+export function isPresetSelected(
+  preset: DatePreset,
+  current: DateRange | undefined,
+  now = new Date(),
+): boolean {
   if (!current?.from) return false;
-  const p = preset.getValue();
+  const p = preset.getValue(now);
   return isSameDay(current.from, p.from) && isSameDay(current.to ?? current.from, p.to);
 }
 
 /** The preset a range matches, if any, so the trigger can name it. */
-export function findPreset(current: DateRange | undefined): DatePreset | undefined {
-  return PRESETS.find((preset) => isPresetSelected(preset, current));
+export function findPreset(
+  current: DateRange | undefined,
+  now = new Date(),
+): DatePreset | undefined {
+  return PRESETS.find((preset) => isPresetSelected(preset, current, now));
 }

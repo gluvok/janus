@@ -25,9 +25,10 @@ export const useShellDialogStore = create<ShellDialogState>()((set) => ({
   setSystemDialog: (systemDialog) =>
     set((state) => ({
       systemDialog,
-      openedSystemDialogs: systemDialog
-        ? { ...state.openedSystemDialogs, [systemDialog.url]: true }
-        : state.openedSystemDialogs,
+      openedSystemDialogs:
+        systemDialog && !state.openedSystemDialogs[systemDialog.url]
+          ? { ...state.openedSystemDialogs, [systemDialog.url]: true }
+          : state.openedSystemDialogs,
     })),
   commandOpen: false,
   setCommandOpen: (commandOpen) => set({ commandOpen }),

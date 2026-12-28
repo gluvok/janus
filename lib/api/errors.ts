@@ -31,13 +31,34 @@ export function internalError(context: string, cause: unknown): never {
  * A failure a database function raises on purpose: text its message contains, and what the
  * client is told instead.
  */
-export type RpcErrorRule = readonly [match: string, message: string, status: StatusCodes];
+type RpcErrorRule = readonly [match: string, message: string, status: StatusCodes];
+
+const EMAIL_UNIQUE_INDEX = "idx_factories_email_unique";
+
+export const CENTER_NOT_FOUND_RULE: RpcErrorRule = [
+  "Center not found",
+  "Center not found. Refresh and pick another center.",
+  StatusCodes.BAD_REQUEST,
+];
 
 export const recordNotFoundRule = (label: "Entry" | "Weighment"): RpcErrorRule => [
   `${label} not found`,
-  `${label} not found.`,
+  `${label} not found. Refresh and try again.`,
   StatusCodes.NOT_FOUND,
 ];
+
+export function hasErrorCode(err: unknown): err is { code?: string; message?: string } {
+  return typeof err === "object" && err !== null;
+}
+
+export function throwIfFactoryEmailTaken(err: { code?: string; message?: string }): void {
+  if (err.code === PG_UNIQUE_VIOLATION && err.message?.includes(EMAIL_UNIQUE_INDEX)) {
+    throw new ServiceError(
+      "That email is already used by another factory. Enter a different email.",
+      StatusCodes.CONFLICT,
+    );
+  }
+}
 
 export const CONCURRENT_CHANGE_RULE: RpcErrorRule = [
   "Record was changed by another request",

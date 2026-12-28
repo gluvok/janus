@@ -20,9 +20,10 @@ interface NavGroupProps {
   label: string;
   items: NavItem[];
   className?: string;
+  onPreloadItem?: (url: string) => void;
 }
 
-export function NavGroup({ label, items, className }: NavGroupProps) {
+export function NavGroup({ label, items, className, onPreloadItem }: NavGroupProps) {
   const pathname = usePathname();
   const closeMobileSidebar = useCloseMobileSidebar();
 
@@ -45,6 +46,8 @@ export function NavGroup({ label, items, className }: NavGroupProps) {
                     closeMobileSidebar();
                     if (isAction) openSystemDialog(item.url);
                   }}
+                  onPointerEnter={onPreloadItem ? () => onPreloadItem(item.url) : undefined}
+                  onFocus={onPreloadItem ? () => onPreloadItem(item.url) : undefined}
                   {...(!isAction && {
                     render: <Link href={item.url} aria-current={isActive ? "page" : undefined} />,
                   })}
@@ -52,7 +55,7 @@ export function NavGroup({ label, items, className }: NavGroupProps) {
                   tooltip={item.title}
                   className={cn(
                     isActive &&
-                      "bg-primary/10 text-primary font-semibold hover:bg-primary/10 hover:text-primary dark:bg-primary/15 dark:text-primary [&>svg]:text-primary",
+                      "bg-primary/10 text-primary font-semibold hover:bg-primary/15 hover:text-primary dark:bg-primary/15 dark:text-primary dark:hover:bg-primary/20 [&>svg]:text-primary",
                   )}
                 >
                   <HugeiconsIcon icon={item.icon} aria-hidden="true" />

@@ -66,8 +66,10 @@ export function DataTableCriteriaBar({
 
   // The library's own messages read out raw column ids.
   const titleOf = (id: UniqueIdentifier) => getColumnMeta(String(id)).title;
-  const positionOf = (id: UniqueIdentifier) =>
-    `position ${sorting.findIndex((s) => s.id === id) + 1} of ${sorting.length}`;
+  const positionOf = (id: UniqueIdentifier) => {
+    const index = sorting.findIndex((s) => s.id === id);
+    return index === -1 ? "unknown position" : `position ${index + 1} of ${sorting.length}`;
+  };
   const announcements: Announcements = {
     onDragStart: ({ active }) => `Picked up ${titleOf(active.id)}, ${positionOf(active.id)}.`,
     onDragOver: ({ active, over }) =>
@@ -111,7 +113,7 @@ export function DataTableCriteriaBar({
           })}
         </SortableContext>
 
-        <DataTableClearButton label="Clear sorts" onClick={() => onSortingChange([])} />
+        <DataTableClearButton label="Clear Sorts" onClick={() => onSortingChange([])} />
 
         <DragOverlay>
           {activeSortRule && activeMeta ? (

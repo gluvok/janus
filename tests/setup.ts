@@ -17,6 +17,7 @@ if (typeof document !== "undefined") {
     unobserve() {}
     disconnect() {}
   };
+  Element.prototype.scrollIntoView ??= () => {};
 
   const { cleanup } = await import("@testing-library/react");
   afterEach(cleanup);

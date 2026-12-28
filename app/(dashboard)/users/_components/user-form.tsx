@@ -20,6 +20,8 @@ interface UserFormProps<TInput extends FieldValues, TOutput> {
   onSubmit: SubmitHandler<TOutput>;
   onCancel: () => void;
   submitLabel: string;
+  busyLabel?: string;
+  requireDirty?: boolean;
   children: React.ReactNode;
 }
 
@@ -29,6 +31,8 @@ export function UserForm<TInput extends FieldValues, TOutput>({
   onSubmit,
   onCancel,
   submitLabel,
+  busyLabel,
+  requireDirty = true,
   children,
 }: UserFormProps<TInput, TOutput>) {
   return (
@@ -43,48 +47,57 @@ export function UserForm<TInput extends FieldValues, TOutput>({
 
         {children}
 
-        <DialogActionFooter onCancel={onCancel} submitLabel={submitLabel} />
+        <DialogActionFooter
+          onCancel={onCancel}
+          submitLabel={submitLabel}
+          busyLabel={busyLabel}
+          requireDirty={requireDirty}
+        />
       </form>
     </FormProvider>
   );
 }
 
-/**
- * Name, role, username and password fields shared by the create and edit dialogs. A new user
- * needs a password; when editing, it sits behind a switch, since most edits leave it alone.
- */
-export function UserFormFields({ isPasswordRequired }: { isPasswordRequired: boolean }) {
+function UserIdentityFields() {
+  return (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <FullNameField placeholder="e.g. Alex Morgan…" description="Staff full name." />
+      <UsernameField
+        placeholder="e.g. alex_operator…"
+        description="Unique lowercase login handle."
+      />
+    </div>
+  );
+}
+
+/** Name, username, role, and password fields for creating a new staff user. */
+export function CreateUserFields() {
+  return (
+    <>
+      <UserIdentityFields />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <SystemRoleSelect />
+        <PasswordField />
+      </div>
+    </>
+  );
+}
+
+/** Name, username, role, and optional password-change switch for editing a staff user. */
+export function EditUserFields() {
   const [changePassword, setChangePassword] = useState(false);
 
   return (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <FullNameField placeholder="e.g. Alex Morgan…" description="Staff full name." />
-        <UsernameField
-          placeholder="e.g. alex_operator…"
-          description="Unique lowercase login handle."
-        />
-      </div>
-
-      {/* Role pairs with the password when creating; when editing, the password sits behind
-          the switch below, so Role takes the full row rather than leaving half of it empty. */}
-      {isPasswordRequired ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <SystemRoleSelect />
-          <PasswordField />
-        </div>
-      ) : (
-        <>
-          <SystemRoleSelect />
-          <PasswordChangeSection
-            open={changePassword}
-            onOpenChange={setChangePassword}
-            description="Set a new password for this user."
-          >
-            {changePassword && <PasswordField label="New Password" />}
-          </PasswordChangeSection>
-        </>
-      )}
+      <UserIdentityFields />
+      <SystemRoleSelect />
+      <PasswordChangeSection
+        open={changePassword}
+        onOpenChange={setChangePassword}
+        description="Set a new password for this user."
+      >
+        {changePassword ? <PasswordField label="New Password" /> : null}
+      </PasswordChangeSection>
     </>
   );
 }

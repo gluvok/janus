@@ -27,7 +27,7 @@ export function downloadDocument({
     documentName: title,
     preparingDescription: `Preparing ${name} ${number}…`,
     readyDescription: `${title} ${number} saved to your downloads.`,
-    errorFallback: `Failed to prepare the ${name}.`,
+    errorFallback: `Couldn’t prepare the ${name}. Try again in a moment.`,
     render: () => generateReceiptPdf(render({ number, issuedAt }), `${fileName}.pdf`, title),
   });
 }

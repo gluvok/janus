@@ -14,7 +14,7 @@ import type { Direction } from "@/lib/schemas/weighments/sides";
 /** The colour family a badge, filter or card takes for a value. */
 export type Tone = "primary" | "terracotta" | "slate" | "muted" | "warning" | "secondary";
 
-export interface TypeMeta {
+interface TypeMeta {
   label: string;
   icon: AppIcon;
   tone: Tone;

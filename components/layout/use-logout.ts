@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { toast } from "@/components/ui/toast";
-import { http } from "@/lib/http";
-import { getErrorMessage } from "@/lib/utils";
+import { getErrorMessage, http } from "@/lib/http";
 import { setSession } from "@/stores/session";
 
 export function useLogout() {
@@ -28,8 +27,8 @@ export function useLogout() {
       toast.close(toastId);
       toast.add({
         type: "error",
-        title: "Couldn't Sign You Out",
-        description: getErrorMessage(err, "Please try again."),
+        title: "Couldn’t Sign You Out",
+        description: getErrorMessage(err, "Check your connection and try again."),
       });
       setIsLoggingOut(false);
     }

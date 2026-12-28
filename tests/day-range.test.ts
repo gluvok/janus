@@ -35,8 +35,8 @@ test("saved days become a range in order, and no days mean today", () => {
 
 test("a range that crosses a year names both years", () => {
   const jan3 = new Date(2026, 0, 3);
-  expect(describeRange({ from: new Date(2025, 11, 28), to: jan3 })).toBe(
-    "28 Dec 2025 to 3 Jan 2026",
+  expect(describeRange({ from: new Date(2025, 11, 28), to: jan3 })).toMatch(
+    /Dec 28, 2025.*Jan 3, 2026/,
   );
-  expect(describeRange({ from: new Date(2026, 0, 1), to: jan3 })).toBe("1 Jan to 3 Jan 2026");
+  expect(describeRange({ from: new Date(2026, 0, 1), to: jan3 })).toMatch(/Jan 1.*3, 2026/);
 });

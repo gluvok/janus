@@ -129,7 +129,7 @@ describe.each(DIALOGS)("$name", ({ dialog, values, submitLabel }) => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  test("stays open when the save fails, and can be closed again", async () => {
+  test("stays open when the save fails, and asks before discarding unsaved edits on close", async () => {
     await submit();
     await pressEscape();
 
@@ -137,6 +137,10 @@ describe.each(DIALOGS)("$name", ({ dialog, values, submitLabel }) => {
     expect(screen.getByRole("dialog").textContent).toContain("Server is down.");
 
     await pressEscape();
+    const discard = await screen.findByRole("dialog", { name: "Discard Unsaved Changes?" });
+    await act(async () =>
+      fireEvent.click(within(discard).getByRole("button", { name: "Discard Changes" })),
+    );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 });

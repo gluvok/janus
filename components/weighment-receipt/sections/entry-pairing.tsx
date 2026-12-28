@@ -23,7 +23,7 @@ export function EntryReceiptPairing({ entry }: { entry: Entry }) {
       <div className="py-1.5 text-2xs text-paper-muted">
         {entry.vehicle_number === NO_PLATE_DETECTED
           ? "Not paired. A valid vehicle plate is needed before this entry can join a weighment."
-          : "Not paired yet. It joins a weighment when the vehicle's next reading arrives."}
+          : "Not paired yet. It joins a weighment when the vehicle’s next reading arrives."}
       </div>
     );
   }
@@ -38,7 +38,7 @@ export function EntryReceiptPairing({ entry }: { entry: Entry }) {
         <ReceiptColumn position="first">
           <ReceiptFieldLabel icon={appIcons.weighments}>Weighment</ReceiptFieldLabel>
           <div className="flex items-center gap-2">
-            <span className="font-mono text-base font-bold leading-snug text-paper-ink tabular-nums">
+            <span className="font-mono text-base font-bold leading-snug text-paper-ink">
               #{weighment.id}
             </span>
             <ReceiptDirectionBadge type={weighment.type} />
@@ -49,17 +49,20 @@ export function EntryReceiptPairing({ entry }: { entry: Entry }) {
           <ReceiptFieldLabel icon={pairedMeta.icon} color={DIRECTION_HEX[pairedDirection]}>
             Paired {pairedMeta.label} Entry
           </ReceiptFieldLabel>
-          <span className="flex items-baseline gap-1.5 font-mono text-xs font-bold text-paper-ink tabular-nums">
+          <span className="flex items-baseline gap-1.5 font-mono text-xs font-bold text-paper-ink">
             #{paired.entryId}
-            <span className="font-semibold text-paper-muted">{formatNumber(paired.weight)} kg</span>
+            <span className="font-semibold text-paper-muted">
+              {formatNumber(paired.weight)}
+              {"\u00A0"}kg
+            </span>
           </span>
           <span className="flex items-center gap-1 text-2xs text-paper-muted min-w-0">
             <ReceiptIcon icon={Building02Icon} />
-            <span className="truncate tabular-nums">
-              #{paired.center.id} {paired.center.name}
+            <span className="truncate">
+              <span className="font-mono">#{paired.center.id}</span> {paired.center.name}
             </span>
           </span>
-          <span className="flex items-center gap-1 font-mono text-2xs text-paper-muted tabular-nums">
+          <span className="flex items-center gap-1 font-mono text-2xs text-paper-muted">
             <ReceiptIcon icon={Clock01Icon} />
             {formatDateTime(paired.time)}
           </span>

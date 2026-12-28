@@ -9,7 +9,7 @@ function getResend(): Resend {
   return client;
 }
 
-export interface SendEmailInput {
+interface SendEmailInput {
   to: string | string[];
   subject: string;
   html: string;

@@ -11,25 +11,38 @@ import type { UpdateMeInput } from "@/lib/schemas/users";
  * needed: with a new password, or when the username has changed.
  */
 export function AccountPasswordFields({ currentUsername }: { currentUsername: string }) {
-  const { control, resetField } = useFormContext<UpdateMeInput>();
+  const { control, resetField, subscribe } = useFormContext<UpdateMeInput>();
   const [open, setOpen] = useState(false);
   const usernameChanged = useWatch({ control, name: "username" }) !== currentUsername;
   const showCurrentPassword = open || usernameChanged;
 
-  // A hidden current password would still be validated, and the schema rejects one with
-  // nothing to confirm, so it is cleared as soon as it is no longer shown.
-  useEffect(() => {
-    if (!showCurrentPassword) resetField("currentPassword");
-  }, [showCurrentPassword, resetField]);
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (!next && !usernameChanged) resetField("currentPassword");
+  };
+
+  useEffect(
+    () =>
+      subscribe({
+        formState: { values: true },
+        callback: ({ name, values }) => {
+          if (name !== "username" || open) return;
+          if (values.username === currentUsername && values.currentPassword) {
+            resetField("currentPassword");
+          }
+        },
+      }),
+    [currentUsername, open, resetField, subscribe],
+  );
 
   return (
     <PasswordChangeSection
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={handleOpenChange}
       description="Set a new password for your account."
     >
-      {open && <PasswordField label="New Password" />}
-      {showCurrentPassword && (
+      {open ? <PasswordField label="New Password" /> : null}
+      {showCurrentPassword ? (
         <CurrentPasswordField
           description={
             open
@@ -37,7 +50,7 @@ export function AccountPasswordFields({ currentUsername }: { currentUsername: st
               : "Confirm with your current password to change your username."
           }
         />
-      )}
+      ) : null}
     </PasswordChangeSection>
   );
 }

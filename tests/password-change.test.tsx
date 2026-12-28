@@ -1,9 +1,25 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
-import { expect, test } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { AccountPasswordFields } from "@/components/layout/dialogs/account/account-password-fields";
-import { UserFormFields } from "@/app/(dashboard)/users/_components/user-form";
+import { CreateUserFields, EditUserFields } from "@/app/(dashboard)/users/_components/user-form";
+
+beforeEach(() => {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({
+      matches: query === "(pointer: fine)",
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  );
+});
 
 function AccountHarness() {
   const form = useForm({
@@ -19,13 +35,24 @@ function AccountHarness() {
   );
 }
 
-function StaffHarness({ isPasswordRequired }: { isPasswordRequired: boolean }) {
+function CreateStaffHarness() {
   const form = useForm({
     defaultValues: { name: "Op", role: "manager", username: "manager1", password: "" },
   });
   return (
     <FormProvider {...form}>
-      <UserFormFields isPasswordRequired={isPasswordRequired} />
+      <CreateUserFields />
+    </FormProvider>
+  );
+}
+
+function EditStaffHarness() {
+  const form = useForm({
+    defaultValues: { name: "Op", role: "manager", username: "manager1", password: "" },
+  });
+  return (
+    <FormProvider {...form}>
+      <EditUserFields />
     </FormProvider>
   );
 }
@@ -59,7 +86,7 @@ test("turning the switch off hides the passwords and clears what was typed", asy
 
   expect(newPassword()).toBeNull();
   expect(currentPassword()).toBeNull();
-  const values = JSON.parse(screen.getByLabelText("Form values").textContent!);
+  const values = JSON.parse(screen.getByLabelText("Form values").textContent ?? "{}");
   expect(values.password).toBe("");
   expect(values.currentPassword).toBe("");
 });
@@ -77,7 +104,7 @@ test("a changed username asks for the current password, and reverting it hides i
 });
 
 test("editing a staff user hides the new password behind the switch", async () => {
-  render(<StaffHarness isPasswordRequired={false} />);
+  render(<EditStaffHarness />);
   expect(newPassword()).toBeNull();
 
   await act(async () => fireEvent.click(passwordSwitch()));
@@ -86,7 +113,7 @@ test("editing a staff user hides the new password behind the switch", async () =
 });
 
 test("creating a staff user shows the password with no switch", () => {
-  render(<StaffHarness isPasswordRequired />);
+  render(<CreateStaffHarness />);
   expect(screen.queryByRole("switch")).toBeNull();
   expect(screen.getByLabelText(/^password/i)).not.toBeNull();
 });

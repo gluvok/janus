@@ -4,7 +4,7 @@ import { RoleTable } from "../role-table";
 
 export const rolesSection: GuidebookSection = {
   id: "roles",
-  title: "What each role can do",
+  title: "What Each Role Can Do",
   icon: UserGroupIcon,
   content: <RoleTable />,
 };

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import * as z from "zod";
 import { handleApiRoute, internalError, parseInput } from "@/lib/api";
+import { singleValuedParams } from "@/lib/api/factory-api/params";
 import { dashboardReadLimiter } from "@/lib/rate-limit";
 import { supabase } from "@/lib/supabase";
 import type { DashboardStats } from "@/lib/schemas/dashboard";
@@ -14,17 +15,26 @@ const statsQuerySchema = z
     from: z.iso.datetime({ offset: true, error: "Invalid start of range." }),
     to: z.iso.datetime({ offset: true, error: "Invalid end of range." }),
   })
-  .refine((v) => new Date(v.from) <= new Date(v.to), {
-    error: "Start of range must be before the end.",
-    path: ["to"],
-  })
-  .refine((v) => new Date(v.to).getTime() - new Date(v.from).getTime() <= MAX_DASHBOARD_RANGE_MS, {
-    error: "Date range cannot exceed 366 days.",
-    path: ["to"],
+  .superRefine((v, ctx) => {
+    const startMs = Date.parse(v.from);
+    const endMs = Date.parse(v.to);
+    if (startMs > endMs) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["to"],
+        message: "Start of range must be before the end.",
+      });
+    } else if (endMs - startMs > MAX_DASHBOARD_RANGE_MS) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["to"],
+        message: "Date range cannot exceed 366 days.",
+      });
+    }
   });
 
 export const GET = handleApiRoute(async (request, context) => {
-  const params = Object.fromEntries(new URL(request.url).searchParams);
+  const params = singleValuedParams(new URL(request.url).searchParams);
   const { from, to } = parseInput(statsQuerySchema, params);
   const { data, error } = await supabase.rpc("get_dashboard_stats", {
     p_factory_id: context.factory.id,

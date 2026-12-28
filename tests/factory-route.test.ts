@@ -67,5 +67,7 @@ test("PATCH /api/factories returns 409 when email belongs to another factory", a
   const res = await patchFactory({ email: "taken@example.com" });
 
   expect(res.status).toBe(409);
-  expect((await res.json()).error).toBe("That email address is already used by another factory.");
+  expect((await res.json()).error).toBe(
+    "That email is already used by another factory. Enter a different email.",
+  );
 });

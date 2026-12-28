@@ -7,12 +7,13 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import type { AppIcon } from "@/lib/icons";
 import { cn } from "@/lib/utils";
-import { useReportSubmitting } from "./form-dialog-root";
+import { useReportSubmitting, useRequestClose } from "./form-dialog-root";
 
 interface DialogSubmitButtonsProps {
   onCancel: () => void;
   isSubmitting: boolean;
   submitLabel: string;
+  busyLabel?: string;
   submitIcon: AppIcon;
   submitIconClassName?: string;
   variant?: "default" | "destructive";
@@ -27,6 +28,7 @@ export function DialogSubmitButtons({
   onCancel,
   isSubmitting,
   submitLabel,
+  busyLabel,
   submitIcon,
   submitIconClassName,
   variant = "default",
@@ -34,6 +36,8 @@ export function DialogSubmitButtons({
   submitDisabled = false,
 }: DialogSubmitButtonsProps) {
   useReportSubmitting(isSubmitting);
+  const requestClose = useRequestClose();
+  const handleCancel = onSubmit || !requestClose ? onCancel : () => requestClose(onCancel);
 
   return (
     <>
@@ -41,7 +45,7 @@ export function DialogSubmitButtons({
         type="button"
         variant="outline"
         size="sm"
-        onClick={onCancel}
+        onClick={handleCancel}
         disabled={isSubmitting}
         className="h-8 text-xs"
       >
@@ -62,7 +66,13 @@ export function DialogSubmitButtons({
         className="h-8 gap-1.5 text-xs"
       >
         {isSubmitting ? (
-          <Spinner className="size-3.5" data-icon="inline-start" />
+          <Spinner
+            className="size-3.5"
+            data-icon="inline-start"
+            aria-hidden="true"
+            role={undefined}
+            aria-label={undefined}
+          />
         ) : (
           <HugeiconsIcon
             icon={submitIcon}
@@ -71,7 +81,7 @@ export function DialogSubmitButtons({
             aria-hidden="true"
           />
         )}
-        <span>{submitLabel}</span>
+        <span>{isSubmitting ? (busyLabel ?? submitLabel) : submitLabel}</span>
       </Button>
     </>
   );

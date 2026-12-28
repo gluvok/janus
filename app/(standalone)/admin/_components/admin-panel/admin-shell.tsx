@@ -2,12 +2,7 @@
 
 import { Activity, useEffect, useRef, useState } from "react";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
-import { useQueryClient } from "@tanstack/react-query";
-import { Delete02Icon, SquareLock02Icon } from "@hugeicons/core-free-icons";
 import { ConfirmActionDialog } from "@/components/dialogs/confirm-action-dialog";
-import { useRetainedDialog } from "@/hooks/use-retained-dialog";
-import type { AppIcon } from "@/lib/icons";
-import { queryKeys } from "@/lib/query-keys";
 import type { AddedCenters, CreatedFactory } from "@/lib/schemas/onboarding";
 import { cn } from "@/lib/utils";
 import { useLetterheadStore } from "@/stores/use-letterhead-store";
@@ -19,26 +14,13 @@ import { AdminNav } from "./admin-nav";
 import { ADMIN_TASK_IDS, ADMIN_TASKS, FIRST_TASK } from "./admin-tasks";
 import { CreateFactoryStep } from "./create-factory-step";
 import { CreatedStep } from "./created-step";
+import { useAdminDiscard } from "./use-admin-discard";
 import { useIsAdminCreating } from "./use-admin-create";
 import { useOneTimeResult } from "./use-one-time-result";
-
-/** An action that drops something that can't be brought back. */
-interface Discard {
-  title: string;
-  /** What is lost. */
-  description: string;
-  label: string;
-  icon: AppIcon;
-  run: () => void;
-}
-
-/** A new factory's admin password goes with its keys. */
-const keysLost = (hasPassword: boolean) =>
-  `The new API keys ${hasPassword ? "and the admin password " : ""}can't be shown again. Download them first.`;
+import { useUnsavedFormsGuard } from "./use-unsaved-forms-guard";
 
 /** The unlocked panel. Every task stays mounted, so moving between them loses nothing typed. */
 export function AdminShell({ password, onLock }: { password: string; onLock: () => void }) {
-  const queryClient = useQueryClient();
   const [taskId, setTaskId] = useQueryState(
     "task",
     parseAsStringLiteral(ADMIN_TASK_IDS).withDefault(FIRST_TASK.id),
@@ -48,10 +30,6 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
   const isCreating = useIsAdminCreating();
   const [isEditingLetterhead, setIsEditingLetterhead] = useState(false);
   const isLetterheadMissing = useLetterheadStore((state) => state.letterhead === null);
-  const discardDialog = useRetainedDialog<Discard>();
-  const discard = discardDialog.value;
-  // The quote and letter forms that hold typed values.
-  const unsavedForms = useRef(new Set<string>());
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const task = ADMIN_TASKS.find(({ id }) => id === taskId) ?? FIRST_TASK;
@@ -73,55 +51,23 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
   };
   useEffect(startAtHeading, [taskId]);
 
-  const reportUnsaved = (formId: string, isUnsaved: boolean) => {
-    if (isUnsaved) unsavedForms.current.add(formId);
-    else unsavedForms.current.delete(formId);
-  };
+  const { reportUnsaved, hasUnsavedForms } = useUnsavedFormsGuard({
+    hasUnsavedKeys: created.isUnsaved || added.isUnsaved,
+    isCreating,
+  });
 
-  // Closing or reloading the page loses keys that were not downloaded, or are on their way.
-  const mustStay = created.isUnsaved || added.isUnsaved || isCreating;
-  useEffect(() => {
-    if (!mustStay) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [mustStay]);
-
-  /** Runs `run`, after a warning when it would lose something. */
-  const confirmDiscard = (isLossy: boolean, next: Discard) => {
-    if (!isLossy) return next.run();
-    discardDialog.show(next);
-  };
-
-  const reset = (result: typeof created | typeof added) =>
-    confirmDiscard(result.isUnsaved, {
-      title: "Discard the API Keys?",
-      description: keysLost(result === created),
-      label: "Discard keys",
-      icon: Delete02Icon,
-      run: () => {
-        result.clear();
-        startAtHeading();
-      },
-    });
-
-  const lock = () => {
-    const losses = [
-      (created.isUnsaved || added.isUnsaved) && keysLost(created.isUnsaved),
-      unsavedForms.current.size > 0 &&
-        "The quote, letter or company details you started will be cleared.",
-    ].filter(Boolean);
-    confirmDiscard(losses.length > 0, {
-      title: "Lock the Panel?",
-      description: losses.join(" "),
-      label: "Lock panel",
-      icon: SquareLock02Icon,
-      run: () => {
-        queryClient.removeQueries({ queryKey: queryKeys.adminFactories });
-        onLock();
-      },
-    });
-  };
+  const {
+    dialog: discardDialog,
+    confirmReset,
+    confirmLock,
+  } = useAdminDiscard({
+    hasCreatedUnsaved: created.isUnsaved,
+    hasAddedUnsaved: added.isUnsaved,
+    hasUnsavedForms,
+    onLock,
+    onAfterReset: startAtHeading,
+  });
+  const discard = discardDialog.value;
 
   return (
     <div className="flex min-h-svh flex-col bg-background">
@@ -135,67 +81,68 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
         current={taskId}
         onSelect={(next) => void setTaskId(next)}
         canLock={!isCreating}
-        onLock={lock}
+        onLock={confirmLock}
       />
       <main
         id="admin-main"
-        className="min-w-0 flex-1 px-4 pt-4 pb-8 sm:px-6 lg:px-6 lg:pt-5 **:scroll-mt-24 **:scroll-mb-20 lg:**:scroll-mt-16"
+        tabIndex={-1}
+        className="min-w-0 flex-1 px-4 pt-4 pb-8 outline-none sm:px-6 lg:px-6 lg:pt-5 **:scroll-mt-24 **:scroll-mb-20 lg:**:scroll-mt-16"
       >
         <div className={cn("mx-auto flex w-full flex-col gap-4", containerWidth)}>
           <div className="flex flex-col gap-0.5">
             <h1
               ref={headingRef}
               tabIndex={-1}
-              className="font-heading text-xl leading-tight font-bold tracking-tight outline-none"
+              className="w-fit rounded-sm font-heading text-xl leading-tight font-bold tracking-tight text-balance outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
-              {letterKind ? `${task.title} letter` : task.title}
+              {letterKind ? `${task.title} Letter` : task.title}
             </h1>
             <p className="max-w-prose text-xs text-pretty text-muted-foreground">
               {task.description}
             </p>
           </div>
 
-          <Activity mode={taskId === "new-factory" ? "visible" : "hidden"}>
-            {created.result ? (
-              <CreatedStep
-                title={`${created.result.factory.name} is ready`}
-                description="Give its admin the username and password below."
-                result={created.result}
-                onDownload={created.markDownloaded}
-                resetLabel="Create another factory"
-                onReset={() => reset(created)}
-              />
-            ) : (
-              <CreateFactoryStep
-                password={password}
-                onCreated={(result) => {
-                  created.show(result);
-                  startAtHeading();
-                }}
-              />
-            )}
-          </Activity>
-          <Activity mode={taskId === "add-centers" ? "visible" : "hidden"}>
-            {added.result ? (
-              <CreatedStep
-                title={`Centers added to ${added.result.factory.name}`}
-                description="Its admin and existing centers are unchanged."
-                result={added.result}
-                onDownload={added.markDownloaded}
-                resetLabel="Add more centers"
-                onReset={() => reset(added)}
-              />
-            ) : (
-              <AddCentersStep
-                password={password}
-                onAdded={(result) => {
-                  added.show(result);
-                  startAtHeading();
-                }}
-              />
-            )}
-          </Activity>
           <ReportUnsavedContext value={reportUnsaved}>
+            <Activity mode={taskId === "new-factory" ? "visible" : "hidden"}>
+              {created.result ? (
+                <CreatedStep
+                  title={`${created.result.factory.name} Is Ready`}
+                  description="Give its admin the username and password below."
+                  result={created.result}
+                  onDownload={created.markDownloaded}
+                  resetLabel="Create Another Factory"
+                  onReset={() => confirmReset(created, true)}
+                />
+              ) : (
+                <CreateFactoryStep
+                  password={password}
+                  onCreated={(result) => {
+                    created.show(result);
+                    startAtHeading();
+                  }}
+                />
+              )}
+            </Activity>
+            <Activity mode={taskId === "add-centers" ? "visible" : "hidden"}>
+              {added.result ? (
+                <CreatedStep
+                  title={`Centers Added to ${added.result.factory.name}`}
+                  description="Its admin and existing centers are unchanged."
+                  result={added.result}
+                  onDownload={added.markDownloaded}
+                  resetLabel="Add More Centers"
+                  onReset={() => confirmReset(added, false)}
+                />
+              ) : (
+                <AddCentersStep
+                  password={password}
+                  onAdded={(result) => {
+                    added.show(result);
+                    startAtHeading();
+                  }}
+                />
+              )}
+            </Activity>
             <Activity mode={taskId === "quote" ? "visible" : "hidden"}>
               <QuoteStep />
             </Activity>
@@ -210,7 +157,7 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
         </div>
       </main>
 
-      {discard && (
+      {discard ? (
         <ConfirmActionDialog
           open={discardDialog.open}
           onOpenChange={discardDialog.setOpen}
@@ -218,12 +165,13 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
           description={discard.description}
           icon={discard.icon}
           confirmLabel={discard.label}
-          errorTitle="Nothing was discarded."
+          confirmBusyLabel={discard.busyLabel}
+          errorTitle="Nothing Discarded"
           errorToastTitle="Something Went Wrong"
-          errorFallback="Try again."
+          errorFallback="Something went wrong. Try again."
           onConfirm={async () => discard.run()}
         />
-      )}
+      ) : null}
     </div>
   );
 }

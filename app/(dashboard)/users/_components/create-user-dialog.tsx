@@ -6,7 +6,7 @@ import { http } from "@/lib/http";
 import { reportFormServerError } from "@/components/forms";
 import { UserAdd01Icon } from "@hugeicons/core-free-icons";
 import { FormDialogShell } from "@/components/dialogs/form-dialog-shell";
-import { saveUser, UserForm, UserFormFields } from "./user-form";
+import { CreateUserFields, saveUser, UserForm } from "./user-form";
 import { createUserSchema, type CreateUserInput, type User } from "@/lib/schemas/users";
 import { useUpdateFilterOptions } from "@/hooks/use-filter-options";
 
@@ -22,7 +22,7 @@ export function CreateUserDialog({ open, onOpenChange, onSuccess }: CreateUserDi
       open={open}
       onOpenChange={onOpenChange}
       title="Add New Staff User"
-      description="Provision a new system operator or staff account."
+      description="Create a new operator or staff account."
       icon={UserAdd01Icon}
     >
       <CreateUserForm onSuccess={onSuccess} onClose={() => onOpenChange(false)} />
@@ -49,21 +49,28 @@ function CreateUserForm({ onSuccess, onClose }: { onSuccess: () => void; onClose
       await saveUser(http.post<{ data: User }>("/api/users", values), {
         upsert: userOptions.upsert,
         title: "User Created",
-        description: `Account "${values.username}" has been created successfully.`,
+        description: `Created account “${values.username}”.`,
       });
       onClose();
       onSuccess();
     } catch (err: unknown) {
       reportFormServerError(form.setError, err, {
-        title: "Failed to Create User",
-        fallback: "An unexpected error occurred.",
+        title: "Couldn’t Create User",
+        fallback: "Couldn’t create this user. Try again in a moment.",
       });
     }
   };
 
   return (
-    <UserForm form={form} onSubmit={onSubmit} onCancel={onClose} submitLabel="Create User">
-      <UserFormFields isPasswordRequired />
+    <UserForm
+      form={form}
+      onSubmit={onSubmit}
+      onCancel={onClose}
+      submitLabel="Create User"
+      busyLabel="Creating User…"
+      requireDirty={false}
+    >
+      <CreateUserFields />
     </UserForm>
   );
 }

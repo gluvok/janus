@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { toast } from "@/components/ui/toast";
-import { getErrorMessage } from "@/lib/utils";
+import { getErrorMessage } from "@/lib/http";
 import type { OperationalMode } from "@/lib/rbac";
 import type { ReceiptRecordIdentity } from "@/components/weighment-receipt/pdf/load-records";
 
 // The receipt views, schemas and PDF code load on the first download, not with the table.
 const loadReceipts = () => import("@/components/weighment-receipt/pdf/download-receipt");
+export const preloadReceipts = () => {
+  void loadReceipts();
+};
 type Receipts = Awaited<ReturnType<typeof loadReceipts>>;
 
 // The download helpers report their own failures, so a rejection that reaches the hook is
@@ -14,18 +17,28 @@ const reportLoadFailure = (err: unknown) => {
   toast.add({
     type: "error",
     title: "Download Failed",
-    description: getErrorMessage(err, "Couldn't load the slip. Reload the page and try again."),
+    description: getErrorMessage(err, "Couldn’t load the slip. Reload the page and try again."),
   });
 };
 
 export function useWeighmentPdfDownload() {
-  const [downloadingId, setDownloadingId] = useState<number | null>(null);
+  const [downloadingIds, setDownloadingIds] = useState<ReadonlySet<number>>(() => new Set());
   const [isBatchDownloading, setIsBatchDownloading] = useState(false);
 
   const runDownload = async (id: number, task: (receipts: Receipts) => Promise<void>) => {
-    setDownloadingId(id);
-    // A later download may have started meanwhile; leave its spinner alone.
-    const done = () => setDownloadingId((current) => (current === id ? null : current));
+    setDownloadingIds((prev) => {
+      if (prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
+    const done = () =>
+      setDownloadingIds((prev) => {
+        if (!prev.has(id)) return prev;
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
     await loadReceipts().then(task).catch(reportLoadFailure).finally(done);
   };
 
@@ -52,7 +65,7 @@ export function useWeighmentPdfDownload() {
     downloadReceipt,
     downloadEntryReceipt,
     downloadBatchReceipts,
-    downloadingId,
+    isDownloading: (id: number) => downloadingIds.has(id),
     isBatchDownloading,
   };
 }

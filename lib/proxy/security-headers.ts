@@ -13,18 +13,17 @@ const CONTENT_SECURITY_POLICY = [
   `img-src 'self' data: blob: ${STORAGE_ORIGINS}`.trim(),
   "font-src 'self' data:",
   `connect-src 'self' ${STORAGE_ORIGINS}`.trim(),
-  "frame-src 'self' blob:",
+  "frame-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
-  "frame-ancestors 'self'",
+  "frame-ancestors 'none'",
+  ...(env.NODE_ENV === "production" ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
 
 // The static security headers live in next.config.ts `headers()`, which also covers the assets
 // this proxy skips; only the CSP, built from runtime storage origins, is set here.
 export function applySecurityHeaders(response: NextResponse): NextResponse {
-  // Report-only: violations are logged in the browser console and nothing is blocked. Switch
-  // the header name to Content-Security-Policy once the console stays clean in production.
-  response.headers.set("Content-Security-Policy-Report-Only", CONTENT_SECURITY_POLICY);
+  response.headers.set("Content-Security-Policy", CONTENT_SECURITY_POLICY);
   return response;
 }

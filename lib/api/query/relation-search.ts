@@ -1,7 +1,14 @@
 import "server-only";
 import { supabase } from "@/lib/supabase";
 import { internalError } from "../errors";
-import { sanitizePostgrestSearch, type RelationIds, type RelationSearch } from "./search";
+import {
+  NUMERIC_SEARCH_REGEX,
+  sanitizePostgrestSearch,
+  type RelationIds,
+  type RelationSearch,
+} from "./search";
+
+const MAX_RELATION_IDS = 100;
 
 /**
  * Finds the factory's centers and users whose name (or username) contains `searchParam`, so a
@@ -14,18 +21,24 @@ export async function resolveRelationIds(
   relations: readonly RelationSearch[] = [],
 ): Promise<RelationIds> {
   const search = sanitizePostgrestSearch(searchParam?.trim() ?? "");
-  if (!search || relations.length === 0 || /^-?\d+(\.\d+)?$/.test(search)) return {};
+  if (!search || relations.length === 0 || NUMERIC_SEARCH_REGEX.test(search)) return {};
 
   const pattern = `%${search}%`;
   const lookups = {
     centers: () =>
-      supabase.from("centers").select("id").eq("factory_id", factoryId).ilike("name", pattern),
+      supabase
+        .from("centers")
+        .select("id")
+        .eq("factory_id", factoryId)
+        .ilike("name", pattern)
+        .limit(MAX_RELATION_IDS),
     users: () =>
       supabase
         .from("users")
         .select("id")
         .eq("factory_id", factoryId)
-        .or(`name.ilike.${pattern},username.ilike.${pattern}`),
+        .or(`name.ilike.${pattern},username.ilike.${pattern}`)
+        .limit(MAX_RELATION_IDS),
   };
 
   const sources = [...new Set(relations.map((relation) => relation.source))];

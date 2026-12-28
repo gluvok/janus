@@ -17,6 +17,12 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   usePrefetchFilterOptions();
   return (
     <SidebarProvider defaultOpen={defaultOpen} className="h-full">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-xs focus:font-medium focus:text-foreground focus:shadow-md focus:ring-2 focus:ring-ring"
+      >
+        Skip to main content
+      </a>
       <AppSidebar />
       <SidebarInset className="min-w-0 h-svh max-h-svh flex flex-col">
         <header className="grid h-16 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-border/75 chrome-translucent bg-background/85 backdrop-blur-xs px-3 sm:px-4 group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
@@ -40,7 +46,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         </header>
         {/* No bottom padding: pages end their own content, so the table's last row of controls sits as
               far off the bottom as the sidebar's user button. */}
-        <div className="flex flex-1 flex-col gap-2.5 sm:gap-3.5 px-2.5 pt-2.5 sm:px-4 sm:pt-4 md:px-6 min-w-0 min-h-0 overflow-hidden">
+        <div
+          id="main-content"
+          tabIndex={-1}
+          className="flex flex-1 flex-col gap-2.5 sm:gap-3.5 px-2.5 pt-2.5 sm:px-4 sm:pt-4 md:px-6 min-w-0 min-h-0 overflow-hidden outline-none"
+        >
           {children}
         </div>
       </SidebarInset>

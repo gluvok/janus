@@ -1,51 +1,99 @@
-import { getDefaultTableState, type TableItemState } from "@/lib/table/defaults";
+import * as z from "zod";
+import { getDefaultTableState, PAGE_SIZES, type TableItemState } from "@/lib/table/defaults";
+
+const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+const ALLOWED_PAGE_SIZES = new Set<number>(PAGE_SIZES);
+
+const isoDateString = z.string().refine((s) => !Number.isNaN(Date.parse(s)));
+
+const persistedSortingSchema = z.array(
+  z.strictObject({ id: z.string().min(1), desc: z.boolean() }),
+);
+
+const persistedDateRangeSchema = z.object({
+  from: isoDateString.optional(),
+  to: isoDateString.optional(),
+});
+
+export type PersistedTableState = Partial<
+  Pick<TableItemState, "dateRange" | "sorting" | "columnVisibility" | "filters"> & {
+    pagination: { pageSize: number };
+  }
+>;
+export type PersistedTablesPayload = { tables: Record<string, PersistedTableState> };
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+function sanitizeBoolRecord(raw: unknown): Record<string, boolean> {
+  if (!isPlainObject(raw)) return {};
+  const out: Record<string, boolean> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (!UNSAFE_KEYS.has(k) && typeof v === "boolean") out[k] = v;
+  }
+  return out;
+}
+
+function sanitizeStringRecord(raw: unknown): Record<string, string> {
+  if (!isPlainObject(raw)) return {};
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (!UNSAFE_KEYS.has(k) && typeof v === "string" && v.length > 0) out[k] = v;
+  }
+  return out;
+}
+
+/** Validates saved table preferences and strips transient search/pageIndex and unsafe keys. */
+export function sanitizePersistedTables(raw: unknown): PersistedTablesPayload {
+  if (!isPlainObject(raw) || !isPlainObject(raw.tables)) return { tables: {} };
+  const tables: Record<string, PersistedTableState> = {};
+  for (const [tableId, entry] of Object.entries(raw.tables)) {
+    if (UNSAFE_KEYS.has(tableId) || !isPlainObject(entry)) continue;
+    const rawPageSize = isPlainObject(entry.pagination) ? entry.pagination.pageSize : undefined;
+    const pageSize =
+      typeof rawPageSize === "number" && ALLOWED_PAGE_SIZES.has(rawPageSize)
+        ? rawPageSize
+        : undefined;
+    const sortingRes = persistedSortingSchema.safeParse(entry.sorting);
+    const rangeRes = persistedDateRangeSchema.safeParse(entry.dateRange);
+    tables[tableId] = {
+      ...(rangeRes.success ? { dateRange: rangeRes.data } : {}),
+      ...(sortingRes.success ? { sorting: sortingRes.data } : {}),
+      ...(pageSize !== undefined ? { pagination: { pageSize } } : {}),
+      columnVisibility: sanitizeBoolRecord(entry.columnVisibility),
+      filters: sanitizeStringRecord(entry.filters),
+    };
+  }
+  return { tables };
+}
+
 /**
  * Restores saved table state over the defaults, slice by slice, so a setting added since the
- * state was saved keeps its default.
+ * state was saved keeps its default while transient search and pageIndex always reset.
  */
 export function mergePersistedTables<S extends { tables: Record<string, TableItemState> }>(
   persistedState: unknown,
   currentState: S,
 ): S {
-  const persisted = isPlainObject(persistedState) ? (persistedState as Partial<S>) : undefined;
-  if (!isPlainObject(persisted?.tables)) {
-    return currentState;
-  }
+  const { tables } = sanitizePersistedTables(persistedState);
   const mergedTables: Record<string, TableItemState> = {};
-  for (const [tableId, rawTableState] of Object.entries(persisted.tables)) {
-    if (!isPlainObject(rawTableState)) continue;
-    const tableState = rawTableState as Partial<TableItemState>;
+  for (const [tableId, saved] of Object.entries(tables)) {
     const defaultState = getDefaultTableState(tableId);
-    const rawPagination = isPlainObject(tableState.pagination)
-      ? (tableState.pagination as Partial<TableItemState["pagination"]>)
-      : undefined;
-    const pageIndex =
-      typeof rawPagination?.pageIndex === "number" &&
-      Number.isInteger(rawPagination.pageIndex) &&
-      rawPagination.pageIndex >= 0
-        ? rawPagination.pageIndex
-        : defaultState.pagination.pageIndex;
-    const pageSize =
-      typeof rawPagination?.pageSize === "number" &&
-      Number.isInteger(rawPagination.pageSize) &&
-      rawPagination.pageSize > 0
-        ? rawPagination.pageSize
-        : defaultState.pagination.pageSize;
-
     mergedTables[tableId] = {
       ...defaultState,
-      ...tableState,
-      pagination: { pageIndex, pageSize },
+      search: "",
+      dateRange: saved.dateRange ?? defaultState.dateRange,
+      sorting: saved.sorting ?? defaultState.sorting,
+      pagination: {
+        pageIndex: 0,
+        pageSize: saved.pagination?.pageSize ?? defaultState.pagination.pageSize,
+      },
       columnVisibility: {
         ...defaultState.columnVisibility,
-        ...(isPlainObject(tableState.columnVisibility) ? tableState.columnVisibility : undefined),
+        ...saved.columnVisibility,
       },
-      filters: isPlainObject(tableState.filters) ? tableState.filters : defaultState.filters,
+      filters: saved.filters ?? defaultState.filters,
     };
   }
   return {

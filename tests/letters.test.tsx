@@ -86,23 +86,24 @@ const type = (label: RegExp, value: string) =>
 const onViewChange = vi.fn();
 
 beforeEach(() => {
+  localStorage.clear();
   downloads.downloadOfferLetter.mockReset();
   useLetterheadStore.setState({ letterhead: null });
 });
 
 test("company details are asked for once, then kept in the browser", async () => {
   render(<LettersStep kind="offer" onViewChange={onViewChange} />);
-  expect(screen.queryByRole("button", { name: "Download offer letter" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Download Offer Letter" })).toBeNull();
 
-  type(/^Registered name/, letterhead.company_name);
-  type(/^Registered office address/, letterhead.office_address);
+  type(/^Registered Name/, letterhead.company_name);
+  type(/^Registered Office Address/, letterhead.office_address);
   type(/^Phone/, letterhead.phone);
   type(/^Email/, letterhead.email);
   type(/^Name/, letterhead.signatory_name);
-  type(/^Job title/, letterhead.signatory_title);
-  fireEvent.click(screen.getByRole("button", { name: "Save company details" }));
+  type(/^Job Title/, letterhead.signatory_title);
+  fireEvent.click(screen.getByRole("button", { name: "Save Company Details" }));
 
-  expect(await screen.findByRole("button", { name: "Download offer letter" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Download Offer Letter" })).toBeTruthy();
   const saved: unknown = JSON.parse(localStorage.getItem("mesto_letterhead")!).state;
   expect(restoreLetterhead(saved)).toEqual(letterhead);
 });
@@ -112,9 +113,9 @@ test("editing the company details keeps a half-filled letter", async () => {
   render(<LettersStep kind="offer" onViewChange={onViewChange} />);
   type(/^Yearly CTC/, "1200000");
 
-  fireEvent.click(screen.getByRole("button", { name: "Edit details" }));
-  type(/^Registered name/, "Renamed Private Limited");
-  fireEvent.click(screen.getByRole("button", { name: "Save company details" }));
+  fireEvent.click(screen.getByRole("button", { name: "Edit Details" }));
+  type(/^Registered Name/, "Renamed Private Limited");
+  fireEvent.click(screen.getByRole("button", { name: "Save Company Details" }));
 
   expect(await screen.findByText("Renamed Private Limited")).toBeTruthy();
   expect(field(/^Yearly CTC/).value).toBe("1200000");
@@ -125,7 +126,7 @@ test("looking at another letter keeps this one", () => {
   const { rerender } = render(<LettersStep kind="offer" onViewChange={onViewChange} />);
   type(/^Yearly CTC/, "1200000");
   rerender(<LettersStep kind="hike" onViewChange={onViewChange} />);
-  expect(field(/^New yearly CTC/).value).toBe("");
+  expect(field(/^New Yearly CTC/).value).toBe("");
   rerender(<LettersStep kind="offer" onViewChange={onViewChange} />);
   expect(field(/^Yearly CTC/).value).toBe("1200000");
 });
@@ -134,13 +135,13 @@ test("fixing HRA clears the error shown under basic pay", async () => {
   useLetterheadStore.setState({ letterhead });
   render(<LettersStep kind="offer" onViewChange={onViewChange} />);
   type(/^Yearly CTC/, "1200000");
-  fireEvent.click(screen.getByRole("button", { name: "Old regime" }));
+  fireEvent.click(screen.getByRole("button", { name: "Old Regime" }));
   type(/^HRA/, "95");
-  fireEvent.click(screen.getByRole("button", { name: "Download offer letter" }));
-  expect(await screen.findByText(/add up to more than the CTC/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Download Offer Letter" }));
+  expect(await screen.findByText(/stays within 100% of CTC/)).toBeTruthy();
 
   type(/^HRA/, "50");
-  await waitFor(() => expect(screen.queryByText(/add up to more than the CTC/)).toBeNull());
+  await waitFor(() => expect(screen.queryByText(/stays within 100% of CTC/)).toBeNull());
 });
 
 test("saved details that no longer fit are dropped", () => {
@@ -152,21 +153,21 @@ test("a bad old-regime number doesn't block a new-regime offer", async () => {
   useLetterheadStore.setState({ letterhead });
   render(<LettersStep kind="offer" onViewChange={onViewChange} />);
   type(/^Name/, offer.candidate_name);
-  type(/^Job title/, offer.designation);
-  type(/^Work location/, offer.work_location);
-  type(/^Joining date/, offer.joining_date);
-  type(/^Accept by/, offer.accept_by);
+  type(/^Job Title/, offer.designation);
+  type(/^Work Location/, offer.work_location);
+  type(/^Joining Date/, offer.joining_date);
+  type(/^Accept By/, offer.accept_by);
   type(/^Yearly CTC/, "1200000");
 
-  fireEvent.click(screen.getByRole("button", { name: "Old regime" }));
+  fireEvent.click(screen.getByRole("button", { name: "Old Regime" }));
   type(/^HRA/, "");
-  fireEvent.click(screen.getByRole("button", { name: "Download offer letter" }));
-  expect(await screen.findByText("Enter a percentage")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Download Offer Letter" }));
+  expect(await screen.findByText("Enter a percentage.")).toBeTruthy();
   expect(downloads.downloadOfferLetter).not.toHaveBeenCalled();
 
-  fireEvent.click(screen.getByRole("button", { name: "New regime" }));
+  fireEvent.click(screen.getByRole("button", { name: "New Regime" }));
   expect(screen.queryByLabelText(/^HRA/)).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Download offer letter" }));
+  fireEvent.click(screen.getByRole("button", { name: "Download Offer Letter" }));
   await waitFor(() =>
     expect(downloads.downloadOfferLetter).toHaveBeenCalledWith(letterhead, offer),
   );

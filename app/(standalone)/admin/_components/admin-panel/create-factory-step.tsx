@@ -20,6 +20,7 @@ import {
   type CreatedFactory,
 } from "@/lib/schemas/onboarding";
 import { FormActions } from "../shared/form-actions";
+import { useReportUnsaved } from "../shared/unsaved-forms";
 import { CentersInput } from "./centers-input";
 import { addFactoryToCache } from "./use-admin-factories";
 import { useAdminCreate } from "./use-admin-create";
@@ -37,22 +38,24 @@ export function CreateFactoryStep({
     control,
     handleSubmit,
     setError,
-    formState: { isSubmitting },
+    formState: { isSubmitting, isDirty },
   } = useForm({
     resolver: zodResolver(createFactorySchema),
     defaultValues: { name: "", email: "", centers: 1 },
   });
+  const clearUnsaved = useReportUnsaved(isDirty);
 
   const onSubmit = async (values: CreateFactoryInput) => {
     try {
       const { data, message } = await createFactory(values);
       toast.add({ type: "success", title: "Factory Created", description: message });
       addFactoryToCache(queryClient, { ...data.factory, center_count: data.centers.length });
+      clearUnsaved();
       onCreated(data);
     } catch (err: unknown) {
       reportFormServerError(setError, err, {
-        title: "Couldn't Create Factory",
-        fallback: "Something went wrong.",
+        title: "Couldn’t Create Factory",
+        fallback: "Couldn’t create the factory. Check your connection and try again.",
       });
     }
   };
@@ -67,11 +70,11 @@ export function CreateFactoryStep({
         <FormRootError control={control} />
         <FormRequiredNotice />
         <FieldGroup className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_6.5rem]">
-          <FormField control={control} name="name" label="Factory name" className="gap-1.5">
+          <FormField control={control} name="name" label="Factory Name" className="gap-1.5">
             {(field) => (
               <Input
                 {...field}
-                placeholder="e.g. Acme Sugar"
+                placeholder="e.g. Acme Sugar…"
                 autoComplete="off"
                 className="h-8 text-xs"
               />
@@ -94,7 +97,7 @@ export function CreateFactoryStep({
             <Input
               {...field}
               type="email"
-              placeholder="alerts@example.com"
+              placeholder="e.g. alerts@example.com…"
               autoComplete="off"
               spellCheck={false}
               autoCapitalize="none"
@@ -109,8 +112,8 @@ export function CreateFactoryStep({
         <SubmitButton
           isSubmitting={isSubmitting}
           icon={Factory01Icon}
-          label="Create factory"
-          busyLabel="Creating factory…"
+          label="Create Factory"
+          busyLabel="Creating Factory…"
           className="sm:w-auto sm:px-3.5"
         />
       </FormActions>

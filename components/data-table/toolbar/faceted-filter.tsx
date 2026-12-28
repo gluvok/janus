@@ -33,8 +33,11 @@ interface DataTableFacetedFilterProps {
   onValueChange: (value: string) => void;
 }
 
-function placeholderFor(title: string, hasSelection: boolean, isActive: boolean): string {
-  const plural = title.endsWith("s") ? title : `${title}s`;
+function pluralize(title: string): string {
+  return title.endsWith("s") ? title : `${title}s`;
+}
+
+function placeholderFor(plural: string, title: string, hasSelection: boolean, isActive: boolean) {
   if (!hasSelection) return isActive ? `Search ${plural.toLowerCase()}…` : `All ${plural}`;
   return isActive ? `Add ${title.toLowerCase()}…` : "";
 }
@@ -55,7 +58,8 @@ export function DataTableFacetedFilter({
 
   const isActive = open || isFocused;
   const hasSelection = selectedOptions.length > 0;
-  const placeholderText = placeholderFor(title, hasSelection, isActive);
+  const pluralTitle = pluralize(title);
+  const placeholderText = placeholderFor(pluralTitle, title, hasSelection, isActive);
 
   const handleSelectedChange = (newItems: FacetedFilterOption[]) =>
     onValueChange(
@@ -83,13 +87,13 @@ export function DataTableFacetedFilter({
             !hasSelection && "flex-nowrap",
           )}
         >
-          {triggerIcon && (
+          {triggerIcon ? (
             <HugeiconsIcon
               icon={triggerIcon}
               className="mr-1.5 size-3.5 shrink-0 text-muted-foreground"
               aria-hidden="true"
             />
-          )}
+          ) : null}
           <ComboboxValue>
             {selectedOptions.map((item) => (
               <ComboboxChip
@@ -101,8 +105,10 @@ export function DataTableFacetedFilter({
             ))}
           </ComboboxValue>
           <ComboboxChipsInput
-            // The placeholder empties once something is picked, so it can't be the name.
+            // The placeholder empties once something is picked, so it can’t be the name.
             aria-label={title}
+            autoComplete="off"
+            spellCheck={false}
             placeholder={placeholderText}
             size={!hasSelection || isActive ? Math.max(placeholderText.length, 1) : 1}
             onFocus={() => setIsFocused(true)}
@@ -113,14 +119,17 @@ export function DataTableFacetedFilter({
               hasSelection && !isActive && "w-0 min-w-0 p-0",
             )}
           />
-          <ComboboxTrigger className="absolute right-1.5 top-1/2 -translate-y-1/2 shrink-0 cursor-pointer p-0.5 text-muted-foreground hover:text-foreground transition-colors duration-150 ease-out" />
+          <ComboboxTrigger
+            aria-label={`Toggle ${title} filter`}
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 shrink-0 cursor-pointer p-0.5 text-muted-foreground hover:text-foreground transition-colors duration-150 ease-out"
+          />
         </ComboboxChips>
         <ComboboxContent
           anchor={anchor}
           className="w-max min-w-(--anchor-width) max-w-xs sm:max-w-sm"
         >
           <ComboboxEmpty className="py-2 text-center text-xs text-muted-foreground">
-            No {title.toLowerCase()} found.
+            No {pluralTitle.toLowerCase()} found.
           </ComboboxEmpty>
           <ComboboxList>
             {(item: FacetedFilterOption) => (

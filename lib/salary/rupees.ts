@@ -4,8 +4,14 @@ const wholeRupeeFormat = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 0,
 });
 
+const indianNumberFormat = new Intl.NumberFormat("en-IN");
+
 export function formatRupees(rupees: number): string {
   return wholeRupeeFormat.format(rupees);
+}
+
+export function formatIndianNumber(value: number): string {
+  return indianNumberFormat.format(value);
 }
 
 const ONES =

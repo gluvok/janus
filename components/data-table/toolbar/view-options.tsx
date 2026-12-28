@@ -36,7 +36,7 @@ export function DataTableViewOptions<TData extends RowData>({
       />
       <DropdownMenuContent align="end" className="w-44">
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Toggle columns</DropdownMenuLabel>
+          <DropdownMenuLabel>Toggle Columns</DropdownMenuLabel>
           <DropdownMenuSeparator />
           {table
             .getAllColumns()

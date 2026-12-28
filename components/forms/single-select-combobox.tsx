@@ -124,7 +124,24 @@ export function SingleSelectCombobox<T extends { id: number; name: string }>({
       </div>
       <ComboboxContent anchor={anchor} className={contentClassName}>
         <ComboboxEmpty className="py-2 text-center text-xs text-muted-foreground">
-          {unavailable ? `${unavailable}.` : `No ${noun.one} found.`}
+          {status === "error" ? (
+            <div className="flex flex-col items-center gap-1.5">
+              <span>{`Couldn’t load ${noun.many}. Check your connection and try again.`}</span>
+              <button
+                type="button"
+                onClick={onRetry}
+                className="cursor-pointer rounded-sm text-primary underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                Try Again
+              </button>
+            </div>
+          ) : status === "loading" ? (
+            `Loading ${noun.many}…`
+          ) : items.length === 0 ? (
+            `No ${noun.many} yet.`
+          ) : (
+            `No ${noun.one} found.`
+          )}
         </ComboboxEmpty>
         <ComboboxList>
           {(item: T) => (

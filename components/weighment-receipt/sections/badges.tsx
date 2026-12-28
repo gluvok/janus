@@ -8,23 +8,23 @@ import { DIRECTION_HEX, ReceiptPill } from "./section";
 interface BadgeConfig {
   label: string;
   hex: string;
-  neutral?: boolean;
+  variant?: "tinted" | "neutral";
 }
 
 const TYPE_CONFIG: Record<WeighmentType, BadgeConfig> = {
   inbound: { label: "Material In", hex: DIRECTION_HEX.in },
   outbound: { label: "Material Out", hex: DIRECTION_HEX.out },
-  void: { label: "Void", hex: "#5f6558", neutral: true },
-  split: { label: "Split", hex: "#5f6558", neutral: true },
+  void: { label: "Void", hex: "#5f6558", variant: "neutral" },
+  split: { label: "Split", hex: "#5f6558", variant: "neutral" },
 };
 
-// The same icons as the app's mode switcher.
+// The same icons as the app’s mode switcher.
 const MODE_CONFIG: Record<OperationalMode, BadgeConfig & { icon: AppIcon }> = {
   automatic: { label: "Automatic", icon: CpuIcon, hex: "#4a6741" },
   manual: { label: "Manual", icon: UserEdit01Icon, hex: "#8c5e1a" },
 };
 
-// Icons come from the app's weighment type badge.
+// Icons come from the app’s weighment type badge.
 export function ReceiptDirectionBadge({ type }: { type: WeighmentType }) {
   return <ReceiptPill icon={WEIGHMENT_TYPE_META[type].icon} {...TYPE_CONFIG[type]} />;
 }

@@ -90,15 +90,17 @@ export function useUpdateFilterOptions(kind: OptionKind): {
   remove: (ids: number[]) => void;
 } {
   const queryClient = useQueryClient();
-  const { queryKey } = filterOptionsQuery(kind);
+  const queryKey = queryKeys.filterOptions(kind);
   return {
     upsert: ({ id, name }) =>
-      queryClient.setQueryData(queryKey, (list) =>
+      queryClient.setQueryData<FilterOption[]>(queryKey, (list) =>
         list ? [...list.filter((o) => o.id !== id), { id, name }].sort(byName) : list,
       ),
     remove: (ids) => {
       const idSet = new Set(ids);
-      queryClient.setQueryData(queryKey, (list) => list?.filter((o) => !idSet.has(o.id)));
+      queryClient.setQueryData<FilterOption[]>(queryKey, (list) =>
+        list?.filter((o) => !idSet.has(o.id)),
+      );
     },
   };
 }

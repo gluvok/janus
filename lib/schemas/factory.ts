@@ -1,25 +1,17 @@
 import * as z from "zod";
-import { boundedNameSchema } from "../validation/helpers.ts";
+import { boundedNameSchema, emailSchema } from "../validation/helpers.ts";
 
 const factoryNameSchema = boundedNameSchema("Factory name");
 
-export const factoryEmailSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .pipe(
-    z
-      .email({ error: "Enter a valid email address" })
-      .max(254, { error: "Email address must not exceed 254 characters" }),
-  );
+export const factoryEmailSchema = emailSchema(254);
 
 const receiptImagesPerRowSchema = z
-  .int({ error: "Must be an integer" })
-  .min(1, { error: "Must be at least 1" })
-  .max(2, { error: "Cannot exceed 2" });
+  .int({ error: "Enter a whole number." })
+  .min(1, { error: "Choose 1 or 2 photos per row." })
+  .max(2, { error: "Choose 1 or 2 photos per row." });
 
 export const factorySchema = z.strictObject({
-  id: z.int().positive({ error: "Factory ID must be a positive integer" }),
+  id: z.int32().positive({ error: "Factory ID must be a positive integer." }),
   name: factoryNameSchema,
   email: factoryEmailSchema.nullable(),
   receipt_images_per_row: receiptImagesPerRowSchema,
@@ -27,8 +19,9 @@ export const factorySchema = z.strictObject({
   updated_at: z.string(),
 });
 
+// Literal string so Supabase's PostgREST parser infers the selected row shape.
 export const FACTORY_SELECT_PROJECTION =
-  "id, name, email, receipt_images_per_row, created_at, updated_at" as const;
+  "id, name, email, receipt_images_per_row, created_at, updated_at";
 
 export const updateFactorySchema = z
   .strictObject({

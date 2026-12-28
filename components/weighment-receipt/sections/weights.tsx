@@ -32,7 +32,7 @@ function WeightMetricColumn({
     <ReceiptColumn position={position}>
       <ReceiptFieldLabel icon={icon}>{label}</ReceiptFieldLabel>
       <div className="flex items-baseline gap-1">
-        <span className="font-mono text-lg font-bold leading-tight text-paper-ink tabular-nums">
+        <span className="font-mono text-lg font-bold leading-tight text-paper-ink">
           {formatNumber(value)}
         </span>
         <span className="text-2xs font-semibold text-paper-muted">kg</span>
@@ -41,7 +41,7 @@ function WeightMetricColumn({
   );
 }
 
-/** The net weight as a band's last column; `xl` is the weighment slip's headline figure. */
+/** The net weight as a band’s last column; `xl` is the weighment slip’s headline figure. */
 export function ReceiptNetWeight({ weighment, size }: { weighment: Weights; size: "lg" | "xl" }) {
   const xl = size === "xl";
   return (
@@ -52,7 +52,7 @@ export function ReceiptNetWeight({ weighment, size }: { weighment: Weights; size
       <div className="flex items-baseline gap-1">
         <span
           className={cn(
-            "font-mono font-bold leading-tight text-paper-green tabular-nums",
+            "font-mono font-bold leading-tight text-paper-green",
             xl ? "text-2xl font-black tracking-tight" : "text-lg",
           )}
         >
@@ -64,9 +64,10 @@ export function ReceiptNetWeight({ weighment, size }: { weighment: Weights; size
           kg
         </span>
       </div>
-      {!xl && (
-        <span className="text-2xs text-paper-muted tabular-nums">
-          Gross {formatNumber(weighment.gross)} &minus; Tare {formatNumber(weighment.tare)} kg
+      {xl ? null : (
+        <span className="font-mono text-2xs text-paper-muted">
+          Gross {formatNumber(weighment.gross)} − Tare {formatNumber(weighment.tare)}
+          {"\u00A0"}kg
         </span>
       )}
     </ReceiptColumn>
@@ -96,7 +97,7 @@ export function WeighmentReceiptWeights({ weighment }: { weighment: Weights }) {
 }
 
 export function EntryWeightColumn({ weight, type }: { weight: number; type: EntryType }) {
-  // Void entries are filtered out before printing, so they keep the in colour here.
+  // Void entries are filtered out before printing, so they keep the in color here.
   const accent = DIRECTION_HEX[type === "out" ? "out" : "in"];
   return (
     <ReceiptColumn position="last">
@@ -105,15 +106,15 @@ export function EntryWeightColumn({ weight, type }: { weight: number; type: Entr
       </ReceiptFieldLabel>
       <div className="flex items-baseline justify-between gap-2" style={{ color: accent }}>
         <div className="flex items-baseline gap-1 min-w-0">
-          <span className="font-mono text-2xl font-black leading-tight tabular-nums tracking-tight">
+          <span className="font-mono text-2xl font-black leading-tight tracking-tight">
             {formatNumber(weight)}
           </span>
           <span className="text-xs font-bold">kg</span>
         </div>
         <span className="flex items-center gap-1 font-heading text-2xs font-semibold shrink-0">
-          {type !== "void" && (
+          {type !== "void" ? (
             <ReceiptIcon icon={ENTRY_TYPE_META[type].icon} color={accent} className="size-3" />
-          )}
+          ) : null}
           {ENTRY_TYPE_META[type].label} entry
         </span>
       </div>

@@ -15,12 +15,12 @@ export const EDITED_ROW_CLASS =
   "bg-warning/10 [--row-tint:color-mix(in_oklab,var(--warning)_10%,transparent)] hover:bg-warning/15 hover:[--row-tint:color-mix(in_oklab,var(--warning)_15%,transparent)]";
 
 /**
- * Subtle grey for void records: a muted background and muted text, which stays readable where fading
+ * Subtle gray for void records: a muted background and muted text, which stays readable where fading
  * the cells would not.
  */
 export const VOID_ROW_CLASS =
-  "bg-muted/50 [--row-tint:color-mix(in_oklab,var(--muted)_50%,transparent)] hover:bg-muted/60 hover:[--row-tint:color-mix(in_oklab,var(--muted)_60%,transparent)] [&_.text-foreground]:text-muted-foreground";
+  "bg-muted/50 [--row-tint:color-mix(in_oklab,var(--muted)_50%,transparent)] hover:bg-muted/70 hover:[--row-tint:color-mix(in_oklab,var(--muted)_70%,transparent)] [&_.text-foreground]:text-muted-foreground";
 
 /** Soft blue for split records, so they stand apart from void ones even with the type scrolled away. */
 export const SPLIT_ROW_CLASS =
-  "bg-slate/10 [--row-tint:color-mix(in_oklab,var(--slate)_10%,transparent)] hover:bg-slate/15 hover:[--row-tint:color-mix(in_oklab,var(--slate)_15%,transparent)] [&_.text-foreground]:text-muted-foreground";
+  "bg-slate/10 [--row-tint:color-mix(in_oklab,var(--slate)_10%,transparent)] hover:bg-slate/20 hover:[--row-tint:color-mix(in_oklab,var(--slate)_20%,transparent)] [&_.text-foreground]:text-muted-foreground";

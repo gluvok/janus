@@ -36,7 +36,7 @@ function TaxWorking({ structure }: { structure: ReturnType<typeof salaryStructur
       {lines.map(({ label, amount }) => (
         <div key={label} className="flex justify-between gap-4">
           <span className="text-paper-muted">{label}</span>
-          <span className="font-mono">{amount}</span>
+          <span className="shrink-0 text-right font-mono">{amount}</span>
         </div>
       ))}
     </div>
@@ -75,19 +75,19 @@ export function SalaryAnnexure({ name, salary }: { name: string; salary: Salary 
         <span>
           The CTC does not include a provident fund contribution. Tax and take-home pay are
           estimates and not terms of employment. They assume a full tax year at the {TAX_YEAR}{" "}
-          rates, a resident under 60 and no other income.
+          rates, a resident under 60, and no other income.
         </span>
         <span>
           The tax deducted each month will follow the law in force and the regime and proofs given
           to the company. Other deductions required by law, if any, are not shown.
         </span>
-        {salary.regime === "old" && (
+        {salary.regime === "old" ? (
           <span>
             House rent allowance is paid in full, but its tax exemption and any deduction above
             other than the standard one need proof. Leave travel allowance is treated as taxable
             here until a trip is claimed.
           </span>
-        )}
+        ) : null}
       </div>
     </>
   );

@@ -11,7 +11,7 @@ test("the form starts at one device's price, and Devices scales the price-list r
   expect(quantities()).toEqual(["1", "1", "3"]);
   expect(screen.getByText("₹84,960.00")).toBeTruthy();
 
-  fireEvent.click(screen.getByRole("button", { name: "Add item" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add Item" }));
   fireEvent.change(screen.getByLabelText("Devices"), { target: { value: "2" } });
   expect(quantities()).toEqual(["2", "2", "6", "1"]);
   expect(screen.getByText("₹1,69,920.00")).toBeTruthy();

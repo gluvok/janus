@@ -27,9 +27,9 @@ function QuoteTotal({ control }: { control: Control<Quote> }) {
     gst_rate: gstRate || 0,
   });
   return (
-    <div className="flex flex-col gap-0.5 tabular-nums lg:gap-2.5">
+    <div aria-live="polite" className="flex flex-col gap-0.5 tabular-nums lg:gap-2.5">
       <div className="flex flex-col gap-0.5">
-        <span className="hidden text-xs text-muted-foreground lg:block">Estimated total</span>
+        <span className="hidden text-xs text-muted-foreground lg:block">Estimated Total</span>
         <span className="font-heading text-base leading-tight font-bold tracking-tight text-foreground lg:text-xl">
           {formatPaise(total)}
         </span>
@@ -95,7 +95,7 @@ export function QuoteStep() {
                 control={control}
                 name="customer_name"
                 label="Name"
-                placeholder="e.g. Acme Sugar"
+                placeholder="e.g. Acme Sugar…"
               />
               <MultilineField
                 control={control}
@@ -103,7 +103,7 @@ export function QuoteStep() {
                 label="Details"
                 required={false}
                 rows={2}
-                placeholder="Address, contact person, GSTIN"
+                placeholder="Address, contact person, GSTIN…"
               />
             </div>
           </FieldSet>
@@ -117,11 +117,11 @@ export function QuoteStep() {
                 <NumberField
                   control={control}
                   name="gst_rate"
-                  label="GST rate (%)"
+                  label="GST Rate (%)"
                   inputMode="decimal"
                   step="any"
                 />
-                <NumberField control={control} name="valid_days" label="Valid for (days)" />
+                <NumberField control={control} name="valid_days" label="Valid For (Days)" />
               </div>
               <MultilineField
                 control={control}
@@ -129,7 +129,7 @@ export function QuoteStep() {
                 label="Notes"
                 required={false}
                 rows={2}
-                placeholder="Payment terms, delivery, warranty"
+                placeholder="Payment terms, delivery, warranty…"
               />
             </div>
           </FieldSet>
@@ -153,8 +153,8 @@ export function QuoteStep() {
         <SubmitButton
           isSubmitting={isSubmitting}
           icon={Download01Icon}
-          label="Download quote"
-          busyLabel="Preparing quote…"
+          label="Download Quote"
+          busyLabel="Preparing Quote…"
           className="sm:w-auto sm:px-3.5 lg:w-full"
         />
       </FormSummaryRail>

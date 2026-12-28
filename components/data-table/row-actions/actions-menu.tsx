@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -11,18 +12,28 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Copy01Icon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
+import { UnavailableActionDialog } from "@/components/dialogs/unavailable-action-dialog";
 import { copyToClipboard } from "@/lib/copy-to-clipboard";
+import type { AppIcon } from "@/lib/icons";
 import { RowMenuItem, type RowMenuAction } from "./menu-items";
 import { ROW_ICON_BUTTON_CLASS } from "./row-details";
 
+export interface UnavailableDialogConfig {
+  icon: AppIcon;
+  title: string;
+  description: string;
+}
+
 interface RowActionsMenuProps {
-  /** Short record name, e.g. "Weighment #26", so each row's menu has its own name. */
+  /** Short record name, e.g. "Weighment #26", so each row’s menu has its own name. */
   title: string;
   copyText: string;
   copyLabel: string;
   contentClassName?: string;
-  /** After Copy; unavailable ones move to a "Not available" group below. */
+  /** After Copy; unavailable ones move to a “Not Available” group below. */
   actions: Array<RowMenuAction | false | null | undefined>;
+  /** Optional explanation dialog opened by unavailable actions that request it. */
+  unavailableDialog?: UnavailableDialogConfig;
 }
 
 export function RowActionsMenu({
@@ -31,7 +42,10 @@ export function RowActionsMenu({
   copyLabel,
   contentClassName = "w-44",
   actions,
+  unavailableDialog,
 }: RowActionsMenuProps) {
+  const [infoOpen, setInfoOpen] = React.useState(false);
+
   const available: RowMenuAction[] = [];
   const unavailable: RowMenuAction[] = [];
   for (const action of actions) {
@@ -63,21 +77,35 @@ export function RowActionsMenu({
               <RowMenuItem key={key} {...action} />
             ))}
           </DropdownMenuGroup>
-          {unavailable.length > 0 && (
+          {unavailable.length > 0 ? (
             <>
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
                 <DropdownMenuLabel className="text-2xs font-normal text-muted-foreground">
-                  Not available
+                  Not Available
                 </DropdownMenuLabel>
-                {unavailable.map(({ key, ...action }) => (
-                  <RowMenuItem key={key} {...action} />
+                {unavailable.map(({ key, onClick, ...action }) => (
+                  <RowMenuItem
+                    key={key}
+                    {...action}
+                    onClick={unavailableDialog && !onClick ? () => setInfoOpen(true) : onClick}
+                  />
                 ))}
               </DropdownMenuGroup>
             </>
-          )}
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
+
+      {unavailableDialog ? (
+        <UnavailableActionDialog
+          open={infoOpen}
+          onOpenChange={setInfoOpen}
+          icon={unavailableDialog.icon}
+          title={unavailableDialog.title}
+          description={unavailableDialog.description}
+        />
+      ) : null}
     </div>
   );
 }

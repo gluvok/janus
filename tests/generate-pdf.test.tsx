@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { generateReceiptPdf } from "@/components/weighment-receipt/pdf/generate-pdf";
 
 vi.mock("html2canvas-pro", () => ({
@@ -19,6 +19,10 @@ vi.mock("jspdf", () => ({
 const NAME = "weighment-412-OD02AB1234-2026-12-15T10-48.pdf";
 const page = <div className="receipt-page">slip</div>;
 
+const originalFonts = Object.getOwnPropertyDescriptor(document, "fonts");
+const originalCreateObjectURL = URL.createObjectURL;
+const originalRevokeObjectURL = URL.revokeObjectURL;
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["setTimeout"] });
   Object.defineProperty(document, "fonts", {
@@ -27,6 +31,14 @@ beforeEach(() => {
   });
   URL.createObjectURL = vi.fn(() => "blob:http://localhost/1234");
   URL.revokeObjectURL = vi.fn();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  if (originalFonts) Object.defineProperty(document, "fonts", originalFonts);
+  else Reflect.deleteProperty(document, "fonts");
+  URL.createObjectURL = originalCreateObjectURL;
+  URL.revokeObjectURL = originalRevokeObjectURL;
 });
 
 test("saves the slip to the computer under its file name", async () => {

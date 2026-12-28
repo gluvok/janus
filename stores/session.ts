@@ -15,6 +15,11 @@ export function hasOtherUsersPages(user: User): boolean {
   return tabUserIds.size > (tabUserIds.has(user.id) ? 1 : 0);
 }
 
+/** Clears tracked tab users; intended for test isolation only. */
+export function resetSessionTabUsers(): void {
+  tabUserIds.clear();
+}
+
 /** Fills or, with `null`, clears both stores the app reads the session from. */
 export function setSession(session: ClientSession | null): void {
   if (session) tabUserIds.add(session.user.id);

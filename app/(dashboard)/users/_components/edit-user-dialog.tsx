@@ -6,7 +6,7 @@ import { http } from "@/lib/http";
 import { reportFormServerError } from "@/components/forms";
 import { UserEdit01Icon } from "@hugeicons/core-free-icons";
 import { FormDialogShell } from "@/components/dialogs/form-dialog-shell";
-import { saveUser, UserForm, UserFormFields } from "./user-form";
+import { EditUserFields, saveUser, UserForm } from "./user-form";
 import { updateUserSchema, type UpdateUserInput, type User } from "@/lib/schemas/users";
 import { useUpdateFilterOptions } from "@/hooks/use-filter-options";
 
@@ -23,7 +23,7 @@ export function EditUserDialog({ open, onOpenChange, user, onSuccess }: EditUser
       open={open}
       onOpenChange={onOpenChange}
       title="Edit Staff User"
-      description="Modify account credentials and system role."
+      description="Update this account’s details and role."
       icon={UserEdit01Icon}
     >
       <EditUserForm user={user} onSuccess={onSuccess} onClose={() => onOpenChange(false)} />
@@ -57,21 +57,27 @@ function EditUserForm({
       await saveUser(http.patch<{ data: User }>("/api/users", values), {
         upsert: userOptions.upsert,
         title: "User Updated",
-        description: `Account "${values.username}" has been successfully updated.`,
+        description: `Updated account “${values.username}”.`,
       });
       onClose();
       onSuccess();
     } catch (err: unknown) {
       reportFormServerError(form.setError, err, {
-        title: "Failed to Update User",
-        fallback: "An unexpected error occurred.",
+        title: "Couldn’t Update User",
+        fallback: "Couldn’t save changes to this user. Try again in a moment.",
       });
     }
   };
 
   return (
-    <UserForm form={form} onSubmit={onSubmit} onCancel={onClose} submitLabel="Save Changes">
-      <UserFormFields isPasswordRequired={false} />
+    <UserForm
+      form={form}
+      onSubmit={onSubmit}
+      onCancel={onClose}
+      submitLabel="Save Changes"
+      busyLabel="Saving…"
+    >
+      <EditUserFields />
     </UserForm>
   );
 }

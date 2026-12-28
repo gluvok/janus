@@ -1,3 +1,4 @@
+import * as z from "zod";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { letterheadSchema, type Letterhead } from "@/lib/schemas/letters";
@@ -9,10 +10,12 @@ interface LetterheadStoreState {
   setLetterhead: (letterhead: Letterhead) => void;
 }
 
+const persistedLetterheadSchema = z.object({ letterhead: letterheadSchema.nullable() });
+
 /** Drops saved details that no longer fit the schema, so the form asks for them again. */
 export function restoreLetterhead(persisted: unknown): Letterhead | null {
-  const saved = persisted as Partial<LetterheadStoreState> | undefined;
-  return letterheadSchema.safeParse(saved?.letterhead).data ?? null;
+  const parsed = persistedLetterheadSchema.safeParse(persisted);
+  return parsed.success ? parsed.data.letterhead : null;
 }
 
 /** Only the admin panel uses it, which renders in the browser alone, so it loads on import. */
@@ -24,8 +27,12 @@ export const useLetterheadStore = create<LetterheadStoreState>()(
     }),
     {
       name: "mesto_letterhead",
+      version: 1,
       storage: browserStorage(),
       partialize: ({ letterhead }) => ({ letterhead }),
+      migrate: (persisted, version) => ({
+        letterhead: version === 0 ? restoreLetterhead(persisted) : null,
+      }),
       merge: (persisted, current) => ({ ...current, letterhead: restoreLetterhead(persisted) }),
     },
   ),

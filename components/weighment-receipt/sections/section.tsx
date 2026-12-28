@@ -4,12 +4,14 @@ import { cn } from "@/lib/utils";
 import type { AppIcon } from "@/lib/icons";
 import type { Direction } from "@/lib/schemas/weighments/sides";
 
-/** The slip's in and out colours (the app's matcha and terracotta) as literal hex; see ReceiptIcon. */
+export const PAPER_HEX = "#f7f6f2";
+
+/** The slip’s in and out colors (the app’s matcha and terracotta) as literal hex; see ReceiptIcon. */
 export const DIRECTION_HEX: Record<Direction, string> = { in: "#4a6741", out: "#9c4a2d" };
 
 /**
- * An icon on the slip. The colour is a literal hex because html2canvas rasterises each SVG on
- * its own, where `currentColor` does not resolve to the surrounding text colour.
+ * An icon on the slip. The color is a literal hex because html2canvas rasterizes each SVG on
+ * its own, where `currentColor` does not resolve to the surrounding text color.
  */
 export function ReceiptIcon({
   icon,
@@ -20,7 +22,14 @@ export function ReceiptIcon({
   color?: string;
   className?: string;
 }) {
-  return <HugeiconsIcon icon={icon} color={color} className={cn("size-3 shrink-0", className)} />;
+  return (
+    <HugeiconsIcon
+      icon={icon}
+      color={color}
+      aria-hidden="true"
+      className={cn("size-3 shrink-0", className)}
+    />
+  );
 }
 
 /** Bordered block of the slip, with a title. */
@@ -36,7 +45,7 @@ export function ReceiptSection({
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-paper-edge bg-paper p-4">
       <span className="flex items-center gap-1.5 font-heading text-xs font-bold text-paper-ink">
-        {icon && <ReceiptIcon icon={icon} color="#4a6741" className="size-3.5" />}
+        {icon ? <ReceiptIcon icon={icon} color="#4a6741" className="size-3.5" /> : null}
         {title}
       </span>
       {children}
@@ -44,7 +53,7 @@ export function ReceiptSection({
   );
 }
 
-/** A field's small heading, with its icon in the same colour. */
+/** A field’s small heading, with its icon in the same color. */
 export function ReceiptFieldLabel({
   icon,
   color = "#5f6558",
@@ -70,7 +79,7 @@ export function ReceiptFieldLabel({
   );
 }
 
-/** Flat hairline-ruled band that groups a slip's rows without nested card borders. */
+/** Flat hairline-ruled band that groups a slip’s rows without nested card borders. */
 export function ReceiptLedger({ children }: { children: React.ReactNode }) {
   return <div className="border-y border-paper-edge divide-y divide-paper-line">{children}</div>;
 }
@@ -98,32 +107,33 @@ export function ReceiptColumn({
 }
 
 /**
- * A small labelled pill tinted from one hex (inline styles, as html2canvas needs literal colours).
- * `neutral` gives the grey pill used for void and split records instead of a tint.
+ * A small labeled pill tinted from one hex (inline styles, as html2canvas needs literal colors).
+ * `variant="neutral"` gives the gray pill used for void and split records instead of a tint.
  */
 export function ReceiptPill({
   icon,
   label,
   hex,
-  neutral = false,
+  variant = "tinted",
   className,
 }: {
   icon: AppIcon;
   label: string;
   hex: string;
-  neutral?: boolean;
+  variant?: "tinted" | "neutral";
   className?: string;
 }) {
+  const isNeutral = variant === "neutral";
   return (
     <span
       className={cn(
         "inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 font-heading text-2xs font-semibold leading-none",
-        neutral && "border-paper-line bg-paper-chip",
+        isNeutral && "border-paper-line bg-paper-chip",
         className,
       )}
       style={{
         color: hex,
-        ...(!neutral && { backgroundColor: `${hex}1f`, borderColor: `${hex}40` }),
+        ...(isNeutral ? null : { backgroundColor: `${hex}1f`, borderColor: `${hex}40` }),
       }}
     >
       <ReceiptIcon icon={icon} color={hex} />

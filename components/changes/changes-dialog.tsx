@@ -20,7 +20,7 @@ interface ChangesDialogProps {
   onClose: () => void;
 }
 
-/** Lists every void, plate correction and split recorded for one entry or weighment. */
+/** Lists every void, plate correction, and split recorded for one entry or weighment. */
 export function ChangesDialog({ open, record, onClose }: ChangesDialogProps) {
   const label = recordLabel(record.kind, record.id);
 
@@ -30,10 +30,16 @@ export function ChangesDialog({ open, record, onClose }: ChangesDialogProps) {
         <IconDialogHeader
           icon={TransactionHistoryIcon}
           title={`Changes for ${label}`}
-          description={`Voids, plate corrections and splits for ${label}, newest first.`}
+          description={`Voids, plate corrections, and splits for ${label}, newest first.`}
         />
 
-        <ChangeList changes={record.changes} />
+        {record.changes.length === 0 ? (
+          <p className="rounded-md border border-border/75 bg-muted/30 px-3 py-6 text-center text-xs text-muted-foreground">
+            No changes recorded for {label}.
+          </p>
+        ) : (
+          <ChangeList changes={record.changes} />
+        )}
       </DialogContent>
     </Dialog>
   );

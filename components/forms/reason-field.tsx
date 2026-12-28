@@ -37,7 +37,8 @@ export function ReasonField<T extends FieldValues, N extends FieldPathByValue<T,
           {...field}
           rows={3}
           placeholder={placeholder}
-          disabled={disabled}
+          // Not disabled: keeps focus in place if submission fails.
+          readOnly={disabled}
           className="text-xs"
         />
       )}

@@ -13,12 +13,13 @@ export function PresetList({
   isMobile: boolean;
   onSelect: (range: DateRange) => void;
 }) {
+  const now = new Date();
   return (
     <div
       className={cn(
         "flex p-2",
         isMobile
-          ? "w-0 min-w-full items-center gap-1.5 overflow-x-auto mask-r-from-90% pr-6 no-scrollbar"
+          ? "w-0 min-w-full items-center gap-1.5 overflow-x-auto overscroll-x-contain mask-r-from-90% pr-6 no-scrollbar"
           : "w-32 shrink-0 flex-col gap-1",
       )}
     >
@@ -31,14 +32,14 @@ export function PresetList({
         {isMobile ? "Presets:" : "Presets"}
       </span>
       {PRESETS.map((preset) => {
-        const isSelected = isPresetSelected(preset, date);
+        const isSelected = isPresetSelected(preset, date, now);
         return (
           <Button
             key={preset.label}
             variant={isSelected ? "secondary" : "ghost"}
             size="sm"
             aria-pressed={isSelected}
-            onClick={() => onSelect(preset.getValue())}
+            onClick={() => onSelect(preset.getValue(now))}
             className={cn(
               "font-normal",
               isMobile

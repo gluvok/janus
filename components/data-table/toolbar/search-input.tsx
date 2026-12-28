@@ -28,6 +28,8 @@ export function DataTableSearchInput({ value, onChange, placeholder }: DataTable
         ref={inputRef}
         aria-label={placeholder}
         placeholder={placeholder}
+        autoComplete="off"
+        spellCheck={false}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={cn(

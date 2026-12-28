@@ -32,18 +32,38 @@ import { BrandLogo } from "@/components/app-shell/brand-logo";
 import { DialogBoundary } from "@/components/app-shell/dialog-boundary";
 
 // Opened from the sidebar on any page, so they stay out of every page's first load.
+const SYSTEM_DIALOG_LOADERS: Record<
+  SystemDialog,
+  () => Promise<React.ComponentType<{ open: boolean; onOpenChange: (open: boolean) => void }>>
+> = {
+  "#settings": () =>
+    import("@/components/layout/dialogs/settings/settings-dialog").then((m) => m.SettingsDialog),
+  "#guidebook": () =>
+    import("@/components/guidebook/guidebook-dialog").then((m) => m.GuidebookDialog),
+  "#support": () =>
+    import("@/components/layout/dialogs/support-dialog").then((m) => m.SupportDialog),
+};
+const loadAccountDialog = () =>
+  import("@/components/layout/dialogs/account/account-dialog").then((m) => m.AccountDialog);
+
 const SettingsDialog = dynamic(() =>
-  import("@/components/layout/dialogs/settings/settings-dialog").then((m) => m.SettingsDialog),
+  SYSTEM_DIALOG_LOADERS["#settings"]().then((defaultComponent) => ({ default: defaultComponent })),
 );
 const AccountDialog = dynamic(() =>
-  import("@/components/layout/dialogs/account/account-dialog").then((m) => m.AccountDialog),
+  loadAccountDialog().then((defaultComponent) => ({ default: defaultComponent })),
 );
 const GuidebookDialog = dynamic(() =>
-  import("@/components/guidebook/guidebook-dialog").then((m) => m.GuidebookDialog),
+  SYSTEM_DIALOG_LOADERS["#guidebook"]().then((defaultComponent) => ({ default: defaultComponent })),
 );
 const SupportDialog = dynamic(() =>
-  import("@/components/layout/dialogs/support-dialog").then((m) => m.SupportDialog),
+  SYSTEM_DIALOG_LOADERS["#support"]().then((defaultComponent) => ({ default: defaultComponent })),
 );
+
+function preloadSystemDialog(url: string) {
+  if (url in SYSTEM_DIALOG_LOADERS) {
+    void SYSTEM_DIALOG_LOADERS[url as SystemDialog]();
+  }
+}
 
 const SYSTEM_DIALOG_COMPONENTS: Record<
   SystemDialog,
@@ -78,29 +98,39 @@ export function AppSidebar() {
               <SidebarMenuButton size="lg" render={<Link href="/" />} onClick={closeMobileSidebar}>
                 <BrandLogo size={32} alt="" className="size-8 shrink-0 rounded-md" />
                 <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-semibold">Mesto</span>
+                  <span className="truncate font-semibold" translate="no">
+                    Mesto
+                  </span>
                   <span className="truncate text-xs text-muted-foreground">Automations</span>
                 </div>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarHeader>
-        <SidebarContent role="navigation" aria-label="Main">
-          <NavGroup label="Operations" items={operationsNavItems} />
-          <NavGroup label="Audit" items={auditNavItems} />
-          <NavGroup label="Management" items={managementNavItems} />
-          <NavGroup label="System" items={systemNavItems} className="mt-auto" />
+        <SidebarContent>
+          <nav aria-label="Main" className="flex flex-1 flex-col">
+            <NavGroup label="Operations" items={operationsNavItems} />
+            <NavGroup label="Audit" items={auditNavItems} />
+            <NavGroup label="Management" items={managementNavItems} />
+            <NavGroup
+              label="System"
+              items={systemNavItems}
+              className="mt-auto"
+              onPreloadItem={preloadSystemDialog}
+            />
+          </nav>
         </SidebarContent>
         <SidebarFooter>
-          {accountUser && (
+          {accountUser ? (
             <NavUser
               user={accountUser}
               onOpenAccount={() => {
                 setHasOpenedAccount(true);
                 setIsAccountOpen(true);
               }}
+              onPreloadAccount={() => void loadAccountDialog()}
             />
-          )}
+          ) : null}
         </SidebarFooter>
         <SidebarRail />
       </Sidebar>

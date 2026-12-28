@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { toast } from "@/components/ui/toast";
-import { isUnauthorized } from "@/lib/http";
-import { getErrorMessage } from "@/lib/utils";
+import { getErrorMessage, isUnauthorized } from "@/lib/http";
 
 const FALLBACK_ERROR = "An unexpected error occurred.";
 

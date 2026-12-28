@@ -36,7 +36,7 @@ async function openConfirm() {
 async function regenerate() {
   const confirm = await openConfirm();
   await act(async () =>
-    fireEvent.click(within(confirm).getByRole("button", { name: "Regenerate" })),
+    fireEvent.click(within(confirm).getByRole("button", { name: "Regenerate API Key" })),
   );
 }
 
@@ -98,5 +98,9 @@ test("only Done closes the key: Escape leaves it on screen", async () => {
   expect(screen.queryByRole("button", { name: /^close$/i })).toBeNull();
 
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Done" })));
+  const confirmClose = await screen.findByRole("dialog", { name: "Close Without Saving?" });
+  await act(async () =>
+    fireEvent.click(within(confirmClose).getByRole("button", { name: "Close Anyway" })),
+  );
   await waitFor(() => expect(screen.queryByRole("dialog", { name: /new api key/i })).toBeNull());
 });

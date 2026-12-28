@@ -17,6 +17,10 @@ const EMPTY_EXPERIENCE: ExperienceLetter = {
   includes_conduct: false,
 };
 
+const EXPERIENCE_REVALIDATE_TARGETS = {
+  joining_date: ["last_working_day"],
+} as const;
+
 export function ExperienceForm({
   letterhead,
   header,
@@ -28,44 +32,38 @@ export function ExperienceForm({
     <LetterForm<ExperienceLetter, ExperienceLetter>
       schema={experienceLetterSchema}
       defaultValues={EMPTY_EXPERIENCE}
-      submitLabel="Download experience letter"
+      submitLabel="Download Experience Letter"
+      revalidateTargets={EXPERIENCE_REVALIDATE_TARGETS}
       header={header}
       onDownload={async (letter) => {
         const { downloadExperienceLetter } = await import("./pdf/download-letters");
         await downloadExperienceLetter(letterhead, letter);
       }}
     >
-      {(control) => (
-        <>
-          <FormSection title="Employee">
-            <EmployeeFields control={control} />
-          </FormSection>
-          <FormSection title="Service">
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              <TextField control={control} name="joining_date" label="Joining date" type="date" />
-              <TextField
-                control={control}
-                name="last_working_day"
-                label="Last working day"
-                type="date"
-              />
-            </div>
-            <MultilineField
-              control={control}
-              name="duties"
-              label="Main duties"
-              required={false}
-              rows={2}
-              placeholder="One on each line"
-            />
-            <CheckboxField
-              control={control}
-              name="includes_conduct"
-              label="Say that their conduct was good"
-            />
-          </FormSection>
-        </>
-      )}
+      <FormSection title="Employee">
+        <EmployeeFields />
+      </FormSection>
+      <FormSection title="Service">
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          <TextField<ExperienceLetter> name="joining_date" label="Joining Date" type="date" />
+          <TextField<ExperienceLetter>
+            name="last_working_day"
+            label="Last Working Day"
+            type="date"
+          />
+        </div>
+        <MultilineField<ExperienceLetter>
+          name="duties"
+          label="Main Duties"
+          required={false}
+          rows={2}
+          placeholder="One duty on each line…"
+        />
+        <CheckboxField<ExperienceLetter>
+          name="includes_conduct"
+          label="State that their conduct was good"
+        />
+      </FormSection>
     </LetterForm>
   );
 }

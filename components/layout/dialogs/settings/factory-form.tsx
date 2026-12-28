@@ -1,33 +1,39 @@
 "use client";
 
-import type { Control } from "react-hook-form";
+import { useId } from "react";
+import { useController, type Control } from "react-hook-form";
 import { Input } from "@/components/ui/input";
+import {
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { FormField } from "@/components/forms";
-import { DialogIconBadge } from "@/components/dialogs/dialog-icon-badge";
+import { DetailsTimestamps } from "@/components/record-details";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  Calendar01Icon,
-  Clock01Icon,
   Image01Icon,
   ImagesIcon,
   Layout2ColumnIcon,
   Mail01Icon,
   TextFontIcon,
 } from "@hugeicons/core-free-icons";
-import { cn, formatDateTime } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { type Factory, type FactoryFormInput } from "@/lib/schemas/factory";
 
 const RECEIPT_IMAGE_OPTIONS = [
   {
     value: 1,
-    label: "1 per row",
+    label: "1 per Row",
     description: "Full-width photos, 2 per page",
     icon: Image01Icon,
   },
   {
     value: 2,
-    label: "2 per row (Default)",
+    label: "2 per Row (Default)",
     description: "Smaller photos, up to 8 per page",
     icon: Layout2ColumnIcon,
   },
@@ -37,6 +43,86 @@ interface FactoryFormProps {
   factory: Factory;
   control: Control<FactoryFormInput>;
   readOnly?: boolean;
+}
+
+function ReceiptImagesPerRowField({
+  control,
+  readOnly,
+}: {
+  control: Control<FactoryFormInput>;
+  readOnly: boolean;
+}) {
+  const groupId = useId();
+  const descriptionId = `${groupId}-description`;
+  const {
+    field: { value, onChange, onBlur, ref, name },
+    fieldState,
+  } = useController({
+    control,
+    name: "receipt_images_per_row",
+  });
+
+  return (
+    <FieldSet data-invalid={Boolean(fieldState.error)} className="gap-2">
+      <FieldLegend variant="label" className="flex items-center gap-1.5 text-xs font-medium">
+        <HugeiconsIcon
+          icon={ImagesIcon}
+          className="size-3.5 text-muted-foreground"
+          aria-hidden="true"
+        />
+        Receipt Images per Row
+      </FieldLegend>
+      <FieldDescription id={descriptionId}>Photos per receipt row.</FieldDescription>
+      <RadioGroup
+        ref={ref}
+        name={name}
+        onBlur={onBlur}
+        value={String(value)}
+        onValueChange={(next) => {
+          if (next) onChange(Number(next));
+        }}
+        disabled={readOnly}
+        aria-describedby={descriptionId}
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+      >
+        {RECEIPT_IMAGE_OPTIONS.map((opt) => {
+          const isSelected = value === opt.value;
+          const optionId = `${groupId}-${opt.value}`;
+          return (
+            <FieldLabel
+              key={opt.value}
+              htmlFor={optionId}
+              className={cn(
+                "flex items-start gap-3 rounded-lg border p-3 font-normal transition-[color,background-color,border-color,box-shadow] duration-150 ease-out",
+                readOnly ? "cursor-not-allowed opacity-70" : "cursor-pointer",
+                isSelected
+                  ? "border-primary bg-primary/5 shadow-2xs"
+                  : "border-border/80 bg-background text-muted-foreground hover:border-border hover:bg-accent/30",
+              )}
+            >
+              <RadioGroupItem id={optionId} value={String(opt.value)} className="mt-0.5" />
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <div className="flex items-center gap-1.5 text-xs text-foreground">
+                  <HugeiconsIcon
+                    icon={opt.icon}
+                    className="size-3.5 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <span className={cn(isSelected && "font-semibold text-primary")}>
+                    {opt.label}
+                  </span>
+                </div>
+                <span className="text-2xs leading-normal text-muted-foreground">
+                  {opt.description}
+                </span>
+              </div>
+            </FieldLabel>
+          );
+        })}
+      </RadioGroup>
+      {fieldState.error ? <FieldError errors={[fieldState.error]} /> : null}
+    </FieldSet>
+  );
 }
 
 export function FactoryForm({ factory, control, readOnly = false }: FactoryFormProps) {
@@ -53,7 +139,7 @@ export function FactoryForm({ factory, control, readOnly = false }: FactoryFormP
           {(field) => (
             <Input
               {...field}
-              placeholder="Enter factory name…"
+              placeholder="e.g. Deccan Mills…"
               disabled={readOnly}
               autoComplete="off"
               className="h-8 w-full text-xs"
@@ -72,7 +158,8 @@ export function FactoryForm({ factory, control, readOnly = false }: FactoryFormP
             <Input
               {...field}
               type="email"
-              placeholder="alerts@example.com…"
+              inputMode="email"
+              placeholder="e.g. alerts@example.com…"
               disabled={readOnly}
               autoComplete="off"
               spellCheck={false}
@@ -82,84 +169,9 @@ export function FactoryForm({ factory, control, readOnly = false }: FactoryFormP
         </FormField>
       </div>
 
-      <FormField
-        control={control}
-        name="receipt_images_per_row"
-        label="Receipt Images per Row"
-        icon={ImagesIcon}
-        description="Photos per receipt row."
-      >
-        {({ value, onChange, onBlur, ref, ...group }) => (
-          <RadioGroup
-            {...group}
-            aria-label="Receipt images per row"
-            ref={ref}
-            onBlur={onBlur}
-            value={String(value)}
-            onValueChange={(next) => {
-              if (next) onChange(Number(next));
-            }}
-            disabled={readOnly}
-            className="grid grid-cols-1 sm:grid-cols-2 gap-3"
-          >
-            {RECEIPT_IMAGE_OPTIONS.map((opt) => {
-              const isSelected = value === opt.value;
-              const optionId = `${group.id}-${opt.value}`;
-              return (
-                <label
-                  key={opt.value}
-                  htmlFor={optionId}
-                  className={cn(
-                    "flex items-start gap-3 rounded-lg border p-3 transition-[color,background-color,border-color,box-shadow] duration-150 ease-out",
-                    readOnly ? "cursor-not-allowed opacity-70" : "cursor-pointer",
-                    isSelected
-                      ? "border-primary bg-primary/5 shadow-2xs"
-                      : "border-border/80 bg-background hover:bg-accent/30 hover:border-border text-muted-foreground",
-                  )}
-                >
-                  <RadioGroupItem id={optionId} value={String(opt.value)} className="mt-0.5" />
-                  <div className="flex flex-col gap-0.5 min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 text-xs text-foreground">
-                      <HugeiconsIcon
-                        icon={opt.icon}
-                        className="size-3.5 text-muted-foreground shrink-0"
-                        aria-hidden="true"
-                      />
-                      <span className={cn(isSelected && "text-primary font-semibold")}>
-                        {opt.label}
-                      </span>
-                    </div>
-                    <span className="text-2xs text-muted-foreground leading-normal">
-                      {opt.description}
-                    </span>
-                  </div>
-                </label>
-              );
-            })}
-          </RadioGroup>
-        )}
-      </FormField>
+      <ReceiptImagesPerRowField control={control} readOnly={readOnly} />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg bg-muted/30 p-3.5 text-xs border border-border/60">
-        <div className="flex items-center gap-2.5">
-          <DialogIconBadge icon={Calendar01Icon} iconClassName="size-3.5" />
-          <div className="flex flex-col">
-            <span className="text-2xs text-muted-foreground">Created On</span>
-            <span className="font-medium text-foreground">
-              {formatDateTime(factory.created_at)}
-            </span>
-          </div>
-        </div>
-        <div className="flex items-center gap-2.5">
-          <DialogIconBadge icon={Clock01Icon} iconClassName="size-3.5" />
-          <div className="flex flex-col">
-            <span className="text-2xs text-muted-foreground">Last Modified</span>
-            <span className="font-medium text-foreground">
-              {formatDateTime(factory.updated_at)}
-            </span>
-          </div>
-        </div>
-      </div>
+      <DetailsTimestamps createdAt={factory.created_at} updatedAt={factory.updated_at} />
     </div>
   );
 }

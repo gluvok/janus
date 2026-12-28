@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { SESSION_COOKIE_NAME, sha256Hex } from "@/lib/auth";
+import { isSignedToken, SESSION_COOKIE_NAME, sha256Hex } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { assertSameOrigin, toErrorResponse } from "@/lib/api";
 import { enforceRateLimit, getClientIp, logoutLimiter } from "@/lib/rate-limit";
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     const cookieStore = await cookies();
     const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
 
-    if (token) {
+    if (token && isSignedToken(token)) {
       // supabase-js reports a failed delete in `error` rather than throwing. The row would
       // stay valid until it expires, so it must at least be logged.
       const { error } = await supabase.from("sessions").delete().eq("token_hash", sha256Hex(token));

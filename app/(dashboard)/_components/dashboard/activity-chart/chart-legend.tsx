@@ -17,6 +17,7 @@ export function ChartLegend({
   showNet: boolean;
   dimmed: boolean;
 }) {
+  const byKey = new Map(series?.map((entry) => [entry.key, entry]));
   return (
     <ul
       className={cn(
@@ -25,7 +26,7 @@ export function ChartLegend({
       )}
     >
       {(Object.keys(config) as SeriesKey[]).map((key) => {
-        const item = series?.find((entry) => entry.key === key);
+        const item = byKey.get(key);
         const value = item?.value;
         return (
           <li key={key} className="flex items-center gap-2 py-1.5">
@@ -43,18 +44,19 @@ export function ChartLegend({
             <span className="w-12 text-right font-medium text-foreground tabular-nums">
               {value === undefined ? "–" : formatNumber(value)}
             </span>
-            {showNet && (
+            {showNet ? (
               <span className="w-24 text-right font-medium whitespace-nowrap text-foreground tabular-nums">
                 {item?.net === undefined ? (
                   "–"
                 ) : (
                   <>
                     {formatNumber(item.net)}
-                    <span className="ml-1 font-normal text-muted-foreground">kg</span>
+                    {"\u00A0"}
+                    <span className="font-normal text-muted-foreground">kg</span>
                   </>
                 )}
               </span>
-            )}
+            ) : null}
           </li>
         );
       })}

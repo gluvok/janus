@@ -52,8 +52,8 @@ export function LoginForm() {
 
       toast.add({
         type: "success",
-        title: `Good to see you, ${user.name}!`,
-        description: "Signed in successfully.",
+        title: `Welcome Back, ${user.name}!`,
+        description: "You’re signed in.",
       });
 
       // Next keeps the pages an expired session left mounted, so the same user finds their work
@@ -65,21 +65,21 @@ export function LoginForm() {
 
       setSession(res.data.data);
       router.push(nextUrl);
-      // Layouts persist across navigation: re-render the server components (the root layout's
+      // Layouts persist across navigation: re-render the server components (the root layout’s
       // session) for the signed-in user. Router actions run in order, so this refreshes nextUrl.
       router.refresh();
     } catch (err: unknown) {
       reportFormServerError(setError, err, {
-        title: "Login Failed",
-        fallback: "Invalid username or password.",
+        title: "Couldn’t Log In",
+        fallback: "Invalid username or password. Check your details and try again.",
       });
     }
   };
 
   return (
     <StandaloneCard
-      title="Login to your account"
-      description="Enter your system username and password to access the platform."
+      title="Log In to Your Account"
+      description="Enter your username and password to access the platform."
     >
       <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
         <FormRootError control={control} />
@@ -89,7 +89,7 @@ export function LoginForm() {
             {(field) => (
               <Input
                 {...field}
-                placeholder="e.g. alex_operator"
+                placeholder="e.g. alex_operator…"
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
@@ -114,8 +114,8 @@ export function LoginForm() {
         <SubmitButton
           isSubmitting={isBusy}
           icon={Login01Icon}
-          label="Login"
-          busyLabel="Logging in…"
+          label="Log In"
+          busyLabel="Logging In…"
         />
       </form>
     </StandaloneCard>

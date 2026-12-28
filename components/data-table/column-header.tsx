@@ -10,14 +10,14 @@ import { columnDisplay, type DataTableFeatures } from "./features";
 function HeaderLabel({ icon, title }: { icon?: AppIcon; title: string }) {
   return (
     <>
-      {icon && (
+      {icon ? (
         <HugeiconsIcon
           icon={icon}
           className="size-3.5 text-muted-foreground"
           data-icon="inline-start"
           aria-hidden="true"
         />
-      )}
+      ) : null}
       <span>{title}</span>
     </>
   );
@@ -75,11 +75,12 @@ export function DataTableColumnHeader<TData extends RowData, TValue = unknown>({
                   aria-hidden="true"
                 />
               )}
-              {sortCount > 1 && sortIndex >= 0 && (
+              {sortCount > 1 && sortIndex >= 0 ? (
                 <span className="flex size-3.5 items-center justify-center rounded-full bg-primary/15 text-2xs font-semibold tabular-nums text-primary">
-                  {sortIndex + 1}
+                  <span aria-hidden="true">{sortIndex + 1}</span>
+                  <span className="sr-only">(sort priority {sortIndex + 1})</span>
                 </span>
-              )}
+              ) : null}
             </Button>
           }
         />

@@ -1,5 +1,7 @@
 import type { ColumnVisibilityState, SortingState, PaginationState } from "@tanstack/react-table";
 
+export const PAGE_SIZES = [15, 30, 45, 60] as const;
+
 export interface TableItemState {
   search: string;
   dateRange: { from?: string; to?: string } | undefined;

@@ -27,6 +27,8 @@ export interface SearchColumns {
 export type RelationIds = Readonly<Record<string, readonly number[]>>;
 
 const MAX_INT4 = 2_147_483_647;
+export const INTEGER_SEARCH_REGEX = /^\d+$/;
+export const NUMERIC_SEARCH_REGEX = /^-?\d+(\.\d+)?$/;
 
 /**
  * Sanitizes raw search text before interpolating into PostgREST `.or()` filter strings.
@@ -72,13 +74,13 @@ export function applySearch(
     if (ids.length > 0) conditions.push(`${col}.in.(${ids.join(",")})`);
   }
 
-  if (/^\d+$/.test(rawSearch) && Number(rawSearch) <= MAX_INT4) {
+  if (INTEGER_SEARCH_REGEX.test(rawSearch) && Number(rawSearch) <= MAX_INT4) {
     for (const col of integerColumns) {
       conditions.push(`${col}.eq.${Number(rawSearch)}`);
     }
   }
 
-  if (/^-?\d+(\.\d+)?$/.test(rawSearch)) {
+  if (NUMERIC_SEARCH_REGEX.test(rawSearch)) {
     const num = Number(rawSearch);
     if (Number.isFinite(num)) {
       for (const col of numericColumns) {
@@ -95,7 +97,10 @@ export function applySearch(
     }
   }
 
-  if (NO_PLATE_DETECTED.includes(rawSearch.toUpperCase().replaceAll(" ", "_"))) {
+  if (
+    rawSearch.includes(" ") &&
+    NO_PLATE_DETECTED.includes(rawSearch.toUpperCase().replaceAll(" ", "_"))
+  ) {
     for (const col of plateColumns) {
       conditions.push(`${col}.eq.${NO_PLATE_DETECTED}`);
     }

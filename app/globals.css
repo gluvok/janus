@@ -65,7 +65,6 @@
   --color-paper-edge: #cfccbf;
   --color-paper: #fcfbf8;
   --color-paper-shade: #f7f6f2;
-  --color-paper-dot: #c8c5b8;
   --color-paper-sand: #f4efe4;
   --color-paper-band: #f3f2ea;
   --color-paper-rule: #8a8f82;
@@ -167,6 +166,17 @@
   html,
   body {
     overflow-x: clip;
+  }
+
+  button,
+  a,
+  [role="button"],
+  input,
+  select,
+  textarea,
+  summary {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: color-mix(in srgb, var(--primary) 16%, transparent);
   }
 
   ::selection {

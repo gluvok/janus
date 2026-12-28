@@ -48,6 +48,6 @@ export function applySortingAndPagination<
   // the unique id always breaks them.
   const stableRules = sortRules.some((rule) => rule.col === "id")
     ? sortRules
-    : [...sortRules, { col: "id", ascending: false }];
+    : [...sortRules, { col: "id", ascending: sortRules[0]?.ascending ?? false }];
   return applySorting(query, stableRules).range(...pageRange(pagination));
 }

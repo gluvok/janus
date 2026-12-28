@@ -24,7 +24,7 @@ export function describeRejections(rejections: FileRejection[]): string {
     messages.push(`Photos must be JPEG, WebP, or PNG; skipped ${unsupported.join(", ")}.`);
   }
   if (unsupported.length < rejections.length) {
-    messages.push(`Only ${MAX_IMAGES_PER_READING} photos allowed; extra photos were skipped.`);
+    messages.push(`Up to ${MAX_IMAGES_PER_READING} photos allowed; extra photos were skipped.`);
   }
   return messages.join(" ");
 }

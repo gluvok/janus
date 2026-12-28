@@ -59,16 +59,16 @@ export function LettersStep({
         onClick={() => editDetails(true)}
         className="shrink-0 text-xs cursor-pointer"
       >
-        Edit details
+        Edit Details
       </Button>
     </div>
   );
 
   return (
     <>
-      {isEditing && (
+      {isEditing ? (
         <LetterheadForm letterhead={letterhead} onSave={save} onCancel={() => editDetails(false)} />
-      )}
+      ) : null}
       {/* Hidden and not unmounted, so a half-filled letter survives an edit of the details. */}
       <Activity mode={isEditing ? "hidden" : "visible"}>
         {/* Every form stays mounted, so looking at another letter doesn't clear this one. */}

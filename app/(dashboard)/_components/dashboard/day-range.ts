@@ -1,6 +1,17 @@
-import { format, isSameDay, isSameYear, isValid, parse } from "date-fns";
+import { format, isSameDay, isValid, parse } from "date-fns";
 
 const DAY_FORMAT = "yyyy-MM-dd";
+const SINGLE_DAY_FORMAT = new Intl.DateTimeFormat("en-US", {
+  weekday: "long",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+const RANGE_FORMAT = new Intl.DateTimeFormat("en-US", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
 
 /**
  * A saved calendar day ("2026-12-11"), read as that day in local time. `new Date(value)` would
@@ -39,6 +50,6 @@ export function describeRange(range: DayRange): string {
   const to = range.to ?? from;
   const today = new Date();
   if (isSameDay(from, today) && isSameDay(to, today)) return "Today";
-  if (isSameDay(from, to)) return format(from, "EEEE, d MMM yyyy");
-  return `${format(from, isSameYear(from, to) ? "d MMM" : "d MMM yyyy")} to ${format(to, "d MMM yyyy")}`;
+  if (isSameDay(from, to)) return SINGLE_DAY_FORMAT.format(from);
+  return RANGE_FORMAT.formatRange(from, to);
 }

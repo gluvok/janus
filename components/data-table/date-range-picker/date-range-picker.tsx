@@ -71,7 +71,7 @@ export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeP
           <ErrorBoundary
             fallback={
               <p className="p-3 text-xs">
-                Couldn&apos;t load the calendar. Reload the page and try again.
+                Couldn’t load the calendar. Reload the page and try again.
               </p>
             }
           >

@@ -4,6 +4,7 @@ import { useFormState, type Control, type FieldValues } from "react-hook-form";
 import { DialogFooter } from "@/components/ui/dialog";
 import { FloppyDiskIcon } from "@hugeicons/core-free-icons";
 import { DialogSubmitButtons } from "@/components/dialogs/dialog-submit-footer";
+import { useReportDirty } from "@/components/dialogs/form-dialog-root";
 import { cn } from "@/lib/utils";
 import { FormDirtyIndicator } from "./form-dirty-indicator";
 
@@ -12,20 +13,26 @@ interface DialogActionFooterProps<T extends FieldValues> {
   control?: Control<T>;
   onCancel: () => void;
   submitLabel: string;
+  busyLabel?: string;
+  /** Edit forms keep save off until something changes; create forms leave it on to show errors. */
+  requireDirty?: boolean;
   /** Holds save back while the form's values are still being prepared. */
   submitDisabled?: boolean;
   className?: string;
 }
 
-/** Cancel and save buttons for a dialog form; save stays off until something has changed. */
+/** Cancel and save buttons for a dialog form. */
 export function DialogActionFooter<T extends FieldValues>({
   control,
   onCancel,
   submitLabel,
+  busyLabel,
+  requireDirty = true,
   submitDisabled = false,
   className,
 }: DialogActionFooterProps<T>) {
   const { isDirty, isSubmitting } = useFormState({ control });
+  useReportDirty(isDirty);
 
   return (
     <DialogFooter
@@ -40,9 +47,10 @@ export function DialogActionFooter<T extends FieldValues>({
           onCancel={onCancel}
           isSubmitting={isSubmitting}
           submitLabel={submitLabel}
+          busyLabel={busyLabel}
           submitIcon={FloppyDiskIcon}
           submitIconClassName="text-primary-foreground"
-          submitDisabled={!isDirty || submitDisabled}
+          submitDisabled={(requireDirty && !isDirty) || submitDisabled}
         />
       </div>
     </DialogFooter>

@@ -4,13 +4,13 @@ import { Steps, Term } from "../primitives";
 
 export const plateSection: GuidebookSection = {
   id: "plate",
-  title: "Correcting a plate",
+  title: "Correcting a Plate",
   icon: Edit01Icon,
   content: (
     <Steps>
       <li>
         Only automatic records can be corrected, for when the camera misreads a plate. Manual
-        records cannot.
+        records can’t be edited.
       </li>
       <li>
         Correcting an <Term>entry</Term> changes that entry alone. If it was paired, its weighment
@@ -21,13 +21,13 @@ export const plateSection: GuidebookSection = {
         Correcting a <Term>weighment</Term> changes the plate on both of its entries.
       </li>
       <li>
-        A reason is required and is recorded in Changes. Corrected rows are tinted in the tables.
+        A reason is required and recorded in Changes. Corrected rows are tinted in the tables.
       </li>
       <li>
-        Managers and operators can correct a record once. After that, only an admin can change it
-        again.
+        Managers and operators can correct a record once. After that, only an administrator can
+        change it again.
       </li>
-      <li>A void or split record can&apos;t be corrected.</li>
+      <li>A void or split record can’t be corrected.</li>
     </Steps>
   ),
 };

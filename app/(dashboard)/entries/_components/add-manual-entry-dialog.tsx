@@ -31,7 +31,7 @@ export function AddManualEntryDialog({ open, onOpenChange, ...formProps }: AddMa
       onOpenChange={onOpenChange}
       title="Add Manual Entry"
       icon={appIcons.entries}
-      description="Record a single scale reading. If this vehicle has an open in entry, this reading completes the weighment automatically."
+      description="Record a single scale reading. If this vehicle has an open “in” entry, this reading completes the weighment automatically."
     >
       <AddManualEntryForm onClose={() => onOpenChange(false)} {...formProps} />
     </FormDialogShell>
@@ -72,23 +72,23 @@ function AddManualEntryForm({
         toast.add({
           type: "info",
           title: "Manual Entry Voided",
-          description: `Entry #${created.entry_id} weighs the same as this vehicle's in entry, so both entries and Weighment #${created.weighment_id} were marked void.`,
+          description: `Entry #${created.entry_id} weighs the same as this vehicle’s “in” entry, so both entries and Weighment #${created.weighment_id} were marked void.`,
         });
       } else {
         toast.add({
           type: "success",
           title: "Manual Entry Added",
           description: created.weighment_id
-            ? `Entry #${created.entry_id} recorded as out and paired into Weighment #${created.weighment_id}.`
-            : `Entry #${created.entry_id} recorded as an in entry for ${values.vehicle_number}.`,
+            ? `Entry #${created.entry_id} recorded as “out” and paired into Weighment #${created.weighment_id}.`
+            : `Entry #${created.entry_id} recorded as an “in” entry for ${values.vehicle_number}.`,
         });
       }
       onClose();
       onSuccess();
     } catch (err: unknown) {
       reportFormServerError(setError, err, {
-        title: "Failed to Add Manual Entry",
-        fallback: "Failed to add manual entry.",
+        title: "Couldn’t Add Entry",
+        fallback: "Couldn’t add this manual entry. Check your inputs and try again.",
       });
     }
   };
@@ -109,10 +109,18 @@ function AddManualEntryForm({
         />
       </FieldGroup>
 
+      {isCompressing ? (
+        <p role="status" className="text-2xs text-muted-foreground">
+          Optimizing photos…
+        </p>
+      ) : null}
+
       <DialogActionFooter
         control={control}
         onCancel={onClose}
         submitLabel="Add Entry"
+        busyLabel="Adding Entry…"
+        requireDirty={false}
         submitDisabled={isCompressing}
       />
     </form>

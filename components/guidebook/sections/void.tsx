@@ -4,21 +4,21 @@ import { Steps } from "../primitives";
 
 export const voidSection: GuidebookSection = {
   id: "void",
-  title: "Voiding a record",
+  title: "Voiding a Record",
   icon: CircleMinusIcon,
   content: (
     <Steps>
       <li>
-        A void record stays in the tables but no longer counts on the home page and its slip
-        can&apos;t be downloaded.
+        A void record stays in the tables, but no longer counts on Home and its slip can’t be
+        downloaded.
       </li>
-      <li>Admins and managers can void. Operators cannot.</li>
+      <li>Administrators and managers can void records. Operators can’t.</li>
       <li>
-        An entry that belongs to a weighment can&apos;t be voided on its own. Void the weighment
-        instead, which voids both of its entries.
+        An entry that belongs to a weighment can’t be voided on its own. Void the weighment instead,
+        which voids both of its entries.
       </li>
       <li>
-        A split weighment can&apos;t be voided. Void its entries, or the weighments they are in now,
+        A split weighment can’t be voided. Void its entries, or the weighments they’re in now,
         instead.
       </li>
       <li>Voiding is permanent, and a reason is required.</li>

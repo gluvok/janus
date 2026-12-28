@@ -71,8 +71,9 @@ function selectChain(rows: { id: number }[]) {
   const chain = {
     select: () => chain,
     eq: vi.fn(() => chain),
-    ilike: vi.fn(result),
-    or: vi.fn(result),
+    ilike: vi.fn(() => chain),
+    or: vi.fn(() => chain),
+    limit: vi.fn(result),
   };
   return chain;
 }

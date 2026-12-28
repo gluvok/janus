@@ -47,11 +47,9 @@ export function DataTableGrid<TData extends RowData>({
     <div
       ref={scrollerRef}
       aria-busy={isRefreshing}
-      className={cn(
-        // The primitive's own scroll box is switched off: with two, neither the header nor the
-        // actions column would stay pinned.
-        "@container min-h-0 overflow-auto scroll-smooth *:data-[slot=table-container]:overflow-visible",
-      )}
+      // The primitive’s own scroll box is switched off: with two, neither the header nor the
+      // actions column would stay pinned.
+      className="@container min-h-0 overflow-auto overscroll-x-contain motion-safe:scroll-smooth *:data-[slot=table-container]:overflow-visible"
     >
       <Table className="min-w-full w-max">
         <TableHeader className="chrome-translucent [--chrome-solid:var(--card)] sticky top-0 z-10 bg-card/95 backdrop-blur-xs shadow-2xs">
@@ -72,16 +70,16 @@ export function DataTableGrid<TData extends RowData>({
                   >
                     {header.isPlaceholder ? null : <table.FlexRender header={header} />}
                     {/* Measured from the whole header, the nearest positioned box, not this cell. */}
-                    {index === 0 && (
+                    {index === 0 ? (
                       <span
                         ref={rightEdgeRef}
-                        aria-hidden
+                        aria-hidden="true"
                         className="pointer-events-none absolute inset-y-0 right-0 w-1"
                       />
-                    )}
-                    {header.column.id === "actions" && (
+                    ) : null}
+                    {header.column.id === "actions" ? (
                       <ScrollHint visible={!isScrolledRight} onScroll={scrollRight} />
-                    )}
+                    ) : null}
                   </TableHead>
                 );
               })}

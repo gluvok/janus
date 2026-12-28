@@ -12,8 +12,8 @@ import { getServerSession } from "@/lib/auth";
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Login",
-  description: "Login to Mesto Automations Platform",
+  title: "Log In",
+  description: "Log in to Mesto Automations Platform",
 };
 
 export default async function LoginPage() {
@@ -26,7 +26,7 @@ export default async function LoginPage() {
       <Suspense
         fallback={
           <div className="flex justify-center p-8">
-            <Spinner className="size-6 text-primary" />
+            <Spinner className="size-6 text-primary" aria-label="Loading…" />
           </div>
         }
       >

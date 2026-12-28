@@ -13,6 +13,7 @@ import {
   reportFormServerError,
 } from "@/components/forms";
 import { DialogSubmitFooter } from "@/components/dialogs/dialog-submit-footer";
+import { useReportDirty } from "@/components/dialogs/form-dialog-root";
 import { FormDialogShell } from "@/components/dialogs/form-dialog-shell";
 import { http } from "@/lib/http";
 import { appIcons } from "@/lib/icons";
@@ -36,7 +37,7 @@ export function SupportDialog({ open, onOpenChange }: SupportDialogProps) {
       title="Contact Support"
       icon={appIcons.support}
       className="sm:max-w-lg pb-3"
-      description="Describe the problem. Include any entry or weighment numbers involved so we can look into it quickly."
+      description="Describe the problem. Include any entry or weighment numbers so support can look into it quickly."
     >
       <SupportForm onClose={() => onOpenChange(false)} />
     </FormDialogShell>
@@ -49,11 +50,13 @@ function SupportForm({ onClose }: { onClose: () => void }) {
     control,
     handleSubmit,
     setError,
-    formState: { isSubmitting },
+    formState: { isSubmitting, isDirty },
   } = useForm({
     resolver: zodResolver(createSupportRequestSchema),
     defaultValues: { message: "" },
   });
+
+  useReportDirty(isDirty);
 
   const onSubmit = async (values: CreateSupportRequestInput) => {
     try {
@@ -61,13 +64,13 @@ function SupportForm({ onClose }: { onClose: () => void }) {
       toast.add({
         type: "success",
         title: "Request Sent",
-        description: "Our team will review your message.",
+        description: "The Mesto support team will review your message.",
       });
       onClose();
     } catch (err: unknown) {
       reportFormServerError(setError, err, {
-        title: "Couldn't Send Request",
-        fallback: "Failed to send your request.",
+        title: "Couldn’t Send Request",
+        fallback: "Couldn’t send your request. Try again in a moment.",
       });
     }
   };
@@ -100,7 +103,7 @@ function SupportForm({ onClose }: { onClose: () => void }) {
             rows={6}
             // Not disabled: that would drop the focus, which a failed send needs back.
             readOnly={isSubmitting}
-            placeholder="e.g. Weighment #37 shows the wrong tare weight…"
+            placeholder="e.g. Weighment #37 shows the wrong tare weight…"
             onKeyDown={(event) => {
               // Enter sends; Shift+Enter adds a line. Ignore Enter while an IME is composing,
               // and a held key, which would otherwise send the message again and again. A touch
@@ -125,6 +128,7 @@ function SupportForm({ onClose }: { onClose: () => void }) {
         onCancel={onClose}
         isSubmitting={isSubmitting}
         submitLabel="Send Request"
+        busyLabel="Sending…"
         submitIcon={SentIcon}
       />
     </form>

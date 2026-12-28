@@ -19,23 +19,31 @@ export default function ErrorPage({
   const digest = errorDigest(error);
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-16 text-center [body>&]:min-h-svh">
+    <main
+      role="alert"
+      className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-16 text-center [body>&]:min-h-svh"
+    >
       <HugeiconsIcon
         icon={AlertCircleIcon}
         className="size-6 text-destructive"
         aria-hidden="true"
       />
-      <Heading className="font-heading text-lg font-semibold tracking-tight">
-        Something went wrong
+      <Heading className="font-heading text-lg font-semibold tracking-tight text-balance">
+        Something Went Wrong
       </Heading>
-      <p className="text-sm text-muted-foreground">
-        This page hit an unexpected error. Your data is safe.
+      <p className="max-w-sm text-sm text-pretty text-muted-foreground">
+        This page hit an unexpected error. Your data is safe. Try again, or reload the page if it
+        continues.
       </p>
-      {digest && <p className="font-mono text-2xs text-muted-foreground">Error ID: {digest}</p>}
+      {digest ? (
+        <p className="font-mono text-2xs text-muted-foreground">
+          Error ID: <span translate="no">{digest}</span>
+        </p>
+      ) : null}
       <Button variant="outline" size="sm" onClick={() => retry()} className="gap-1.5">
         <HugeiconsIcon icon={RefreshIcon} data-icon="inline-start" aria-hidden="true" />
-        Try again
+        Try Again
       </Button>
-    </div>
+    </main>
   );
 }

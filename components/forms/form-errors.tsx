@@ -8,7 +8,8 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AlertCircleIcon } from "@hugeicons/core-free-icons";
 import { toast } from "@/components/ui/toast";
-import { cn, getErrorMessage } from "@/lib/utils";
+import { getErrorMessage } from "@/lib/http";
+import { cn } from "@/lib/utils";
 
 export function FormRequiredNotice() {
   return (
@@ -37,7 +38,6 @@ export function ErrorBanner({
       <HugeiconsIcon
         icon={AlertCircleIcon}
         className="size-4 shrink-0 text-destructive"
-        data-icon="inline-start"
         aria-hidden="true"
       />
       <span>{children}</span>

@@ -26,7 +26,7 @@ export function VehicleNumberCell({ value, edited = false }: { value: string; ed
       >
         <PlateText plate={value} />
       </span>
-      {edited && (
+      {edited ? (
         <>
           <HugeiconsIcon
             icon={Edit01Icon}
@@ -35,7 +35,7 @@ export function VehicleNumberCell({ value, edited = false }: { value: string; ed
           />
           <span className="sr-only">Plate corrected</span>
         </>
-      )}
+      ) : null}
     </span>
   );
 }
@@ -111,10 +111,10 @@ export function PhotoCountCell({ count, onOpen }: { count: number; onOpen: () =>
           "inline-flex items-center border border-border/75 text-muted-foreground tabular-nums",
         )}
         title="No photos"
-        aria-label="No photos"
       >
         <HugeiconsIcon icon={Image01Icon} className="size-3" aria-hidden="true" />
-        <span>0</span>
+        <span aria-hidden="true">0</span>
+        <span className="sr-only">No photos</span>
       </span>
     );
   }

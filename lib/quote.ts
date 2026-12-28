@@ -29,17 +29,17 @@ export function standardQuantity(description: string, devices: number): number |
   return listed && listed.perDevice * devices;
 }
 
-const toHundredths = (value: number) => Math.round(value * 100);
+export const toPaise = (value: number) => Math.round(value * 100);
 
-/** A row's amount in whole paise, so that totals add up without floating-point drift. */
+/** A row’s amount in whole paise, so that totals add up without floating-point drift. */
 export function itemAmount({ quantity, unit_price }: Omit<QuoteItem, "description">): number {
-  return Math.round((toHundredths(quantity) * toHundredths(unit_price)) / 100);
+  return Math.round((toPaise(quantity) * toPaise(unit_price)) / 100);
 }
 
 /** All in paise. The subtotal adds the rounded row amounts, so it matches the printed rows. */
 export function quoteTotals({ items, gst_rate }: Pick<Quote, "items" | "gst_rate">) {
   const subtotal = items.reduce((sum, item) => sum + itemAmount(item), 0);
-  const rate = toHundredths(gst_rate);
+  const rate = toPaise(gst_rate);
   // Split quotient and remainder so intermediate multiplication stays within safe integers.
   const q = Math.floor(subtotal / 10_000);
   const rem = subtotal % 10_000;
@@ -75,12 +75,13 @@ export function paginateQuote({
   const rowHeight = (item: QuoteItem) => 18 + wrappedLines(item.description, 36) * LINE_HEIGHT;
 
   for (const item of items) {
-    if (rowHeight(item) > space) {
+    const height = rowHeight(item);
+    if (height > space) {
       pages.push([]);
       space = NEXT_PAGE_SPACE;
     }
     pages[pages.length - 1].push(item);
-    space -= rowHeight(item);
+    space -= height;
   }
 
   const notesHeight = notes ? 60 + wrappedLines(notes, 80) * LINE_HEIGHT : 0;

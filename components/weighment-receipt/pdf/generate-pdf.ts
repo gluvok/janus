@@ -34,7 +34,9 @@ export async function generateReceiptPdf(
 
     const pageElements = offscreenContainer.querySelectorAll<HTMLElement>(".receipt-page");
     if (pageElements.length === 0) {
-      throw new Error("Unable to locate receipt template pages for rendering.");
+      throw new Error(
+        "Could not render the slip layout. Refresh the page and try downloading again.",
+      );
     }
 
     const pdf = new jsPDF("p", "mm", "a4");
@@ -52,7 +54,6 @@ export async function generateReceiptPdf(
       const canvas = await html2canvas(pageEl, {
         scale: 3,
         useCORS: true,
-        allowTaint: true,
         backgroundColor: "#ffffff",
         logging: false,
         // Each call clones the document: leave out the app behind and the other pages.

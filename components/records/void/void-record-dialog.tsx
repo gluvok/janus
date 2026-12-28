@@ -7,7 +7,7 @@ import { DialogContent } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
 import { FormRequiredNotice, reportFormServerError } from "@/components/forms";
 import { Callout } from "@/components/dialogs/callout";
-import { FormDialogRoot } from "@/components/dialogs/form-dialog-root";
+import { FormDialogRoot, useReportDirty } from "@/components/dialogs/form-dialog-root";
 import { IconDialogHeader } from "@/components/dialogs/icon-dialog-title";
 import { ReasonSubmitSection } from "@/components/records/reason-submit-section";
 import { voidRecordSchema } from "@/lib/validation/void";
@@ -53,11 +53,13 @@ function VoidRecordForm({
     control,
     handleSubmit,
     setError,
-    formState: { isSubmitting },
+    formState: { isSubmitting, isDirty },
   } = useForm({
     resolver: zodResolver(voidReasonFormSchema),
     defaultValues: { reason: "" },
   });
+
+  useReportDirty(isDirty);
 
   const onSubmit = async ({ reason }: { reason: string }) => {
     try {
@@ -71,8 +73,8 @@ function VoidRecordForm({
       onClose();
     } catch (err: unknown) {
       reportFormServerError(setError, err, {
-        title: "Void Action Failed",
-        fallback: "Failed to mark record as void.",
+        title: "Couldn’t Mark as Void",
+        fallback: "Couldn’t mark this record as void. Try again in a moment.",
       });
     }
   };
@@ -87,17 +89,18 @@ function VoidRecordForm({
       />
 
       <Callout icon={AlertCircleIcon} iconClassName="text-warning">
-        Voiding is permanent and cannot be undone.
+        Voiding is permanent and can’t be undone.
       </Callout>
 
       <FormRequiredNotice />
       <ReasonSubmitSection
         control={control}
         name="reason"
-        placeholder="e.g. Duplicate reading of the same truck…"
+        placeholder="e.g. Duplicate reading of the same truck…"
         isSubmitting={isSubmitting}
         onCancel={onClose}
         submitLabel="Mark as Void"
+        busyLabel="Marking as Void…"
         submitIcon={CircleMinusIcon}
         variant="destructive"
         footerClassName="pt-2"

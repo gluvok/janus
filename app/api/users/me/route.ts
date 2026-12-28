@@ -31,7 +31,12 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
   const isCredentialChange = Boolean(password) || username !== context.user.username;
 
   if (isCredentialChange) {
-    // createUpdateMeSchema requires currentPassword whenever password or username changes.
+    if (!currentPassword) {
+      throw new ServiceError(
+        "Enter your current password to confirm this change.",
+        StatusCodes.BAD_REQUEST,
+      );
+    }
     // Five wrong current passwords lock credential changes for 15 minutes; check the block
     // before reading password_hash so locked-out retries fail at Redis.
     const isCurrentPasswordValid = await checkWithFailureLimit(
@@ -53,11 +58,14 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
           throw new ServiceError("User not found.", StatusCodes.NOT_FOUND);
         }
 
-        return argon2.verify(existingUser.password_hash, currentPassword!);
+        return argon2.verify(existingUser.password_hash, currentPassword);
       },
     );
     if (!isCurrentPasswordValid) {
-      throw new ServiceError("Current password is incorrect.", StatusCodes.BAD_REQUEST);
+      throw new ServiceError(
+        "Current password is incorrect. Check it and try again.",
+        StatusCodes.BAD_REQUEST,
+      );
     }
   }
 

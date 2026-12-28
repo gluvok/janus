@@ -30,8 +30,10 @@ export function ImageDropzone({
     <div
       {...getRootProps({
         role: "button",
-        // Named by the field's label and its own text, and described by the field's hint or error.
+        // Named by the field’s label and its own text, and described by the field’s hint or error.
         id: `${id}-drop`,
+        "aria-disabled": isLocked || undefined,
+        "data-disabled": isLocked ? "" : undefined,
         "aria-labelledby": `${id}-label ${id}-drop`,
         "aria-describedby": `${id}-hint`,
         className: cn(
@@ -43,7 +45,12 @@ export function ImageDropzone({
     >
       <input {...getInputProps({ id })} />
       {isCompressing ? (
-        <Spinner data-icon="inline-start" />
+        <Spinner
+          data-icon="inline-start"
+          aria-hidden="true"
+          role={undefined}
+          aria-label={undefined}
+        />
       ) : (
         <HugeiconsIcon icon={ImageAdd01Icon} className="size-4 shrink-0" aria-hidden="true" />
       )}

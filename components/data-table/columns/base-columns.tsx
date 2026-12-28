@@ -18,7 +18,7 @@ export function createSelectColumn<TData extends RowData>(
           checked={table.getIsAllPageRowsSelected()}
           indeterminate={table.getIsSomePageRowsSelected() && !table.getIsAllPageRowsSelected()}
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
+          aria-label="Select all rows on this page"
           className="size-4"
         />
       </div>

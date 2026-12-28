@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { LoginForm } from "@/app/(standalone)/login/_components/login-form";
 import { http } from "@/lib/http";
 import type { User } from "@/lib/schemas/users";
-import { setSession } from "@/stores/session";
+import { resetSessionTabUsers, setSession } from "@/stores/session";
 import { sampleFactory, sampleUser } from "./validation/fixtures.ts";
 
 vi.mock("@/lib/http", () => ({ http: { post: vi.fn() } }));
@@ -14,7 +14,10 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("nuqs", () => ({ useQueryState: () => ["/entries"] }));
 
 const loadPage = vi.fn();
-beforeEach(() => vi.stubGlobal("location", { assign: loadPage }));
+beforeEach(() => {
+  resetSessionTabUsers();
+  vi.stubGlobal("location", { assign: loadPage });
+});
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.clearAllMocks();
@@ -32,9 +35,9 @@ async function logInAs(user: User) {
   const input = (name: string) => container.querySelector<HTMLInputElement>(`[name="${name}"]`)!;
   fireEvent.change(input("username"), { target: { value: "jane_op" } });
   fireEvent.change(input("password"), { target: { value: "right-password" } });
-  fireEvent.click(screen.getByRole("button", { name: "Login" }));
+  fireEvent.click(screen.getByRole("button", { name: "Log In" }));
   await waitFor(() => expect(http.post).toHaveBeenCalled());
-  await screen.findByRole("button", { name: /Logging in/ });
+  await screen.findByRole("button", { name: /Logging In/ });
   return { input, rerender };
 }
 
@@ -44,7 +47,7 @@ test("the form is empty and ready again when Next brings the page back", async (
   rerender(page("hidden"));
   rerender(page("visible"));
 
-  const button = await screen.findByRole<HTMLButtonElement>("button", { name: "Login" });
+  const button = await screen.findByRole<HTMLButtonElement>("button", { name: "Log In" });
   expect(button.disabled).toBe(false);
   expect(input("username").value).toBe("");
   expect(input("password").value).toBe("");
@@ -61,7 +64,7 @@ test("the same user goes back to the page as they left it once their session exp
   expect(loadPage).not.toHaveBeenCalled();
 });
 
-test("a different user gets a full page load, so nothing of the last user's is left", async () => {
+test("a different user gets a full page load, so nothing of the last user’s is left", async () => {
   setSession({ user: sampleUser, factory: sampleFactory });
   setSession(null);
 
@@ -72,8 +75,6 @@ test("a different user gets a full page load, so nothing of the last user's is l
 });
 
 test("a user from before the last one also counts as different", async () => {
-  // The session changed under this tab, as when someone else signs in on another one. This
-  // test goes last: the tab remembers both users.
   setSession({ user: { ...sampleUser, id: 1 }, factory: sampleFactory });
   setSession({ user: sampleUser, factory: sampleFactory });
   setSession(null);

@@ -34,11 +34,11 @@ function offerTerms({ probation_months, notice_days, work_location }: OfferLette
     },
     {
       title: "Confidentiality",
-      text: "You will keep the company's and its customers' confidential information private, during your employment and after it ends.",
+      text: "You will keep the company’s and its customers’ confidential information private, during your employment and after it ends.",
     },
     {
       title: "Work you create",
-      text: "Software, designs, documents and other work you create as part of your job belong to the company.",
+      text: "Software, designs, documents, and other work you create as part of your job belong to the company.",
     },
     {
       title: "Pay and tax",
@@ -84,19 +84,19 @@ function TermsPage({ issue, letter }: { issue: LetterIssue; letter: OfferLetter 
       <ol className="flex flex-col gap-2.5">
         {offerTerms(letter).map(({ title, text }, index) => (
           <li key={title} className="grid grid-cols-[1.5rem_1fr]">
-            <span className="text-paper-muted">{index + 1}.</span>
+            <span className="font-mono text-paper-muted">{index + 1}.</span>
             <span>
               <strong>{title}.</strong> {text}
             </span>
           </li>
         ))}
       </ol>
-      {letter.other_terms && (
+      {letter.other_terms ? (
         <div className="flex flex-col gap-1">
           <strong>Other terms</strong>
           <span className="whitespace-pre-line">{letter.other_terms}</span>
         </div>
-      )}
+      ) : null}
       <div className="flex flex-col gap-3 border-t border-paper-line pt-4">
         <span className="font-heading text-sm font-bold">Acceptance</span>
         <span>

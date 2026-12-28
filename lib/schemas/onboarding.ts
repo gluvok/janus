@@ -5,8 +5,17 @@ import { factoryEmailSchema } from "./factory.ts";
 export const MAX_CENTERS_PER_FACTORY = 50;
 
 export const adminPasswordSchema = z.strictObject({
-  password: z.string().min(1, { error: "Enter the admin password." }),
+  password: z
+    .string()
+    .min(1, { error: "Enter the admin password." })
+    .max(128, { error: "Shorten the password to 128 characters or fewer." }),
 });
+
+const centerCountSchema = (minMessage: string, maxMessage: string) =>
+  z
+    .int({ error: "Enter a whole number of centers." })
+    .min(1, { error: minMessage })
+    .max(MAX_CENTERS_PER_FACTORY, { error: maxMessage });
 
 /**
  * The name is capped at 37 characters so that "Center 50 of <name>" and "Admin <name>" both
@@ -14,26 +23,22 @@ export const adminPasswordSchema = z.strictObject({
  */
 export const createFactorySchema = z.strictObject({
   name: boundedNameSchema("Factory name", 37).regex(/[a-z0-9]/i, {
-    error: "Factory name must contain a letter or a number",
+    error: "Include at least one letter or number in the factory name.",
   }),
   email: z.union([factoryEmailSchema, z.literal("")]).optional(),
-  centers: z
-    .int({ error: "Number of centers must be a whole number" })
-    .min(1, { error: "A factory needs at least 1 center" })
-    .max(MAX_CENTERS_PER_FACTORY, {
-      error: `A factory can start with at most ${MAX_CENTERS_PER_FACTORY} centers`,
-    }),
+  centers: centerCountSchema(
+    "A factory needs at least 1 center.",
+    `A factory can start with at most ${MAX_CENTERS_PER_FACTORY} centers.`,
+  ),
 });
 export type CreateFactoryInput = z.infer<typeof createFactorySchema>;
 
 export const addCentersSchema = z.strictObject({
-  factory_id: z.int({ error: "Select a factory" }).positive({ error: "Select a factory" }),
-  centers: z
-    .int({ error: "Number of centers must be a whole number" })
-    .min(1, { error: "Add at least 1 center" })
-    .max(MAX_CENTERS_PER_FACTORY, {
-      error: `Add at most ${MAX_CENTERS_PER_FACTORY} centers at a time`,
-    }),
+  factory_id: z.int32().positive({ error: "Select a factory." }),
+  centers: centerCountSchema(
+    "Add at least 1 center.",
+    `Add at most ${MAX_CENTERS_PER_FACTORY} centers at a time.`,
+  ),
 });
 export type AddCentersInput = z.infer<typeof addCentersSchema>;
 

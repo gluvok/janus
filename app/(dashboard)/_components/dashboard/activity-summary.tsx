@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { ErrorBoundary } from "react-error-boundary";
 import { DatePickerWithRange } from "@/components/data-table/date-range-picker/date-range-picker";
 import { RefreshButton } from "@/components/data-table/toolbar/refresh-button";
-import { getErrorMessage } from "@/lib/utils";
+import { getErrorMessage } from "@/lib/http";
 import { useModeStore } from "@/stores/use-mode-store";
 import { useDashboardRangeStore } from "@/stores/use-dashboard-range-store";
 import { ACTIVITY_CHARTS, buildChart } from "./activity-series";
@@ -20,9 +20,10 @@ const ChartPanel = dynamic(
     ssr: false,
     loading: () => (
       // As tall as the card that replaces it: taller while its chart and legend are stacked.
-      <div className="@container" aria-busy>
+      <output className="@container block" aria-busy="true">
+        <span className="sr-only">Loading charts…</span>
         <div className="h-full min-h-91 rounded-xl border border-border bg-card shadow-xs max-lg:@lg:min-h-74" />
-      </div>
+      </output>
     ),
   },
 );
@@ -47,20 +48,31 @@ export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
   const isLoading = query.isFetching;
   const error =
     query.isError && !isLoading
-      ? getErrorMessage(query.error, "Couldn't load activity for these dates.")
+      ? getErrorMessage(
+          query.error,
+          "Couldn’t load activity for these dates. Try again or pick other dates.",
+        )
       : null;
   const reload = () => void query.refetch();
   // A chart that fails to draw gets its own error card, and tries again once anything it draws
   // from changes.
   const chartResetKeys = [from, to, mode, query.dataUpdatedAt];
-  const chartError = <ActivityError message="Couldn't draw this chart." onRetry={reload} />;
+  const chartError = (
+    <ActivityError
+      message="Couldn’t draw this chart. Try again, or reload the page if this continues."
+      onRetry={reload}
+    />
+  );
 
   return (
     <section aria-labelledby="activity-heading" className="flex flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         {heading}
         <div className="flex w-full items-center justify-between gap-3 sm:ml-auto sm:w-auto">
-          <h2 id="activity-heading" className="font-heading text-sm font-semibold text-foreground">
+          <h2
+            id="activity-heading"
+            className="font-heading text-sm font-semibold tabular-nums text-foreground"
+          >
             {describeRange(range)}
           </h2>
           <div className="flex min-w-0 items-center gap-2">

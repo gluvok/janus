@@ -23,7 +23,12 @@ export function DataTableBulkActionsBar({
   if (selectedCount <= 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/80 bg-muted/40 px-3 py-1.5 text-xs">
+    <div
+      role="region"
+      aria-label="Bulk actions"
+      aria-live="polite"
+      className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/80 bg-muted/40 px-3 py-1.5 text-xs"
+    >
       <span className="font-medium text-muted-foreground tabular-nums">
         {countOf(selectedCount, entityLabel)} selected
       </span>

@@ -13,6 +13,7 @@ export function ReasonSubmitSection<T extends FieldValues, N extends FieldPathBy
   isSubmitting,
   onCancel,
   submitLabel,
+  busyLabel,
   submitIcon,
   variant,
   footerClassName,
@@ -23,6 +24,7 @@ export function ReasonSubmitSection<T extends FieldValues, N extends FieldPathBy
   isSubmitting: boolean;
   onCancel: () => void;
   submitLabel: string;
+  busyLabel?: string;
   submitIcon: AppIcon;
   variant?: "default" | "destructive";
   footerClassName?: string;
@@ -42,6 +44,7 @@ export function ReasonSubmitSection<T extends FieldValues, N extends FieldPathBy
         onCancel={onCancel}
         isSubmitting={isSubmitting}
         submitLabel={submitLabel}
+        busyLabel={busyLabel}
         submitIcon={submitIcon}
         variant={variant}
         className={footerClassName}

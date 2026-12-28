@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { ReactTable, RowData } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -13,10 +13,11 @@ import {
 } from "@/components/ui/select";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { PAGE_SIZES } from "@/lib/table/defaults";
 import { cn, formatNumber } from "@/lib/utils";
 import { type DataTableFeatures } from "./features";
 
-const PAGE_SIZE_OPTIONS = [15, 30, 45, 60].map((n) => ({ label: String(n), value: n }));
+const PAGE_SIZE_OPTIONS = PAGE_SIZES.map((n) => ({ label: String(n), value: n }));
 
 function PageInput({
   currentPage,
@@ -42,7 +43,10 @@ function PageInput({
   return (
     <Input
       type="text"
+      name="page"
       inputMode="numeric"
+      autoComplete="off"
+      spellCheck={false}
       aria-label="Page"
       value={draft ?? String(currentPage)}
       disabled={totalPages <= 1}
@@ -83,13 +87,16 @@ export function DataTablePagination<TData extends RowData>({
   table,
   loading,
 }: DataTablePaginationProps<TData>) {
-  const selectedCount = table.getFilteredSelectedRowModel().rows.length;
+  const pageSizeId = useId();
+  const selectedCount = table.getSelectedRowModel().rows.length;
   const totalCount = table.getRowCount();
   const currentPage = table.state.pagination.pageIndex + 1;
   const totalPages = Math.max(1, table.getPageCount());
 
   return (
-    <div
+    <nav
+      aria-label="Pagination"
+      inert={loading || undefined}
       className={cn(
         "flex flex-col items-center justify-between gap-2.5 px-0.5 pt-2 pb-3.5 sm:px-2.5 lg:flex-row lg:gap-3 transition-opacity duration-150 ease-out",
         loading && "opacity-40 pointer-events-none select-none",
@@ -99,20 +106,21 @@ export function DataTablePagination<TData extends RowData>({
         role="status"
         className="w-full text-center text-xs text-muted-foreground lg:w-auto lg:min-w-48 lg:text-left tabular-nums"
       >
-        {selectedCount > 0 && (
+        {selectedCount > 0 ? (
           <>
-            <span className="font-medium text-foreground">{selectedCount}</span> selected of{" "}
+            <span className="font-medium text-foreground">{formatNumber(selectedCount)}</span>{" "}
+            selected of{" "}
           </>
-        )}
+        ) : null}
         <span className="font-medium text-foreground">{formatNumber(totalCount)}</span>{" "}
         {totalCount === 1 ? "result" : "results"}
       </div>
       <div className="flex w-full items-center justify-between gap-2 lg:w-auto lg:justify-end lg:gap-6">
         <div className="flex items-center gap-2">
-          <p className="text-xs font-medium">
+          <label htmlFor={pageSizeId} className="whitespace-nowrap text-xs font-medium">
             <span className="sm:hidden">Rows</span>
             <span className="hidden sm:inline">Rows per page</span>
-          </p>
+          </label>
           <Select
             items={PAGE_SIZE_OPTIONS}
             value={table.state.pagination.pageSize}
@@ -120,7 +128,7 @@ export function DataTablePagination<TData extends RowData>({
               if (val != null) table.setPageSize(Number(val));
             }}
           >
-            <SelectTrigger aria-label="Rows per page" className="h-7 text-xs tabular-nums">
+            <SelectTrigger id={pageSizeId} className="h-7 text-xs tabular-nums">
               <SelectValue />
             </SelectTrigger>
             <SelectContent align="start" className="min-w-18">
@@ -134,7 +142,7 @@ export function DataTablePagination<TData extends RowData>({
             </SelectContent>
           </Select>
         </div>
-        <div className="flex items-center gap-1.5 text-xs font-medium tabular-nums">
+        <div className="flex items-center gap-1.5 whitespace-nowrap text-xs font-medium tabular-nums">
           <span>Page</span>
           <PageInput
             currentPage={currentPage}
@@ -168,6 +176,6 @@ export function DataTablePagination<TData extends RowData>({
           </Button>
         </ButtonGroup>
       </div>
-    </div>
+    </nav>
   );
 }

@@ -81,8 +81,12 @@ export async function handleAutomaticPlateCorrection(
   }
 
   const weighmentIds =
-    target === "entries" && data && typeof data === "object" && "weighment_ids" in data
-      ? ((data as { weighment_ids: number[] }).weighment_ids ?? [])
+    target === "entries" &&
+    data &&
+    typeof data === "object" &&
+    "weighment_ids" in data &&
+    Array.isArray(data.weighment_ids)
+      ? data.weighment_ids
       : [];
   schedulePlateCorrectionEmail({
     factory: context.factory,

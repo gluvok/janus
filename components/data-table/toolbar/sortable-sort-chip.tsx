@@ -88,6 +88,7 @@ export function SortableSortChip({
         ref={setActivatorNodeRef}
         {...attributes}
         {...listeners}
+        aria-label={`Reorder ${colTitle} sort (currently ${content.index + 1})`}
         className="inline-flex h-full cursor-grab touch-none items-center gap-1 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:cursor-grabbing"
       >
         <HugeiconsIcon

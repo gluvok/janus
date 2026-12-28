@@ -77,7 +77,9 @@ test("a taken factory email is a 409", async () => {
   const res = await create({ name: "Gamma", email: "taken@example.com", centers: 1 });
 
   expect(res.status).toBe(409);
-  expect((await res.json()).error).toBe("That email address is already used by another factory.");
+  expect((await res.json()).error).toBe(
+    "That email is already used by another factory. Enter a different email.",
+  );
 });
 
 test("a taken admin username is a 409", async () => {
@@ -92,7 +94,7 @@ test("a taken admin username is a 409", async () => {
   const res = await create({ name: "Acme", centers: 1 });
 
   expect(res.status).toBe(409);
-  expect((await res.json()).error).toContain('"acme_admin" is already taken');
+  expect((await res.json()).error).toContain("“acme_admin” is already taken");
 });
 
 test("any other database error is a 500 without its detail", async () => {

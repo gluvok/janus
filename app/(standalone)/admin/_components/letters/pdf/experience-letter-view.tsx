@@ -22,8 +22,14 @@ export function ExperienceLetterView({
       <p>To whom it may concern,</p>
       <p>
         This is to certify that <strong>{employee_name}</strong>
-        {employee_id && ` (employee ID ${employee_id})`} was employed with{" "}
-        {issue.letterhead.company_name} from <strong>{formatDay(letter.joining_date)}</strong> to{" "}
+        {employee_id ? (
+          <>
+            {" "}
+            (employee ID <span translate="no">{employee_id}</span>)
+          </>
+        ) : null}{" "}
+        was employed with {issue.letterhead.company_name} from{" "}
+        <strong>{formatDay(letter.joining_date)}</strong> to{" "}
         <strong>{formatDay(letter.last_working_day)}</strong>, a period of{" "}
         {servicePeriod(letter.joining_date, letter.last_working_day)}.
       </p>
@@ -47,11 +53,9 @@ export function ExperienceLetterView({
           </ul>
         </div>
       )}
-      {letter.includes_conduct && (
-        <p>
-          To the best of our knowledge, {employee_name}&apos;s conduct during this time was good.
-        </p>
-      )}
+      {letter.includes_conduct ? (
+        <p>To the best of our knowledge, {employee_name}’s conduct during this time was good.</p>
+      ) : null}
       <p>We wish {employee_name} success in the future.</p>
       <CompanySignature letterhead={issue.letterhead} />
     </LetterPage>

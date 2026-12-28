@@ -26,15 +26,12 @@ export function RelievingLetterView({
         {issue.letterhead.company_name} from the close of work on{" "}
         <strong>{formatDay(letter.last_working_day)}</strong>.
       </p>
-      {letter.is_handover_complete && (
-        <p>
-          You have completed the handover of your work and returned the company&apos;s property.
-        </p>
-      )}
+      {letter.is_handover_complete ? (
+        <p>You have completed the handover of your work and returned the company’s property.</p>
+      ) : null}
       <p>
         Your final dues will be settled separately, within the time the law allows. Your duty to
-        keep the company&apos;s and its customers&apos; information confidential continues after you
-        leave.
+        keep the company’s and its customers’ information confidential continues after you leave.
       </p>
       <p>Thank you for your work with us. We wish you success in the future.</p>
       <CompanySignature letterhead={issue.letterhead} />

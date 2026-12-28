@@ -16,6 +16,10 @@ const EMPTY_RELIEVING: RelievingLetter = {
   is_handover_complete: false,
 };
 
+const RELIEVING_REVALIDATE_TARGETS = {
+  resignation_date: ["last_working_day"],
+} as const;
+
 export function RelievingForm({
   letterhead,
   header,
@@ -27,44 +31,38 @@ export function RelievingForm({
     <LetterForm<RelievingLetter, RelievingLetter>
       schema={relievingLetterSchema}
       defaultValues={EMPTY_RELIEVING}
-      submitLabel="Download relieving letter"
+      submitLabel="Download Relieving Letter"
+      revalidateTargets={RELIEVING_REVALIDATE_TARGETS}
       header={header}
       onDownload={async (letter) => {
         const { downloadRelievingLetter } = await import("./pdf/download-letters");
         await downloadRelievingLetter(letterhead, letter);
       }}
     >
-      {(control) => (
-        <>
-          <FormSection title="Employee">
-            <EmployeeFields control={control} />
-          </FormSection>
-          <FormSection title="Exit">
-            <p className="text-xs text-muted-foreground">
-              For someone who resigned. The letter says the resignation was accepted.
-            </p>
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              <TextField
-                control={control}
-                name="resignation_date"
-                label="Resignation date"
-                type="date"
-              />
-              <TextField
-                control={control}
-                name="last_working_day"
-                label="Last working day"
-                type="date"
-              />
-            </div>
-            <CheckboxField
-              control={control}
-              name="is_handover_complete"
-              label="Say that the handover is complete and company property is returned"
-            />
-          </FormSection>
-        </>
-      )}
+      <FormSection title="Employee">
+        <EmployeeFields />
+      </FormSection>
+      <FormSection title="Exit">
+        <p className="text-xs text-muted-foreground">
+          For someone who resigned. The letter confirms the resignation was accepted.
+        </p>
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          <TextField<RelievingLetter>
+            name="resignation_date"
+            label="Resignation Date"
+            type="date"
+          />
+          <TextField<RelievingLetter>
+            name="last_working_day"
+            label="Last Working Day"
+            type="date"
+          />
+        </div>
+        <CheckboxField<RelievingLetter>
+          name="is_handover_complete"
+          label="State that the handover is complete and company property is returned"
+        />
+      </FormSection>
     </LetterForm>
   );
 }

@@ -13,7 +13,9 @@ function CredentialRow({ label, value }: { label: string; value: string }) {
     <div className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
       <div className="flex min-w-0 flex-col gap-0.5">
         <dt className="text-xs text-muted-foreground">{label}</dt>
-        <dd className="font-mono text-xs break-all text-foreground">{value}</dd>
+        <dd translate="no" className="font-mono text-xs break-all text-foreground">
+          {value}
+        </dd>
       </div>
       <Button
         type="button"
@@ -63,12 +65,12 @@ export function CreatedStep({
           </div>
         </div>
 
-        {admin && (
+        {admin ? (
           <dl className="divide-y divide-border/80 border-t border-border/80 pt-3.5">
-            <CredentialRow label="Admin username" value={admin.username} />
-            <CredentialRow label="Admin password" value={admin.password} />
+            <CredentialRow label="Admin Username" value={admin.username} />
+            <CredentialRow label="Admin Password" value={admin.password} />
           </dl>
-        )}
+        ) : null}
 
         <div className="flex flex-col gap-2 border-t border-border/80 pt-3.5">
           <h3 className="text-xs font-medium text-muted-foreground tabular-nums">
@@ -87,7 +89,7 @@ export function CreatedStep({
       <FormActions
         summary={
           <p className="text-xs text-pretty text-muted-foreground">
-            Download the API keys{admin && " and the admin password"} now. They can&apos;t be shown
+            Download the API keys{admin ? " and the admin password" : ""} now. They can’t be shown
             again.
           </p>
         }
@@ -115,7 +117,7 @@ export function CreatedStep({
             data-icon="inline-start"
             aria-hidden="true"
           />
-          <span>Download API keys</span>
+          <span>Download API Keys</span>
         </Button>
       </FormActions>
     </div>

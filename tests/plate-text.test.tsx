@@ -9,5 +9,5 @@ test("an unread plate shows its marker with an icon; a read one is only text", (
   expect(unread.querySelector("svg")).not.toBeNull();
 
   const read = render(<PlateText plate="KA05GH3456" />).container;
-  expect(read.innerHTML).toBe("KA05GH3456");
+  expect(read.innerHTML).toBe('<span translate="no">KA05GH3456</span>');
 });

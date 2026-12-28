@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { test } from "vitest";
+import { expect, test } from "vitest";
 import {
   createUserSchema,
   deleteUserSchema,
@@ -12,74 +11,90 @@ import {
 import { parseCliArgs } from "../../scripts/seed-cli.ts";
 
 test("Login, account and user schemas", () => {
-  assert.deepEqual(loginSchema.parse({ username: "  Admin_1 ", password: "secret123" }), {
+  expect(loginSchema.parse({ username: "  Admin_1 ", password: "secret123" })).toEqual({
     username: "admin_1",
     password: "secret123",
   });
-  assert.ok(!loginSchema.safeParse(null).success);
-  assert.ok(!loginSchema.safeParse({ username: "ad", password: "secret123" }).success);
-  assert.ok(
-    !loginSchema.safeParse({ username: "admin1", password: "secret123", extra: true }).success,
-  );
+  expect(loginSchema.safeParse(null).success).toBe(false);
+  expect(loginSchema.safeParse({ username: "ad", password: "secret123" }).success).toBe(false);
+  expect(
+    loginSchema.safeParse({ username: "admin1", password: "secret123", extra: true }).success,
+  ).toBe(false);
 
-  assert.deepEqual(
+  expect(
     updateMeSchema.parse({ name: "  Alex Morgan  ", username: " ALEX ", password: "" }),
-    { name: "Alex Morgan", username: "alex", password: "" },
+  ).toEqual({ name: "Alex Morgan", username: "alex", password: "" });
+  expect(
+    updateMeSchema.safeParse({ name: "Alex", username: "alex", password: "123" }).success,
+  ).toBe(false);
+  expect(updateMeSchema.safeParse({ name: "Alex", username: "alex", role: "admin" }).success).toBe(
+    false,
   );
-  assert.ok(!updateMeSchema.safeParse({ name: "Alex", username: "alex", password: "123" }).success);
-  assert.ok(!updateMeSchema.safeParse({ name: "Alex", username: "alex", role: "admin" }).success);
 
-  assert.ok(
+  expect(
     createUserSchema.safeParse({
       name: "Jane",
       role: "operator",
       username: "jane_op",
       password: "password123",
     }).success,
-  );
-  assert.ok(
+  ).toBe(true);
+  expect(
     updateUserSchema.safeParse({
       id: 1,
       name: "Jane",
       role: "manager",
       username: "jane_op",
     }).success,
-  );
-  assert.ok(
-    !updateUserSchema.safeParse({ id: 1.5, name: "Jane", role: "manager", username: "jane" })
+  ).toBe(true);
+  expect(
+    updateUserSchema.safeParse({ id: 1.5, name: "Jane", role: "manager", username: "jane" })
       .success,
-  );
-  assert.ok(deleteUserSchema.safeParse({ ids: [1, 2] }).success);
-  assert.ok(!deleteUserSchema.safeParse({ ids: [] }).success);
+  ).toBe(false);
+  expect(deleteUserSchema.safeParse({ ids: [1, 2] }).success).toBe(true);
+  expect(deleteUserSchema.safeParse({ ids: [] }).success).toBe(false);
 });
 
-test("Password trimming and max-length consistency", () => {
-  assert.deepEqual(loginSchema.parse({ username: "admin1", password: "  secret123  " }), {
+test("Password whitespace preservation and max-length consistency", () => {
+  // Passwords are never trimmed so intentional leading/trailing spaces stay intact.
+  expect(loginSchema.parse({ username: "admin1", password: "  secret123  " })).toEqual({
     username: "admin1",
-    password: "secret123",
+    password: "  secret123  ",
   });
-  assert.ok(!loginSchema.safeParse({ username: "admin1", password: "   123   " }).success);
-  assert.ok(!loginSchema.safeParse({ username: "admin1", password: "a".repeat(129) }).success);
-  assert.ok(
-    !createUserSchema.safeParse({
+  expect(loginSchema.safeParse({ username: "admin1", password: "" }).success).toBe(false);
+  expect(loginSchema.safeParse({ username: "admin1", password: "a".repeat(129) }).success).toBe(
+    false,
+  );
+  // Login accepts shorter legacy passwords without leaking min-6 policy.
+  expect(loginSchema.safeParse({ username: "admin1", password: "x" }).success).toBe(true);
+  // New passwords reject whitespace-only strings and enforce 6–128 chars.
+  expect(
+    createUserSchema.safeParse({
+      name: "Jane",
+      role: "operator",
+      username: "jane_op",
+      password: "      ",
+    }).success,
+  ).toBe(false);
+  expect(
+    createUserSchema.safeParse({
       name: "Jane",
       role: "operator",
       username: "jane_op",
       password: "a".repeat(129),
     }).success,
-  );
-  assert.ok(
+  ).toBe(false);
+  expect(
     updateMeSchema.safeParse({
       name: "Alex",
       username: "alex_new",
       currentPassword: "secret123",
       password: "newpassword123",
     }).success,
-  );
+  ).toBe(true);
 });
 
-test("createUpdateMeSchema pairs the current and new passwords", () => {
-  // createUpdateMeSchema: current and new password go together; username change needs current
+test("createUpdateMeSchema pairs the current and new passwords and rejects whitespace-only currentPassword", () => {
   const meSchema = createUpdateMeSchema("operator1");
   const meBase = {
     name: "Main Scale Operator",
@@ -87,25 +102,35 @@ test("createUpdateMeSchema pairs the current and new passwords", () => {
     currentPassword: "",
     password: "",
   };
-  assert.ok(meSchema.safeParse(meBase).success); // name-only change
-  assert.ok(
+  expect(meSchema.safeParse(meBase).success).toBe(true);
+  expect(
     meSchema.safeParse({ ...meBase, currentPassword: "old-pass", password: "new-pass" }).success,
-  );
+  ).toBe(true);
   const newWithoutCurrent = meSchema.safeParse({ ...meBase, password: "new-pass" });
-  assert.ok(!newWithoutCurrent.success);
-  assert.deepEqual(newWithoutCurrent.error.issues[0]?.path, ["currentPassword"]);
+  expect(newWithoutCurrent.success).toBe(false);
+  if (!newWithoutCurrent.success) {
+    expect(newWithoutCurrent.error.issues[0]?.path).toEqual(["currentPassword"]);
+  }
   const currentWithoutNew = meSchema.safeParse({ ...meBase, currentPassword: "old-pass" });
-  assert.ok(!currentWithoutNew.success);
-  assert.deepEqual(currentWithoutNew.error.issues[0]?.path, ["password"]);
-  assert.ok(!meSchema.safeParse({ ...meBase, username: "operator9" }).success);
-  assert.ok(
+  expect(currentWithoutNew.success).toBe(false);
+  if (!currentWithoutNew.success) {
+    expect(currentWithoutNew.error.issues[0]?.path).toEqual(["password"]);
+  }
+  const blankCurrentOnly = meSchema.safeParse({ ...meBase, currentPassword: "   " });
+  expect(blankCurrentOnly.success).toBe(false);
+  if (!blankCurrentOnly.success) {
+    expect(blankCurrentOnly.error.issues[0]?.path).toEqual(["currentPassword"]);
+  }
+  expect(meSchema.safeParse({ ...meBase, username: "operator9" }).success).toBe(false);
+  expect(
     meSchema.safeParse({ ...meBase, username: "operator9", currentPassword: "old-pass" }).success,
-  );
+  ).toBe(true);
 });
 
-test("the seed's admin password follows the login rule, so the seeded admin can sign in", () => {
+test("passwordSchema preserves surrounding spaces and enforces length bounds", () => {
+  expect(passwordSchema.safeParse("abcd").success).toBe(false);
+  expect(passwordSchema.parse("  secret12  ")).toBe("  secret12  ");
+  // seed-cli trims its CLI input, while loginSchema accepts the exact password returned.
   const seeded = parseCliArgs(["--admin-password", "  secret12  "]).admin_password;
-  assert.equal(loginSchema.parse({ username: "admin1", password: seeded }).password, seeded);
-  assert.equal(passwordSchema.safeParse("abcd").success, false);
-  assert.equal(passwordSchema.parse("  secret12  "), "secret12");
+  expect(loginSchema.parse({ username: "admin1", password: seeded }).password).toBe(seeded);
 });

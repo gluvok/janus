@@ -33,9 +33,9 @@ export async function POST(request: Request) {
     await enforceRateLimit(loginAttemptLimiter, ip);
 
     const { username, password } = await parseJson(request, loginSchema);
-    const failureKey = `${username}_${ip}`;
+    const failureKey = `${username}|${ip}`;
     // A locked username is refused before any database work.
-    await assertNotBlocked(loginFailureLimiter, failureKey);
+    const used = await assertNotBlocked(loginFailureLimiter, failureKey);
 
     const { data: user, error: userError } = await supabase
       .from("users")
@@ -53,12 +53,17 @@ export async function POST(request: Request) {
     if (user) {
       passwordMatches = await argon2.verify(user.password_hash, password);
     } else {
-      dummyPasswordHash ??= argon2.hash("mesto-no-such-user");
+      dummyPasswordHash ??= argon2.hash("mesto-no-such-user").catch((err) => {
+        dummyPasswordHash = undefined;
+        throw err;
+      });
       await argon2.verify(await dummyPasswordHash, password);
     }
-    await (passwordMatches
-      ? clearFailures(loginFailureLimiter, failureKey)
-      : recordFailure(loginFailureLimiter, failureKey));
+    if (passwordMatches) {
+      if (used > 0) await clearFailures(loginFailureLimiter, failureKey);
+    } else {
+      await recordFailure(loginFailureLimiter, failureKey);
+    }
     if (!user || !passwordMatches) {
       throw new AuthError(INVALID_CREDENTIALS, StatusCodes.UNAUTHORIZED);
     }

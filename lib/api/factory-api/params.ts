@@ -53,11 +53,11 @@ export function paramsSchema(list: ListFilters) {
     vehicle_number: z
       .string()
       .max(20, { error: "vehicle_number must be at most 20 characters." })
-      // The search can't carry PostgREST's syntax characters, so a value of only those is empty.
-      .transform((value) => sanitizePostgrestSearch(value.trim()))
-      .refine((value) => value.length > 0, {
+      // Check before escaping so wildcard-only values like "%%%" fail instead of matching literal "%".
+      .refine((value) => /[a-z0-9]/i.test(value), {
         error: "vehicle_number must hold at least one letter or digit.",
       })
+      .transform((value) => sanitizePostgrestSearch(value.trim()))
       .optional(),
     type: commaList(
       z.enum(list.types as [string, ...string[]]),

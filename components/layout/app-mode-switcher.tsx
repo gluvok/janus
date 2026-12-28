@@ -10,11 +10,20 @@ import { SegmentedToggle } from "./segmented-toggle";
 
 const MODE_OPTIONS: Array<{
   value: OperationalMode;
-  label: string;
+  label: React.ReactNode;
   icon: AppIcon;
 }> = [
-  { value: "automatic", label: "Automatic", icon: CpuIcon },
-  { value: "manual", label: "Manual", icon: UserEdit01Icon },
+  {
+    value: "automatic",
+    // Phones show the icons alone, to leave the header room for the search.
+    label: <span className="max-md:sr-only">Automatic</span>,
+    icon: CpuIcon,
+  },
+  {
+    value: "manual",
+    label: <span className="max-md:sr-only">Manual</span>,
+    icon: UserEdit01Icon,
+  },
 ];
 
 export function AppModeSwitcher() {
@@ -34,8 +43,6 @@ export function AppModeSwitcher() {
       options={MODE_OPTIONS}
       ariaLabel={`${getRouteTitle(pathname)} mode`}
       itemClassName="max-md:size-8 max-md:p-0"
-      // Phones show the icons alone, to leave the header room for the search.
-      renderLabel={(option) => <span className="max-md:sr-only">{option.label}</span>}
     />
   );
 }

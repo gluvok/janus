@@ -16,7 +16,7 @@ export function PhotosDialogHeader({
   count,
 }: {
   title: ReactNode;
-  subtitle: string;
+  subtitle: ReactNode;
   /** Which entry the photo on screen belongs to; omitted for a single entry's photos. */
   direction?: Direction;
   current: number;
@@ -31,7 +31,7 @@ export function PhotosDialogHeader({
             <DialogTitle className="min-w-0 text-sm font-semibold wrap-break-word">
               {title}
             </DialogTitle>
-            {direction && (
+            {direction ? (
               <Badge
                 variant="outline"
                 className={cn(
@@ -41,19 +41,19 @@ export function PhotosDialogHeader({
               >
                 {DIRECTION_META[direction].label}
               </Badge>
-            )}
+            ) : null}
           </div>
           <div className="text-xs text-muted-foreground wrap-break-word">{subtitle}</div>
         </div>
       </div>
-      {count > 0 && (
+      {count > 0 ? (
         <Badge
           variant="outline"
           className="text-2xs font-normal tabular-nums border-border/75 text-muted-foreground shrink-0"
         >
           {current} of {count}
         </Badge>
-      )}
+      ) : null}
     </DialogHeader>
   );
 }

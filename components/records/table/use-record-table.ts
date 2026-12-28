@@ -23,7 +23,7 @@ export function useRecordTable<TRecord extends RecordBase>({
   getVoidBlock,
   evaluatePlateEdit,
   onDownloadPdf,
-  downloadingId,
+  isDownloading,
 }: {
   kind: RecordKind;
   mode: OperationalMode;
@@ -34,7 +34,7 @@ export function useRecordTable<TRecord extends RecordBase>({
     record: TRecord,
   ) => PlateEditEvaluation;
   onDownloadPdf: (record: TRecord) => void;
-  downloadingId: number | null;
+  isDownloading: (id: number) => boolean;
 }) {
   const role = useUserStore((s) => s.user?.role);
   const target = RECORD_KIND_META[kind].path;
@@ -53,7 +53,7 @@ export function useRecordTable<TRecord extends RecordBase>({
   const meta: RecordTableMeta<TRecord> = {
     onViewPhotos: dialogs.onViewPhotos,
     onDownloadPdf,
-    isDownloadingPdf: (id) => downloadingId === id,
+    isDownloadingPdf: isDownloading,
     canCorrectPlate: canEditPlate ? (record) => evaluate(record).allowed : undefined,
     onCorrectPlate: canEditPlate ? dialogs.onCorrectPlate : undefined,
     canVoid,

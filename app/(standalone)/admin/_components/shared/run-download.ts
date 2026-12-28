@@ -1,5 +1,5 @@
 import { toast } from "@/components/ui/toast";
-import { getErrorMessage } from "@/lib/utils";
+import { getErrorMessage } from "@/lib/http";
 
 /**
  * Runs a download whose PDF code is imported on demand: it is heavy, so it loads with the first
@@ -12,7 +12,10 @@ export async function runDownload(download: () => Promise<void>): Promise<void> 
     toast.add({
       type: "error",
       title: "Download Failed",
-      description: getErrorMessage(err, "Failed to prepare the document."),
+      description: getErrorMessage(
+        err,
+        "Failed to prepare the document. Try downloading it again.",
+      ),
     });
   }
 }

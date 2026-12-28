@@ -32,7 +32,10 @@ export const quoteSchema = z.strictObject({
     .min(1, { error: "Enter the customer's name" })
     .max(100, { error: "Customer name must not exceed 100 characters" }),
   customer_details: multilineSchema("Customer details", 300, 5),
-  items: z.array(quoteItemSchema).min(1).max(MAX_QUOTE_ITEMS),
+  items: z
+    .array(quoteItemSchema)
+    .min(1, { error: "Add at least 1 line item." })
+    .max(MAX_QUOTE_ITEMS, { error: `Keep the quote to ${MAX_QUOTE_ITEMS} line items or fewer.` }),
   gst_rate: z
     .number({ error: "Enter a GST rate" })
     .min(0, { error: "Can't be negative" })

@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import { executeAutomaticEntriesQuery } from "@/lib/api/query/entries";
 import { handleApiRoute, parseFormData, parseInput, rpcError, type ApiContext } from "@/lib/api";
@@ -17,6 +17,12 @@ interface AutomaticEntryResult {
   weighment_id: number | null;
   created: boolean;
 }
+
+const IDEMPOTENCY_CONFLICT_RULE = [
+  "Idempotency key conflict",
+  "This Idempotency-Key was already used by another center. Generate a new UUIDv7 for this reading.",
+  StatusCodes.CONFLICT,
+] as const;
 
 export const GET = handleApiRoute(async (request: Request, context: ApiContext) => {
   return executeAutomaticEntriesQuery(request, context.factory.id);
@@ -43,7 +49,7 @@ export const POST = handleDeviceApiRoute(async (request: Request, center) => {
   if (replayError) {
     rpcError(
       replayError,
-      [["Idempotency key conflict", "Idempotency key conflict.", StatusCodes.CONFLICT]],
+      [IDEMPOTENCY_CONFLICT_RULE],
       "[POST /api/entries/automatic] Replay check failed",
     );
   }
@@ -65,16 +71,12 @@ export const POST = handleDeviceApiRoute(async (request: Request, center) => {
     });
 
     if (error) {
-      rpcError(
-        error,
-        [["Idempotency key conflict", "Idempotency key conflict.", StatusCodes.CONFLICT]],
-        "[POST /api/entries/automatic] RPC failed",
-      );
+      rpcError(error, [IDEMPOTENCY_CONFLICT_RULE], "[POST /api/entries/automatic] RPC failed");
     }
 
     const { created, ...entry } = data as AutomaticEntryResult;
     if (!created) {
-      await removeEntryImages(imageUrls); // a replay keeps the photos stored with the first request
+      after(() => removeEntryImages(imageUrls)); // a replay keeps the photos stored with the first request
     } else {
       scheduleEntryCreatedEmail({
         factoryId: center.factory_id,

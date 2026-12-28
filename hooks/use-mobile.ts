@@ -2,10 +2,25 @@ import * as React from "react";
 
 const MOBILE_QUERY = "(max-width: 767px)";
 
+let cachedMql: MediaQueryList | null = null;
+const listeners = new Set<() => void>();
+
+function getMql(): MediaQueryList {
+  if (!cachedMql) {
+    cachedMql = window.matchMedia(MOBILE_QUERY);
+    cachedMql.addEventListener("change", () => {
+      for (const listener of listeners) listener();
+    });
+  }
+  return cachedMql;
+}
+
 function subscribe(onChange: () => void) {
-  const mql = window.matchMedia(MOBILE_QUERY);
-  mql.addEventListener("change", onChange);
-  return () => mql.removeEventListener("change", onChange);
+  getMql();
+  listeners.add(onChange);
+  return () => {
+    listeners.delete(onChange);
+  };
 }
 
 // Not usehooks-ts's useMediaQuery: its state-and-effect version renders false first on phones;
@@ -13,7 +28,7 @@ function subscribe(onChange: () => void) {
 export function useIsMobile() {
   return React.useSyncExternalStore(
     subscribe,
-    () => window.matchMedia(MOBILE_QUERY).matches,
+    () => getMql().matches,
     () => false,
   );
 }

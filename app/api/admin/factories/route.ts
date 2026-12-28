@@ -5,7 +5,12 @@ import argon2 from "argon2";
 import { supabase } from "@/lib/supabase";
 import { newApiKey, newCenterKeys, sha256Hex } from "@/lib/auth";
 import { handleAdminApiRoute } from "@/lib/api/admin-route-handler";
-import { internalError, PG_UNIQUE_VIOLATION, ServiceError } from "@/lib/api/errors";
+import {
+  internalError,
+  PG_UNIQUE_VIOLATION,
+  ServiceError,
+  throwIfFactoryEmailTaken,
+} from "@/lib/api/errors";
 import { parseJson } from "@/lib/api/request";
 import { countOf } from "@/lib/count-of";
 import {
@@ -18,7 +23,6 @@ import {
 
 /** The unique constraint on users.username, named by Postgres in a duplicate-key error. */
 const USERNAME_CONSTRAINT = "users_username_key";
-const EMAIL_UNIQUE_INDEX = "idx_factories_email_unique";
 
 /** Every factory with its number of centers, for the panel's "Add centers" picker. */
 export const GET = handleAdminApiRoute(async () => {
@@ -71,16 +75,11 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
   if (error) {
     if (error.code === PG_UNIQUE_VIOLATION && error.message.includes(USERNAME_CONSTRAINT)) {
       throw new ServiceError(
-        `The username "${admin.username}" is already taken. Use a different factory name.`,
+        `The username “${admin.username}” is already taken. Use a different factory name.`,
         StatusCodes.CONFLICT,
       );
     }
-    if (error.code === PG_UNIQUE_VIOLATION && error.message.includes(EMAIL_UNIQUE_INDEX)) {
-      throw new ServiceError(
-        "That email address is already used by another factory.",
-        StatusCodes.CONFLICT,
-      );
-    }
+    throwIfFactoryEmailTaken(error);
     internalError("[POST /api/admin/factories] create_factory failed", error);
   }
 

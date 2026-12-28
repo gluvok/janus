@@ -2,7 +2,7 @@ import { Camera01Icon } from "@hugeicons/core-free-icons";
 import type { PhotoItem } from "@/components/photos/types";
 import { DIRECTION_META } from "@/lib/record-types";
 import { cn } from "@/lib/utils";
-import { DIRECTION_HEX, ReceiptIcon } from "./section";
+import { DIRECTION_HEX, PAPER_HEX, ReceiptIcon } from "./section";
 
 interface ReceiptPhotosProps {
   photos: PhotoItem[];
@@ -29,9 +29,9 @@ export function ReceiptPhotos({
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="flex items-center gap-1.5 font-heading text-xs font-bold text-paper-ink tabular-nums">
+      <span className="flex items-center gap-1.5 font-heading text-xs font-bold text-paper-ink">
         <ReceiptIcon icon={Camera01Icon} color="#4a6741" className="size-3.5" />
-        {heading} ({totalPhotosCount})
+        {heading} (<span className="font-mono">{totalPhotosCount}</span>)
       </span>
 
       <div className={cn("grid gap-2.5", isSingleColumn ? "grid-cols-1" : "grid-cols-2")}>
@@ -43,9 +43,9 @@ export function ReceiptPhotos({
               key={`${photo.url}-${idx}`}
               className={cn(
                 "relative w-full rounded-md overflow-hidden bg-paper border border-paper-edge",
-                // On page 1, two full-width 16:9 photos (849px) slightly exceed the ledger's
+                // On page 1, two full-width 16:9 photos (849px) slightly exceed the ledger’s
                 // remaining height; capping at 388px keeps both edge-to-edge on one page.
-                isSingleColumn ? (isFirstPage ? "h-[388px]" : "aspect-video") : "aspect-video",
+                isSingleColumn && isFirstPage ? "h-[388px]" : "aspect-video",
               )}
             >
               {/* oxlint-disable-next-line nextjs/no-img-element -- html2canvas captures plain DOM images; next/image's lazy, optimized output would not render into the PDF */}
@@ -58,17 +58,17 @@ export function ReceiptPhotos({
                 className="w-full h-full object-cover"
               />
 
-              {photo.direction !== undefined && (
+              {photo.direction !== undefined ? (
                 <div className="absolute top-2 left-2 flex items-center gap-1">
                   <span
                     className="flex items-center gap-1 font-heading text-2xs font-semibold px-2 py-0.5 rounded-md text-paper-shade"
                     style={{ backgroundColor: DIRECTION_HEX[photo.direction] }}
                   >
-                    <ReceiptIcon icon={DIRECTION_META[photo.direction].icon} color="#f7f6f2" />
+                    <ReceiptIcon icon={DIRECTION_META[photo.direction].icon} color={PAPER_HEX} />
                     {DIRECTION_META[photo.direction].label}
                   </span>
                 </div>
-              )}
+              ) : null}
             </div>
           );
         })}

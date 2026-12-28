@@ -8,11 +8,12 @@ import { useUpdateFilterOptions } from "@/hooks/use-filter-options";
 import { countOf } from "@/lib/count-of";
 import { http } from "@/lib/http";
 import type { UserRow } from "@/lib/schemas/users";
+import { formatNumber } from "@/lib/utils";
 import { BlockedUsersList, type BlockedUser } from "./blocked-users-list";
 
 /**
  * One user deleted from its row, or a selection split into the users that can be deleted and
- * those that can't, with why.
+ * those that can’t, with why.
  */
 export type DeleteTarget =
   | { kind: "single"; user: UserRow }
@@ -40,7 +41,7 @@ export function DeleteUsersDialog({
         title="Deletion Unavailable"
         description={
           target.blocked.length === 1
-            ? "The selected account can't be deleted."
+            ? "The selected account can’t be deleted."
             : "None of the selected accounts can be deleted."
         }
       >
@@ -62,12 +63,12 @@ export function DeleteUsersDialog({
         ? {
             type: "success",
             title: "User Deleted",
-            description: `Account "${target.user.username}" has been removed.`,
+            description: `Deleted account “${target.user.username}”.`,
           }
         : {
             type: "success",
-            title: "Users Deleted",
-            description: `Successfully deleted ${countOf(count, "account")}.`,
+            title: count === 1 ? "User Deleted" : "Users Deleted",
+            description: `Deleted ${countOf(count, "account")}.`,
           },
     );
     onSuccess();
@@ -80,14 +81,15 @@ export function DeleteUsersDialog({
       title={label}
       description={
         target.kind === "single"
-          ? `Are you sure you want to delete "${target.user.name}" (@${target.user.username})?`
-          : `Are you sure you want to delete ${count === 1 ? "this user" : `these ${count} users`}? This permanently removes the accounts and signs them out everywhere.`
+          ? `Delete “${target.user.name}” (@${target.user.username})?`
+          : `Delete ${count === 1 ? "this user" : `these ${formatNumber(count)} users`}? This permanently removes the ${count === 1 ? "account and signs it" : "accounts and signs them"} out everywhere.`
       }
       icon={Delete02Icon}
       confirmLabel={label}
-      errorTitle="Couldn't Delete"
-      errorToastTitle={count === 1 ? "Failed to Delete User" : "Failed to Delete Users"}
-      errorFallback={`The ${count === 1 ? "account wasn't" : "accounts weren't"} deleted. Try again.`}
+      confirmBusyLabel="Deleting…"
+      errorTitle="Couldn’t Delete"
+      errorToastTitle={count === 1 ? "Couldn’t Delete User" : "Couldn’t Delete Users"}
+      errorFallback={`Couldn’t delete ${count === 1 ? "this account" : "these accounts"}. Try again in a moment.`}
       onConfirm={handleConfirm}
     >
       {target.kind === "single" ? (
@@ -96,27 +98,28 @@ export function DeleteUsersDialog({
         </div>
       ) : (
         <>
-          <div className="rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground flex flex-col gap-1.5">
-            <span className="font-medium text-foreground">Will be deleted:</span>
+          <div className="flex flex-col gap-1.5 rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+            <span className="font-medium text-foreground">Selected for deletion:</span>
             <div className="flex max-h-48 flex-wrap gap-1 overflow-y-auto">
               {users.map((u) => (
                 <span
                   key={u.id}
-                  className="rounded bg-background px-1.5 py-0.5 font-mono text-2xs text-foreground border border-border"
+                  translate="no"
+                  className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-2xs text-foreground"
                 >
                   @{u.username}
                 </span>
               ))}
             </div>
           </div>
-          {target.blocked.length > 0 && (
+          {target.blocked.length > 0 ? (
             <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-foreground">
-                Can&apos;t be deleted ({target.blocked.length}), left out:
+              <span className="text-xs font-medium text-foreground tabular-nums">
+                Can’t be deleted ({formatNumber(target.blocked.length)}), left out:
               </span>
               <BlockedUsersList blocked={target.blocked} />
             </div>
-          )}
+          ) : null}
         </>
       )}
     </ConfirmActionDialog>

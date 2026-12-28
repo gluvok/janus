@@ -1,4 +1,4 @@
-import { useController, useWatch, type Control } from "react-hook-form";
+import { useController, useWatch } from "react-hook-form";
 import { Invoice01Icon, SparklesIcon } from "@hugeicons/core-free-icons";
 import { SegmentedToggle } from "@/components/layout/segmented-toggle";
 import type { TaxRegime } from "@/lib/salary/income-tax";
@@ -9,8 +9,8 @@ import { CheckboxField, NumberField } from "../shared/form-fields";
 import { FormSection } from "../shared/form-section";
 
 const REGIME_OPTIONS = [
-  { value: "new", label: "New regime", icon: SparklesIcon },
-  { value: "old", label: "Old regime", icon: Invoice01Icon },
+  { value: "new", label: "New Regime", icon: SparklesIcon },
+  { value: "old", label: "Old Regime", icon: Invoice01Icon },
 ] as const;
 
 export const DEFAULT_SALARY: SalaryFormValues = {
@@ -30,12 +30,14 @@ interface SalaryForm {
   salary: SalaryFormValues;
 }
 
-/** The offer and hike forms both hold `salary`; react-hook-form can't narrow its Control to it. */
-const salaryControl = <T extends SalaryForm>(control: Control<T>) =>
-  control as unknown as Control<SalaryForm>;
+export const SALARY_REVALIDATE_TARGETS = {
+  "salary.regime": ["salary.basic_percent"],
+  "salary.hra_percent": ["salary.basic_percent"],
+  "salary.leave_travel_percent": ["salary.basic_percent"],
+} as const;
 
-function RegimeToggle({ control }: { control: Control<SalaryForm> }) {
-  const { field } = useController({ control, name: "salary.regime" });
+function RegimeToggle() {
+  const { field } = useController<SalaryForm, "salary.regime">({ name: "salary.regime" });
   return (
     <SegmentedToggle<TaxRegime, (typeof REGIME_OPTIONS)[number]>
       value={field.value}
@@ -44,65 +46,62 @@ function RegimeToggle({ control }: { control: Control<SalaryForm> }) {
       ariaLabel="Tax regime"
       className="w-full max-w-xs"
       itemClassName="flex-1 text-xs"
-      renderLabel={(option) => <span>{option.label}</span>}
     />
   );
 }
 
 /** What lowers the tax in the old regime; the new one allows none of it. */
-function OldRegimeDeductions({ control }: { control: Control<SalaryForm> }) {
+function OldRegimeDeductions() {
   return (
-    <FormSection title="Old regime deductions">
+    <FormSection title="Old Regime Deductions">
       <p className="text-xs text-muted-foreground">
-        For the tax estimate. Leave at 0 what the person hasn&apos;t declared.
+        For the tax estimate. Leave at 0 anything the employee hasn’t declared.
       </p>
       <div className="grid items-start gap-2.5 sm:grid-cols-2">
-        <NumberField
-          control={control}
+        <NumberField<SalaryForm>
           name="salary.monthly_rent"
-          label="Rent a month (₹)"
-          description="What the person pays for their home."
+          label="Rent per Month (₹)"
+          description="What the employee pays for their home."
         />
-        <NumberField
-          control={control}
+        <NumberField<SalaryForm>
           name="salary.savings"
-          label="80C savings a year (₹)"
+          label="80C Savings per Year (₹)"
           description="Up to ₹1,50,000."
         />
-        <NumberField
-          control={control}
+        <NumberField<SalaryForm>
           name="salary.health_insurance"
-          label="Health insurance a year (₹)"
+          label="Health Insurance per Year (₹)"
           description="₹25,000 for family and ₹25,000 for parents; ₹50,000 each for seniors."
         />
-        <NumberField
-          control={control}
+        <NumberField<SalaryForm>
           name="salary.home_loan_interest"
-          label="Home loan interest a year (₹)"
+          label="Home Loan Interest per Year (₹)"
           description="Up to ₹2,00,000 for a home they live in."
         />
       </div>
-      <CheckboxField
-        control={control}
+      <CheckboxField<SalaryForm>
         name="salary.is_metro_rent"
-        label="Rents in Mumbai, Delhi, Kolkata, Chennai, Bengaluru, Hyderabad, Pune or Ahmedabad"
+        label="Rents in Mumbai, Delhi, Kolkata, Chennai, Bengaluru, Hyderabad, Pune, or Ahmedabad"
       />
     </FormSection>
   );
 }
 
-/** The annexure's main figures as they are typed. */
-export function SalarySummary<T extends SalaryForm>({ control }: { control: Control<T> }) {
-  const salary = useWatch({ control: salaryControl(control), name: "salary" });
+/** The annexure’s main figures as they are typed. */
+export function SalarySummary() {
+  const salary = useWatch<SalaryForm, "salary">({ name: "salary" });
   const { data } = salarySchema.safeParse(salary);
-  const structure = data && salaryStructure(data);
+  const structure = data ? salaryStructure(data) : null;
   const figures = [
-    { label: "Gross a month", row: structure?.gross },
-    { label: "Tax a month", row: structure?.tax },
-    { label: "Take-home a month", row: structure?.takeHome },
+    { label: "Gross per Month", row: structure?.gross },
+    { label: "Tax per Month", row: structure?.tax },
+    { label: "Take-Home per Month", row: structure?.takeHome },
   ];
   return (
-    <dl className="grid grid-cols-3 gap-3 lg:grid-cols-1 lg:gap-0 lg:divide-y lg:divide-border/80">
+    <dl
+      aria-live="polite"
+      className="grid grid-cols-3 gap-3 lg:grid-cols-1 lg:gap-0 lg:divide-y lg:divide-border/80"
+    >
       {figures.map(({ label, row }, index) => {
         const isTakeHome = index === figures.length - 1;
         return (
@@ -118,8 +117,8 @@ export function SalarySummary<T extends SalaryForm>({ control }: { control: Cont
             <dd
               className={
                 isTakeHome
-                  ? "font-heading text-sm font-bold break-words tabular-nums text-foreground sm:text-base lg:text-lg"
-                  : "text-sm font-semibold break-words tabular-nums text-foreground sm:text-base lg:text-xs lg:font-medium"
+                  ? "min-w-0 font-heading text-sm font-bold wrap-break-word tabular-nums text-foreground sm:text-base lg:text-lg"
+                  : "min-w-0 text-sm font-semibold wrap-break-word tabular-nums text-foreground sm:text-base lg:text-xs lg:font-medium"
               }
             >
               {row ? formatRupees(row.monthly) : "–"}
@@ -131,58 +130,41 @@ export function SalarySummary<T extends SalaryForm>({ control }: { control: Cont
   );
 }
 
-export function SalaryFields<T extends SalaryForm>({
-  control: letterControl,
-  title,
-  ctcLabel,
-}: {
-  control: Control<T>;
-  title: string;
-  ctcLabel: string;
-}) {
-  const control = salaryControl(letterControl);
-  const isOldRegime = useWatch({ control, name: "salary.regime" }) === "old";
+export function SalaryFields({ title, ctcLabel }: { title: string; ctcLabel: string }) {
+  const isOldRegime = useWatch<SalaryForm, "salary.regime">({ name: "salary.regime" }) === "old";
 
   return (
     <>
       <FormSection title={title}>
-        <RegimeToggle control={control} />
+        <RegimeToggle />
         <div className="grid items-start gap-2.5 sm:grid-cols-2 @xl:grid-cols-4">
-          <NumberField
-            control={control}
-            name="salary.ctc"
-            label={ctcLabel}
-            placeholder="e.g. 600000"
-          />
-          <NumberField
-            control={control}
+          <NumberField<SalaryForm> name="salary.ctc" label={ctcLabel} placeholder="e.g. 600000…" />
+          <NumberField<SalaryForm>
             name="salary.basic_percent"
-            label="Basic pay (% of CTC)"
+            label="Basic Pay (% of CTC)"
             step="any"
             inputMode="decimal"
-            description="Labour codes count at least 50% of pay as wages."
+            description="Labor codes count at least 50% of pay as wages."
           />
-          {isOldRegime && (
+          {isOldRegime ? (
             <>
-              <NumberField
-                control={control}
+              <NumberField<SalaryForm>
                 name="salary.hra_percent"
-                label="HRA (% of basic)"
+                label="HRA (% of Basic)"
                 step="any"
                 inputMode="decimal"
               />
-              <NumberField
-                control={control}
+              <NumberField<SalaryForm>
                 name="salary.leave_travel_percent"
-                label="Leave travel (% of basic)"
+                label="Leave Travel (% of Basic)"
                 step="any"
                 inputMode="decimal"
               />
             </>
-          )}
+          ) : null}
         </div>
       </FormSection>
-      {isOldRegime && <OldRegimeDeductions control={control} />}
+      {isOldRegime ? <OldRegimeDeductions /> : null}
     </>
   );
 }

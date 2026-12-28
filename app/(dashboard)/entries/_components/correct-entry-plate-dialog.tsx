@@ -48,7 +48,7 @@ export function CorrectEntryPlateDialog({
     const split = isLinked ? ` Weighment #${entry.weighment_id} was split.` : "";
     const rematch =
       weighmentIds.length > 0
-        ? ` Re-matching created Weighment ${weighmentIds.map((id) => `#${id}`).join(", ")}.`
+        ? ` Re-matching created ${weighmentIds.length === 1 ? "Weighment" : "Weighments"} ${weighmentIds.map((id) => `#${id}`).join(", ")}.`
         : isLinked
           ? " No new weighment was formed."
           : " It is still unlinked.";
@@ -73,20 +73,25 @@ export function CorrectEntryPlateDialog({
       <div className="flex flex-col gap-2">
         <EntryPairing entry={entry} />
 
-        {isLinked && (
+        {isLinked ? (
           <Callout
             icon={AlertCircleIcon}
             iconClassName="text-warning"
             tone="warning"
             className="text-xs/relaxed"
           >
-            Only Entry <span className="font-mono font-semibold">#{entry.id}</span>&apos;s plate
-            changes. Weighment{" "}
-            <span className="font-mono font-semibold">#{entry.weighment_id}</span> will be marked
-            split and kept as a record, and both entries re-matched by plate. If both plates are
-            wrong, correct the weighment instead.
+            Only Entry{" "}
+            <span className="font-mono font-semibold tabular-nums" translate="no">
+              #{entry.id}
+            </span>
+            ’s plate changes. Weighment{" "}
+            <span className="font-mono font-semibold tabular-nums" translate="no">
+              #{entry.weighment_id}
+            </span>{" "}
+            will be marked split and kept as a record, and both entries re-matched by plate. If both
+            plates are wrong, correct the weighment instead.
           </Callout>
-        )}
+        ) : null}
       </div>
     </CorrectPlateDialogShell>
   );

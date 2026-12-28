@@ -17,22 +17,29 @@ export const nameSchema = boundedNameSchema("Name");
 
 export const passwordSchema = z
   .string()
-  .trim()
-  .min(6, { error: "Password must be at least 6 characters" })
-  .max(128, { error: "Password must not exceed 128 characters" });
+  .min(6, { error: "Enter at least 6 characters for your password." })
+  .max(128, { error: "Shorten your password to 128 characters or fewer." });
 
-const optionalPasswordSchema = passwordSchema.optional().or(z.literal(""));
+const newPasswordSchema = passwordSchema.refine((p) => p.trim().length > 0, {
+  error: "Password cannot be only spaces. Include at least one visible character.",
+});
+
+const loginPasswordSchema = z
+  .string()
+  .min(1, { error: "Enter your password." })
+  .max(128, { error: "Shorten your password to 128 characters or fewer." });
+
+const optionalPasswordSchema = newPasswordSchema.optional().or(z.literal(""));
 
 const currentPasswordSchema = z
   .string()
-  .trim()
-  .max(128, { error: "Password must not exceed 128 characters" })
+  .max(128, { error: "Shorten your current password to 128 characters or fewer." })
   .optional()
   .or(z.literal(""));
 
 export const loginSchema = z.strictObject({
   username: usernameSchema,
-  password: passwordSchema,
+  password: loginPasswordSchema,
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
@@ -70,8 +77,9 @@ export function userReference<P extends string>(
   };
 }
 
+// Literal string so Supabase's PostgREST parser infers the selected row shape.
 export const USER_SELECT_PROJECTION =
-  "id, username, name, role, factory_id, created_at, updated_at" as const;
+  "id, username, name, role, factory_id, created_at, updated_at";
 
 /** A row of the users table: true `is_linked` means other records reference the account. */
 export type UserRow = User & { is_linked: boolean };
@@ -80,7 +88,7 @@ export const createUserSchema = z.strictObject({
   name: nameSchema,
   role: userRoleEnum,
   username: usernameSchema,
-  password: passwordSchema,
+  password: newPasswordSchema,
 });
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 
@@ -109,7 +117,10 @@ export type UpdateMeInput = z.infer<typeof updateMeSchema>;
 export function createUpdateMeSchema(currentUsername: string) {
   return updateMeSchema.superRefine((value, ctx) => {
     const hasNewPassword = Boolean(value.password);
-    const hasCurrentPassword = Boolean(value.currentPassword);
+    const hasCurrentInput = Boolean(value.currentPassword);
+    const hasCurrentPassword = Boolean(
+      value.currentPassword && value.currentPassword.trim().length > 0,
+    );
     const usernameChanged = value.username !== currentUsername;
 
     if ((hasNewPassword || usernameChanged) && !hasCurrentPassword) {
@@ -119,6 +130,14 @@ export function createUpdateMeSchema(currentUsername: string) {
         message: hasNewPassword
           ? "Enter your current password to set a new one."
           : "Enter your current password to change your username.",
+      });
+    }
+
+    if (hasCurrentInput && !hasCurrentPassword && !hasNewPassword && !usernameChanged) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["currentPassword"],
+        message: "Enter your current password, or clear the field.",
       });
     }
 

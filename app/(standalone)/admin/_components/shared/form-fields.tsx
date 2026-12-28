@@ -14,13 +14,21 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
 interface FieldProps<T extends FieldValues, V> {
-  control: Control<T>;
+  control?: Control<T>;
   name: FieldPathByValue<T, V>;
   label: string;
   required?: boolean;
   description?: string;
   className?: string;
 }
+
+const INPUT_MODE_BY_TYPE: Partial<
+  Record<"email" | "tel" | "date" | "url", React.HTMLAttributes<HTMLInputElement>["inputMode"]>
+> = {
+  email: "email",
+  tel: "tel",
+  url: "url",
+};
 
 export function TextField<T extends FieldValues>({
   type,
@@ -43,6 +51,7 @@ export function TextField<T extends FieldValues>({
         <Input
           {...field}
           type={type}
+          inputMode={type ? INPUT_MODE_BY_TYPE[type] : undefined}
           placeholder={placeholder}
           autoComplete="off"
           spellCheck={spellCheck ?? (type === "email" || type === "url" ? false : undefined)}
@@ -68,6 +77,7 @@ export function MultilineField<T extends FieldValues>({
           {...field}
           rows={rows}
           placeholder={placeholder}
+          autoComplete="off"
           className="min-h-12 py-1.5 text-xs"
         />
       )}
@@ -89,6 +99,7 @@ export function NumberField<T extends FieldValues>({
           {...field}
           step={step}
           inputMode={inputMode ?? (step === 1 ? "numeric" : "decimal")}
+          autoComplete="off"
           placeholder={placeholder}
           className="h-8 text-xs tabular-nums"
         />

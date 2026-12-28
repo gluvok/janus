@@ -10,10 +10,10 @@ import { useMyProfile } from "../use-my-profile";
 import { AccountForm } from "./account-form";
 
 /**
- * The loading and error states take the loaded form's height at each width, so the dialog keeps
- * its size when the profile arrives. Opening "Change password" may still grow it.
+ * Min-height keeps loading and loaded states steady while allowing shorter viewports to scroll.
  */
-const BODY_CLASS = "flex min-h-[415px] flex-col sm:min-h-[317px]";
+const BODY_CLASS =
+  "flex min-h-[18rem] max-h-[calc(100dvh-10rem)] flex-col overflow-y-auto overscroll-contain sm:min-h-[20rem]";
 
 interface AccountDialogProps {
   open: boolean;
@@ -31,13 +31,13 @@ export function AccountDialog({ open, onOpenChange, onSaved }: AccountDialogProp
           <IconDialogTitle icon={UserCircleIcon}>Account Settings</IconDialogTitle>
           <div className="flex min-h-5 items-center justify-between gap-2">
             <DialogDescription>Personal profile and account credentials.</DialogDescription>
-            {profile.data && <RoleBadge role={profile.data.user.role} />}
+            {profile.data ? <RoleBadge role={profile.data.user.role} /> : null}
           </div>
         </DialogHeader>
         <ProfileDialogBody
           className={BODY_CLASS}
           profile={profile}
-          errorFallback="Failed to load profile."
+          errorFallback="Couldn’t load your profile. Try again in a moment."
         >
           {(data) => (
             <AccountForm user={data.user} onSaved={onSaved} onClose={() => onOpenChange(false)} />

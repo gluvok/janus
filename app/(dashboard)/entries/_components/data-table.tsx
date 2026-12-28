@@ -18,12 +18,18 @@ import { isManualEntry, type Entry } from "@/lib/schemas/entries";
 import { getEntryColumns, type EntriesTableMeta } from "./columns";
 import { entryFilterConfigs } from "./filter-configs";
 
+const loadAddManualEntryDialog = () => import("./add-manual-entry-dialog");
 const AddManualEntryDialog = dynamic(() =>
-  import("./add-manual-entry-dialog").then((m) => m.AddManualEntryDialog),
+  loadAddManualEntryDialog().then((m) => m.AddManualEntryDialog),
 );
 const CorrectEntryPlateDialog = dynamic(() =>
   import("./correct-entry-plate-dialog").then((m) => m.CorrectEntryPlateDialog),
 );
+
+const ENTRY_COLUMNS = {
+  automatic: getEntryColumns("automatic"),
+  manual: getEntryColumns("manual"),
+};
 
 /** An entry paired into a weighment is voided with it, never on its own. */
 function entryVoidBlock(entry: Entry, canVoid: boolean): VoidBlock | null {
@@ -37,7 +43,7 @@ export function EntriesDataTable({ mode }: { mode: OperationalMode }) {
   const filterOptions = useFilterOptions({ includeUsers: mode === "manual" });
   const centerOptions = formatEntityOptions(filterOptions.centers);
 
-  const { downloadEntryReceipt, downloadingId } = useWeighmentPdfDownload();
+  const { downloadEntryReceipt, isDownloading } = useWeighmentPdfDownload();
   // Its own instance: an entry and a weighment can share an id, and each tracks one download.
   const weighmentPdf = useWeighmentPdfDownload();
 
@@ -47,18 +53,18 @@ export function EntriesDataTable({ mode }: { mode: OperationalMode }) {
     getVoidBlock: entryVoidBlock,
     evaluatePlateEdit: evaluateEntryPlateEdit,
     onDownloadPdf: (entry) => downloadEntryReceipt(entry, mode),
-    downloadingId,
+    isDownloading,
   });
 
   const tableMeta: EntriesTableMeta = {
     ...meta,
     onDownloadWeighment: (weighment) => weighmentPdf.downloadReceipt(weighment, mode),
-    isDownloadingWeighment: (id) => weighmentPdf.downloadingId === id,
+    isDownloadingWeighment: weighmentPdf.isDownloading,
   };
 
   const dataTable = useDataTable<Entry>({
     tableId: `${mode}_entries`,
-    columns: getEntryColumns(mode),
+    columns: ENTRY_COLUMNS[mode],
     fetchData: endpointFetcher(`/api/entries/${mode}`),
     meta: tableMeta,
   });
@@ -79,6 +85,7 @@ export function EntriesDataTable({ mode }: { mode: OperationalMode }) {
           <ToolbarActionButton
             icon={PlusSignIcon}
             label="Add Manual Entry"
+            onPreload={() => void loadAddManualEntryDialog()}
             onClick={() => {
               setHasOpenedManual(true);
               addManual.setOpen(true);
@@ -87,7 +94,7 @@ export function EntriesDataTable({ mode }: { mode: OperationalMode }) {
         ) : undefined
       }
     >
-      {canAddManual && (hasOpenedManual || addManual.open) && (
+      {canAddManual && (hasOpenedManual || addManual.open) ? (
         <DialogBoundary open={addManual.open} onOpenChange={addManual.setOpen}>
           <AddManualEntryDialog
             open={addManual.open}
@@ -95,19 +102,19 @@ export function EntriesDataTable({ mode }: { mode: OperationalMode }) {
             onSuccess={dataTable.refresh}
           />
         </DialogBoundary>
-      )}
+      ) : null}
 
       <RecordTableDialogs
         dialogs={dialogs}
         mode={mode}
         voidDescription={(entry) =>
-          `This will mark entry #${entry.id} (${entry.vehicle_number}) as void so it cannot be paired into a weighment.`
+          `This marks Entry #${entry.id} (${entry.vehicle_number}) as void so it can’t be paired into a weighment.`
         }
         voidSuccessDescription={(entry) => `Entry #${entry.id} was marked as void.`}
         onChanged={dataTable.refresh}
       />
 
-      {canEditPlate && role && correctPlate.value && !isManualEntry(correctPlate.value.record) && (
+      {canEditPlate && role && correctPlate.value && !isManualEntry(correctPlate.value.record) ? (
         <DialogBoundary open={correctPlate.open} onOpenChange={correctPlate.setOpen}>
           <CorrectEntryPlateDialog
             open={correctPlate.open}
@@ -118,7 +125,7 @@ export function EntriesDataTable({ mode }: { mode: OperationalMode }) {
             onSuccess={dataTable.refresh}
           />
         </DialogBoundary>
-      )}
+      ) : null}
     </DataTableLayout>
   );
 }

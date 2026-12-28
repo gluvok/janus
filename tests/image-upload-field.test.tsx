@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { useState } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ImageUploadField } from "@/components/forms/image-upload/image-upload-field";
 import { compressImage } from "@/lib/compress-image";
 
@@ -14,8 +14,19 @@ vi.mock("@/components/ui/carousel", () => {
   return { Carousel: Passthrough, CarouselContent: Passthrough, CarouselItem: Passthrough };
 });
 let objectUrls = 0;
-URL.createObjectURL = () => `blob:photo-${objectUrls++}`;
-URL.revokeObjectURL = () => {};
+const originalCreateObjectURL = URL.createObjectURL;
+const originalRevokeObjectURL = URL.revokeObjectURL;
+
+beforeEach(() => {
+  objectUrls = 0;
+  URL.createObjectURL = vi.fn(() => `blob:photo-${objectUrls++}`);
+  URL.revokeObjectURL = vi.fn();
+});
+
+afterEach(() => {
+  URL.createObjectURL = originalCreateObjectURL;
+  URL.revokeObjectURL = originalRevokeObjectURL;
+});
 
 function Harness() {
   const [files, setFiles] = useState<File[]>([]);
@@ -43,7 +54,7 @@ async function selectFiles(files: File[]) {
   render(<Harness />);
   await drop(files);
   // The photos appear once compression has finished.
-  await screen.findByRole("button", { name: "Remove photo 1" });
+  await screen.findByRole("button", { name: "Remove photos 1" });
 }
 
 test("only JPEG, PNG and WebP files are kept, and the rest are named", async () => {
@@ -66,7 +77,7 @@ test("photos past the third are skipped and the field locks", async () => {
   expect(screen.getAllByRole("img")).toHaveLength(3);
   expect(screen.getByText("3/3")).toBeTruthy();
   expect(screen.getByRole("alert").textContent).toBe(
-    "Only 3 photos allowed; extra photos were skipped.",
+    "Up to 3 photos allowed; extra photos were skipped.",
   );
   expect(screen.getByText("Photo limit reached")).toBeTruthy();
 });
@@ -94,7 +105,7 @@ test("the form is told while dropped photos are still being compressed", async (
 test("removing a photo clears the error and frees its slot", async () => {
   await selectFiles(["a", "b", "c", "d"].map((name) => file(`${name}.png`, "image/png")));
 
-  fireEvent.click(screen.getByRole("button", { name: "Remove photo 1" }));
+  fireEvent.click(screen.getByRole("button", { name: "Remove photos 1" }));
 
   expect(screen.queryByRole("alert")).toBeNull();
   expect(screen.getAllByRole("img")).toHaveLength(2);
@@ -107,7 +118,7 @@ test("photos can't be removed while new ones are being compressed", async () => 
   const finishCompression = holdNextCompression();
 
   await drop([file("b.png", "image/png")]);
-  const remove = screen.getByRole("button", { name: "Remove photo 1" }) as HTMLButtonElement;
+  const remove = screen.getByRole("button", { name: "Remove photos 1" }) as HTMLButtonElement;
   expect(remove.disabled).toBe(true);
 
   await act(async () => finishCompression());

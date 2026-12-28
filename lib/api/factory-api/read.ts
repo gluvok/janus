@@ -34,7 +34,7 @@ function getParamsSchema(list: RecordList<unknown>) {
 }
 
 /** One v1 list: the view it reads per mode, the filters it takes and how a row is shown. */
-export interface RecordList<TRow> extends ListFilters {
+interface RecordList<TRow> extends ListFilters {
   select: Record<OperationalMode, string>;
   toPublic: (row: TRow, mode: OperationalMode) => unknown;
 }

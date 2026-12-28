@@ -6,7 +6,7 @@ import { RefreshIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { LoadingState } from "@/components/data-table/loading-state";
 import { ErrorBanner } from "@/components/forms/form-errors";
-import { getErrorMessage } from "@/lib/utils";
+import { getErrorMessage } from "@/lib/http";
 import type { ClientSession } from "@/stores/session";
 import type { useMyProfile } from "./use-my-profile";
 

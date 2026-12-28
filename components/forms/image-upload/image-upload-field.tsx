@@ -3,7 +3,7 @@
 import * as React from "react";
 import type { FileRejection } from "react-dropzone";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
-import { getErrorMessage } from "@/lib/utils";
+import { getErrorMessage } from "@/lib/http";
 import { MAX_IMAGES_PER_READING } from "@/lib/validation/images";
 import { ImageDropzone } from "./image-dropzone";
 import { ImagePreviewCarousel } from "./image-preview-carousel";
@@ -36,6 +36,28 @@ export function ImageUploadField({
 }: ImageUploadFieldProps) {
   const [isCompressing, setIsCompressing] = React.useState(false);
   const [localError, setLocalError] = React.useState<string | null>(null);
+  const latestValueRef = React.useRef(value);
+  const isMountedRef = React.useRef(true);
+  const generationRef = React.useRef(0);
+
+  React.useEffect(() => {
+    latestValueRef.current = value;
+  }, [value]);
+
+  React.useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      generationRef.current += 1;
+    };
+  }, []);
+
+  // Invalidate any in-flight drop if the form resets or clears `value` externally.
+  const prevLenRef = React.useRef(value.length);
+  React.useEffect(() => {
+    if (value.length < prevLenRef.current) generationRef.current += 1;
+    prevLenRef.current = value.length;
+  }, [value.length]);
 
   const previews = useObjectUrls(value);
 
@@ -46,15 +68,26 @@ export function ImageUploadField({
     setLocalError(rejections.length > 0 ? describeRejections(rejections) : null);
     if (accepted.length === 0) return;
 
+    const gen = generationRef.current;
     setIsCompressing(true);
     onCompressingChange?.(true);
     const compressed = await compressAll(accepted).catch((err: unknown) => {
-      setLocalError(getErrorMessage(err, "Failed to process photo."));
+      if (isMountedRef.current && gen === generationRef.current) {
+        setLocalError(
+          getErrorMessage(err, "Couldn’t process photo. Try another JPEG, PNG, or WebP file."),
+        );
+      }
       return null;
     });
-    setIsCompressing(false);
-    onCompressingChange?.(false);
-    if (compressed) onChange([...value, ...compressed]);
+    if (isMountedRef.current) {
+      setIsCompressing(false);
+      onCompressingChange?.(false);
+      if (compressed && gen === generationRef.current) {
+        const current = latestValueRef.current;
+        const room = Math.max(0, MAX_IMAGES_PER_READING - current.length);
+        if (room > 0) onChange([...current, ...compressed.slice(0, room)]);
+      }
+    }
   };
 
   const message = error ?? localError;
@@ -70,7 +103,7 @@ export function ImageUploadField({
         </span>
       </div>
 
-      {previews.length > 0 && (
+      {previews.length > 0 ? (
         <ImagePreviewCarousel
           previews={previews}
           label={label}
@@ -81,7 +114,7 @@ export function ImageUploadField({
             onChange(value.filter((f) => f !== file));
           }}
         />
-      )}
+      ) : null}
 
       <ImageDropzone
         id={id}
@@ -95,7 +128,8 @@ export function ImageUploadField({
         <FieldError id={`${id}-hint`} errors={[{ message }]} />
       ) : (
         <FieldDescription id={`${id}-hint`}>
-          JPEG, PNG or WebP. Cropped to 16:9 and compressed on your device to 1 MB or less each.
+          JPEG, PNG, or WebP. Cropped to 16:9 and compressed on your device to 1{"\u00A0"}MB or less
+          each.
         </FieldDescription>
       )}
     </Field>

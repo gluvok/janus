@@ -44,7 +44,7 @@ export function QuoteItemsFields({ control }: { control: Control<Quote> }) {
       >
         <span>Description</span>
         <span>Qty</span>
-        <span>Unit price (₹)</span>
+        <span>Unit Price (₹)</span>
         <span className="text-right">Amount</span>
       </div>
       <ul className="flex flex-col divide-y divide-border @xl:divide-y-0 @xl:pt-1.5">
@@ -62,7 +62,7 @@ export function QuoteItemsFields({ control }: { control: Control<Quote> }) {
                 control={control}
                 name={`items.${index}.description`}
                 label={`Item ${index + 1}`}
-                placeholder="e.g. Weighbridge automation"
+                placeholder="e.g. Weighbridge automation…"
                 className={cn("col-span-2 @xl:col-span-1", HIDE_LABEL)}
               />
               <NumberField
@@ -76,20 +76,20 @@ export function QuoteItemsFields({ control }: { control: Control<Quote> }) {
               <NumberField
                 control={control}
                 name={`items.${index}.unit_price`}
-                label="Unit price (₹)"
+                label="Unit Price (₹)"
                 inputMode="decimal"
                 step="any"
                 className={HIDE_LABEL}
               />
               <ItemAmount control={control} index={index} />
-              {fields.length > 1 && (
+              {fields.length > 1 ? (
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-lg"
                   onClick={() => {
                     // The focused button goes with its row. Removed first, since a full list
-                    // keeps "Add item" disabled.
+                    // keeps “Add Item” disabled.
                     flushSync(() => remove(index));
                     addButtonRef.current?.focus();
                   }}
@@ -98,7 +98,7 @@ export function QuoteItemsFields({ control }: { control: Control<Quote> }) {
                 >
                   <HugeiconsIcon icon={Delete02Icon} className="size-3.5" aria-hidden="true" />
                 </Button>
-              )}
+              ) : null}
             </div>
           </li>
         ))}
@@ -113,7 +113,7 @@ export function QuoteItemsFields({ control }: { control: Control<Quote> }) {
         className="mt-2 h-8 self-start px-2.5 text-xs cursor-pointer"
       >
         <HugeiconsIcon icon={PlusSignIcon} data-icon="inline-start" aria-hidden="true" />
-        Add item
+        Add Item
       </Button>
     </div>
   );

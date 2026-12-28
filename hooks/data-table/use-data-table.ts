@@ -32,10 +32,14 @@ export function useDataTable<TData extends RowData>({
   const toIso = tableState.dateRange?.to;
   const dateRange = fromStoredRange(tableState.dateRange);
 
-  // The filters are serialized, so the selection resets when their values change, not their
-  // object's identity.
+  // Serialize filters, sorting, and pageSize so selection resets whenever visible rows change.
+  const sortKey = sorting.map((s) => `${s.id}:${s.desc ? 1 : 0}`).join(",");
+  const filterKey = Object.entries(filters)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `${k}=${v}`)
+    .join("&");
   const [rowSelection, setRowSelection] = useSelectionReset(
-    `${pagination.pageIndex}\0${search}\0${JSON.stringify(filters)}\0${fromIso ?? ""}\0${toIso ?? ""}`,
+    `${pagination.pageIndex}\0${pagination.pageSize}\0${sortKey}\0${search}\0${filterKey}\0${fromIso ?? ""}\0${toIso ?? ""}`,
   );
 
   const debouncedSearch = useDebounce(search);

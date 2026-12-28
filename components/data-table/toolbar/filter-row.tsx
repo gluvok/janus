@@ -91,11 +91,11 @@ export function DataTableFilterRow<TData extends RowData>({
           ))}
         </div>
 
-        {hasActiveFilters && (
-          <DataTableClearButton label="Clear filters" onClick={resetAllFilters} />
-        )}
+        {hasActiveFilters ? (
+          <DataTableClearButton label="Clear Filters" onClick={resetAllFilters} />
+        ) : null}
 
-        {hasMultipleSorts && (
+        {hasMultipleSorts ? (
           <ErrorBoundary fallback={null}>
             <DataTableCriteriaBar
               sorting={sorting}
@@ -105,7 +105,7 @@ export function DataTableFilterRow<TData extends RowData>({
               onSortingChange={setSorting}
             />
           </ErrorBoundary>
-        )}
+        ) : null}
       </div>
     </div>
   );

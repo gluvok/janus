@@ -13,7 +13,10 @@ import type { User } from "@/lib/schemas/users";
 import { useUserStore } from "@/stores/use-user-store";
 import { TABLE_ID } from "./helpers/data-table.ts";
 
-vi.mock("@/lib/http", () => ({ http: { get: vi.fn() } }));
+vi.mock("@/lib/http", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http")>()),
+  http: { get: vi.fn() },
+}));
 vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
 
 const userWithId = (id: number): User => ({
@@ -84,7 +87,10 @@ function renderTable(initialPage = 1) {
   return { result, requests, goToPage, setHidden, answer };
 }
 
-beforeEach(() => useUserStore.getState().setUser(OLD_USER));
+beforeEach(() => {
+  vi.mocked(http.get).mockReset();
+  useUserStore.getState().setUser(OLD_USER);
+});
 
 test("a profile read that finds a different user still settles", async () => {
   const get = vi.mocked(http.get).mockResolvedValue({

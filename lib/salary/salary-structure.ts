@@ -86,7 +86,7 @@ export function salaryStructure(salary: Salary) {
 
   return {
     earnings: withMonthly(earnings.filter(({ yearly }) => yearly > 0)),
-    gross: withMonthly([{ label: "Gross pay (CTC)", yearly: ctc }])[0],
+    gross: { label: "Gross pay (CTC)", yearly: ctc, monthly: Math.round(ctc / 12) },
     taxDeductions,
     taxableIncome,
     tax: taxRow,

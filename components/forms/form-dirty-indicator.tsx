@@ -9,9 +9,10 @@ export function FormDirtyIndicator({ isDirty, className }: FormDirtyIndicatorPro
   return (
     <div className={cn("flex items-center gap-2 text-2xs text-muted-foreground", className)}>
       <span
+        aria-hidden="true"
         className={cn(
           "size-1.5 shrink-0 rounded-full",
-          isDirty ? "animate-pulse bg-warning" : "bg-muted-foreground/60",
+          isDirty ? "bg-warning" : "bg-muted-foreground/60",
         )}
       />
       <span>{isDirty ? "You have unsaved changes." : "No unsaved changes."}</span>

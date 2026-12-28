@@ -26,6 +26,7 @@ export function RefreshButton({
       size="sm"
       onClick={onClick}
       disabled={loading}
+      aria-busy={loading}
       className={cn(
         "h-7 gap-1 px-2 text-2xs text-muted-foreground hover:text-foreground cursor-pointer shrink-0",
         className,
@@ -37,7 +38,7 @@ export function RefreshButton({
         className={cn("size-3.5 shrink-0", loading && "animate-spin text-primary")}
         aria-hidden="true"
       />
-      <span className={labelClassName}>Refresh</span>
+      <span className={labelClassName}>{loading ? "Refreshing…" : "Refresh"}</span>
     </Button>
   );
 }

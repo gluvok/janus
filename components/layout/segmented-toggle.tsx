@@ -8,15 +8,15 @@ import { cn } from "@/lib/utils";
 
 interface SegmentedOption<T extends string> {
   value: T;
+  label: React.ReactNode;
   icon: AppIcon;
 }
 
-/** A row of buttons with exactly one pressed, which shows in the primary colour. */
+/** A row of buttons with exactly one pressed, which shows in the primary color. */
 export function SegmentedToggle<T extends string, O extends SegmentedOption<T>>({
   value,
   onValueChange,
   options,
-  renderLabel,
   ariaLabel,
   className,
   itemClassName,
@@ -24,7 +24,6 @@ export function SegmentedToggle<T extends string, O extends SegmentedOption<T>>(
   value: T;
   onValueChange: (value: T) => void;
   options: readonly O[];
-  renderLabel: (option: O) => React.ReactNode;
   ariaLabel: string;
   className?: string;
   itemClassName?: string;
@@ -48,12 +47,12 @@ export function SegmentedToggle<T extends string, O extends SegmentedOption<T>>(
           key={option.value}
           value={option.value}
           className={cn(
-            "data-pressed:border-primary data-pressed:bg-primary data-pressed:text-primary-foreground data-pressed:hover:bg-primary data-pressed:hover:text-primary-foreground",
+            "data-pressed:border-primary data-pressed:bg-primary data-pressed:text-primary-foreground data-pressed:hover:bg-primary/90 data-pressed:hover:text-primary-foreground",
             itemClassName,
           )}
         >
           <HugeiconsIcon icon={option.icon} data-icon="inline-start" aria-hidden="true" />
-          {renderLabel(option)}
+          {option.label}
         </ToggleGroupItem>
       ))}
     </ToggleGroup>

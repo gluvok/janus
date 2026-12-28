@@ -27,16 +27,18 @@ export function handleAdminApiRoute(
     try {
       assertSameOrigin(request);
       const ip = getClientIp(request);
-      await Promise.all([
+      const [, used] = await Promise.all([
         enforceRateLimit(adminPanelLimiter, ip),
         assertNotBlocked(adminPasswordFailureLimiter, ip),
       ]);
       const passwordMatches = isAdminPassword(request.headers.get("x-admin-password"));
-      await (passwordMatches
-        ? clearFailures(adminPasswordFailureLimiter, ip)
-        : recordFailure(adminPasswordFailureLimiter, ip));
+      if (passwordMatches) {
+        if (used > 0) await clearFailures(adminPasswordFailureLimiter, ip);
+      } else {
+        await recordFailure(adminPasswordFailureLimiter, ip);
+      }
       if (!passwordMatches) {
-        throw new ServiceError("Wrong password.", StatusCodes.FORBIDDEN);
+        throw new ServiceError("Wrong password. Check it and try again.", StatusCodes.FORBIDDEN);
       }
       return await handler(request);
     } catch (err: unknown) {

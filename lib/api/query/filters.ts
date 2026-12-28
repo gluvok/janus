@@ -47,5 +47,5 @@ export function applyCommaSeparatedEnumFilter(
     .split(",")
     .map((s) => s.trim())
     .filter((s) => allowed.includes(s));
-  return values.length > 0 ? query.in(column, values) : query;
+  return query.in(column, values);
 }

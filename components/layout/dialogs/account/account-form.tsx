@@ -44,7 +44,7 @@ export function AccountForm({
     } catch (err: unknown) {
       reportFormServerError(setError, err, {
         title: "Update Failed",
-        fallback: "Failed to update profile.",
+        fallback: "Couldn’t update your profile. Try again in a moment.",
       });
       return;
     }
@@ -55,7 +55,7 @@ export function AccountForm({
     toast.add({
       type: "success",
       title: "Profile Updated",
-      description: "Your profile details have been saved successfully.",
+      description: "Saved your profile details.",
     });
     onClose();
   };
@@ -73,14 +73,23 @@ export function AccountForm({
           <FormRequiredNotice />
           <FormRootError />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <FullNameField placeholder="e.g. Alex Morgan…" description="Your display name." />
-            <UsernameField placeholder="e.g. admin1…" description="Lowercase handle." />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <FullNameField
+              placeholder="e.g. Alex Morgan…"
+              description="Your display name."
+              autoComplete="name"
+            />
+            <UsernameField placeholder="e.g. admin1…" description="Lowercase handle." />
           </div>
 
           <AccountPasswordFields currentUsername={user.username} />
 
-          <DialogActionFooter onCancel={onClose} submitLabel="Save Changes" className="mt-auto" />
+          <DialogActionFooter
+            onCancel={onClose}
+            submitLabel="Save Changes"
+            busyLabel="Saving…"
+            className="mt-auto"
+          />
         </form>
       </FormProvider>
     </div>

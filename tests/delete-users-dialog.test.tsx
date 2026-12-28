@@ -71,7 +71,7 @@ async function openThenClose() {
 test("deleting one user keeps its name in the dialog while it closes", async () => {
   renderWithClient(<Harness target={{ kind: "single", user: user(2, "op2") }} />);
   const dialog = await openThenClose();
-  expect(dialog.textContent).toContain('Are you sure you want to delete "op2" (@op2)?');
+  expect(dialog.textContent).toContain("Delete “op2” (@op2)?");
 });
 
 test("a selection keeps its count in the dialog while it closes", async () => {
@@ -95,5 +95,5 @@ test("the note for one blocked account doesn't flip to 'None of' while it closes
     />,
   );
   const dialog = await openThenClose();
-  expect(dialog.textContent).toContain("The selected account can't be deleted.");
+  expect(dialog.textContent).toContain("The selected account can’t be deleted.");
 });

@@ -14,9 +14,9 @@ export function PlateText({
   /** For places sized for a real plate, which the unread marker is much longer than. */
   unreadClassName?: string;
 }) {
-  if (plate !== NO_PLATE_DETECTED) return plate;
+  if (plate !== NO_PLATE_DETECTED) return <span translate="no">{plate}</span>;
   return (
-    // Inline, not flex, so that a corrected plate's strike-through crosses it.
+    // Inline, not flex, so that a corrected plate’s strike-through crosses it.
     <span className={cn("whitespace-nowrap", unreadClassName)}>
       <HugeiconsIcon
         icon={CameraOff01Icon}

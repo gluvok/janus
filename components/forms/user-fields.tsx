@@ -17,9 +17,11 @@ interface IdentityFormValues {
 export function FullNameField({
   placeholder,
   description,
+  autoComplete = "off",
 }: {
   placeholder: string;
   description: string;
+  autoComplete?: string;
 }) {
   const { control } = useFormContext<IdentityFormValues>();
   return (
@@ -31,7 +33,12 @@ export function FullNameField({
       description={description}
     >
       {(field) => (
-        <Input {...field} placeholder={placeholder} autoComplete="off" className="h-8 text-xs" />
+        <Input
+          {...field}
+          placeholder={placeholder}
+          autoComplete={autoComplete}
+          className="h-8 text-xs"
+        />
       )}
     </FormField>
   );
@@ -56,7 +63,16 @@ export function UsernameField({
       {(field) => (
         <Input
           {...field}
-          onChange={(e) => field.onChange(e.target.value.toLowerCase())}
+          onChange={(e) => {
+            const target = e.currentTarget;
+            const start = target.selectionStart;
+            const end = target.selectionEnd;
+            const lower = target.value.toLowerCase();
+            field.onChange(lower);
+            if (start !== null && end !== null && lower !== target.value) {
+              requestAnimationFrame(() => target.setSelectionRange(start, end));
+            }
+          }}
           placeholder={placeholder}
           className="h-8 font-mono text-xs"
           autoComplete="off"

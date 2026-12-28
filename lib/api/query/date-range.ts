@@ -10,6 +10,13 @@ export const endOfDay = (date: string) => `${date}T23:59:59.999999Z`;
 
 const dateQuerySchema = z.string().trim().pipe(z.coerce.date());
 
+function parseValidDate(raw: string): Date | null {
+  const parsed = dateQuerySchema.safeParse(raw);
+  if (!parsed.success) return null;
+  if (isDateOnly(raw) && parsed.data.toISOString().slice(0, 10) !== raw) return null;
+  return parsed.data;
+}
+
 /**
  * The table reads' optional `from` and `to` on created_at. The browser sends exact ISO
  * timestamps; a date-only `to` covers that whole UTC day. An unparsable value is ignored, so
@@ -24,19 +31,19 @@ export function applyDateRange<
   let updated = query;
   const fromParam = searchParams.get("from")?.trim();
   if (fromParam) {
-    const parsed = dateQuerySchema.safeParse(fromParam);
-    if (parsed.success) {
-      updated = updated.gte("created_at", parsed.data.toISOString());
+    const parsed = parseValidDate(fromParam);
+    if (parsed) {
+      updated = updated.gte("created_at", parsed.toISOString());
     }
   }
 
   const toParam = searchParams.get("to")?.trim();
   if (toParam) {
-    const parsed = dateQuerySchema.safeParse(toParam);
-    if (parsed.success) {
+    const parsed = parseValidDate(toParam);
+    if (parsed) {
       updated = updated.lte(
         "created_at",
-        isDateOnly(toParam) ? endOfDay(toParam) : parsed.data.toISOString(),
+        isDateOnly(toParam) ? endOfDay(toParam) : parsed.toISOString(),
       );
     }
   }

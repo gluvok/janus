@@ -1,7 +1,8 @@
 import type { UserRole } from "../schemas/users.ts";
 
 export type PlateEditPolicy = "none" | "once" | "multiple";
-export type OperationalMode = "automatic" | "manual";
+export const OPERATIONAL_MODES = ["automatic", "manual"] as const;
+export type OperationalMode = (typeof OPERATIONAL_MODES)[number];
 
 const roles = (...allowed: UserRole[]): readonly UserRole[] => allowed;
 

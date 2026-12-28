@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import dynamic from "next/dynamic";
 import {
   DataTableLayout,
@@ -14,20 +13,28 @@ import { ToolbarActionButton } from "@/components/data-table/toolbar/toolbar-act
 import { getColumns, type UsersTableMeta } from "./columns";
 import { BulkDeleteBar } from "./bulk-delete-bar";
 import type { BlockedUser } from "./blocked-users-list";
-import { DeleteUsersDialog, type DeleteTarget } from "./delete-users-dialog";
+import type { DeleteTarget } from "./delete-users-dialog";
 import { ROLE_OPTIONS } from "@/lib/roles";
 import { type User, type UserRow } from "@/lib/schemas/users";
+import { useLazyDialog } from "@/hooks/use-lazy-dialog";
 import { useRetainedDialog } from "@/hooks/use-retained-dialog";
 import { useUserStore } from "@/stores/use-user-store";
 import { getUserDeleteBlockedReason, hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
 
-const CreateUserDialog = dynamic(() =>
-  import("./create-user-dialog").then((m) => m.CreateUserDialog),
-);
+const loadCreateUserDialog = () => import("./create-user-dialog");
+const CreateUserDialog = dynamic(() => loadCreateUserDialog().then((m) => m.CreateUserDialog));
 const EditUserDialog = dynamic(() => import("./edit-user-dialog").then((m) => m.EditUserDialog));
+const DeleteUsersDialog = dynamic(() =>
+  import("./delete-users-dialog").then((m) => m.DeleteUsersDialog),
+);
 const AccountDialog = dynamic(() =>
   import("@/components/layout/dialogs/account/account-dialog").then((m) => m.AccountDialog),
 );
+
+const USER_COLUMNS = {
+  manage: getColumns({ canManage: true }),
+  view: getColumns({ canManage: false }),
+};
 
 const FILTER_CONFIGS: DataTableFilterConfig[] = [
   {
@@ -38,44 +45,39 @@ const FILTER_CONFIGS: DataTableFilterConfig[] = [
   },
 ];
 
+function buildDeleteSelection(currentUser: User | null, selectedRows: UserRow[]): DeleteTarget {
+  const users: UserRow[] = [];
+  const blocked: BlockedUser[] = [];
+  for (const user of selectedRows) {
+    const reason = getUserDeleteBlockedReason(currentUser, user);
+    if (reason) blocked.push({ user, reason });
+    else users.push(user);
+  }
+  return { kind: "selection", users, blocked };
+}
+
 export function UsersDataTable() {
   const currentUser = useUserStore((s) => s.user);
-  const [createUserOpen, setCreateUserOpen] = useState(false);
-  const [hasOpenedCreate, setHasOpenedCreate] = useState(false);
+  const createDialog = useLazyDialog();
   const editDialog = useRetainedDialog<User>();
   const deleteDialog = useRetainedDialog<DeleteTarget>();
-
-  const [accountOpen, setAccountOpen] = useState(false);
-  const [hasOpenedAccount, setHasOpenedAccount] = useState(false);
+  const accountDialog = useLazyDialog();
   const canManage = hasRoleAccess(currentUser?.role, RBAC_MATRIX.users.manage);
 
   const dataTable = useDataTable<UserRow>({
     tableId: "users",
-    columns: getColumns({ canManage }),
+    columns: canManage ? USER_COLUMNS.manage : USER_COLUMNS.view,
     fetchData: endpointFetcher("/api/users"),
     meta: {
       currentUser,
       // Everyone, admins included, edits their own account in the account dialog.
       onEditUser: (user) => {
-        if (user.id === currentUser?.id) {
-          setHasOpenedAccount(true);
-          setAccountOpen(true);
-        } else editDialog.show(user);
+        if (user.id === currentUser?.id) accountDialog.setOpen(true);
+        else editDialog.show(user);
       },
       onDeleteUser: (user) => deleteDialog.show({ kind: "single", user }),
     } satisfies UsersTableMeta,
   });
-
-  const openBatchDelete = () => {
-    const users: UserRow[] = [];
-    const blocked: BlockedUser[] = [];
-    for (const user of dataTable.selectedRows) {
-      const reason = getUserDeleteBlockedReason(currentUser, user);
-      if (reason) blocked.push({ user, reason });
-      else users.push(user);
-    }
-    deleteDialog.show({ kind: "selection", users, blocked });
-  };
 
   const handleMutationSuccess = () => {
     dataTable.setRowSelection({});
@@ -91,34 +93,34 @@ export function UsersDataTable() {
           <ToolbarActionButton
             icon={UserAdd01Icon}
             label="Add User"
-            onClick={() => {
-              setHasOpenedCreate(true);
-              setCreateUserOpen(true);
-            }}
+            onPreload={() => void loadCreateUserDialog()}
+            onClick={() => createDialog.setOpen(true)}
           />
         ) : undefined
       }
       bulkActions={
-        canManage && (
+        canManage ? (
           <BulkDeleteBar
             selectedCount={dataTable.selectedRows.length}
             onClearSelection={() => dataTable.setRowSelection({})}
-            onDelete={openBatchDelete}
+            onDelete={() =>
+              deleteDialog.show(buildDeleteSelection(currentUser, dataTable.selectedRows))
+            }
           />
-        )
+        ) : undefined
       }
     >
-      {canManage && (hasOpenedCreate || createUserOpen) && (
-        <DialogBoundary open={createUserOpen} onOpenChange={setCreateUserOpen}>
+      {canManage && createDialog.mounted ? (
+        <DialogBoundary open={createDialog.open} onOpenChange={createDialog.setOpen}>
           <CreateUserDialog
-            open={createUserOpen}
-            onOpenChange={setCreateUserOpen}
+            open={createDialog.open}
+            onOpenChange={createDialog.setOpen}
             onSuccess={handleMutationSuccess}
           />
         </DialogBoundary>
-      )}
+      ) : null}
 
-      {editDialog.value && (
+      {editDialog.value ? (
         <DialogBoundary open={editDialog.open} onOpenChange={editDialog.setOpen}>
           <EditUserDialog
             open={editDialog.open}
@@ -127,26 +129,28 @@ export function UsersDataTable() {
             onSuccess={handleMutationSuccess}
           />
         </DialogBoundary>
-      )}
+      ) : null}
 
-      {(hasOpenedAccount || accountOpen) && (
-        <DialogBoundary open={accountOpen} onOpenChange={setAccountOpen}>
+      {accountDialog.mounted ? (
+        <DialogBoundary open={accountDialog.open} onOpenChange={accountDialog.setOpen}>
           <AccountDialog
-            open={accountOpen}
-            onOpenChange={setAccountOpen}
+            open={accountDialog.open}
+            onOpenChange={accountDialog.setOpen}
             onSaved={dataTable.refresh}
           />
         </DialogBoundary>
-      )}
+      ) : null}
 
-      {deleteDialog.value && (
-        <DeleteUsersDialog
-          open={deleteDialog.open}
-          onOpenChange={deleteDialog.setOpen}
-          target={deleteDialog.value}
-          onSuccess={handleMutationSuccess}
-        />
-      )}
+      {deleteDialog.value ? (
+        <DialogBoundary open={deleteDialog.open} onOpenChange={deleteDialog.setOpen}>
+          <DeleteUsersDialog
+            open={deleteDialog.open}
+            onOpenChange={deleteDialog.setOpen}
+            target={deleteDialog.value}
+            onSuccess={handleMutationSuccess}
+          />
+        </DialogBoundary>
+      ) : null}
     </DataTableLayout>
   );
 }

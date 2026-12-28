@@ -24,14 +24,14 @@ test("a key past its budget is refused with a retry time; other keys keep theirs
 
 test("failures block a key until they are cleared", async () => {
   const failures = memoryLimiter("test_fail", 2, 60, 60);
-  await assertNotBlocked(failures, "k");
+  await expect(assertNotBlocked(failures, "k")).resolves.toBe(0);
   await recordFailure(failures, "k");
   await recordFailure(failures, "k");
   await expect(assertNotBlocked(failures, "k")).rejects.toBeInstanceOf(RateLimitError);
-  // Past the limit, recording more failures doesn't throw.
+  // Past the limit, recording more failures doesn’t throw.
   await recordFailure(failures, "k");
   await clearFailures(failures, "k");
-  await expect(assertNotBlocked(failures, "k")).resolves.toBeUndefined();
+  await expect(assertNotBlocked(failures, "k")).resolves.toBe(0);
 });
 
 test("the client address is the platform's x-real-ip, else the last forwarded hop", () => {
@@ -129,7 +129,7 @@ test("an Upstash refusal is reported with its reset time and never counted in me
   const allowed = upstashLimiter(usage, 5);
   await expect(enforceRateLimit(allowed, "u1")).resolves.toBeUndefined();
   // Three of five used: blocked at a threshold of three, not at five.
-  await expect(assertNotBlocked(allowed, "u1")).resolves.toBeUndefined();
+  await expect(assertNotBlocked(allowed, "u1")).resolves.toBe(3);
   await expect(assertNotBlocked(upstashLimiter(usage, 3), "u1")).rejects.toBeInstanceOf(
     RateLimitError,
   );

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import {
+  CENTER_NOT_FOUND_RULE,
   handleApiRoute,
   parseFormData,
   parseInput,
@@ -56,7 +57,7 @@ export const POST = handleApiRoute(async (request: Request, context: ApiContext)
         rpcError(
           error,
           [
-            ["Center not found", "Center not found.", StatusCodes.BAD_REQUEST],
+            CENTER_NOT_FOUND_RULE,
             [
               "Duplicate weighment",
               "This weighment was already recorded a moment ago. Refresh the table to see it.",

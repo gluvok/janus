@@ -10,13 +10,23 @@ export type NumberInputProps = Omit<
   onChange: (value: number) => void;
 };
 
-export function NumberInput({ value, onChange, ...props }: NumberInputProps) {
+export function NumberInput({ value, onChange, ref, ...props }: NumberInputProps) {
+  const mergedRef = (node: HTMLInputElement | null) => {
+    // Non-passive listener blocks wheel stepping without dropping keyboard focus.
+    const onWheel = (event: WheelEvent) => {
+      if (document.activeElement === node) event.preventDefault();
+    };
+    node?.addEventListener("wheel", onWheel, { passive: false });
+    if (typeof ref === "function") ref(node);
+    else if (ref) ref.current = node;
+    return () => node?.removeEventListener("wheel", onWheel);
+  };
+
   return (
     <Input
       {...props}
+      ref={mergedRef}
       type="number"
-      // Scrolling the page over a focused number field would change its value.
-      onWheel={(event) => event.currentTarget.blur()}
       value={Number.isNaN(value) ? "" : value}
       onChange={(event) => onChange(event.target.valueAsNumber)}
     />

@@ -7,13 +7,13 @@ import {
   type Entry,
 } from "@/lib/schemas/entries";
 import type { Factory } from "@/lib/schemas/factory";
-import type { User } from "@/lib/schemas/users";
 import {
   AUTOMATIC_WEIGHMENT_SELECT_PROJECTION,
   MANUAL_WEIGHMENT_SELECT_PROJECTION,
   type Weighment,
 } from "@/lib/schemas/weighments";
 import { supabase } from "@/lib/supabase";
+import type { EmailActor } from "./format";
 import { sendEmail } from "./index";
 import {
   renderEntrySlipEmail,
@@ -23,7 +23,16 @@ import {
 } from "./slip-template";
 
 type EmailFactory = Pick<Factory, "id" | "name" | "email">;
-type EmailActor = Pick<User, "name" | "username" | "role">;
+
+const ENTRY_SOURCES = {
+  automatic: { view: "automatic_entries_view", select: AUTOMATIC_ENTRY_SELECT_PROJECTION },
+  manual: { view: "manual_entries_view", select: MANUAL_ENTRY_SELECT_PROJECTION },
+} as const;
+
+const WEIGHMENT_SOURCES = {
+  automatic: { view: "automatic_weighments_view", select: AUTOMATIC_WEIGHMENT_SELECT_PROJECTION },
+  manual: { view: "manual_weighments_view", select: MANUAL_WEIGHMENT_SELECT_PROJECTION },
+} as const;
 
 function runInBackground(context: string, work: () => Promise<void>): void {
   after(async () => {
@@ -45,52 +54,46 @@ async function fetchFactory(factoryId: number): Promise<EmailFactory | null> {
   return data;
 }
 
-async function fetchEntry(mode: OperationalMode, id: number): Promise<Entry | null> {
-  if (mode === "automatic") {
-    const { data, error } = await supabase
-      .from("automatic_entries_view")
-      .select(AUTOMATIC_ENTRY_SELECT_PROJECTION)
-      .eq("id", id)
-      .maybeSingle();
-    if (error) throw error;
-    return data as unknown as Entry | null;
-  }
+async function fetchRow<T>(
+  source: { view: string; select: string },
+  id: number,
+): Promise<T | null> {
   const { data, error } = await supabase
-    .from("manual_entries_view")
-    .select(MANUAL_ENTRY_SELECT_PROJECTION)
+    .from(source.view)
+    .select(source.select)
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
-  return data as unknown as Entry | null;
+  return data as unknown as T | null;
 }
 
-async function fetchWeighment(mode: OperationalMode, id: number): Promise<Weighment | null> {
-  if (mode === "automatic") {
-    const { data, error } = await supabase
-      .from("automatic_weighments_view")
-      .select(AUTOMATIC_WEIGHMENT_SELECT_PROJECTION)
-      .eq("id", id)
-      .maybeSingle();
-    if (error) throw error;
-    return data as unknown as Weighment | null;
-  }
-  const { data, error } = await supabase
-    .from("manual_weighments_view")
-    .select(MANUAL_WEIGHMENT_SELECT_PROJECTION)
-    .eq("id", id)
-    .maybeSingle();
-  if (error) throw error;
-  return data as unknown as Weighment | null;
-}
+const fetchEntry = (mode: OperationalMode, id: number) => fetchRow<Entry>(ENTRY_SOURCES[mode], id);
+
+const fetchWeighment = (mode: OperationalMode, id: number) =>
+  fetchRow<Weighment>(WEIGHMENT_SOURCES[mode], id);
 
 async function fetchAutomaticWeighments(ids: number[]): Promise<Weighment[]> {
   if (ids.length === 0) return [];
   const { data, error } = await supabase
-    .from("automatic_weighments_view")
-    .select(AUTOMATIC_WEIGHMENT_SELECT_PROJECTION)
+    .from(WEIGHMENT_SOURCES.automatic.view)
+    .select(WEIGHMENT_SOURCES.automatic.select)
     .in("id", ids);
   if (error) throw error;
   return data as unknown as Weighment[];
+}
+
+function findLatestCorrection(changes: (Entry | Weighment)["changes"], newPlate: string) {
+  let latest: (typeof changes)[number] | undefined;
+  for (const change of changes) {
+    if (
+      change.action === "plate_correction" &&
+      change.new_vehicle_number === newPlate &&
+      (!latest || change.id > latest.id)
+    ) {
+      latest = change;
+    }
+  }
+  return latest;
 }
 
 export function scheduleEntryCreatedEmail(
@@ -178,35 +181,38 @@ export function schedulePlateCorrectionEmail({
   const recipient = factory.email;
 
   runInBackground(`plate correction ${target} #${id}`, async () => {
-    const [record, linkedWeighments] =
-      target === "entries"
-        ? await Promise.all([
-            fetchEntry("automatic", id),
-            weighmentIds.length > 0 ? fetchAutomaticWeighments(weighmentIds) : Promise.resolve([]),
-          ])
-        : [await fetchWeighment("automatic", id), []];
-    if (!record) return;
-
-    let latestCorrection: (typeof record.changes)[number] | undefined;
-    for (const change of record.changes) {
-      if (
-        change.action === "plate_correction" &&
-        change.new_vehicle_number === newPlate &&
-        (!latestCorrection || change.id > latestCorrection.id)
-      ) {
-        latestCorrection = change;
-      }
+    if (target === "entries") {
+      const [entry, linkedWeighments] = await Promise.all([
+        fetchEntry("automatic", id),
+        fetchAutomaticWeighments(weighmentIds),
+      ]);
+      if (!entry) return;
+      const latestCorrection = findLatestCorrection(entry.changes, newPlate);
+      const content = renderPlateCorrectionEmail({
+        factoryName: factory.name,
+        target: "entries",
+        record: entry,
+        oldPlate: latestCorrection?.old_vehicle_number ?? null,
+        newPlate,
+        reason,
+        actor,
+        linkedWeighments,
+      });
+      await sendEmail({ to: recipient, ...content });
+      return;
     }
 
+    const weighment = await fetchWeighment("automatic", id);
+    if (!weighment) return;
+    const latestCorrection = findLatestCorrection(weighment.changes, newPlate);
     const content = renderPlateCorrectionEmail({
       factoryName: factory.name,
-      target,
-      record,
+      target: "weighments",
+      record: weighment,
       oldPlate: latestCorrection?.old_vehicle_number ?? null,
       newPlate,
       reason,
       actor,
-      linkedWeighments,
     });
     await sendEmail({ to: recipient, ...content });
   });
@@ -231,15 +237,28 @@ export function scheduleVoidEmail({
   const recipient = factory.email;
 
   runInBackground(`void ${mode} ${target} #${id}`, async () => {
-    const record =
-      target === "entries" ? await fetchEntry(mode, id) : await fetchWeighment(mode, id);
-    if (!record) return;
+    if (target === "entries") {
+      const entry = await fetchEntry(mode, id);
+      if (!entry) return;
+      const content = renderVoidSlipEmail({
+        factoryName: factory.name,
+        target: "entries",
+        mode,
+        record: entry,
+        reason,
+        actor,
+      });
+      await sendEmail({ to: recipient, ...content });
+      return;
+    }
 
+    const weighment = await fetchWeighment(mode, id);
+    if (!weighment) return;
     const content = renderVoidSlipEmail({
       factoryName: factory.name,
-      target,
+      target: "weighments",
       mode,
-      record,
+      record: weighment,
       reason,
       actor,
     });

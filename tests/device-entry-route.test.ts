@@ -5,7 +5,14 @@ import { freshIp } from "./helpers/requests.ts";
 
 const send = vi.hoisted(() => vi.fn());
 const scheduleEntryCreatedEmail = vi.hoisted(() => vi.fn());
+const afterTasks = vi.hoisted(() => [] as Array<() => unknown>);
 
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: (fn: () => unknown) => {
+    afterTasks.push(fn);
+  },
+}));
 vi.mock("@/lib/supabase", () => ({ supabase: { rpc: vi.fn() } }));
 vi.mock("@/lib/email/notifications", () => ({ scheduleEntryCreatedEmail }));
 vi.mock("@/lib/api/r2", () => ({
@@ -56,6 +63,7 @@ const uploads = () => sent().filter((command) => command instanceof PutObjectCom
 const deletes = () => sent().filter((command) => command instanceof DeleteObjectsCommand);
 
 beforeEach(() => {
+  afterTasks.length = 0;
   send.mockReset().mockResolvedValue({});
   scheduleEntryCreatedEmail.mockReset();
   vi.mocked(supabase.rpc).mockReset();
@@ -112,6 +120,7 @@ test("a concurrent replay removes only the photo it uploaded again", async () =>
   );
 
   const res = await postEntry({ "idempotency-key": KEY });
+  for (const task of afterTasks) await task();
 
   expect(res.status).toBe(200);
   expect(scheduleEntryCreatedEmail).not.toHaveBeenCalled();

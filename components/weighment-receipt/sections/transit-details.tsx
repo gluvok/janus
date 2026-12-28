@@ -24,18 +24,18 @@ function ScaleLocationColumn({
         Scale {label}
       </ReceiptFieldLabel>
       <div className="flex flex-col gap-0.5 min-w-0">
-        <span className="flex items-center gap-1 font-mono text-xs font-bold text-paper-ink tabular-nums">
+        <span className="flex items-center gap-1 font-mono text-xs font-bold text-paper-ink">
           <ReceiptIcon icon={Clock01Icon} />
           {formatDateTime(time)}
         </span>
         <span className="flex items-center gap-1 text-2xs text-paper-muted min-w-0">
           <ReceiptIcon icon={Building02Icon} />
-          <span className="truncate tabular-nums">
-            #{center.id} {center.name}
+          <span className="truncate">
+            <span className="font-mono">#{center.id}</span> {center.name}
           </span>
         </span>
       </div>
-      {creator && <CreatorAttribution creator={creator} />}
+      {creator ? <CreatorAttribution creator={creator} /> : null}
     </ReceiptColumn>
   );
 }
@@ -46,7 +46,10 @@ export function ReceiptTransitDetails({ weighment }: { weighment: Weighment }) {
       vehicleNumber={weighment.vehicle_number}
       referenceLabel={
         <>
-          Entries #{weighment.in_entry_id} &rarr; #{weighment.out_entry_id}
+          Entries <span className="font-mono">#{weighment.in_entry_id}</span>{" "}
+          <span aria-hidden="true">&rarr;</span>
+          <span className="sr-only"> to </span>{" "}
+          <span className="font-mono">#{weighment.out_entry_id}</span>
         </>
       }
     >

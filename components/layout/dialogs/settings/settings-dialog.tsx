@@ -7,13 +7,11 @@ import { useMyProfile } from "../use-my-profile";
 import { SettingsForm } from "./settings-form";
 
 /**
- * The body keeps one height from loading to loaded, for admins and view-only users alike, so the
- * dialog never resizes. It is the tallest loaded state (the admin form with its API key row and footer) at each
- * width, plus the 8px of the inset that keeps focus rings unclipped. Longer content, such as a
- * save error, scrolls inside it.
+ * Min-height keeps loading and loaded states steady while allowing shorter viewports to scroll
+ * inside the dialog without clipping focus rings.
  */
 const BODY_CLASS =
-  "-m-1 flex h-[692px] flex-col overflow-y-auto overscroll-contain p-1 sm:h-[481px]";
+  "-m-1 flex min-h-[24rem] max-h-[calc(100dvh-10rem)] flex-col overflow-y-auto overscroll-contain p-1 sm:min-h-[28rem]";
 
 interface SettingsDialogProps {
   open: boolean;
@@ -35,7 +33,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
       <ProfileDialogBody
         className={BODY_CLASS}
         profile={profile}
-        errorFallback="Failed to load factory settings."
+        errorFallback="Couldn’t load factory settings. Try again in a moment."
       >
         {(data) => (
           <SettingsForm

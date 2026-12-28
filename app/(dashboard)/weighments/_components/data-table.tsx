@@ -23,17 +23,23 @@ import { BulkDownloadBar } from "./bulk-download-bar";
 import { getWeighmentColumns, type WeighmentsTableMeta } from "./columns";
 import { weighmentFilterConfigs } from "./filter-configs";
 
+const loadAddManualWeighmentDialog = () => import("./add-manual-weighment-dialog");
 const AddManualWeighmentDialog = dynamic(() =>
-  import("./add-manual-weighment-dialog").then((m) => m.AddManualWeighmentDialog),
+  loadAddManualWeighmentDialog().then((m) => m.AddManualWeighmentDialog),
 );
 const CorrectWeighmentPlateDialog = dynamic(() =>
   import("./correct-weighment-plate-dialog").then((m) => m.CorrectWeighmentPlateDialog),
 );
 
+const WEIGHMENT_COLUMNS = {
+  automatic: getWeighmentColumns("automatic"),
+  manual: getWeighmentColumns("manual"),
+};
+
 export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
   const filterOptions = useFilterOptions({ includeUsers: mode === "manual" });
 
-  const { downloadReceipt, downloadingId, downloadBatchReceipts, isBatchDownloading } =
+  const { downloadReceipt, isDownloading, downloadBatchReceipts, isBatchDownloading } =
     useWeighmentPdfDownload();
 
   const { role, canAddManual, canEditPlate, addManual, dialogs, meta } = useRecordTable<Weighment>({
@@ -45,12 +51,12 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
     },
     evaluatePlateEdit: evaluateWeighmentPlateEdit,
     onDownloadPdf: (weighment) => downloadReceipt(weighment, mode),
-    downloadingId,
+    isDownloading,
   });
 
   const dataTable = useDataTable<Weighment>({
     tableId: `${mode}_weighments`,
-    columns: getWeighmentColumns(mode),
+    columns: WEIGHMENT_COLUMNS[mode],
     fetchData: endpointFetcher(`/api/weighments/${mode}`),
     meta: meta satisfies WeighmentsTableMeta,
   });
@@ -66,6 +72,7 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
   return (
     <DataTableLayout
       instance={dataTable}
+      emptyMessage="No weighments yet. They appear here once matching in and out entries pair."
       filterConfigs={filterConfigs}
       filtersLoading={filterOptions.loading}
       getRowClassName={(weighment) => recordRowClassName(weighment, isWeighmentChanged(weighment))}
@@ -74,6 +81,7 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
           <ToolbarActionButton
             icon={PlusSignIcon}
             label="Add Manual Weighment"
+            onPreload={() => void loadAddManualWeighmentDialog()}
             onClick={() => {
               setHasOpenedManual(true);
               addManual.setOpen(true);
@@ -90,7 +98,7 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
         />
       }
     >
-      {canAddManual && (hasOpenedManual || addManual.open) && (
+      {canAddManual && (hasOpenedManual || addManual.open) ? (
         <DialogBoundary open={addManual.open} onOpenChange={addManual.setOpen}>
           <AddManualWeighmentDialog
             open={addManual.open}
@@ -98,13 +106,13 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
             onSuccess={dataTable.refresh}
           />
         </DialogBoundary>
-      )}
+      ) : null}
 
       <RecordTableDialogs
         dialogs={dialogs}
         mode={mode}
         voidDescription={(w) =>
-          `This will mark weighment #${w.id} (${w.vehicle_number}) and both linked entries (#${w.in_entry_id} and #${w.out_entry_id}) as void.`
+          `This marks Weighment #${w.id} (${w.vehicle_number}) and both linked entries (#${w.in_entry_id} and #${w.out_entry_id}) as void.`
         }
         voidSuccessDescription={(w) =>
           `Weighment #${w.id} and its linked entries were marked as void.`
@@ -112,7 +120,7 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
         onChanged={dataTable.refresh}
       />
 
-      {canEditPlate && role && correctPlate.value && (
+      {canEditPlate && role && correctPlate.value ? (
         <DialogBoundary open={correctPlate.open} onOpenChange={correctPlate.setOpen}>
           <CorrectWeighmentPlateDialog
             open={correctPlate.open}
@@ -123,7 +131,7 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
             onSuccess={dataTable.refresh}
           />
         </DialogBoundary>
-      )}
+      ) : null}
     </DataTableLayout>
   );
 }

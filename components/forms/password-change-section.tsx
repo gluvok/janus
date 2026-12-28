@@ -8,9 +8,9 @@ import { Key01Icon } from "@hugeicons/core-free-icons";
 import { Switch } from "@/components/ui/switch";
 
 /**
- * A "Change password" switch over the password fields, so the form stays short until a password
- * change is asked for. Turning it off resets the new password: an empty one means "keep the
- * current one" to the schemas, so a hidden field never blocks saving.
+ * A “Change Password” switch over the password fields, so the form stays short until a password
+ * change is asked for. Turning it off resets the new password: an empty one means “keep the
+ * current one” to the schemas, so a hidden field never blocks saving.
  */
 export function PasswordChangeSection({
   open,
@@ -29,9 +29,12 @@ export function PasswordChangeSection({
   const regionId = `${id}-fields`;
   const regionRef = useRef<HTMLDivElement>(null);
 
-  // Turning the switch on means "I want to type a password": put the cursor in the first field.
+  // Turning the switch on means “I want to type a password”; avoid auto-focus on touch devices
+  // where popping up the keyboard hides the rest of the dialog.
   useEffect(() => {
-    if (open) regionRef.current?.querySelector("input")?.focus();
+    if (open && window.matchMedia("(pointer: fine)").matches) {
+      regionRef.current?.querySelector("input")?.focus();
+    }
   }, [open]);
 
   const onCheckedChange = (checked: boolean) => {
@@ -49,7 +52,7 @@ export function PasswordChangeSection({
             aria-hidden="true"
           />
           <span className="flex flex-col gap-0.5">
-            <span className="text-xs font-medium">Change password</span>
+            <span className="text-xs font-medium">Change Password</span>
             <span className="text-2xs text-muted-foreground">{description}</span>
           </span>
         </label>

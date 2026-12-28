@@ -5,9 +5,14 @@ import { buttonVariants } from "@/components/ui/button";
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center gap-4 px-4 py-16 text-center">
-      <h1 className="text-4xl font-bold tracking-tight font-heading">404</h1>
-      <p className="text-sm text-muted-foreground">This page could not be found.</p>
+    <main className="flex min-h-svh flex-col items-center justify-center gap-4 px-4 py-16 text-center">
+      <p className="font-mono text-2xs font-medium tracking-wider text-muted-foreground">404</p>
+      <h1 className="font-heading text-2xl font-bold tracking-tight text-balance">
+        Page Not Found
+      </h1>
+      <p className="max-w-sm text-sm text-pretty text-muted-foreground">
+        Check the URL or return to Home.
+      </p>
       <Link
         href="/"
         className={buttonVariants({ variant: "outline", size: "sm", className: "gap-1.5" })}
@@ -15,6 +20,6 @@ export default function NotFound() {
         <HugeiconsIcon icon={Home01Icon} data-icon="inline-start" aria-hidden="true" />
         Return to Home
       </Link>
-    </div>
+    </main>
   );
 }

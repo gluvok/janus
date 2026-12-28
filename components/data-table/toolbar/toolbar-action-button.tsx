@@ -7,13 +7,21 @@ export function ToolbarActionButton({
   icon,
   label,
   onClick,
+  onPreload,
 }: {
   icon: AppIcon;
   label: string;
   onClick: () => void;
+  onPreload?: () => void;
 }) {
   return (
-    <Button size="sm" onClick={onClick} className="h-7 gap-1 px-2 text-2xs">
+    <Button
+      size="sm"
+      onClick={onClick}
+      onPointerEnter={onPreload}
+      onFocus={onPreload}
+      className="h-7 gap-1 px-2 text-2xs"
+    >
       <HugeiconsIcon icon={icon} data-icon="inline-start" aria-hidden="true" />
       <span>{label}</span>
     </Button>

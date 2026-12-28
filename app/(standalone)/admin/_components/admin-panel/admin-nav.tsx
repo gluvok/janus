@@ -53,22 +53,25 @@ export function AdminNav({
     <header className="sticky top-0 z-30 border-b border-border/80 bg-background/90 backdrop-blur-xs chrome-translucent">
       <div className="mx-auto grid w-full max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-center lg:flex lg:h-12 lg:gap-4 lg:px-6">
         <div className="flex h-11 shrink-0 items-center gap-2 px-4 sm:px-6 lg:h-auto lg:px-0">
-          <BrandLogo size={24} priority className="size-6 rounded-md" />
-          <span className="font-heading text-sm font-bold leading-none tracking-tight text-foreground">
+          <BrandLogo size={24} alt="" priority className="size-6 rounded-md" />
+          <span
+            translate="no"
+            className="font-heading text-sm font-bold leading-none tracking-tight text-foreground"
+          >
             Mesto
           </span>
         </div>
 
         <nav
           aria-label="Admin tasks"
-          className="no-scrollbar col-span-2 row-start-2 flex items-center gap-0.5 overflow-x-auto border-t border-border/60 px-2 max-lg:mask-r-from-90% sm:px-4 lg:h-full lg:min-w-0 lg:flex-1 lg:border-t-0 lg:px-0"
+          className="no-scrollbar col-span-2 row-start-2 flex items-center gap-0.5 overflow-x-auto overscroll-x-contain border-t border-border/60 px-2 max-lg:mask-r-from-90% sm:px-4 lg:h-full lg:min-w-0 lg:flex-1 lg:border-t-0 lg:px-0"
         >
           {ADMIN_TASK_GROUPS.map(({ label, tasks }, groupIndex) => (
             <Fragment key={label}>
-              {groupIndex > 0 && (
+              {groupIndex > 0 ? (
                 <Separator orientation="vertical" className="mx-1 my-auto h-3.5 shrink-0" />
-              )}
-              <section aria-label={label} className="flex shrink-0 items-center lg:h-full">
+              ) : null}
+              <div role="group" aria-label={label} className="flex shrink-0 items-center lg:h-full">
                 <ul className="flex items-center gap-0.5 lg:h-full">
                   {tasks.map((task) => (
                     <li key={task.id} className="lg:h-full">
@@ -87,7 +90,7 @@ export function AdminNav({
                     </li>
                   ))}
                 </ul>
-              </section>
+              </div>
             </Fragment>
           ))}
         </nav>
@@ -107,7 +110,7 @@ export function AdminNav({
               className="size-3.5"
               aria-hidden="true"
             />
-            <span>Lock panel</span>
+            <span>Lock Panel</span>
           </Button>
         </div>
       </div>

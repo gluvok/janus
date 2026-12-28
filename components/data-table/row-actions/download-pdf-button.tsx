@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { preloadReceipts } from "@/hooks/use-weighment-pdf-download";
 import { cn } from "@/lib/utils";
 import { Download01Icon } from "@hugeicons/core-free-icons";
 import { BusyIcon } from "../busy-icon";
@@ -21,6 +22,8 @@ export function DownloadPdfButton({
       variant="outline"
       size="sm"
       onClick={unavailable ? undefined : onClick}
+      onPointerEnter={unavailable ? undefined : preloadReceipts}
+      onFocus={unavailable ? undefined : preloadReceipts}
       disabled={isDownloading}
       aria-disabled={unavailable || undefined}
       aria-describedby={unavailableNoteId}

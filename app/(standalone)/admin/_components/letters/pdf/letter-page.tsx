@@ -1,20 +1,33 @@
 import type * as React from "react";
-import { format, parseISO } from "date-fns";
 import { ReceiptBranding } from "@/components/weighment-receipt/sections/branding";
 import { ReceiptPage } from "@/components/weighment-receipt/views/receipt-page";
 import type { Letterhead } from "@/lib/schemas/letters";
 
-/** What every letter view gets: whose letter it is, its number and when it was made. */
+/** What every letter view gets: whose letter it is, its number, and when it was made. */
 export interface LetterIssue {
   letterhead: Letterhead;
   number: string;
   issuedAt: Date;
 }
 
-const formatDate = (date: Date) => format(date, "d MMMM yyyy");
+const ISSUED_DATE_FORMAT = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
 
-/** A "yyyy-MM-dd" day as the letters write it, e.g. 1 April 2026. */
-export const formatDay = (day: string) => formatDate(parseISO(day));
+const CALENDAR_DAY_FORMAT = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** A "yyyy-MM-dd" day formatted in en-IN without local timezone drift, e.g. 1 April 2026. */
+export function formatDay(day: string): string {
+  const [year, month, date] = day.split("-").map(Number);
+  return CALENDAR_DAY_FORMAT.format(new Date(Date.UTC(year, month - 1, date)));
+}
 
 /** The details company law asks for on a business letter. */
 function LetterFooter({
@@ -27,7 +40,7 @@ function LetterFooter({
   totalPages: number;
 }) {
   const contact = [
-    letterhead.cin && `CIN ${letterhead.cin}`,
+    letterhead.cin && `CIN\u00A0${letterhead.cin}`,
     letterhead.phone,
     letterhead.email,
     letterhead.website,
@@ -35,18 +48,21 @@ function LetterFooter({
   return (
     <div className="mt-auto flex items-end justify-between gap-6 border-t border-paper-edge pt-3 text-2xs leading-4 text-paper-muted">
       <div className="flex min-w-0 flex-col wrap-anywhere">
-        <span className="font-semibold text-paper-ink">{letterhead.company_name}</span>
+        <span translate="no" className="font-semibold text-paper-ink">
+          {letterhead.company_name}
+        </span>
         <span>Registered office: {letterhead.office_address}</span>
         <span>{contact.join(" · ")}</span>
       </div>
       <span className="shrink-0 font-mono">
-        Page {page} of {totalPages}
+        Page{"\u00A0"}
+        {page} of {totalPages}
       </span>
     </div>
   );
 }
 
-/** One page of a letter. The colours are the slip's literal hexes, as html2canvas needs. */
+/** One page of a letter. The colors are the slip’s literal hexes, as html2canvas needs. */
 export function LetterPage({
   issue,
   page = 1,
@@ -64,8 +80,13 @@ export function LetterPage({
         <div className="flex items-center justify-between gap-4">
           <ReceiptBranding size={page > 1 ? "compact" : "default"} />
           <div className="flex shrink-0 flex-col items-end font-mono text-2xs leading-4 text-paper-muted">
-            <span className="font-semibold text-paper-ink">{formatDate(issue.issuedAt)}</span>
-            <span>Ref. {issue.number}</span>
+            <span className="font-semibold text-paper-ink">
+              {ISSUED_DATE_FORMAT.format(issue.issuedAt)}
+            </span>
+            <span translate="no">
+              Ref.{"\u00A0"}
+              {issue.number}
+            </span>
           </div>
         </div>
         <div className="flex flex-col gap-4 text-[13px] leading-[1.6] wrap-anywhere">
@@ -79,7 +100,9 @@ export function LetterPage({
 
 export function LetterTitle({ children }: { children: React.ReactNode }) {
   return (
-    <span className="font-heading text-lg leading-tight font-bold tracking-tight">{children}</span>
+    <span className="font-heading text-lg leading-tight font-bold tracking-tight text-balance">
+      {children}
+    </span>
   );
 }
 

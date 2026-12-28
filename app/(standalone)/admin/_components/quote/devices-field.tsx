@@ -51,11 +51,11 @@ export function DevicesField({ form }: { form: UseFormReturn<Quote> }) {
       />
       {isValid ? (
         <FieldDescription id={`${id}-help`} className="text-xs">
-          Sets one maintenance and three cameras per device.
+          Sets 1 maintenance and 3 cameras per device.
         </FieldDescription>
       ) : (
         <FieldError id={`${id}-help`} className="text-xs">
-          Enter a whole number of 1 or more. The quantities below are unchanged.
+          Enter a whole number of 1 or more. The quantities below stay unchanged.
         </FieldError>
       )}
     </div>

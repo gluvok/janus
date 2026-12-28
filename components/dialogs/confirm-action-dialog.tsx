@@ -4,8 +4,8 @@ import type * as React from "react";
 import { useState } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
+import { getErrorMessage } from "@/lib/http";
 import type { AppIcon } from "@/lib/icons";
-import { getErrorMessage } from "@/lib/utils";
 import { AlertCircleIcon } from "@hugeicons/core-free-icons";
 import { Callout } from "./callout";
 import { DialogSubmitFooter } from "./dialog-submit-footer";
@@ -18,6 +18,7 @@ interface ConfirmActionDialogProps {
   description: string;
   icon: AppIcon;
   confirmLabel: string;
+  confirmBusyLabel?: string;
   /** Heads the failure notice shown in the dialog. */
   errorTitle: string;
   errorToastTitle: string;
@@ -35,6 +36,7 @@ export function ConfirmActionDialog({
   description,
   icon,
   confirmLabel,
+  confirmBusyLabel,
   errorTitle,
   errorToastTitle,
   errorFallback,
@@ -53,6 +55,7 @@ export function ConfirmActionDialog({
   };
 
   const handleConfirm = async () => {
+    if (isSubmitting) return;
     setActionError(null);
     setIsSubmitting(true);
     try {
@@ -98,6 +101,7 @@ export function ConfirmActionDialog({
           onSubmit={handleConfirm}
           isSubmitting={isSubmitting}
           submitLabel={confirmLabel}
+          busyLabel={confirmBusyLabel}
           submitIcon={icon}
           variant="destructive"
           className="pt-2"

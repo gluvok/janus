@@ -19,6 +19,7 @@ import {
   type AddedCenters,
 } from "@/lib/schemas/onboarding";
 import { FormActions } from "../shared/form-actions";
+import { useReportUnsaved } from "../shared/unsaved-forms";
 import { CentersInput } from "./centers-input";
 import { FactoryCombobox } from "./factory-combobox";
 import { addCentersToCache, useAdminFactories } from "./use-admin-factories";
@@ -38,22 +39,24 @@ export function AddCentersStep({
     control,
     handleSubmit,
     setError,
-    formState: { isSubmitting },
+    formState: { isSubmitting, isDirty },
   } = useForm({
     resolver: zodResolver(addCentersSchema),
     defaultValues: { factory_id: 0, centers: 1 },
   });
+  const clearUnsaved = useReportUnsaved(isDirty);
 
   const onSubmit = async (values: AddCentersInput) => {
     try {
       const { data, message } = await addCenters(values);
       toast.add({ type: "success", title: "Centers Added", description: message });
       addCentersToCache(queryClient, values.factory_id, data.centers.length);
+      clearUnsaved();
       onAdded(data);
     } catch (err: unknown) {
       reportFormServerError(setError, err, {
-        title: "Couldn't Add Centers",
-        fallback: "Something went wrong.",
+        title: "Couldn’t Add Centers",
+        fallback: "Couldn’t add centers. Check your connection and try again.",
       });
     }
   };
@@ -89,8 +92,8 @@ export function AddCentersStep({
         <SubmitButton
           isSubmitting={isSubmitting}
           icon={PlusSignIcon}
-          label="Add centers"
-          busyLabel="Adding centers…"
+          label="Add Centers"
+          busyLabel="Adding Centers…"
           className="sm:w-auto sm:px-3.5"
         />
       </FormActions>

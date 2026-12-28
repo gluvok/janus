@@ -102,7 +102,7 @@ test("a username change with a wrong current password changes nothing", async ()
   );
 
   expect(res.status).toBe(400);
-  expect((await res.json()).error).toBe("Current password is incorrect.");
+  expect((await res.json()).error).toBe("Current password is incorrect. Check it and try again.");
   expect(updateUser).not.toHaveBeenCalled();
   expect(insertSession).not.toHaveBeenCalled();
 });

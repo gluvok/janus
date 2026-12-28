@@ -1,4 +1,4 @@
-import { format } from "date-fns";
+import * as z from "zod";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { browserStorage } from "./browser-storage";
@@ -20,8 +20,17 @@ interface DashboardRangeStoreState extends SavedDashboardDays {
 
 const TODAY_DAYS: SavedDashboardDays = { from: null, to: null, pickedOn: null };
 
+const savedDashboardDaysSchema = z
+  .object({
+    from: z.iso.date().nullable().default(null),
+    to: z.iso.date().nullable().default(null),
+    pickedOn: z.iso.date().nullable().default(null),
+  })
+  .refine((d) => !d.from || !d.to || d.from <= d.to);
+
 function localToday(): string {
-  return format(new Date(), "yyyy-MM-dd");
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
 
 /**
@@ -29,9 +38,9 @@ function localToday(): string {
  * on an earlier day is dropped: a new day always starts on today.
  */
 export function restoreDashboardDays(persisted: unknown, today: string): SavedDashboardDays {
-  const saved = persisted as Partial<SavedDashboardDays> | undefined;
-  if (!saved || saved.pickedOn !== today) return TODAY_DAYS;
-  return { from: saved.from ?? null, to: saved.to ?? null, pickedOn: saved.pickedOn };
+  const parsed = savedDashboardDaysSchema.safeParse(persisted);
+  if (!parsed.success || parsed.data.pickedOn !== today) return TODAY_DAYS;
+  return parsed.data;
 }
 
 export const useDashboardRangeStore = create<DashboardRangeStoreState>()(
@@ -42,9 +51,12 @@ export const useDashboardRangeStore = create<DashboardRangeStoreState>()(
     }),
     {
       name: "mesto_dashboard_range",
+      version: 1,
       // Kept for the rest of this tab only, so a new tab starts on today.
       storage: browserStorage("sessionStorage"),
       partialize: (state) => ({ from: state.from, to: state.to, pickedOn: state.pickedOn }),
+      migrate: (persisted, version) =>
+        version === 0 ? restoreDashboardDays(persisted, localToday()) : TODAY_DAYS,
       merge: (persisted, current) => ({
         ...current,
         ...restoreDashboardDays(persisted, localToday()),

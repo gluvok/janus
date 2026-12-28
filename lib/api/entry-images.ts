@@ -52,6 +52,10 @@ export async function uploadEntryImages(factoryId: number, files: File[]): Promi
   return urls;
 }
 
+function hasErrorCode(cause: unknown): cause is { code?: string } {
+  return cause !== null && typeof cause === "object" && "code" in cause;
+}
+
 /**
  * Uploads each group of photos, then runs `write` with their URLs, one list per group. If an
  * upload fails or the database rejects the write, every photo uploaded here is removed. When the
@@ -74,10 +78,12 @@ export async function withUploadedImages<T>(
   try {
     return await write(urls);
   } catch (err: unknown) {
-    // A database error without a code means its answer never arrived, so the row may be saved.
-    const cause =
-      err instanceof ServiceError ? (err.cause as { code?: string } | undefined) : undefined;
-    if (!cause || cause.code) await removeEntryImages(urls.flat());
+    // Only remove photos when the DB did not lose its answer. A ServiceError whose cause has an
+    // empty Postgres code (e.g. fetch failed) means the write may have committed.
+    const cause = err instanceof ServiceError ? err.cause : undefined;
+    if (!hasErrorCode(cause) || cause.code) {
+      await removeEntryImages(urls.flat());
+    }
     throw err;
   }
 }

@@ -6,6 +6,7 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -33,7 +34,9 @@ type NavUserData = Pick<User, "name" | "username" | "role">;
  */
 function UserIdentity({ user, badge }: { user: NavUserData; badge?: React.ReactNode }) {
   const username = (
-    <span className="truncate text-[11px] leading-4 text-muted-foreground">@{user.username}</span>
+    <span className="truncate text-2xs leading-4 text-muted-foreground" translate="no">
+      @{user.username}
+    </span>
   );
   return (
     <>
@@ -62,10 +65,12 @@ function UserIdentity({ user, badge }: { user: NavUserData; badge?: React.ReactN
 export function NavUser({
   user,
   onOpenAccount,
+  onPreloadAccount,
 }: {
   user: NavUserData;
   /** Opens the account dialog, which lives outside the sidebar so it survives the mobile drawer closing. */
   onOpenAccount: () => void;
+  onPreloadAccount?: () => void;
 }) {
   const { isMobile } = useSidebar();
   const closeMobileSidebar = useCloseMobileSidebar();
@@ -75,18 +80,22 @@ export function NavUser({
     <SidebarMenu>
       <SidebarMenuItem>
         <DropdownMenu>
-          <DropdownMenuTrigger render={<SidebarMenuButton size="lg" />}>
+          <DropdownMenuTrigger
+            render={<SidebarMenuButton size="lg" />}
+            onPointerEnter={onPreloadAccount}
+            onFocus={onPreloadAccount}
+          >
             <UserIdentity user={user} />
             <HugeiconsIcon icon={Sorting05Icon} aria-hidden="true" />
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-max max-w-72" side={isMobile ? "bottom" : "right"}>
             <DropdownMenuGroup>
-              <div className="flex items-center gap-2 px-1 py-1.5 text-left">
+              <DropdownMenuLabel className="flex items-center gap-2 px-1 py-1.5 text-left font-normal text-foreground">
                 <UserIdentity
                   user={user}
                   badge={<RoleBadge role={user.role} className="h-4 rounded-sm px-1.5" />}
                 />
-              </div>
+              </DropdownMenuLabel>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
@@ -110,11 +119,11 @@ export function NavUser({
               disabled={isLoggingOut}
             >
               {isLoggingOut ? (
-                <Spinner />
+                <Spinner aria-hidden="true" role={undefined} aria-label={undefined} />
               ) : (
                 <HugeiconsIcon icon={Logout01Icon} aria-hidden="true" />
               )}
-              <span>{isLoggingOut ? "Logging out…" : "Log out"}</span>
+              <span>{isLoggingOut ? "Logging Out…" : "Log Out"}</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

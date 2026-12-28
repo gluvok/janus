@@ -9,7 +9,12 @@ import { MultilineField, NumberField, TextField } from "../shared/form-fields";
 import { FormSection } from "../shared/form-section";
 import { EMPTY_EMPLOYEE, EmployeeFields } from "./employee-fields";
 import { LetterForm } from "./letter-form";
-import { DEFAULT_SALARY, SalaryFields, SalarySummary } from "./salary-fields";
+import {
+  DEFAULT_SALARY,
+  SALARY_REVALIDATE_TARGETS,
+  SalaryFields,
+  SalarySummary,
+} from "./salary-fields";
 
 type HikeValues = Omit<HikeLetter, "salary"> & { salary: SalaryFormValues };
 
@@ -22,58 +27,53 @@ const EMPTY_HIKE: HikeValues = {
   salary: DEFAULT_SALARY,
 };
 
+const HIKE_REVALIDATE_TARGETS = {
+  ...SALARY_REVALIDATE_TARGETS,
+  current_ctc: ["salary.ctc"],
+} as const;
+
 export function HikeForm({ letterhead, header }: { letterhead: Letterhead; header?: ReactNode }) {
   return (
     <LetterForm<HikeValues, HikeLetter>
       schema={hikeLetterSchema}
       defaultValues={EMPTY_HIKE}
-      submitLabel="Download hike letter"
+      submitLabel="Download Hike Letter"
+      revalidateTargets={HIKE_REVALIDATE_TARGETS}
       header={header}
-      summary={(control) => <SalarySummary control={control} />}
+      summary={<SalarySummary />}
       onDownload={async (letter) => {
         const { downloadHikeLetter } = await import("./pdf/download-letters");
         await downloadHikeLetter(letterhead, letter);
       }}
     >
-      {(control) => (
-        <>
-          <FormSection title="Employee">
-            <EmployeeFields control={control} />
-          </FormSection>
-          <FormSection title="Change">
-            <div className="grid items-start gap-2.5 sm:grid-cols-3">
-              <TextField
-                control={control}
-                name="effective_date"
-                label="Effective from"
-                type="date"
-              />
-              <NumberField
-                control={control}
-                name="current_ctc"
-                label="Current yearly CTC (₹)"
-                placeholder="e.g. 500000"
-              />
-              <TextField
-                control={control}
-                name="new_designation"
-                label="New job title"
-                required={false}
-                description="Only if it changes."
-              />
-            </div>
-            <MultilineField
-              control={control}
-              name="note"
-              label="Note"
-              required={false}
-              rows={2}
-              placeholder="A line of thanks, or the reason for the raise"
-            />
-          </FormSection>
-          <SalaryFields control={control} title="New salary" ctcLabel="New yearly CTC (₹)" />
-        </>
-      )}
+      <FormSection title="Employee">
+        <EmployeeFields />
+      </FormSection>
+      <FormSection title="Change">
+        <div className="grid items-start gap-2.5 sm:grid-cols-3">
+          <TextField<HikeValues> name="effective_date" label="Effective From" type="date" />
+          <NumberField<HikeValues>
+            name="current_ctc"
+            label="Current Yearly CTC (₹)"
+            placeholder="e.g. 500000…"
+          />
+          <TextField<HikeValues>
+            name="new_designation"
+            label="New Job Title"
+            required={false}
+            placeholder="e.g. Senior Supervisor…"
+            description="Only if it changes."
+          />
+        </div>
+        <MultilineField<HikeValues>
+          name="note"
+          label="Note"
+          required={false}
+          rows={2}
+          placeholder="A line of thanks, or the reason for the raise…"
+        />
+      </FormSection>
+      <SalaryFields title="New Salary" ctcLabel="New Yearly CTC (₹)" />
     </LetterForm>
   );
 }

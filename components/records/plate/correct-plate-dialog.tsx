@@ -7,7 +7,7 @@ import { DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { FormField, FormRequiredNotice, reportFormServerError } from "@/components/forms";
 import { Callout } from "@/components/dialogs/callout";
-import { FormDialogRoot } from "@/components/dialogs/form-dialog-root";
+import { FormDialogRoot, useReportDirty } from "@/components/dialogs/form-dialog-root";
 import { IconDialogHeader } from "@/components/dialogs/icon-dialog-title";
 import { ReasonSubmitSection } from "@/components/records/reason-submit-section";
 import type { AllowedPlateEditPolicy } from "@/lib/rbac";
@@ -24,7 +24,7 @@ import {
 function createCorrectPlateFormSchema(currentPlate: string) {
   return plateCorrectionSchema.extend({
     vehicle_number: correctPlateSchema.refine((plate) => plate !== currentPlate, {
-      error: "New vehicle number must be different from the current plate.",
+      error: "Enter a vehicle number different from the current plate.",
     }),
   });
 }
@@ -36,7 +36,7 @@ interface CorrectPlateDialogShellProps {
   description: string;
   /** From the plate-edit evaluation that let the dialog open. */
   policy: AllowedPlateEditPolicy;
-  /** Names the role in the "once only" notice. */
+  /** Names the role in the “once only” notice. */
   userRole: UserRole;
   onSubmitPlate: (newPlate: string, reason: string) => Promise<void>;
   children?: React.ReactNode;
@@ -57,7 +57,7 @@ export function CorrectPlateDialogShell({
   );
 }
 
-/** Mounted with the dialog, so every opening starts from the record's current plate. */
+/** Mounted with the dialog, so every opening starts from the record’s current plate. */
 function CorrectPlateForm({
   currentPlate,
   description,
@@ -71,7 +71,7 @@ function CorrectPlateForm({
     control,
     handleSubmit,
     setError,
-    formState: { isSubmitting },
+    formState: { isSubmitting, isDirty },
   } = useForm({
     resolver: zodResolver(createCorrectPlateFormSchema(currentPlate)),
     defaultValues: {
@@ -79,6 +79,8 @@ function CorrectPlateForm({
       reason: "",
     },
   });
+
+  useReportDirty(isDirty);
 
   const onceOnlyRole = policy === "once" ? ROLE_META[userRole].label : null;
 
@@ -89,7 +91,7 @@ function CorrectPlateForm({
     } catch (err: unknown) {
       reportFormServerError(setError, err, {
         title: "Plate Correction Failed",
-        fallback: "Failed to update vehicle plate.",
+        fallback: "Couldn’t update the vehicle plate. Try again in a moment.",
       });
     }
   };
@@ -100,7 +102,7 @@ function CorrectPlateForm({
 
       {children}
 
-      {onceOnlyRole && (
+      {onceOnlyRole ? (
         <Callout
           icon={InformationCircleIcon}
           iconClassName="text-primary"
@@ -109,15 +111,15 @@ function CorrectPlateForm({
           As {/^[AEIOU]/.test(onceOnlyRole) ? "an" : "a"} {onceOnlyRole}, you can only edit this
           plate once. Further edits require an Administrator.
         </Callout>
-      )}
+      ) : null}
 
       <FormRequiredNotice />
       <FormField control={control} name="vehicle_number" label="New Vehicle Number">
         {(field) => (
           <Input
             {...field}
-            placeholder="e.g. MH12AB1234…"
-            disabled={isSubmitting}
+            placeholder="e.g. MH12AB1234…"
+            readOnly={isSubmitting}
             className="font-mono uppercase placeholder:normal-case"
             autoComplete="off"
             spellCheck={false}
@@ -128,10 +130,11 @@ function CorrectPlateForm({
       <ReasonSubmitSection
         control={control}
         name="reason"
-        placeholder="e.g. Camera misread the last digit…"
+        placeholder="e.g. Camera misread the last digit…"
         isSubmitting={isSubmitting}
         onCancel={onClose}
         submitLabel="Update Plate"
+        busyLabel="Updating Plate…"
         submitIcon={CheckmarkCircle02Icon}
       />
     </form>

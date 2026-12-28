@@ -13,7 +13,7 @@ export interface RowMenuAction {
   key: string;
   icon: AppIcon;
   label: string;
-  onClick: () => void;
+  onClick?: () => void;
   /** Listed under "Not available", muted; clicking it explains why the action can't be taken. */
   unavailable?: boolean;
   tone?: "default" | "destructive" | "primary";

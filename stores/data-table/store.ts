@@ -11,7 +11,11 @@ import {
 import { ALL_FILTER } from "@/lib/table/filter-helpers";
 import { getDefaultTableState, type TableItemState } from "@/lib/table/defaults";
 import { browserStorage } from "../browser-storage";
-import { mergePersistedTables } from "./merge-persisted";
+import {
+  mergePersistedTables,
+  sanitizePersistedTables,
+  type PersistedTablesPayload,
+} from "./merge-persisted";
 
 interface DataTableStoreState {
   tables: Record<string, TableItemState>;
@@ -103,8 +107,27 @@ export const useDataTableStore = create<DataTableStoreState>()(
     }),
     {
       name: "mesto_tables_state",
-      storage: browserStorage(),
-      partialize: (state) => ({ tables: state.tables }),
+      version: 1,
+      storage: browserStorage<PersistedTablesPayload>(),
+      partialize: (state): PersistedTablesPayload => ({
+        tables: Object.fromEntries(
+          (Object.entries(state.tables) as [string, TableItemState][]).map(([id, t]) => [
+            id,
+            {
+              dateRange: t.dateRange,
+              sorting: t.sorting,
+              pagination: { pageSize: t.pagination.pageSize },
+              columnVisibility: t.columnVisibility,
+              filters: t.filters,
+            },
+          ]),
+        ),
+      }),
+      migrate: (persisted, version): PersistedTablesPayload => {
+        // v0 stored `search` and `pagination.pageIndex`; sanitize strips both and drops corrupt slices.
+        if (version === 0) return sanitizePersistedTables(persisted);
+        return { tables: {} };
+      },
       skipHydration: true,
       merge: mergePersistedTables,
     },

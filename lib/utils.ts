@@ -1,16 +1,4 @@
-import axios from "axios";
 export { cn } from "cn";
-
-/** Prefers the API's `{ error }` text, which is written for users, over Axios' generic message. */
-export function getErrorMessage(err: unknown, fallback: string): string {
-  if (axios.isAxiosError(err)) {
-    return err.response?.data?.error || err.message || fallback;
-  }
-  if (err instanceof Error) {
-    return err.message || fallback;
-  }
-  return fallback;
-}
 
 // A fixed locale, so the server and the browser format the same way. Times stay in the viewer's
 // own time zone on purpose: call formatDateTime only from UI that renders in the browser.

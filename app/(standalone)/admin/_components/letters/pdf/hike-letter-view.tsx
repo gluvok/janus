@@ -1,6 +1,5 @@
-import { formatRupees } from "@/lib/salary/rupees";
+import { formatIndianNumber, formatRupees } from "@/lib/salary/rupees";
 import type { HikeLetter } from "@/lib/schemas/letters";
-import { formatNumber } from "@/lib/utils";
 import { EmployeeAddressee } from "./employee-addressee";
 import {
   CompanySignature,
@@ -17,9 +16,9 @@ function PayChange({ currentCtc, newCtc }: { currentCtc: number; newCtc: number 
   const increase = newCtc - currentCtc;
   const percent = Math.round((increase / currentCtc) * 10_000) / 100;
   const figures = [
-    { label: "Current yearly CTC", value: formatRupees(currentCtc) },
-    { label: "Increase", value: `${formatRupees(increase)} (${formatNumber(percent)}%)` },
-    { label: "New yearly CTC", value: formatRupees(newCtc) },
+    { label: "Current Yearly CTC", value: formatRupees(currentCtc) },
+    { label: "Increase", value: `${formatRupees(increase)} (${formatIndianNumber(percent)}%)` },
+    { label: "New Yearly CTC", value: formatRupees(newCtc) },
   ];
   return (
     <div className="grid grid-cols-3 divide-x divide-paper-line rounded-lg border border-paper-edge bg-paper py-3">
@@ -45,12 +44,12 @@ export function HikeLetterView({ issue, letter }: { issue: LetterIssue; letter: 
           <strong>{formatDay(letter.effective_date)}</strong>.
         </p>
         <PayChange currentCtc={letter.current_ctc} newCtc={letter.salary.ctc} />
-        {letter.new_designation && (
+        {letter.new_designation ? (
           <p>
             Your job title from the same date is <strong>{letter.new_designation}</strong>.
           </p>
-        )}
-        {letter.note && <p className="whitespace-pre-line">{letter.note}</p>}
+        ) : null}
+        {letter.note ? <p className="whitespace-pre-line">{letter.note}</p> : null}
         <p>
           Annexure A gives the new breakup and an estimate of your tax and take-home pay under the{" "}
           {letter.salary.regime} tax regime. All other terms of your employment stay the same.

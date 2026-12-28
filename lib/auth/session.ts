@@ -37,6 +37,7 @@ function signToken(id: string): string {
  * time whatever was sent, and a token of any length or format is simply refused.
  */
 export function isSignedToken(token: string): boolean {
+  if (token.length > 128) return false;
   const [id] = token.split(".", 1);
   return crypto.timingSafeEqual(
     Buffer.from(sha256Hex(token)),

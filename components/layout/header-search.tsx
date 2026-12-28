@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { DataTableSearchInput } from "@/components/data-table/toolbar/search-input";
-import { CommandMenuTrigger } from "@/components/layout/command-menu";
+import { CommandMenuTrigger } from "@/components/layout/command-menu-trigger";
 import { tableActions } from "@/hooks/data-table/table-actions";
 import { hasTable, modeEntityForPath } from "@/lib/navigation";
 import { getDefaultTableState } from "@/lib/table/defaults";

@@ -9,7 +9,7 @@ export function EmployeeAddressee({ employee }: { employee: HikeLetter | Relievi
       name={employee_name}
       details={[
         [designation, department].filter(Boolean).join(", "),
-        employee_id && `Employee ID: ${employee_id}`,
+        employee_id && `Employee\u00A0ID:\u00A0${employee_id}`,
       ]}
     />
   );

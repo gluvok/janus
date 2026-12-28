@@ -20,11 +20,15 @@ export function PasswordStep({ onUnlock }: { onUnlock: (password: string) => voi
   });
 
   const onSubmit = async ({ password }: { password: string }) => {
+    void import("./admin-shell");
     try {
       await adminPost("/verify", null, password);
       onUnlock(password);
     } catch (err: unknown) {
-      reportFormServerError(setError, err, { title: "Access Denied", fallback: "Wrong password." });
+      reportFormServerError(setError, err, {
+        title: "Access Denied",
+        fallback: "Wrong password. Check it and try again.",
+      });
     }
   };
 
@@ -37,8 +41,7 @@ export function PasswordStep({ onUnlock }: { onUnlock: (password: string) => voi
             {...field}
             placeholder="••••••••"
             autoComplete="off"
-            // oxlint-disable-next-line jsx-a11y/no-autofocus -- the password is the only field on this page
-            autoFocus
+            onFocus={() => void import("./admin-shell")}
             className="h-8 text-xs"
           />
         )}
@@ -46,7 +49,7 @@ export function PasswordStep({ onUnlock }: { onUnlock: (password: string) => voi
       <SubmitButton
         isSubmitting={isSubmitting}
         icon={SquareUnlock02Icon}
-        label="Continue"
+        label="Unlock Panel"
         busyLabel="Unlocking…"
       />
     </form>

@@ -38,7 +38,7 @@ export function CenterEditDialog({ open, onOpenChange, ...formProps }: CenterEdi
   );
 }
 
-/** Mounted with the dialog, so every opening starts from the center's current name. */
+/** Mounted with the dialog, so every opening starts from the center’s current name. */
 function CenterEditForm({
   center,
   onSuccess,
@@ -57,14 +57,14 @@ function CenterEditForm({
       toast.add({
         type: "success",
         title: "Center Updated",
-        description: `Center "${values.name}" updated successfully.`,
+        description: `Updated center “${values.name}”.`,
       });
       onClose();
       onSuccess();
     } catch (err: unknown) {
       reportFormServerError(setError, err, {
-        title: "Failed to Update Center",
-        fallback: "Failed to update center",
+        title: "Couldn’t Update Center",
+        fallback: "Couldn’t update this center. Try again in a moment.",
       });
     }
   };
@@ -78,14 +78,19 @@ function CenterEditForm({
         {(field) => (
           <Input
             {...field}
-            placeholder="e.g. North Gate Scale…"
+            placeholder="e.g. North Gate Scale…"
             autoComplete="off"
             className="h-8 text-xs"
           />
         )}
       </FormField>
 
-      <DialogActionFooter control={control} onCancel={onClose} submitLabel="Save Changes" />
+      <DialogActionFooter
+        control={control}
+        onCancel={onClose}
+        submitLabel="Save Changes"
+        busyLabel="Saving…"
+      />
     </form>
   );
 }

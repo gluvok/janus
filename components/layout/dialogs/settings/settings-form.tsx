@@ -53,14 +53,14 @@ export function SettingsForm({
       toast.add({
         type: "success",
         title: "Settings Saved",
-        description: "Factory configuration has been updated successfully.",
+        description: "Saved your factory settings.",
       });
 
       onClose();
     } catch (err: unknown) {
       reportFormServerError(setError, err, {
         title: "Save Failed",
-        fallback: "Failed to update factory settings.",
+        fallback: "Couldn’t save factory settings. Try again in a moment.",
       });
     }
   };
@@ -82,16 +82,17 @@ export function SettingsForm({
 
       <FactoryForm factory={factory} control={control} readOnly={!isAdmin} />
 
-      {isAdmin && <ApiKeySection factory={factory} disabled={isSubmitting} />}
+      {isAdmin ? <ApiKeySection factory={factory} disabled={isSubmitting} /> : null}
 
-      {isAdmin && (
+      {isAdmin ? (
         <DialogActionFooter
           control={control}
           onCancel={onClose}
           submitLabel="Save Changes"
+          busyLabel="Saving…"
           className="mt-auto"
         />
-      )}
+      ) : null}
     </form>
   );
 }
