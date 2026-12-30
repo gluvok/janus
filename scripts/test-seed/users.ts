@@ -2,7 +2,7 @@
  * Test users covering all three roles in both factories.
  */
 
-import { type StaffUser, staffRows } from "../users.ts";
+import { type StaffUser, sqlRows, staffRows } from "../users.ts";
 
 export async function buildUsers({
   primaryFactoryId,
@@ -52,5 +52,5 @@ export async function buildUsers({
     },
   ];
 
-  return staffRows(users);
+  return sqlRows(await staffRows(users));
 }

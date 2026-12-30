@@ -22,8 +22,8 @@ interface Tables {
   manual_entries: Insert<typeof schema.manualEntries>;
   automatic_weighments: Insert<typeof schema.automaticWeighments>;
   manual_weighments: Insert<typeof schema.manualWeighments>;
-  automatic_changelogs: Insert<typeof schema.automaticChangelogs>;
-  manual_changelogs: Insert<typeof schema.manualChangelogs>;
+  automatic_changes: Insert<typeof schema.automaticChanges>;
+  manual_changes: Insert<typeof schema.manualChanges>;
 }
 
 /** A SQL expression inserted as written, such as a subselect for an id not known yet. */

@@ -1,0 +1,132 @@
+import * as React from "react";
+import { type SortingState, type Updater } from "@tanstack/react-table";
+import {
+  closestCenter,
+  DndContext,
+  type DragEndEvent,
+  type DragStartEvent,
+  DragOverlay,
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  horizontalListSortingStrategy,
+  SortableContext,
+  sortableKeyboardCoordinates,
+} from "@dnd-kit/sortable";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Sorting05Icon } from "@hugeicons/core-free-icons";
+import { SortableSortChip, SortChipOverlay } from "./sortable-sort-chip";
+import type { AppIcon } from "@/lib/icons";
+import { DataTableClearButton } from "./clear-button";
+
+interface DataTableCriteriaBarProps {
+  sorting: SortingState;
+  /** The title and icon of a sorted column, as its header shows them. */
+  getColumnMeta: (columnId: string) => { title: string; icon?: AppIcon };
+  onSortingChange: (updater: Updater<SortingState>) => void;
+  onRemoveSort: (columnId: string) => void;
+  onResetSorts: () => void;
+}
+
+export function DataTableCriteriaBar({
+  sorting,
+  getColumnMeta,
+  onSortingChange,
+  onRemoveSort,
+  onResetSorts,
+}: DataTableCriteriaBarProps) {
+  const [activeSortId, setActiveSortId] = React.useState<string | null>(null);
+
+  const sensors = useSensors(
+    useSensor(MouseSensor, {
+      activationConstraint: {
+        distance: 5,
+      },
+    }),
+    useSensor(TouchSensor, {
+      activationConstraint: {
+        delay: 250,
+        tolerance: 5,
+      },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  );
+
+  const handleDragStart = (event: DragStartEvent) => setActiveSortId(String(event.active.id));
+
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    setActiveSortId(null);
+    if (!over || active.id === over.id) return;
+
+    onSortingChange((prev) => {
+      const oldIndex = prev.findIndex((s) => s.id === active.id);
+      const newIndex = prev.findIndex((s) => s.id === over.id);
+      if (oldIndex === -1 || newIndex === -1) return prev;
+      return arrayMove(prev, oldIndex, newIndex);
+    });
+  };
+
+  const handleDragCancel = () => setActiveSortId(null);
+
+  const activeSortIndex = sorting.findIndex((s) => s.id === activeSortId);
+  const activeSortRule = sorting[activeSortIndex] ?? null;
+  const activeMeta = activeSortRule && getColumnMeta(activeSortRule.id);
+
+  return (
+    <div className="flex flex-col gap-1 min-w-0">
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
+        onDragCancel={handleDragCancel}
+      >
+        <div className="flex flex-wrap items-center gap-1.5 py-0.5">
+          <div className="flex items-center gap-1 text-2xs font-medium text-primary shrink-0">
+            <HugeiconsIcon icon={Sorting05Icon} className="size-3 text-primary" />
+            <span>Sorts:</span>
+          </div>
+          <SortableContext
+            items={sorting.map((s) => s.id)}
+            strategy={horizontalListSortingStrategy}
+          >
+            {sorting.map((sortRule, index) => {
+              const meta = getColumnMeta(sortRule.id);
+              return (
+                <SortableSortChip
+                  key={sortRule.id}
+                  sortRule={sortRule}
+                  index={index}
+                  colTitle={meta.title}
+                  colIcon={meta.icon}
+                  isDraggable={sorting.length > 1}
+                  onRemove={onRemoveSort}
+                />
+              );
+            })}
+          </SortableContext>
+
+          <DataTableClearButton label="Clear sorts" onClick={onResetSorts} />
+
+          <DragOverlay>
+            {activeSortRule && activeMeta ? (
+              <SortChipOverlay
+                sortRule={activeSortRule}
+                index={activeSortIndex}
+                colTitle={activeMeta.title}
+                colIcon={activeMeta.icon}
+              />
+            ) : null}
+          </DragOverlay>
+        </div>
+      </DndContext>
+    </div>
+  );
+}

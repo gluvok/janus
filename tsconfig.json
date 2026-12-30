@@ -33,7 +33,10 @@
     "workflows",
     "db",
     "scripts",
-    "auth.ts"
+    "tests",
+    "auth.ts",
+    "env.ts",
+    "durable-objects"
   ],
   "files": ["./.void/routes.d.ts", "./.void/db.d.ts", "./.void/auth.d.ts"]
 }

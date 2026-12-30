@@ -25,9 +25,15 @@ interface BuiltEntry {
 }
 export type AutomaticEntryRow = Row<"automatic_entries"> & BuiltEntry;
 export type ManualEntryRow = Row<"manual_entries"> & BuiltEntry;
-export type WeighmentRow = Row<"automatic_weighments"> & {
+export type ManualWeighmentRow = Row<"manual_weighments"> & {
   id: number;
   inEntryId: number;
   outEntryId: number;
   type: "inbound" | "outbound" | "void";
+};
+export type WeighmentRow = Omit<Row<"automatic_weighments">, "type"> & {
+  id: number;
+  inEntryId: number;
+  outEntryId: number;
+  type: "inbound" | "outbound" | "void" | "split";
 };

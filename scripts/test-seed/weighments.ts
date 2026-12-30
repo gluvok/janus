@@ -5,12 +5,12 @@
  */
 
 import type { EntryGroup } from "./entries.ts";
-import type { AutomaticEntryRow, ManualEntryRow, WeighmentRow } from "./types.ts";
+import type { AutomaticEntryRow, ManualEntryRow, ManualWeighmentRow } from "./types.ts";
 
 export function pairEntries(
   group: EntryGroup<AutomaticEntryRow | ManualEntryRow>,
   firstId = 1,
-): WeighmentRow[] {
+): ManualWeighmentRow[] {
   const { pairedInEntries: ins, pairedOutEntries: outs } = group;
   if (ins.length !== outs.length) {
     throw new Error(`Mismatched pairs: ${ins.length} in-entries vs ${outs.length} out-entries`);
