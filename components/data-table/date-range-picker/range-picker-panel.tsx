@@ -16,10 +16,10 @@ export function RangePickerPanel({
   onClear,
 }: {
   date: DateRange | undefined;
-  now?: Date;
+  now: Date;
   layout: "chips" | "column";
   onSelect: (range: DateRange | undefined) => void;
-  onPresetSelect: (range: DateRange) => void;
+  onPresetSelect: (range: DateRange, preset: string) => void;
   onClear: () => void;
 }) {
   const isChips = layout === "chips";

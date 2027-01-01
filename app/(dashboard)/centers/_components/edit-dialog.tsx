@@ -8,8 +8,7 @@ import { Input } from "@/components/ui/input";
 import {
   DialogActionFooter,
   FormField,
-  FormRequiredNotice,
-  FormRootError,
+  FormNotice,
   reportFormServerError,
 } from "@/components/forms";
 import { FormDialogShell } from "@/components/dialogs/form-dialog-shell";
@@ -71,8 +70,7 @@ function CenterEditForm({
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-      <FormRootError control={control} />
-      <FormRequiredNotice />
+      <FormNotice control={control} />
 
       <FormField control={control} name="name" label="Center Name">
         {(field) => (

@@ -1,12 +1,15 @@
 import * as z from "zod";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { browserStorage } from "./browser-storage";
+import { formatLocalDay } from "@/lib/local-day";
+import { browserStorage, keepVersionZero } from "./browser-storage";
 
 /** Local calendar days as "yyyy-MM-dd". No start day means today. */
 interface DashboardDays {
   from: string | null;
   to: string | null;
+  /** The quick range the days were picked from, if any, so they can move with the calendar. */
+  preset: string | null;
 }
 
 /** The saved range, plus the local day it was picked on. */
@@ -18,20 +21,16 @@ interface DashboardRangeStoreState extends SavedDashboardDays {
   setDays: (days: DashboardDays) => void;
 }
 
-const TODAY_DAYS: SavedDashboardDays = { from: null, to: null, pickedOn: null };
+const TODAY_DAYS: SavedDashboardDays = { from: null, to: null, preset: null, pickedOn: null };
 
 const savedDashboardDaysSchema = z
   .object({
     from: z.iso.date().nullable().default(null),
     to: z.iso.date().nullable().default(null),
+    preset: z.string().nullable().catch(null),
     pickedOn: z.iso.date().nullable().default(null),
   })
   .refine((d) => !d.from || !d.to || d.from <= d.to);
-
-function localToday(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-}
 
 /**
  * Browsers bring a closed tab's sessionStorage back when it is reopened, so a range picked
@@ -47,19 +46,18 @@ export const useDashboardRangeStore = create<DashboardRangeStoreState>()(
   persist(
     (set) => ({
       ...TODAY_DAYS,
-      setDays: ({ from, to }) => set({ from, to, pickedOn: localToday() }),
+      setDays: (days) => set({ ...days, pickedOn: formatLocalDay(new Date()) }),
     }),
     {
       name: "mesto_dashboard_range",
       version: 1,
       // Kept for the rest of this tab only, so a new tab starts on today.
       storage: browserStorage("sessionStorage"),
-      partialize: (state) => ({ from: state.from, to: state.to, pickedOn: state.pickedOn }),
-      migrate: (persisted, version) =>
-        version === 0 ? restoreDashboardDays(persisted, localToday()) : TODAY_DAYS,
+      partialize: ({ from, to, preset, pickedOn }) => ({ from, to, preset, pickedOn }),
+      migrate: keepVersionZero<SavedDashboardDays>,
       merge: (persisted, current) => ({
         ...current,
-        ...restoreDashboardDays(persisted, localToday()),
+        ...restoreDashboardDays(persisted, formatLocalDay(new Date())),
       }),
       // Loaded by BootingScreen before any page mounts, so the server and first client
       // render agree.

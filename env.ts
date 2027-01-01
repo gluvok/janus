@@ -3,7 +3,8 @@ import * as z from "zod";
 
 /**
  * Every server variable the app needs, checked once when this module loads. All of them are
- * required. Set SKIP_ENV_VALIDATION=1 to bypass the check (e.g. a build without secrets).
+ * required, also by `next build`, which loads the routes that read them; a build without the real
+ * values needs placeholders of the right form, as in .github/workflows/ci.yml.
  */
 export const env = createEnv({
   server: {
@@ -27,5 +28,5 @@ export const env = createEnv({
   experimental__runtimeEnv: { NODE_ENV: process.env.NODE_ENV },
   // A blank value (e.g. `ADMIN_PANEL_PASSWORD=`) counts as missing, not as "".
   emptyStringAsUndefined: true,
-  skipValidation: !!process.env.SKIP_ENV_VALIDATION || process.env.NODE_ENV === "test",
+  skipValidation: process.env.NODE_ENV === "test",
 });

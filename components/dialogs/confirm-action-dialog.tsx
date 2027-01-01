@@ -6,6 +6,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/http";
 import type { AppIcon } from "@/lib/icons";
+import { cn } from "@/lib/utils";
 import { AlertCircleIcon } from "@hugeicons/core-free-icons";
 import { Callout } from "./callout";
 import { DialogSubmitFooter } from "./dialog-submit-footer";
@@ -24,6 +25,8 @@ interface ConfirmActionDialogProps {
   errorToastTitle?: string;
   /** Shown when the failure carries no message of its own. */
   errorFallback?: string;
+  /** Shown when no answer came back, for an action that may have gone through all the same. */
+  errorNoReply?: string;
   onConfirm: () => void | Promise<void>;
   children?: React.ReactNode;
 }
@@ -40,6 +43,7 @@ export function ConfirmActionDialog({
   errorTitle = "Action Failed",
   errorToastTitle = "Action Failed",
   errorFallback = "Something went wrong. Try again.",
+  errorNoReply,
   onConfirm,
   children,
 }: ConfirmActionDialogProps) {
@@ -62,7 +66,7 @@ export function ConfirmActionDialog({
       await onConfirm();
       onOpenChange(false);
     } catch (err: unknown) {
-      const message = getErrorMessage(err, errorFallback);
+      const message = getErrorMessage(err, errorFallback, errorNoReply);
       setActionError(message);
       toast.add({ type: "error", title: errorToastTitle, description: message });
     } finally {
@@ -80,21 +84,27 @@ export function ConfirmActionDialog({
           description={description}
         />
 
-        {actionError && (
-          <div role="alert">
-            <Callout
-              tone="destructive"
-              icon={AlertCircleIcon}
-              iconClassName="text-destructive"
-              className="flex flex-col gap-0.5"
-            >
-              <span className="font-medium">{errorTitle}</span>
-              <span className="text-xs/relaxed">{actionError}</span>
-            </Callout>
+        {children || actionError ? (
+          // A failure covers the note above the buttons, so the dialog keeps its size.
+          <div className="relative">
+            <div className={cn("grid min-h-15.5 gap-4", actionError && "invisible")}>
+              {children}
+            </div>
+            {/* Not an alert: the toast already announces the failure. */}
+            {actionError ? (
+              <div className="absolute inset-0 grid overflow-y-auto overscroll-contain">
+                <Callout
+                  tone="destructive"
+                  icon={AlertCircleIcon}
+                  iconClassName="text-destructive"
+                  className="text-xs/relaxed"
+                >
+                  <span className="font-medium">{errorTitle}.</span> <span>{actionError}</span>
+                </Callout>
+              </div>
+            ) : null}
           </div>
-        )}
-
-        {children}
+        ) : null}
 
         <DialogSubmitFooter
           onCancel={() => handleOpenChange(false)}

@@ -1,4 +1,5 @@
 import type { PersistStorage, StorageValue } from "zustand/middleware";
+import { isPlainObject } from "@/lib/is-plain-object";
 
 type BrowserStorageKind = "localStorage" | "sessionStorage";
 
@@ -23,16 +24,9 @@ export function browserStorage<S>(
           return null;
         }
         const parsed: unknown = JSON.parse(raw);
-        if (
-          parsed === null ||
-          typeof parsed !== "object" ||
-          Array.isArray(parsed) ||
-          !("state" in parsed)
-        ) {
-          return null;
-        }
+        if (!isPlainObject(parsed) || !("state" in parsed)) return null;
         if (skipUnchanged) lastSerializedByKey.set(name, raw);
-        return parsed as StorageValue<S>;
+        return parsed as unknown as StorageValue<S>;
       } catch {
         return null;
       }
@@ -58,4 +52,12 @@ export function browserStorage<S>(
       }
     },
   };
+}
+
+/**
+ * The `migrate` of every saved store. Version 0 had today's shape, so it is kept for `merge`, which
+ * validates whatever it is given; anything else starts again from the defaults.
+ */
+export function keepVersionZero<S>(saved: unknown, version: number): S {
+  return (version === 0 ? saved : {}) as S;
 }

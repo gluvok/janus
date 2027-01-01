@@ -2,14 +2,14 @@
  * Client onboarding seed script for Mesto, following the rules in schema.sql.
  * Provisions core infrastructure required to onboard a new client:
  * 1. A new Factory (with receipt_images_per_row constraint validation: 1-2, auto-generated API key)
- * 2. A new Admin user (dynamically numbered based on existing admins)
+ * 2. A new Admin user (numbered after the adminN usernames already taken)
  * 3. Centers for the new factory with dedicated API keys
  */
 
 import crypto from "node:crypto";
 import argon2 from "argon2";
 import { SUPABASE_URL, supabase } from "./supabase.ts";
-import { newApiKey, sha256Hex } from "../lib/auth/hash.ts";
+import { newApiKey, newCenterKeys, sha256Hex } from "../lib/auth/hash.ts";
 import { parseCliArgs, printHelp } from "./seed-cli.ts";
 
 function getNextSuffix(existingValues: string[], pattern: RegExp, fallbackCount: number): number {
@@ -39,16 +39,17 @@ async function main() {
 
   console.log("\n🔍 Inspecting existing database state...");
 
-  const [factoriesRes, adminsRes] = await Promise.all([
+  const [factoriesRes, usersRes] = await Promise.all([
     supabase.from("factories").select("id, name"),
-    supabase.from("users").select("id, username").eq("role", "admin"),
+    // Whatever their role or factory: usernames are unique across both.
+    supabase.from("users").select("username").like("username", "admin%"),
   ]);
 
   if (factoriesRes.error) throw factoriesRes.error;
-  if (adminsRes.error) throw adminsRes.error;
+  if (usersRes.error) throw usersRes.error;
 
   const existingFactories = factoriesRes.data;
-  const existingAdmins = adminsRes.data;
+  const adminUsernames = usersRes.data.map((u) => u.username);
 
   const nextFactoryNum = getNextSuffix(
     existingFactories.map((f) => f.name),
@@ -56,11 +57,7 @@ async function main() {
     existingFactories.length,
   );
 
-  const nextAdminNum = getNextSuffix(
-    existingAdmins.map((u) => u.username),
-    /^admin(\d+)$/i,
-    existingAdmins.length,
-  );
+  const nextAdminNum = getNextSuffix(adminUsernames, /^admin(\d+)$/i, adminUsernames.length);
 
   const factoryName = args.factory ?? `Factory ${nextFactoryNum}`;
   const adminUsername = `admin${nextAdminNum}`;
@@ -72,14 +69,14 @@ async function main() {
     `  • Existing Factories: ${existingFactories.length} → Next Factory: '${factoryName}'`,
   );
   console.log(
-    `  • Existing Admins:    ${existingAdmins.length} → Next Admin:   '${adminUsername}'`,
+    `  • Admin Usernames:    ${adminUsernames.length} → Next Admin:   '${adminUsername}'`,
   );
 
-  const centers = args.center_names.map((name) => ({ name, api_key: newApiKey() }));
+  const centers = newCenterKeys(args.center_names);
   const factoryApiKey = newApiKey();
 
   console.log(
-    `\n🏭 Creating factory '${factoryName}' with admin '${adminUsername}' and ${centers.length} center(s)...`,
+    `\n🏭 Creating factory '${factoryName}' with admin '${adminUsername}' and ${centers.plain.length} center(s)...`,
   );
   // One database function inserts the factory, the admin and the centers in a single
   // transaction, so a failure leaves nothing half-made (records can't be deleted afterwards).
@@ -89,10 +86,7 @@ async function main() {
     p_admin_username: adminUsername,
     p_admin_name: adminName,
     p_admin_password_hash: await argon2.hash(adminPassword),
-    p_centers: centers.map((center) => ({
-      name: center.name,
-      api_key_hash: sha256Hex(center.api_key),
-    })),
+    p_centers: centers.rows,
   });
   if (factoryError) throw factoryError;
 
@@ -118,7 +112,7 @@ async function main() {
   console.log(`  • Factory API Key (/api/v1): ${factoryApiKey}`);
   console.log(`  • Admin:     ${adminUsername} / ${adminPassword}`);
   console.log("  • Centers & Scale API Keys:");
-  for (const center of centers) {
+  for (const center of centers.plain) {
     console.log(`    - ${center.name} ➜ API Key: ${center.api_key}`);
   }
   console.log("=================================================");

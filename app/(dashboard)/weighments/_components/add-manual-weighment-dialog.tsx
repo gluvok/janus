@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { http } from "@/lib/http";
+import axios from "axios";
+import { getErrorMessage, http, isConflict } from "@/lib/http";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "@/components/ui/toast";
 import {
   DialogActionFooter,
-  FormRootError,
-  FormRequiredNotice,
+  FormNotice,
   reportFormServerError,
   VehicleNumberField,
 } from "@/components/forms";
@@ -53,6 +53,14 @@ const INITIAL_VALUES: CreateManualWeighmentInput = {
   out_images: [],
 };
 
+const FALLBACK_ERROR = "Couldn’t add the manual weighment. Check both readings and try again.";
+
+/** The vehicle's open entry a refused save asks about; sending its id along saves anyway. */
+const openEntryId = (err: unknown): number | undefined =>
+  axios.isAxiosError<{ open_entry_id?: number } | null>(err)
+    ? err.response?.data?.open_entry_id
+    : undefined;
+
 const CENTER_FIELDS = ["in_center_id", "out_center_id"] as const;
 
 /** Mounted with the dialog, so every opening starts from an empty form. */
@@ -78,35 +86,63 @@ function AddManualWeighmentForm({
     out: false,
   });
   const isCompressing = compressing.in || compressing.out;
+  // Sent with every attempt of this form, so one that is sent again is recorded once.
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  // The open entry the last attempt was refused for. Sending the form again keeps it unpaired.
+  const [keptOpenEntryId, setKeptOpenEntryId] = useState<number>();
 
   const onSubmit = async (values: CreateManualWeighmentInput) => {
     try {
-      const { data: response } = await http.post<{ data: { weighment_id: number } }>(
+      const { data: response } = await http.post<{
+        data: { weighment_id: number; created: boolean };
+      }>(
         "/api/weighments/manual",
-        toFormData(values),
+        toFormData({
+          ...values,
+          idempotency_key: idempotencyKey,
+          ...(keptOpenEntryId && { kept_open_entry_id: keptOpenEntryId }),
+        }),
       );
-      toast.add({
-        type: "success",
-        title: "Manual Weighment Added",
-        description: `Weighment #${response.data.weighment_id} recorded for ${values.vehicle_number}.`,
-      });
+      const { weighment_id: id, created } = response.data;
+      toast.add(
+        created
+          ? {
+              type: "success",
+              title: "Manual Weighment Added",
+              description: `Weighment #${id} recorded for ${values.vehicle_number}.`,
+            }
+          : {
+              type: "info",
+              title: "Manual Weighment Already Saved",
+              description: `An earlier attempt saved Weighment #${id}, with the photos sent then. Photos changed since weren’t saved.`,
+            },
+      );
       onClose();
       onSuccess();
     } catch (err: unknown) {
+      const entryId = openEntryId(err);
+      if (entryId) {
+        setKeptOpenEntryId(entryId);
+        const message = getErrorMessage(err, FALLBACK_ERROR);
+        setError("root.serverError", { type: "server", message });
+        toast.add({ type: "info", title: "Open Entry Found", description: message });
+        return;
+      }
       reportFormServerError(setError, err, {
         title: "Couldn’t Add Weighment",
-        fallback: "Couldn’t add the manual weighment. Check both readings and try again.",
+        fallback: FALLBACK_ERROR,
       });
+      // The weighment is already in the table: an earlier attempt, or someone else, saved it.
+      if (isConflict(err)) onSuccess();
     }
   };
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-      <FormRootError control={control} />
+      <FormNotice control={control} />
 
-      <div className="flex flex-col gap-2 rounded-lg border border-border/75 bg-muted/30 p-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+      <div className="rounded-lg border border-border/75 bg-muted/30 p-3">
         <VehicleNumberField control={control} name="vehicle_number" className="sm:max-w-xs" />
-        <FormRequiredNotice />
       </div>
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -124,12 +160,6 @@ function AddManualWeighmentForm({
           />
         ))}
       </div>
-
-      {isCompressing ? (
-        <p role="status" className="text-2xs text-muted-foreground">
-          Optimizing photos…
-        </p>
-      ) : null}
 
       <DialogActionFooter
         control={control}

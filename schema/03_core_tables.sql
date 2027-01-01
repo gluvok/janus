@@ -8,6 +8,8 @@ CREATE TABLE factories (
   name TEXT NOT NULL,
   email TEXT,
   receipt_images_per_row INT NOT NULL DEFAULT 2 CHECK (receipt_images_per_row BETWEEN 1 AND 2),
+  -- How long an unpaired reading waits for its partner; up to a week
+  pairing_wait_hours INT NOT NULL DEFAULT 24 CHECK (pairing_wait_hours BETWEEN 1 AND 168),
   api_key_hash TEXT NOT NULL UNIQUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -31,6 +33,8 @@ CREATE TABLE centers (
   factory_id INT NOT NULL REFERENCES factories(id) ON DELETE RESTRICT,
   name TEXT NOT NULL,
   api_key_hash TEXT NOT NULL UNIQUE,
+  -- shared by the centers that one Add Centers request in the onboarding panel added
+  idempotency_key UUID,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT uq_centers_factory_name UNIQUE (factory_id, name),
@@ -67,7 +71,7 @@ CREATE TABLE sessions (
 CREATE INDEX idx_sessions_user_id ON sessions (user_id);
 CREATE INDEX idx_sessions_expires_at ON sessions (expires_at);
 
--- Support requests (free-text messages from staff, reviewed in a future admin dashboard)
+-- Support requests (free-text messages from staff, read in the onboarding panel)
 CREATE TABLE support_requests (
   id SERIAL PRIMARY KEY,
   created_by INT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
@@ -76,4 +80,3 @@ CREATE TABLE support_requests (
   CONSTRAINT chk_support_requests_message CHECK (length(trim(message)) BETWEEN 1 AND 2000)
 );
 CREATE INDEX idx_support_requests_created_by ON support_requests (created_by);
-CREATE INDEX idx_support_requests_created_at ON support_requests (created_at DESC);

@@ -57,3 +57,9 @@ test("exact timestamps bound the range inclusively, and junk is ignored", () => 
   applyDateRange(junk, new URLSearchParams({ from: "soon", to: "later" }));
   expect(junk.calls).toEqual([]);
 });
+
+test("a table can filter on another time column", () => {
+  const query = recordingQuery();
+  applyDateRange(query, new URLSearchParams({ from: "2026-12-14T05:30:00Z" }), "out_time");
+  expect(query.calls).toEqual([["gte", "out_time", "2026-12-14T05:30:00.000Z"]]);
+});

@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
+import { entryParams } from "../../lib/api/factory-api/params.ts";
 import { paginationQuerySchema } from "../../lib/api/query/pagination.ts";
-import { sanitizePostgrestSearch } from "../../lib/api/query/search.ts";
+import { escapeLike } from "../../lib/api/query/search.ts";
 import { sanitizeRedirectPath } from "../../lib/redirect.ts";
 
 test("paginationQuerySchema", () => {
@@ -14,8 +15,7 @@ test("paginationQuerySchema", () => {
   });
 });
 
-test("Redirect and PostgREST search sanitization", () => {
-  // Redirect sanitization (open-redirect defense)
+test("redirect targets stay on this site", () => {
   expect(sanitizeRedirectPath("/weighments/automatic?page=2")).toBe("/weighments/automatic?page=2");
   expect(sanitizeRedirectPath("//evil.com")).toBe("/");
   expect(sanitizeRedirectPath("/\\evil.com")).toBe("/");
@@ -29,11 +29,21 @@ test("Redirect and PostgREST search sanitization", () => {
   expect(sanitizeRedirectPath("/%2e//evil.com")).toBe("/");
   expect(sanitizeRedirectPath("/centers/../entries?page=2#top")).toBe("/entries?page=2#top");
   expect(sanitizeRedirectPath("/entries?next=//evil.com")).toBe("/entries?next=//evil.com");
+});
 
-  // PostgREST search sanitization (filter injection defense)
-  expect(sanitizePostgrestSearch("MH12AB1028")).toBe("MH12AB1028");
-  expect(sanitizePostgrestSearch("foo,id.gt.0")).toBe("fooid.gt.0");
-  expect(sanitizePostgrestSearch("test)*(all)")).toBe("testall");
-  expect(sanitizePostgrestSearch("100%_test")).toBe("100\\%\\_test");
-  expect(sanitizePostgrestSearch(',()"*')).toBe("");
+test("escapeLike makes LIKE match the text itself", () => {
+  expect(escapeLike(" MH12AB1028\n")).toBe("MH12AB1028");
+  expect(escapeLike("100%_test")).toBe(String.raw`100\%\_test`);
+  expect(escapeLike(String.raw`a\b`)).toBe(String.raw`a\\b`);
+  // PostgREST reads * as %, so it can only be matched as "any one character".
+  expect(escapeLike("a*(b)")).toBe("a_(b)");
+});
+
+test("factory API params deduplicate repeated types and reject wildcard-only vehicle_number", () => {
+  const parsed = entryParams.safeParse({ type: "in,in,out" });
+  expect(parsed.success).toBe(true);
+  if (parsed.success) expect(parsed.data.type).toEqual(["in", "out"]);
+
+  expect(entryParams.safeParse({ vehicle_number: "%%%" }).success).toBe(false);
+  expect(entryParams.safeParse({ vehicle_number: "___" }).success).toBe(false);
 });

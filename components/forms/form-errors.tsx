@@ -1,4 +1,5 @@
 import type * as React from "react";
+import { useEffect, useRef } from "react";
 import {
   useFormState,
   type Control,
@@ -23,13 +24,16 @@ export function FormRequiredNotice() {
 export function ErrorBanner({
   children,
   className,
+  isAnnounced = true,
 }: {
   children: React.ReactNode;
   className?: string;
+  /** False when a toast already announces the message, so it isn't read twice. */
+  isAnnounced?: boolean;
 }) {
   return (
     <div
-      role="alert"
+      role={isAnnounced ? "alert" : undefined}
       className={cn(
         "flex items-center gap-2 rounded-md bg-destructive/10 p-2.5 text-xs text-foreground",
         className,
@@ -52,16 +56,39 @@ export function ErrorBanner({
 export function reportFormServerError<T extends FieldValues>(
   setError: UseFormSetError<T>,
   err: unknown,
-  { title, fallback }: { title: string; fallback: string },
+  { title, fallback, noReply }: { title: string; fallback: string; noReply?: string },
 ): void {
-  const message = getErrorMessage(err, fallback);
+  const message = getErrorMessage(err, fallback, noReply);
   setError("root.serverError", { type: "server", message });
   toast.add({ type: "error", title, description: message });
 }
 
-/** Banner for the error set by `reportFormServerError`. Omit `control` inside a FormProvider. */
-export function FormRootError<T extends FieldValues>({ control }: { control?: Control<T> }) {
+/**
+ * The required-field notice, which the error set by `reportFormServerError` takes the place of.
+ * Both get the same two lines, so a failed save moves nothing; a longer message scrolls.
+ * A new message is scrolled into view: the save button can be far below it, and a dialog covers
+ * the toast.
+ * Omit `control` inside a FormProvider.
+ */
+export function FormNotice<T extends FieldValues>({ control }: { control?: Control<T> }) {
   const { errors } = useFormState({ control });
   const message = errors.root?.serverError?.message;
-  return message ? <ErrorBanner>{message}</ErrorBanner> : null;
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (message) ref.current?.scrollIntoView({ block: "nearest" });
+  }, [message]);
+  return (
+    <div ref={ref} className="flex h-8 shrink-0 scroll-mt-24 items-center">
+      {message ? (
+        <ErrorBanner
+          isAnnounced={false}
+          className="size-full items-center-safe overflow-y-auto px-2 py-0 text-2xs"
+        >
+          {message}
+        </ErrorBanner>
+      ) : (
+        <FormRequiredNotice />
+      )}
+    </div>
+  );
 }

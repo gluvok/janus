@@ -11,21 +11,26 @@ import { LettersStep } from "../letters/letters-step";
 import { QuoteStep } from "../quote/quote-step";
 import { AddCentersStep } from "./add-centers-step";
 import { AdminNav } from "./admin-nav";
-import { ADMIN_TASK_IDS, ADMIN_TASKS, FIRST_TASK } from "./admin-tasks";
+import { ADMIN_TASK_IDS, ADMIN_TASKS, FIRST_TASK, type AdminTaskId } from "./admin-tasks";
 import { CreateFactoryStep } from "./create-factory-step";
 import { CreatedStep } from "./created-step";
+import { FactoryAccessStep } from "./factory-access-step";
+import { SupportStep } from "./support-step";
 import { useAdminDiscard } from "./use-admin-discard";
 import { useIsAdminCreating } from "./use-admin-create";
 import { useOneTimeResult } from "./use-one-time-result";
 import { useUnsavedFormsGuard } from "./use-unsaved-forms-guard";
 
+const FACTORY_TASKS: AdminTaskId[] = ["new-factory", "add-centers", "factory-access"];
+
 function getContainerWidth(
-  taskId: string,
+  taskId: AdminTaskId,
   letterKind: string | null,
   isEditingOrMissingLetterhead: boolean,
 ): string {
-  if (taskId === "new-factory" || taskId === "add-centers") return "max-w-lg";
+  if (FACTORY_TASKS.includes(taskId)) return "max-w-lg";
   if (
+    taskId === "support" ||
     taskId === "relieving" ||
     taskId === "experience" ||
     (letterKind !== null && isEditingOrMissingLetterhead)
@@ -48,7 +53,13 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
 
   const task = ADMIN_TASKS.find(({ id }) => id === taskId) ?? FIRST_TASK;
   const letterKind =
-    taskId === "new-factory" || taskId === "add-centers" || taskId === "quote" ? null : taskId;
+    taskId === "new-factory" ||
+    taskId === "add-centers" ||
+    taskId === "factory-access" ||
+    taskId === "support" ||
+    taskId === "quote"
+      ? null
+      : taskId;
   const containerWidth = getContainerWidth(
     taskId,
     letterKind,
@@ -156,14 +167,21 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
                 />
               )}
             </Activity>
+            <Activity mode={taskId === "factory-access" ? "visible" : "hidden"}>
+              <FactoryAccessStep password={password} />
+            </Activity>
+            <Activity mode={taskId === "support" ? "visible" : "hidden"}>
+              <SupportStep password={password} />
+            </Activity>
             <Activity mode={taskId === "quote" ? "visible" : "hidden"}>
               <QuoteStep />
             </Activity>
             <Activity mode={letterKind ? "visible" : "hidden"}>
               <LettersStep
                 kind={letterKind}
-                onViewChange={startAtHeading}
+                isEditing={isEditingLetterhead}
                 onEditingChange={setIsEditingLetterhead}
+                onViewChange={startAtHeading}
               />
             </Activity>
           </ReportUnsavedContext>
@@ -178,7 +196,6 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
           description={discard.description}
           icon={discard.icon}
           confirmLabel={discard.label}
-          confirmBusyLabel={discard.busyLabel}
           onConfirm={() => discard.run()}
         />
       ) : null}

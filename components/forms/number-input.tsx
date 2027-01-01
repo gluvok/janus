@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ComponentProps } from "react";
+import type { ComponentProps } from "react";
 import { Input } from "@/components/ui/input";
 
 export type NumberInputProps = Omit<ComponentProps<typeof Input>, "type" | "value" | "onChange"> & {
@@ -10,29 +10,22 @@ export type NumberInputProps = Omit<ComponentProps<typeof Input>, "type" | "valu
 };
 
 export function NumberInput({ value, onChange, ref, ...props }: NumberInputProps) {
-  const inputRef = useRef<HTMLInputElement | null>(null);
-  const forwardedRef = useRef(ref);
-
-  useEffect(() => {
-    forwardedRef.current = ref;
-  }, [ref]);
-
-  useEffect(() => {
-    const node = inputRef.current;
+  const setRef = (node: HTMLInputElement | null) => {
     if (!node) return;
     // Non-passive listener blocks wheel stepping without dropping keyboard focus.
     const onWheel = (event: WheelEvent) => {
       if (document.activeElement === node) event.preventDefault();
     };
     node.addEventListener("wheel", onWheel, { passive: false });
-    return () => node.removeEventListener("wheel", onWheel);
-  }, []);
+    const detach = typeof ref === "function" ? ref(node) : undefined;
+    if (ref && typeof ref === "object") ref.current = node;
 
-  const setRef = (node: HTMLInputElement | null) => {
-    inputRef.current = node;
-    const target = forwardedRef.current;
-    if (typeof target === "function") return target(node);
-    if (target) target.current = node;
+    return () => {
+      node.removeEventListener("wheel", onWheel);
+      if (detach) detach();
+      else if (typeof ref === "function") ref(null);
+      else if (ref) ref.current = null;
+    };
   };
 
   return (

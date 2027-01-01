@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { CommandMenu } from "@/components/layout/command-menu";
 import { HeaderSearch } from "@/components/layout/header-search";
 
@@ -68,4 +69,25 @@ test("outside Home, the shortcut focuses header search instead of opening a dial
   expect(searchInput).not.toBeNull();
   expect(document.activeElement).toBe(searchInput);
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("outside Home, the shortcut leaves the focus in an open dialog", () => {
+  pathname = "/entries";
+  render(
+    <>
+      <HeaderSearch />
+      <CommandMenu />
+      <Dialog open>
+        <DialogContent>
+          <DialogTitle>Add Manual Entry</DialogTitle>
+          <input aria-label="Vehicle" />
+        </DialogContent>
+      </Dialog>
+    </>,
+  );
+  const vehicle = screen.getByLabelText("Vehicle");
+  act(() => vehicle.focus());
+
+  pressShortcut();
+  expect(document.activeElement).toBe(vehicle);
 });

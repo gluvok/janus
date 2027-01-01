@@ -26,9 +26,6 @@ export function receiptFileName(kind: RecordKind, record: ReceiptRecordIdentity,
  * id range and the count instead, e.g. weighments-412-to-430-3-slips-2026-12-15T10-48.pdf.
  */
 export function batchReceiptFileName(records: ReceiptRecordIdentity[], at: Date): string {
-  if (records.length === 0) {
-    throw new Error("Select at least 1 weighment to download.");
-  }
   if (records.length === 1) return receiptFileName("weighment", records[0], at);
   let min = Infinity;
   let max = -Infinity;

@@ -31,3 +31,15 @@ test("a record changed by a concurrent request asks the user to retry", async ()
     message: "This record was changed by someone else. Refresh and try again.",
   });
 });
+
+test.each(["entries", "weighments"] as const)(
+  "correcting a plate on %s answers with the weighments it formed and split",
+  async (target) => {
+    const data = { weighment_ids: [12, 13], split_weighment_ids: [7] };
+    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data, error: null } as never);
+
+    const response = await handleAutomaticPlateCorrection(correction(), context, target);
+
+    expect(await response.json()).toMatchObject({ data });
+  },
+);

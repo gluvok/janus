@@ -72,6 +72,6 @@ export const changesColumns = helper.columns([
   createMenuActionsColumn(helper, ({ row }) => ({
     details: changeDetailsProps(row.original),
     copyText: row.original.reason,
-    copyLabel: "Copy Reason",
+    copyLabel: "Reason",
   })),
 ]);

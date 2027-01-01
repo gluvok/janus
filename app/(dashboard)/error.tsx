@@ -10,5 +10,5 @@ import ErrorPage from "../error";
  */
 export default function DashboardErrorPage(props: ComponentProps<typeof ErrorPage>) {
   const pathname = usePathname();
-  return <ErrorPage {...props} heading={pathname === "/" ? "h1" : "h2"} />;
+  return <ErrorPage {...props} as="div" heading={pathname === "/" ? "h1" : "h2"} />;
 }

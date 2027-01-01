@@ -1,6 +1,7 @@
 import * as z from "zod";
-import { boundedNameSchema } from "../validation/helpers.ts";
+import { boundedNameSchema, formIdempotencyKeySchema } from "../validation/helpers.ts";
 import { factoryEmailSchema } from "./factory.ts";
+import type { User } from "./users.ts";
 
 export const MAX_CENTERS_PER_FACTORY = 50;
 
@@ -33,8 +34,10 @@ export const createFactorySchema = z.strictObject({
 });
 export type CreateFactoryInput = z.infer<typeof createFactorySchema>;
 
+const factoryIdSchema = z.int32().positive({ error: "Select a factory." });
+
 export const addCentersSchema = z.strictObject({
-  factory_id: z.int32().positive({ error: "Select a factory." }),
+  factory_id: factoryIdSchema,
   centers: centerCountSchema(
     "Add at least 1 center.",
     `Add at most ${MAX_CENTERS_PER_FACTORY} centers at a time.`,
@@ -42,15 +45,49 @@ export const addCentersSchema = z.strictObject({
 });
 export type AddCentersInput = z.infer<typeof addCentersSchema>;
 
+/** The form with its key, so that sending it again after a lost reply adds nothing more. */
+export const addCentersRequestSchema = addCentersSchema.extend({
+  idempotency_key: formIdempotencyKeySchema.unwrap(),
+});
+export type AddCentersRequest = z.infer<typeof addCentersRequestSchema>;
+
+export const factoryQuerySchema = z.strictObject({
+  factory_id: z.coerce.number({ error: "Select a factory." }).pipe(factoryIdSchema),
+});
+
+export const issueFactoryKeySchema = z.strictObject({ factory_id: factoryIdSchema });
+export type IssueFactoryKeyInput = z.infer<typeof issueFactoryKeySchema>;
+
+/** One admin of one factory, to set a new password for or to demote. */
+export const factoryAdminSchema = z.strictObject({
+  factory_id: factoryIdSchema,
+  user_id: z.int32().positive({ error: "Select an admin." }),
+});
+export type FactoryAdminInput = z.infer<typeof factoryAdminSchema>;
+
+/** An admin as the onboarding panel lists them. */
+export type FactoryAdmin = Pick<User, "id" | "username" | "name">;
+
+/** An admin's new password, shown once. */
+export interface NewAdminPassword {
+  username: string;
+  password: string;
+}
+
+/** A factory's new key for /api/v1, shown once. */
+export interface IssuedFactoryKey {
+  api_key: string;
+}
+
 export interface CreatedFactory {
   factory: { id: number; name: string };
   /** The factory's own key for /api/v1, shown once. */
   api_key: string;
-  admin: { username: string; password: string };
+  admin: NewAdminPassword;
   centers: { name: string; api_key: string }[];
 }
 
-/** A factory as the onboarding panel lists it, to pick one to add centers to. */
+/** A factory as the onboarding panel lists it, to pick one. */
 export interface AdminFactory {
   id: number;
   name: string;
@@ -77,17 +114,16 @@ export function adminUsername(factoryName: string): string {
 
 /** The database limit on center names (chk_centers_name). */
 const MAX_CENTER_NAME_LENGTH = 50;
-const CENTER_PREFIX = "Center ";
 /** Larger numbers come from hand-renamed centers, not from this panel. */
-const CENTER_NUMBER = /^\d{1,6}$/;
+const NUMBERED_CENTER = /^Center (\d{1,6})(?: of .+)?$/;
 
 /**
  * "Center 3 of Acme". A factory renamed past 37 characters would make that too long for the
  * database, so its centers are "Center 3": names only need to be unique within the factory.
  */
 function centerName(factoryName: string, n: number): string {
-  const full = `${CENTER_PREFIX}${n} of ${factoryName}`;
-  return full.length <= MAX_CENTER_NAME_LENGTH ? full : `${CENTER_PREFIX}${n}`;
+  const full = `Center ${n} of ${factoryName}`;
+  return full.length <= MAX_CENTER_NAME_LENGTH ? full : `Center ${n}`;
 }
 
 export function centerNames(factoryName: string, count: number, start = 1): string[] {
@@ -97,16 +133,9 @@ export function centerNames(factoryName: string, count: number, start = 1): stri
 /**
  * The number after the highest "Center N of <factory>" or "Center N" among a factory's
  * centers, so new names continue the sequence and can't clash with existing ones.
- * The factory name is compared as plain text: it may contain characters such as "(" or "+".
+ * Any factory name counts: centers keep the old one when their factory is renamed.
  */
-export function nextCenterNumber(factoryName: string, existingNames: string[]): number {
-  const suffix = ` of ${factoryName}`;
-  let highest = 0;
-  for (const name of existingNames) {
-    if (!name.startsWith(CENTER_PREFIX)) continue;
-    const rest = name.slice(CENTER_PREFIX.length);
-    const number = rest.endsWith(suffix) ? rest.slice(0, -suffix.length) : rest;
-    if (CENTER_NUMBER.test(number)) highest = Math.max(highest, Number(number));
-  }
-  return highest + 1;
+export function nextCenterNumber(existingNames: string[]): number {
+  const numbers = existingNames.map((name) => Number(NUMBERED_CENTER.exec(name)?.[1] ?? 0));
+  return Math.max(0, ...numbers) + 1;
 }

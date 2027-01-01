@@ -9,13 +9,13 @@ export const changesSection: GuidebookSection = {
   content: (
     <Steps>
       <li>
-        Every void and plate correction is recorded with who made it, when, the reason they gave,
-        and—for a correction—the old and new plate.
+        Every void made by a person and every plate correction is recorded with who made it, when,
+        the reason they gave, and—for a correction—the old and new plate.
       </li>
       <li>
-        When a paired entry’s plate is corrected, its partner gets a <Term>Split</Term> change with
-        the same reason: the weighment they formed is marked split and both entries are matched
-        again.
+        When an entry’s plate is corrected, the readings of both plates are paired again as if it
+        had been read right the first time. A weighment that is no longer right is marked split, and
+        its other entries get a <Term>Split</Term> change with the same reason.
       </li>
       <li>
         Each change shows the weighment the entry was in before and the one it is in after, for

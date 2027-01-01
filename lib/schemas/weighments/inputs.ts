@@ -18,4 +18,10 @@ export const createManualWeighmentSchema = z
     path: ["out_weight"],
   });
 
+/**
+ * The `kept_open_entry_id` sent with a weighment: the vehicle's open entry the user was told about
+ * and chose to leave unpaired. Any other open entry still has to be confirmed.
+ */
+export const keptOpenEntryIdSchema = z.coerce.number().pipe(z.int32().positive()).optional();
+
 export type CreateManualWeighmentInput = z.infer<typeof createManualWeighmentSchema>;

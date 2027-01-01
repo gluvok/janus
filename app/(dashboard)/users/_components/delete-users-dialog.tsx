@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { Delete02Icon } from "@hugeicons/core-free-icons";
 import { ConfirmActionDialog } from "@/components/dialogs/confirm-action-dialog";
 import { UnavailableActionDialog } from "@/components/dialogs/unavailable-action-dialog";
@@ -31,6 +32,7 @@ export function DeleteUsersDialog({
   onSuccess: () => void;
 }) {
   const userOptions = useUpdateFilterOptions("users");
+  const selectedLabelId = useId();
 
   if (target.kind === "selection" && target.users.length === 0) {
     return (
@@ -99,8 +101,15 @@ export function DeleteUsersDialog({
       ) : (
         <>
           <div className="flex flex-col gap-1.5 rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">Selected for deletion:</span>
-            <div className="flex max-h-48 flex-wrap gap-1 overflow-y-auto overscroll-contain">
+            <span id={selectedLabelId} className="font-medium text-foreground">
+              Selected for deletion:
+            </span>
+            <div
+              role="group"
+              aria-labelledby={selectedLabelId}
+              tabIndex={0}
+              className="flex max-h-48 flex-wrap gap-1 overflow-y-auto overscroll-contain rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
               {users.map((u) => (
                 <span
                   key={u.id}

@@ -22,8 +22,8 @@ export const weighmentsSection: GuidebookSection = {
       </li>
       <li>
         <Term>Split</Term> marks an automatic weighment whose pair was broken by a plate correction
-        on one of its entries. It stays with the plate it had, but its slip can’t be downloaded and
-        it can’t be corrected or voided.
+        on one of its entries, or on another reading of the same vehicle. It stays with the plate it
+        had, but its slip can’t be downloaded and it can’t be corrected or voided.
       </li>
       <li>
         Switch between <Term>Automatic</Term> (from weighbridge hardware) and <Term>Manual</Term>{" "}

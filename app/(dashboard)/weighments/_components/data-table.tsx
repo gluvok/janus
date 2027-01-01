@@ -1,13 +1,15 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { DataTableLayout, endpointFetcher, useDataTable } from "@/components/data-table";
+import { DataTableLayout } from "@/components/data-table";
 import { PlusSignIcon } from "@hugeicons/core-free-icons";
-import { DialogBoundary } from "@/components/app-shell/dialog-boundary";
+import { LazyDialog } from "@/components/app-shell/lazy-dialog";
 import { ToolbarActionButton } from "@/components/data-table/toolbar/toolbar-action-button";
 import { RecordTableDialogs } from "@/components/records/table/record-table-dialogs";
 import { recordRowClassName } from "@/components/records/table/record-row-class-name";
 import { useRecordTable } from "@/components/records/table/use-record-table";
+import { endpointFetcher } from "@/hooks/data-table/endpoint-fetcher";
+import { useDataTable } from "@/hooks/data-table/use-data-table";
 import { useFilterOptions } from "@/hooks/use-filter-options";
 import { useWeighmentPdfDownload } from "@/hooks/use-weighment-pdf-download";
 import {
@@ -16,7 +18,7 @@ import {
   getWeighmentVoidUnavailableReason,
   type OperationalMode,
 } from "@/lib/rbac";
-import type { Weighment } from "@/lib/schemas/weighments";
+import { isManualWeighment, type Weighment } from "@/lib/schemas/weighments";
 import { formatEntityOptions } from "@/lib/table/filter-helpers";
 import { BulkDownloadBar } from "./bulk-download-bar";
 import { getWeighmentColumns, type WeighmentsTableMeta } from "./columns";
@@ -65,11 +67,11 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
     formatEntityOptions(filterOptions.centers),
     filterOptions.users,
   );
-  const { correctPlate } = dialogs;
 
   return (
     <DataTableLayout
       instance={dataTable}
+      label="Weighments"
       emptyMessage="No weighments yet. They appear here once matching in and out entries pair."
       filterConfigs={filterConfigs}
       filtersLoading={filterOptions.loading}
@@ -80,7 +82,7 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
             icon={PlusSignIcon}
             label="Add Manual Weighment"
             onPreload={() => void loadAddManualWeighmentDialog()}
-            onClick={() => addManual.setOpen(true)}
+            onClick={() => addManual.show(true)}
           />
         ) : undefined
       }
@@ -93,14 +95,12 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
         />
       }
     >
-      {canAddManual && addManual.mounted ? (
-        <DialogBoundary open={addManual.open} onOpenChange={addManual.setOpen}>
-          <AddManualWeighmentDialog
-            open={addManual.open}
-            onOpenChange={addManual.setOpen}
-            onSuccess={dataTable.refresh}
-          />
-        </DialogBoundary>
+      {canAddManual ? (
+        <LazyDialog dialog={addManual}>
+          {(dialogProps) => (
+            <AddManualWeighmentDialog {...dialogProps} onSuccess={dataTable.refresh} />
+          )}
+        </LazyDialog>
       ) : null}
 
       <RecordTableDialogs
@@ -115,17 +115,20 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
         onChanged={dataTable.refresh}
       />
 
-      {canEditPlate && role && correctPlate.value ? (
-        <DialogBoundary open={correctPlate.open} onOpenChange={correctPlate.setOpen}>
-          <CorrectWeighmentPlateDialog
-            open={correctPlate.open}
-            onOpenChange={correctPlate.setOpen}
-            weighment={correctPlate.value.record}
-            policy={correctPlate.value.policy}
-            userRole={role}
-            onSuccess={dataTable.refresh}
-          />
-        </DialogBoundary>
+      {canEditPlate && role ? (
+        <LazyDialog dialog={dialogs.correctPlate}>
+          {(dialogProps, { record, policy }) =>
+            isManualWeighment(record) ? null : (
+              <CorrectWeighmentPlateDialog
+                {...dialogProps}
+                weighment={record}
+                policy={policy}
+                userRole={role}
+                onSuccess={dataTable.refresh}
+              />
+            )
+          }
+        </LazyDialog>
       ) : null}
     </DataTableLayout>
   );

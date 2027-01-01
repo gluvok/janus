@@ -1,10 +1,10 @@
 import { expect, test } from "vitest";
 import {
   describeRange,
-  formatLocalDay,
   parseLocalDay,
   rangeFromDays,
 } from "@/app/(dashboard)/_components/dashboard/day-range";
+import { formatLocalDay } from "@/lib/local-day";
 
 test("a saved day parses to that calendar day in local time", () => {
   const day = parseLocalDay("2026-12-11");

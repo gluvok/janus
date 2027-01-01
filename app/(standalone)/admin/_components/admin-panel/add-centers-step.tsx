@@ -1,21 +1,19 @@
 "use client";
 
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { PlusSignIcon } from "@hugeicons/core-free-icons";
-import {
-  FormField,
-  FormRequiredNotice,
-  FormRootError,
-  reportFormServerError,
-  SubmitButton,
-} from "@/components/forms";
+import { FormField, FormNotice, reportFormServerError, SubmitButton } from "@/components/forms";
 import { FieldGroup } from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
+import { isReplyLost, UserFacingError } from "@/lib/http";
+import { queryKeys } from "@/lib/query-keys";
 import {
   addCentersSchema,
   type AddCentersInput,
+  type AddCentersRequest,
   type AddedCenters,
 } from "@/lib/schemas/onboarding";
 import { FormActions } from "../shared/form-actions";
@@ -25,6 +23,9 @@ import { FactoryCombobox } from "./factory-combobox";
 import { addCentersToCache, useAdminFactories } from "./use-admin-factories";
 import { useAdminCreate } from "./use-admin-create";
 
+const REPLY_LOST_MESSAGE =
+  "The centers may already have been added. Try again to find out: they won’t be added twice.";
+
 export function AddCentersStep({
   password,
   onAdded,
@@ -33,11 +34,17 @@ export function AddCentersStep({
   onAdded: (added: AddedCenters) => void;
 }) {
   const queryClient = useQueryClient();
-  const addCenters = useAdminCreate<AddCentersInput, AddedCenters>("/factories/centers", password);
+  // No centers come back when an earlier attempt had added them.
+  const addCenters = useAdminCreate<AddCentersRequest, AddedCenters | null>(
+    "/factories/centers",
+    password,
+  );
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
   const factories = useAdminFactories(password);
   const {
     control,
     handleSubmit,
+    reset,
     setError,
     formState: { isSubmitting, isDirty },
   } = useForm({
@@ -48,15 +55,31 @@ export function AddCentersStep({
 
   const onSubmit = async (values: AddCentersInput) => {
     try {
-      const { data, message } = await addCenters(values);
+      const { data, message } = await addCenters({ ...values, idempotency_key: idempotencyKey });
+      if (!data) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.adminFactories });
+        setIdempotencyKey(crypto.randomUUID());
+        reset();
+        clearUnsaved();
+        reportFormServerError(setError, new UserFacingError(message), {
+          title: "Centers Already Added",
+          fallback: message,
+        });
+        return;
+      }
       toast.add({ type: "success", title: "Centers Added", description: message });
       addCentersToCache(queryClient, values.factory_id, data.centers.length);
       clearUnsaved();
       onAdded(data);
     } catch (err: unknown) {
+      // The server may have added them and only its reply been lost, so show the new count if so.
+      if (isReplyLost(err)) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.adminFactories });
+      }
       reportFormServerError(setError, err, {
         title: "Couldn’t Add Centers",
         fallback: "Couldn’t add centers. Check your connection and try again.",
+        noReply: REPLY_LOST_MESSAGE,
       });
     }
   };
@@ -68,8 +91,7 @@ export function AddCentersStep({
       className="w-full rounded-xl border border-border/80 bg-card"
     >
       <div className="flex flex-col gap-3 p-4">
-        <FormRootError control={control} />
-        <FormRequiredNotice />
+        <FormNotice control={control} />
         <FieldGroup className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_6.5rem]">
           <FormField control={control} name="factory_id" label="Factory" className="gap-1.5">
             {(field) => (

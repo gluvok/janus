@@ -9,11 +9,9 @@ const imageFileSchema = z
   .max(MAX_IMAGE_BYTES, { error: "Use a photo that’s 1\u00A0MB or smaller." })
   .mime([...ALLOWED_IMAGE_TYPES], { error: "Use a JPEG, WebP, or PNG photo." });
 
-export const imageFilesSchema = z
-  .array(imageFileSchema)
-  .max(MAX_IMAGES_PER_READING, {
-    error: `Attach up to ${MAX_IMAGES_PER_READING} photos per reading.`,
-  });
+export const imageFilesSchema = z.array(imageFileSchema).max(MAX_IMAGES_PER_READING, {
+  error: `Attach up to ${MAX_IMAGES_PER_READING} photos per reading.`,
+});
 
 type AllowedImageType = (typeof ALLOWED_IMAGE_TYPES)[number];
 

@@ -26,15 +26,24 @@ export function ReceiptPhotos({
   }
 
   const isSingleColumn = imagesPerRow === 1;
+  // Under the ledger, two full-width 16:9 photos (849px) don't fit, and the ledger's height varies:
+  // they share out what it leaves, so the footer always stays on the page.
+  const fillsPage = isSingleColumn && isFirstPage;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className={cn("flex flex-col gap-2", fillsPage && "min-h-0 flex-1")}>
       <span className="flex items-center gap-1.5 font-heading text-xs font-bold text-paper-ink">
         <ReceiptIcon icon={Camera01Icon} color={DIRECTION_HEX.in} className="size-3.5" />
         {heading} (<span className="font-mono">{totalPhotosCount}</span>)
       </span>
 
-      <div className={cn("grid gap-2.5", isSingleColumn ? "grid-cols-1" : "grid-cols-2")}>
+      <div
+        className={cn(
+          "grid gap-2.5",
+          isSingleColumn ? "grid-cols-1" : "grid-cols-2",
+          fillsPage && "min-h-0 flex-1 grid-rows-2",
+        )}
+      >
         {photos.map((photo, idx) => {
           const photoNumber = startIndex + idx + 1;
 
@@ -43,9 +52,7 @@ export function ReceiptPhotos({
               key={`${photo.url}-${idx}`}
               className={cn(
                 "relative w-full rounded-md overflow-hidden bg-paper border border-paper-edge",
-                // On page 1, two full-width 16:9 photos (849px) slightly exceed the ledger’s
-                // remaining height; capping at 388px keeps both edge-to-edge on one page.
-                isSingleColumn && isFirstPage ? "h-[388px]" : "aspect-video",
+                !fillsPage && "aspect-video",
               )}
             >
               {/* oxlint-disable-next-line nextjs/no-img-element -- html2canvas captures plain DOM images; next/image's lazy, optimized output would not render into the PDF */}

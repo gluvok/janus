@@ -17,7 +17,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Spinner } from "@/components/ui/spinner";
+import { DecorativeSpinner } from "@/components/decorative-spinner";
 import { ROLE_META } from "@/lib/roles";
 import type { User } from "@/lib/schemas/users";
 import { getInitials } from "@/lib/utils";
@@ -126,7 +126,7 @@ export function NavUser({
               disabled={isLoggingOut}
             >
               {isLoggingOut ? (
-                <Spinner aria-hidden="true" role={undefined} aria-label={undefined} />
+                <DecorativeSpinner />
               ) : (
                 <HugeiconsIcon icon={Logout01Icon} aria-hidden="true" />
               )}

@@ -5,7 +5,7 @@ const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 export const isDateOnly = (value: string) => DATE_ONLY_REGEX.test(value);
 
-/** The last moment of a date-only `to`: created_at holds microseconds. */
+/** The last moment of a date-only `to`: times hold microseconds. */
 export const endOfDay = (date: string) => `${date}T23:59:59.999999Z`;
 
 const dateQuerySchema = z.string().trim().pipe(z.coerce.date());
@@ -18,7 +18,7 @@ function parseValidDate(raw: string): Date | null {
 }
 
 /**
- * The table reads' optional `from` and `to` on created_at. The browser sends exact ISO
+ * The table reads' optional `from` and `to` on a time column. The browser sends exact ISO
  * timestamps; a date-only `to` covers that whole UTC day. An unparsable value is ignored, so
  * stale saved table state still loads.
  */
@@ -27,13 +27,13 @@ export function applyDateRange<
     gte(col: string, val: string): TQuery;
     lte(col: string, val: string): TQuery;
   },
->(query: TQuery, searchParams: URLSearchParams): TQuery {
+>(query: TQuery, searchParams: URLSearchParams, column = "created_at"): TQuery {
   let updated = query;
   const fromParam = searchParams.get("from")?.trim();
   if (fromParam) {
     const parsed = parseValidDate(fromParam);
     if (parsed) {
-      updated = updated.gte("created_at", parsed.toISOString());
+      updated = updated.gte(column, parsed.toISOString());
     }
   }
 
@@ -41,10 +41,7 @@ export function applyDateRange<
   if (toParam) {
     const parsed = parseValidDate(toParam);
     if (parsed) {
-      updated = updated.lte(
-        "created_at",
-        isDateOnly(toParam) ? endOfDay(toParam) : parsed.toISOString(),
-      );
+      updated = updated.lte(column, isDateOnly(toParam) ? endOfDay(toParam) : parsed.toISOString());
     }
   }
 

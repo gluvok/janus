@@ -7,6 +7,7 @@ import { salaryStructure } from "@/lib/salary/salary-structure";
 import { salarySchema, type SalaryFormValues } from "@/lib/schemas/letters";
 import { CheckboxField, NumberField } from "../shared/form-fields";
 import { FormSection } from "../shared/form-section";
+import { SettledStatus } from "../shared/settled-status";
 
 const REGIME_OPTIONS = [
   { value: "new", label: "New Regime", icon: SparklesIcon },
@@ -98,35 +99,39 @@ export function SalarySummary() {
     { label: "Take-Home per Month", row: structure?.takeHome },
   ];
   return (
-    <dl
-      aria-live="polite"
-      className="grid grid-cols-3 gap-3 lg:grid-cols-1 lg:gap-0 lg:divide-y lg:divide-border/80"
-    >
-      {figures.map(({ label, row }, index) => {
-        const isTakeHome = index === figures.length - 1;
-        return (
-          <div
-            key={label}
-            className={
-              isTakeHome
-                ? "flex min-w-0 flex-col gap-0.5 lg:pt-2.5"
-                : "flex min-w-0 flex-col gap-0.5 lg:flex-row lg:items-center lg:justify-between lg:py-2 lg:first:pt-0"
-            }
-          >
-            <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd
+    <>
+      <SettledStatus
+        text={figures
+          .flatMap(({ label, row }) => (row ? `${label} ${formatRupees(row.monthly)}` : []))
+          .join(", ")}
+      />
+      <dl className="grid grid-cols-3 gap-3 lg:grid-cols-1 lg:gap-0 lg:divide-y lg:divide-border/80">
+        {figures.map(({ label, row }, index) => {
+          const isTakeHome = index === figures.length - 1;
+          return (
+            <div
+              key={label}
               className={
                 isTakeHome
-                  ? "min-w-0 font-heading text-sm font-bold wrap-break-word tabular-nums text-foreground sm:text-base lg:text-lg"
-                  : "min-w-0 text-sm font-semibold wrap-break-word tabular-nums text-foreground sm:text-base lg:text-xs lg:font-medium"
+                  ? "flex min-w-0 flex-col gap-0.5 lg:pt-2.5"
+                  : "flex min-w-0 flex-col gap-0.5 lg:flex-row lg:items-center lg:justify-between lg:py-2 lg:first:pt-0"
               }
             >
-              {row ? formatRupees(row.monthly) : "–"}
-            </dd>
-          </div>
-        );
-      })}
-    </dl>
+              <dt className="text-xs text-muted-foreground">{label}</dt>
+              <dd
+                className={
+                  isTakeHome
+                    ? "min-w-0 font-heading text-sm font-bold wrap-break-word tabular-nums text-foreground sm:text-base lg:text-lg"
+                    : "min-w-0 text-sm font-semibold wrap-break-word tabular-nums text-foreground sm:text-base lg:text-xs lg:font-medium"
+                }
+              >
+                {row ? formatRupees(row.monthly) : "–"}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+    </>
   );
 }
 

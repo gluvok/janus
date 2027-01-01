@@ -63,6 +63,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@tailwindcss/postcss": "^4.3.5",
     "@tanstack/intent": "^0.5.7",
     "@testing-library/react": "^16.3.3",

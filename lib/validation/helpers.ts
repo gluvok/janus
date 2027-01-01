@@ -55,12 +55,17 @@ export const emailSchema = (max = 254) =>
     .toLowerCase()
     .pipe(
       z
-        .email({ error: "Enter a valid email address (for example, name@company.com)." })
+        .email({ error: "Enter a valid email address." })
         .max(max, { error: `Shorten the email address to ${max} characters or fewer.` }),
     );
 
 /** A device upload's Idempotency-Key header: a retried upload resends it and is recorded once. */
 export const idempotencyKeySchema = z.uuidv7({ error: "Idempotency-Key header must be a UUIDv7." });
+
+/** The `idempotency_key` field of a manual form: sent again, the form is recorded once. */
+export const formIdempotencyKeySchema = z
+  .uuid({ error: "idempotency_key must be a UUID." })
+  .nullable();
 
 const INDIAN_PLATE_REGEX = /^([A-Z]{2})(\d{1,2})([A-Z]{0,3})(\d{1,4})$/;
 

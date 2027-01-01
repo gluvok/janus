@@ -8,6 +8,7 @@ import {
   createNameColumn,
   createSelectColumn,
   createMenuActionsColumn,
+  tableMetaOf,
   type DataTableFeatures,
   type RowDetailsButtonProps,
 } from "@/components/data-table";
@@ -48,14 +49,14 @@ export function getColumns({ canManage }: { canManage: boolean }) {
     createTimestampColumn(columnHelper, "updated_at"),
     createMenuActionsColumn(columnHelper, ({ row, table }) => {
       const user = row.original;
-      const meta = table.options.meta as UsersTableMeta;
+      const meta = tableMetaOf<UsersTableMeta>(table);
       const { canEdit, canDelete } = getUserRowPermissions(meta.currentUser, user);
       const deleteUnavailableReason = getUserDeleteBlockedReason(meta.currentUser, user);
 
       return {
         details: userDetailsProps(user),
         copyText: user.username,
-        copyLabel: "Copy Username",
+        copyLabel: "Username",
         onEdit: canEdit ? () => meta.onEditUser(user) : undefined,
         editLabel: "Edit User",
         onDelete: canDelete ? () => meta.onDeleteUser(user) : undefined,

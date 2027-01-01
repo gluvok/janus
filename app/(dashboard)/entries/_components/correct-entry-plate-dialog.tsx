@@ -3,10 +3,15 @@
 import { http } from "@/lib/http";
 import { toast } from "@/components/ui/toast";
 import { CorrectPlateDialogShell } from "@/components/records/plate/correct-plate-dialog";
+import {
+  describeRematch,
+  type PlateCorrectionResult,
+} from "@/components/records/plate/plate-correction-result";
 import type { AllowedPlateEditPolicy } from "@/lib/rbac";
 import type { UserRole } from "@/lib/schemas/users";
 import { EntryPairing } from "@/components/records/details/entry-pairing";
 import type { AutomaticEntry } from "@/lib/schemas/entries";
+import { partnerDirection, weighmentSide } from "@/lib/schemas/weighments/sides";
 import { Callout } from "@/components/dialogs/callout";
 import { AlertCircleIcon } from "@hugeicons/core-free-icons";
 
@@ -27,35 +32,25 @@ export function CorrectEntryPlateDialog({
   userRole,
   onSuccess,
 }: CorrectEntryPlateDialogProps) {
-  const isLinked = entry.weighment_id !== null;
+  const { weighment } = entry;
+  const isLinked = weighment !== null;
 
   const description = isLinked
-    ? `Update the vehicle registration number for Entry #${entry.id} only. Paired Entry #${entry.linked_entry_id} keeps its plate.`
-    : `Update the vehicle registration number for unlinked automatic Entry #${entry.id}. It will be paired automatically if an unlinked entry with the new plate exists.`;
+    ? `Update the vehicle registration number for Entry #${entry.id} only. Paired Entry #${weighmentSide(weighment, partnerDirection(weighment, entry.id)).entryId} keeps its plate.`
+    : `Update the vehicle registration number for unlinked automatic Entry #${entry.id}. The new plate’s readings are then paired again in the order they were taken.`;
 
   const handleSubmitPlate = async (newPlate: string, reason: string) => {
-    const { data: response } = await http.patch<{ data: { weighment_ids: number[] } }>(
+    const { data: response } = await http.patch<{ data: PlateCorrectionResult }>(
       "/api/entries/automatic",
-      {
-        id: entry.id,
-        vehicle_number: newPlate,
-        reason,
-      },
+      { id: entry.id, vehicle_number: newPlate, reason },
     );
-    // The ids are every weighment the re-match formed, which may pair the former partner rather
-    // than this entry, so the toast doesn't say which entry is in which.
-    const weighmentIds = response.data.weighment_ids;
-    const split = isLinked ? ` Weighment #${entry.weighment_id} was split.` : "";
+    const unmatched = isLinked ? " No new weighment was formed." : " It is still unlinked.";
     const rematch =
-      weighmentIds.length > 0
-        ? ` Re-matching created ${weighmentIds.length === 1 ? "Weighment" : "Weighments"} ${weighmentIds.map((id) => `#${id}`).join(", ")}.`
-        : isLinked
-          ? " No new weighment was formed."
-          : " It is still unlinked.";
+      describeRematch(response.data) + (response.data.weighment_ids.length > 0 ? "" : unmatched);
     toast.add({
       type: "success",
       title: "Plate Updated",
-      description: `Entry #${entry.id} updated to ${newPlate}.${split}${rematch}`,
+      description: `Entry #${entry.id} updated to ${newPlate}.${rematch}`,
     });
     onSuccess();
   };
@@ -86,10 +81,11 @@ export function CorrectEntryPlateDialog({
             </span>
             ’s plate changes. Weighment{" "}
             <span className="font-mono font-semibold tabular-nums" translate="no">
-              #{entry.weighment_id}
+              #{weighment.id}
             </span>{" "}
-            will be marked split and kept as a record, and both entries re-matched by plate. If both
-            plates are wrong, correct the weighment instead.
+            will be marked split and kept as a record, and the readings of both plates paired again
+            in the order they were taken, which can split other weighments too. If both plates are
+            wrong, correct the weighment instead.
           </Callout>
         ) : null}
       </div>

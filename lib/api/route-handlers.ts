@@ -61,7 +61,7 @@ export function handleApiRoute(
 async function sessionFailureResponse(request: Request, err: unknown): Promise<NextResponse> {
   // Let Next's own control-flow errors (e.g. the build-time prerender bailout) through.
   unstable_rethrow(err);
-  if (!(err instanceof AuthError && err.statusCode === StatusCodes.UNAUTHORIZED)) {
+  if (!(err instanceof AuthError)) {
     // The session store could not be read. Keep the cookie: the session may be fine.
     console.error("[handleApiRoute] Session lookup failed:", err);
     return NextResponse.json(

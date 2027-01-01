@@ -21,11 +21,27 @@ import {
   weighmentTextSummary,
 } from "./sections";
 
-export { formatIstDateTime } from "./format";
-
-type RecordEmailTarget =
+export type RecordEmailTarget =
   | { target: "entries"; record: Entry }
   | { target: "weighments"; record: Weighment };
+
+/** The parts of a slip that depend on whether it is for an entry or a weighment. */
+function slipParts(subject: RecordEmailTarget, mode: OperationalMode) {
+  if (subject.target === "entries") {
+    return {
+      label: `Entry #${subject.record.id}`,
+      docTitle: "Entry slip",
+      bodyHtml: renderEntrySlipBody(subject.record, mode),
+      bodyText: entryTextSummary(subject.record, mode),
+    };
+  }
+  return {
+    label: `Weighment Slip #${subject.record.id}`,
+    docTitle: "Weighment slip",
+    bodyHtml: renderWeighmentSlipBody(subject.record, mode),
+    bodyText: weighmentTextSummary(subject.record, mode),
+  };
+}
 
 export function renderEntrySlipEmail({
   factoryName,
@@ -68,7 +84,7 @@ export function renderWeighmentSlipEmail({
     html: renderShell({
       docTitle: "Weighment slip",
       docRef: `#${weighment.id}`,
-      timestamp: formatIstDateTime(weighment.created_at),
+      timestamp: formatIstDateTime(weighment.out_time),
       factoryName,
       banner,
       bodyHtml: renderWeighmentSlipBody(weighment, mode),
@@ -100,8 +116,8 @@ export function renderPlateCorrectionEmail({
   actor: EmailActor;
   linkedWeighments?: Weighment[];
 }): EmailContent {
-  const { record, target } = subjectTarget;
-  const label = target === "entries" ? `Entry #${record.id}` : `Weighment Slip #${record.id}`;
+  const { record } = subjectTarget;
+  const { label, docTitle, bodyHtml, bodyText } = slipParts(subjectTarget, "automatic");
   const plateLine = oldPlate ? `${oldPlate} → ${newPlate}` : `Updated to ${newPlate}`;
   const bannerLines = [
     `Plate: ${plateLine}`,
@@ -113,16 +129,6 @@ export function renderPlateCorrectionEmail({
         ]
       : []),
   ];
-
-  const primaryHtml =
-    subjectTarget.target === "entries"
-      ? renderEntrySlipBody(subjectTarget.record, "automatic")
-      : renderWeighmentSlipBody(subjectTarget.record, "automatic");
-
-  const primaryText =
-    subjectTarget.target === "entries"
-      ? entryTextSummary(subjectTarget.record, "automatic")
-      : weighmentTextSummary(subjectTarget.record, "automatic");
 
   const linkedHtml = linkedWeighments
     .map(
@@ -137,7 +143,7 @@ export function renderPlateCorrectionEmail({
   return {
     subject: `[${factoryName}] Plate corrected · ${label} (${plateLine})`,
     html: renderShell({
-      docTitle: target === "entries" ? "Entry slip" : "Weighment slip",
+      docTitle,
       docRef: `#${record.id}`,
       timestamp: formatIstDateTime(record.updated_at),
       factoryName,
@@ -147,7 +153,7 @@ export function renderPlateCorrectionEmail({
         tone: "warning",
         lines: bannerLines,
       },
-      bodyHtml: `${primaryHtml}${linkedHtml}${renderChangeHistory(record.changes)}`,
+      bodyHtml: `${bodyHtml}${linkedHtml}${renderChangeHistory(record.changes)}`,
       preheader: `${label} plate corrected: ${plateLine}`,
     }),
     text:
@@ -156,7 +162,7 @@ export function renderPlateCorrectionEmail({
         `Plate Corrected — ${label}`,
         ...bannerLines,
         "",
-        primaryText,
+        bodyText,
         ...linkedWeighments.map((w) => `\nLinked ${weighmentTextSummary(w, "automatic")}`),
       ].join("\n") + changeHistoryTextSummary(record.changes),
   };
@@ -174,22 +180,14 @@ export function renderVoidSlipEmail({
   reason: string;
   actor: EmailActor;
 }): EmailContent {
-  const { record, target } = subjectTarget;
-  const label = target === "entries" ? `Entry #${record.id}` : `Weighment Slip #${record.id}`;
+  const { record } = subjectTarget;
+  const { label, docTitle, bodyHtml, bodyText } = slipParts(subjectTarget, mode);
   const bannerLines = [`By: ${formatActor(actor)}`, `Reason: ${reason}`];
-  const bodyHtml =
-    subjectTarget.target === "entries"
-      ? renderEntrySlipBody(subjectTarget.record, mode)
-      : renderWeighmentSlipBody(subjectTarget.record, mode);
-  const bodyText =
-    subjectTarget.target === "entries"
-      ? entryTextSummary(subjectTarget.record, mode)
-      : weighmentTextSummary(subjectTarget.record, mode);
 
   return {
     subject: `[${factoryName}] Voided · ${label} (${record.vehicle_number})`,
     html: renderShell({
-      docTitle: target === "entries" ? "Entry slip" : "Weighment slip",
+      docTitle,
       docRef: `#${record.id}`,
       timestamp: formatIstDateTime(record.updated_at),
       factoryName,

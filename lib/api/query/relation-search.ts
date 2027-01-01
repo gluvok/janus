@@ -2,8 +2,9 @@ import "server-only";
 import { supabase } from "@/lib/supabase";
 import { internalError } from "../errors";
 import {
+  containsCondition,
+  escapeLike,
   NUMERIC_SEARCH_REGEX,
-  sanitizePostgrestSearch,
   type RelationIds,
   type RelationSearch,
 } from "./search";
@@ -21,24 +22,23 @@ export async function resolveRelationIds(
   relations: readonly RelationSearch[] = [],
 ): Promise<RelationIds> {
   const rawSearch = searchParam?.trim() ?? "";
-  const search = sanitizePostgrestSearch(rawSearch);
+  const search = escapeLike(rawSearch);
   if (!search || relations.length === 0 || NUMERIC_SEARCH_REGEX.test(rawSearch)) return {};
 
-  const pattern = `%${search}%`;
   const lookups = {
     centers: () =>
       supabase
         .from("centers")
         .select("id")
         .eq("factory_id", factoryId)
-        .ilike("name", pattern)
+        .ilike("name", `%${search}%`)
         .limit(MAX_RELATION_IDS),
     users: () =>
       supabase
         .from("users")
         .select("id")
         .eq("factory_id", factoryId)
-        .or(`name.ilike.${pattern},username.ilike.${pattern}`)
+        .or(["name", "username"].map((col) => containsCondition(col, rawSearch)).join(","))
         .limit(MAX_RELATION_IDS),
   };
 

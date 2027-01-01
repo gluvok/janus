@@ -1,6 +1,6 @@
 "use client";
 
-import { useForm } from "react-hook-form";
+import { useForm, useFormState } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { http } from "@/lib/http";
 import { reportFormServerError } from "@/components/forms";
@@ -52,12 +52,22 @@ function EditUserForm({
     },
   });
 
+  const { dirtyFields } = useFormState({ control: form.control });
+
   const onSubmit = async (values: UpdateUserInput) => {
+    // The row may be hours old: sending an unedited field would undo another admin's change to it.
+    const changes: UpdateUserInput = {
+      id: user.id,
+      name: dirtyFields.name ? values.name : undefined,
+      role: dirtyFields.role ? values.role : undefined,
+      username: dirtyFields.username ? values.username : undefined,
+      password: dirtyFields.password ? values.password : undefined,
+    };
     try {
-      await saveUser(http.patch<{ data: User }>("/api/users", values), {
+      await saveUser(http.patch<{ data: User }>("/api/users", changes), {
         upsert: userOptions.upsert,
         title: "User Updated",
-        description: `Updated account “${values.username}”.`,
+        describe: (saved) => `Updated account “${saved.username}”.`,
       });
       onClose();
       onSuccess();

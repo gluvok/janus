@@ -6,7 +6,7 @@ export type SystemDialog = (typeof SYSTEM_DIALOGS)[number];
 
 const SYSTEM_DIALOG_SET = new Set<string>(SYSTEM_DIALOGS);
 
-function isSystemDialog(url: string): url is SystemDialog {
+export function isSystemDialog(url: string): url is SystemDialog {
   return SYSTEM_DIALOG_SET.has(url);
 }
 

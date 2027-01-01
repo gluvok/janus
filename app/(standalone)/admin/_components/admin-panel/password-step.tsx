@@ -3,7 +3,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { SquareUnlock02Icon } from "@hugeicons/core-free-icons";
-import { FormField, FormRootError, reportFormServerError, SubmitButton } from "@/components/forms";
+import { FormField, FormNotice, reportFormServerError, SubmitButton } from "@/components/forms";
 import { PasswordInput } from "@/components/ui/password-input";
 import { adminPasswordSchema } from "@/lib/schemas/onboarding";
 import { adminPost } from "./admin-api";
@@ -26,19 +26,18 @@ export function PasswordStep({ onUnlock }: { onUnlock: (password: string) => voi
     } catch (err: unknown) {
       reportFormServerError(setError, err, {
         title: "Access Denied",
-        fallback: "Wrong password. Check it and try again.",
+        fallback: "Couldn’t check the password. Try again in a moment.",
       });
     }
   };
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-      <FormRootError control={control} />
+      <FormNotice control={control} />
       <FormField control={control} name="password" label="Password">
         {(field) => (
           <PasswordInput
             {...field}
-            placeholder="••••••••"
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}

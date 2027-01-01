@@ -83,6 +83,7 @@ test.each(["", "?all=true"])("a session list%s only reads the caller's factory",
     searchColumns: ["name"],
     allowedSortColumns: ["id"],
     defaultSort: { col: "id", ascending: false },
+    allowAll: true,
   });
 
   expect(response.status).toBe(200);

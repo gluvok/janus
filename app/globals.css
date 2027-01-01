@@ -19,6 +19,8 @@
   --color-sidebar: var(--sidebar);
   --color-ring: var(--ring);
   --color-input: var(--input);
+  /* Fills made from bg-input stay as light as the dividers; only edges use the darker --input. */
+  --background-color-input: var(--border);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
   --color-success: var(--success);
@@ -41,8 +43,8 @@
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
-  --text-2xs: 0.625rem;
-  --text-2xs--line-height: calc(1 / 0.625);
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: calc(1 / 0.6875);
   --text-3xs: 0.5625rem;
   --text-3xs--line-height: calc(1 / 0.5625);
 }
@@ -92,7 +94,8 @@
   --terracotta: #9c4a2d;
   --slate: #3d5c7a;
   --border: #d0d5cc;
-  --input: #d0d5cc;
+  /* At least 3:1 on the page, cards and dialogs: it marks where a control is. */
+  --input: #7f877a;
   --ring: #46663c;
   --chart-2: #54704a;
   --radius: 0.625rem;

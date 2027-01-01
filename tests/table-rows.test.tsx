@@ -37,7 +37,7 @@ test("the scroll hint fades in only while columns are out of view, and can't be 
       data: [{ id: 1 }],
       columns: [{ id: "actions", header: "Actions", cell: () => "row" }],
     });
-    return <DataTableGrid table={table} isRefreshing={false} emptyMessage="" />;
+    return <DataTableGrid table={table} label="Rows" isRefreshing={false} emptyMessage="" />;
   }
   render(<Grid />);
   // It stays in the page while hidden, so that it can fade out.

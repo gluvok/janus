@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { FormField, FormRequiredNotice, reportFormServerError } from "@/components/forms";
+import { FormField, FormNotice, reportFormServerError } from "@/components/forms";
 import { Callout } from "@/components/dialogs/callout";
 import { FormDialogRoot, useReportDirty } from "@/components/dialogs/form-dialog-root";
 import { IconDialogHeader } from "@/components/dialogs/icon-dialog-title";
@@ -113,7 +113,7 @@ function CorrectPlateForm({
         </Callout>
       ) : null}
 
-      <FormRequiredNotice />
+      <FormNotice control={control} />
       <FormField control={control} name="vehicle_number" label="New Vehicle Number">
         {(field) => (
           <Input

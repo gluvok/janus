@@ -5,10 +5,10 @@ import type { ColumnHelper, Row, RowData, Table } from "@tanstack/react-table";
 import type { DataTableFeatures } from "../features";
 import {
   FullRowActions,
-  RecordRowActions,
+  RowActionsMenu,
   RowDetailsButton,
   type FullRowActionsProps,
-  type RecordRowActionsProps,
+  type RowActionsMenuProps,
   type RowDetailsButtonProps,
 } from "../row-actions";
 
@@ -49,29 +49,16 @@ function actionsColumn<TData extends RowData>(
   });
 }
 
-/** Details, copy, and the record actions (download, changes, edit, void) for entries and weighments. */
-export function createRecordRowActionsColumn<TData extends RowData>(
+/** Details, then a menu of copy and the row's own actions. */
+export function createRowActionsColumn<TData extends RowData>(
   columnHelper: ColumnHelper<DataTableFeatures, TData>,
-  // The download and the void note come from the row's details.
-  getActionProps: GetActionProps<
-    TData,
-    Omit<
-      RecordRowActionsProps,
-      "detailsTitle" | "onDownloadPdf" | "isDownloadingPdf" | "disableDownloadPdf"
-    >
-  >,
+  getActionProps: GetActionProps<TData, Omit<RowActionsMenuProps, "title">>,
 ) {
   return actionsColumn(columnHelper, (context) => {
-    const { details, ...recordProps } = getActionProps(context);
+    const { details, ...menuProps } = getActionProps(context);
     return (
       <ActionsCell details={details}>
-        <RecordRowActions
-          {...recordProps}
-          detailsTitle={details.title}
-          onDownloadPdf={details.onDownload}
-          isDownloadingPdf={details.isDownloading}
-          disableDownloadPdf={details.downloadUnavailable}
-        />
+        <RowActionsMenu {...menuProps} title={details.title} />
       </ActionsCell>
     );
   });

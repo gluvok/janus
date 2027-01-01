@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
+import { useState } from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { addDays, format } from "date-fns";
 import { beforeEach, expect, test, vi } from "vitest";
-import { LettersStep } from "@/app/(standalone)/admin/_components/letters/letters-step";
+import {
+  LettersStep,
+  type LetterKind,
+} from "@/app/(standalone)/admin/_components/letters/letters-step";
 import { ExperienceLetterView } from "@/app/(standalone)/admin/_components/letters/pdf/experience-letter-view";
 import { HikeLetterView } from "@/app/(standalone)/admin/_components/letters/pdf/hike-letter-view";
 import { OfferLetterView } from "@/app/(standalone)/admin/_components/letters/pdf/offer-letter-view";
@@ -83,7 +87,18 @@ const field = (label: RegExp) => {
 const type = (label: RegExp, value: string) =>
   fireEvent.change(field(label), { target: { value } });
 
-const onViewChange = vi.fn();
+/** The letters, with the editing state the admin shell keeps for them. */
+function Letters({ kind }: { kind: LetterKind }) {
+  const [isEditing, setIsEditing] = useState(false);
+  return (
+    <LettersStep
+      kind={kind}
+      isEditing={isEditing}
+      onEditingChange={setIsEditing}
+      onViewChange={() => {}}
+    />
+  );
+}
 
 beforeEach(() => {
   localStorage.clear();
@@ -92,7 +107,7 @@ beforeEach(() => {
 });
 
 test("company details are asked for once, then kept in the browser", async () => {
-  render(<LettersStep kind="offer" onViewChange={onViewChange} />);
+  render(<Letters kind="offer" />);
   expect(screen.queryByRole("button", { name: "Download Offer Letter" })).toBeNull();
 
   type(/^Registered Name/, letterhead.company_name);
@@ -110,7 +125,7 @@ test("company details are asked for once, then kept in the browser", async () =>
 
 test("editing the company details keeps a half-filled letter", async () => {
   useLetterheadStore.setState({ letterhead });
-  render(<LettersStep kind="offer" onViewChange={onViewChange} />);
+  render(<Letters kind="offer" />);
   type(/^Yearly CTC/, "1200000");
 
   fireEvent.click(screen.getByRole("button", { name: "Edit Details" }));
@@ -123,17 +138,17 @@ test("editing the company details keeps a half-filled letter", async () => {
 
 test("looking at another letter keeps this one", () => {
   useLetterheadStore.setState({ letterhead });
-  const { rerender } = render(<LettersStep kind="offer" onViewChange={onViewChange} />);
+  const { rerender } = render(<Letters kind="offer" />);
   type(/^Yearly CTC/, "1200000");
-  rerender(<LettersStep kind="hike" onViewChange={onViewChange} />);
+  rerender(<Letters kind="hike" />);
   expect(field(/^New Yearly CTC/).value).toBe("");
-  rerender(<LettersStep kind="offer" onViewChange={onViewChange} />);
+  rerender(<Letters kind="offer" />);
   expect(field(/^Yearly CTC/).value).toBe("1200000");
 });
 
 test("fixing HRA clears the error shown under basic pay", async () => {
   useLetterheadStore.setState({ letterhead });
-  render(<LettersStep kind="offer" onViewChange={onViewChange} />);
+  render(<Letters kind="offer" />);
   type(/^Yearly CTC/, "1200000");
   fireEvent.click(screen.getByRole("button", { name: "Old Regime" }));
   type(/^HRA/, "95");
@@ -151,7 +166,7 @@ test("saved details that no longer fit are dropped", () => {
 
 test("a bad old-regime number doesn't block a new-regime offer", async () => {
   useLetterheadStore.setState({ letterhead });
-  render(<LettersStep kind="offer" onViewChange={onViewChange} />);
+  render(<Letters kind="offer" />);
   type(/^Name/, offer.candidate_name);
   type(/^Job Title/, offer.designation);
   type(/^Work Location/, offer.work_location);

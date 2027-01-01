@@ -59,7 +59,9 @@ const ROW = "grid grid-cols-[2rem_1fr_4.5rem_8rem_9rem] gap-3 px-4 py-2 leading-
 /** `firstRow` is the number of the first row, as the numbering runs on across pages. */
 function QuoteItems({ items, firstRow }: { items: QuoteItem[]; firstRow: number }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-paper-edge">
+    // shrink-0, or a table too tall for its page would clip its last rows instead of overflowing it,
+    // which is what generateReceiptPdf refuses.
+    <div className="shrink-0 overflow-hidden rounded-lg border border-paper-edge">
       <div className={`${ROW} bg-paper-green font-heading font-semibold text-white`}>
         <span>#</span>
         <span>Description</span>

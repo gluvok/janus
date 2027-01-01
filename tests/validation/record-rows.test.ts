@@ -22,7 +22,6 @@ import {
   sampleManualEntry,
   sampleManualWeighment,
   sampleUser,
-  UNLINKED_ENTRY,
 } from "./fixtures.ts";
 
 const valid = (schema: z.ZodType, value: unknown) => schema.safeParse(value).success;
@@ -60,7 +59,7 @@ test("sample entry and weighment rows are valid; an unpaired entry without a pla
   expect(
     valid(automaticEntrySchema, {
       ...sampleAutomaticEntry,
-      ...UNLINKED_ENTRY,
+      weighment_id: null,
       vehicle_number: NO_PLATE_DETECTED,
     }),
   ).toBe(true);
@@ -73,7 +72,6 @@ test.each([
   ["id", automaticEntrySchema, sampleAutomaticEntry],
   ["center_id", automaticEntrySchema, sampleAutomaticEntry],
   ["weighment_id", automaticEntrySchema, sampleAutomaticEntry],
-  ["linked_entry_id", automaticEntrySchema, sampleAutomaticEntry],
   ["creator_id", manualEntrySchema, sampleManualEntry],
   ["id", automaticWeighmentSchema, sampleAutomaticWeighment],
   ["in_entry_id", automaticWeighmentSchema, sampleAutomaticWeighment],

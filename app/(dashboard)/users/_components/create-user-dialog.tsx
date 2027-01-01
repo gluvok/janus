@@ -49,7 +49,7 @@ function CreateUserForm({ onSuccess, onClose }: { onSuccess: () => void; onClose
       await saveUser(http.post<{ data: User }>("/api/users", values), {
         upsert: userOptions.upsert,
         title: "User Created",
-        description: `Created account “${values.username}”.`,
+        describe: (saved) => `Created account “${saved.username}”.`,
       });
       onClose();
       onSuccess();

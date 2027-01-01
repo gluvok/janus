@@ -15,16 +15,15 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-svh bg-background text-foreground font-[system-ui,sans-serif]">
         <title>Something Went Wrong | Mesto</title>
-        <main
-          role="alert"
-          className="flex min-h-svh flex-col items-center justify-center gap-3 px-4 text-center"
-        >
-          <h1 className="text-lg font-semibold tracking-tight text-balance">
-            Something Went Wrong
-          </h1>
-          <p className="max-w-sm text-sm text-pretty text-muted-foreground">
-            Mesto couldn’t load. Your data is safe. Try again, or reload the page if it continues.
-          </p>
+        <main className="flex min-h-svh flex-col items-center justify-center gap-3 px-4 text-center">
+          <div role="alert" className="flex flex-col items-center gap-3">
+            <h1 className="text-lg font-semibold tracking-tight text-balance">
+              Something Went Wrong
+            </h1>
+            <p className="max-w-sm text-sm text-pretty text-muted-foreground">
+              Mesto couldn’t load. Your data is safe. Try again, or reload the page if it continues.
+            </p>
+          </div>
           {digest ? (
             <p className="font-[ui-monospace,monospace] text-xs text-muted-foreground">
               Error ID: <span translate="no">{digest}</span>

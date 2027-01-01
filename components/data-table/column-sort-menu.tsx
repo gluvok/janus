@@ -28,15 +28,15 @@ export function ColumnSortMenu<TData extends RowData, TValue>({
   const hasMultipleSorts = sortCount > 1;
 
   return (
-    <DropdownMenuContent align="start" className="w-38">
+    <DropdownMenuContent align="start" className="w-48">
       <DropdownMenuGroup>
         <DropdownMenuItem onClick={() => column.toggleSorting(false, false)}>
           <HugeiconsIcon icon={ArrowUp01Icon} aria-hidden="true" />
-          <span>{hasMultipleSorts ? "Sort Only: Asc" : "Asc"}</span>
+          <span>{hasMultipleSorts ? "Sort Only: Ascending" : "Sort Ascending"}</span>
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => column.toggleSorting(true, false)}>
           <HugeiconsIcon icon={ArrowDown01Icon} aria-hidden="true" />
-          <span>{hasMultipleSorts ? "Sort Only: Desc" : "Desc"}</span>
+          <span>{hasMultipleSorts ? "Sort Only: Descending" : "Sort Descending"}</span>
         </DropdownMenuItem>
 
         {!isSorted && sortCount > 0 ? (
@@ -44,11 +44,11 @@ export function ColumnSortMenu<TData extends RowData, TValue>({
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => column.toggleSorting(false, true)}>
               <HugeiconsIcon icon={ArrowUp01Icon} aria-hidden="true" />
-              <span>Add to Sort (Asc)</span>
+              <span>Add to Sort: Ascending</span>
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => column.toggleSorting(true, true)}>
               <HugeiconsIcon icon={ArrowDown01Icon} aria-hidden="true" />
-              <span>Add to Sort (Desc)</span>
+              <span>Add to Sort: Descending</span>
             </DropdownMenuItem>
           </>
         ) : null}

@@ -22,6 +22,11 @@ export const voidSection: GuidebookSection = {
         instead.
       </li>
       <li>Voiding is permanent, and a reason is required.</li>
+      <li>
+        If a vehicle’s two manual readings weigh the same, the weighment and both entries are voided
+        automatically. No change is listed, because nobody made it. Automatic readings of the same
+        weight are left unpaired instead.
+      </li>
     </Steps>
   ),
 };

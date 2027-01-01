@@ -79,7 +79,7 @@ test("admins are told why they can't delete themselves, other admins or linked a
 test.each(["operator", "manager"] as const)(
   "a %s corrects an unedited automatic plate once",
   (role) => {
-    const entry = { type: "in", weighment_type: "inbound" } as const;
+    const entry = { type: "in", weighment: { type: "inbound" } } as const;
     expect(evaluateEntryPlateEdit(role, "automatic", { ...entry, ...unedited })).toEqual({
       allowed: true,
       policy: "once",
@@ -105,7 +105,7 @@ test("an admin corrects automatic plates any number of times", () => {
   expect(
     evaluateEntryPlateEdit("admin", "automatic", {
       type: "in",
-      weighment_type: "inbound",
+      weighment: { type: "inbound" },
       ...edited,
     }),
   ).toEqual({ allowed: true, policy: "multiple" });
@@ -126,7 +126,11 @@ test.each(ROLES)("a %s can't correct voided or manual records", (role) => {
   const manual = { allowed: false, reason: "permission" };
   expect(evaluateEntryPlateEdit(role, "automatic", { type: "void", ...unedited })).toEqual(voided);
   expect(
-    evaluateEntryPlateEdit(role, "automatic", { type: "in", weighment_type: "void", ...unedited }),
+    evaluateEntryPlateEdit(role, "automatic", {
+      type: "in",
+      weighment: { type: "void" },
+      ...unedited,
+    }),
   ).toEqual(voided);
   expect(evaluateWeighmentPlateEdit(role, "automatic", { type: "void", ...unedited })).toEqual(
     voided,

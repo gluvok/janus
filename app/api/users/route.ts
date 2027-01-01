@@ -10,16 +10,15 @@ import {
   createUserSchema,
   updateUserSchema,
   deleteUserSchema,
-  type UserRow,
 } from "@/lib/schemas/users";
 import { ALLOWED_SORT_COLUMNS, USER_ROW_SELECT_PROJECTION } from "@/app/api/users/_lib/projections";
 import { createUserAccount } from "@/app/api/users/_lib/create-user";
-import { updateUserAccount } from "@/app/api/users/_lib/update-user";
+import { updateStaffAccount } from "@/app/api/users/_lib/update-user";
 import { deleteUserAccounts } from "@/app/api/users/_lib/delete-users";
 
 export const GET = handleApiRoute(async (request: Request, context: ApiContext) => {
   const isOptions = new URL(request.url).searchParams.get("fields") === "options";
-  return executeEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], UserRow>({
+  return executeEntityQuery({
     request,
     factoryId: context.factory.id,
     table: isOptions ? "users" : "users_view",
@@ -30,6 +29,7 @@ export const GET = handleApiRoute(async (request: Request, context: ApiContext) 
     integerColumns: ["id"],
     enumColumns: [{ column: "role", values: USER_ROLES }],
     enumFilterColumns: [{ column: "role", values: USER_ROLES }],
+    allowAll: true,
   });
 }, tableReadLimiters.users);
 
@@ -59,7 +59,7 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
     throw new ServiceError("Edit your own account from the account dialog.", StatusCodes.FORBIDDEN);
   }
 
-  const updated = await updateUserAccount(input, context.factory.id, context.user.id);
+  const updated = await updateStaffAccount(input, context.factory.id);
 
   return NextResponse.json({
     data: updated,

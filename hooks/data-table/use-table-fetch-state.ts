@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { toast } from "@/components/ui/toast";
+import { useHeldError } from "@/hooks/use-held-error";
 import { getErrorMessage, isUnauthorized } from "@/lib/http";
 
 const FALLBACK_ERROR = "An unexpected error occurred.";
@@ -20,16 +21,13 @@ export function useTableFetchState(
   // place while the next page loads.
   const hasCurrentRows = query.data !== undefined && !query.isPlaceholderData;
 
-  // A query with no cached rows forgets its error as soon as a retry starts, so the message is
-  // held here until the retry settles.
-  const [heldError, setHeldError] = useState<{ paramsKey: string; message: string } | null>(null);
-  const retryingError =
-    heldError?.paramsKey === paramsKey && query.isFetching ? heldError.message : null;
-
-  const error =
-    query.isError && !hasCurrentRows ? getErrorMessage(query.error, FALLBACK_ERROR) : retryingError;
+  const { error, refetch } = useHeldError(
+    query,
+    paramsKey,
+    query.isError && !hasCurrentRows ? getErrorMessage(query.error, FALLBACK_ERROR) : null,
+  );
   // No rows to show yet. A later fetch keeps the current rows on screen: see `isRefreshing`.
-  const loading = query.isPending && retryingError === null;
+  const loading = query.isPending && error === null;
   const isRefreshing = query.isFetching && !loading;
 
   // Failures are counted per query. One that is already there when a page is opened was reported
@@ -48,13 +46,7 @@ export function useTableFetchState(
     }
   }, [paramsKey, failures, hasCurrentRows, queryError]);
 
-  const refresh = () => {
-    const next = error ? { paramsKey, message: error } : null;
-    setHeldError(next);
-    void query.refetch().finally(() => {
-      setHeldError((cur) => (cur === next ? null : cur));
-    });
-  };
+  const refresh = () => void refetch();
 
   return { loading, isRefreshing, error, refresh };
 }

@@ -65,7 +65,7 @@ test("createManualWeighmentSchema normalizes the plate and needs centers and dif
   ).toBe(true);
 });
 
-test("postAutomaticEntrySchema normalizes the plate; a missing plate is NO_PLATE_DETECTED", () => {
+test("postAutomaticEntrySchema normalizes the plate; one it can't use is NO_PLATE_DETECTED", () => {
   expect(
     postAutomaticEntrySchema.parse({ vehicle_number: " mh-12 ab 1028 ", weight: 25000 }),
   ).toEqual({ vehicle_number: "MH12AB1028", weight: 25000, images: [] });
@@ -73,6 +73,13 @@ test("postAutomaticEntrySchema normalizes the plate; a missing plate is NO_PLATE
     { vehicle_number: null, weight: 25000 },
     { weight: 25000 },
     { vehicle_number: undefined, weight: 25000 },
+    { vehicle_number: "", weight: 25000 },
+    { vehicle_number: "   ", weight: 25000 },
+    { vehicle_number: NO_PLATE_DETECTED, weight: 25000 },
+    // Camera misreads: an unknown state, a plate that is too short, a zero for an O.
+    { vehicle_number: "XX12AB1028", weight: 25000 },
+    { vehicle_number: "DL1A123", weight: 25000 },
+    { vehicle_number: "0D02AB1234", weight: 25000 },
   ]) {
     expect(postAutomaticEntrySchema.parse(body)).toEqual({
       vehicle_number: NO_PLATE_DETECTED,
@@ -80,22 +87,6 @@ test("postAutomaticEntrySchema normalizes the plate; a missing plate is NO_PLATE
       images: [],
     });
   }
-  expect(postAutomaticEntrySchema.safeParse({ vehicle_number: "", weight: 25000 }).success).toBe(
-    false,
-  );
-  expect(postAutomaticEntrySchema.safeParse({ vehicle_number: "   ", weight: 25000 }).success).toBe(
-    false,
-  );
-  expect(
-    postAutomaticEntrySchema.safeParse({ vehicle_number: NO_PLATE_DETECTED, weight: 25000 })
-      .success,
-  ).toBe(false);
-  expect(
-    postAutomaticEntrySchema.safeParse({ vehicle_number: "XX12AB1028", weight: 25000 }).success,
-  ).toBe(false);
-  expect(
-    postAutomaticEntrySchema.safeParse({ vehicle_number: "DL1A123", weight: 25000 }).success,
-  ).toBe(false);
   expect(
     postAutomaticEntrySchema.safeParse({ vehicle_number: null, weight: 25000, extra: 1 }).success,
   ).toBe(false);
@@ -109,6 +100,17 @@ test("postAutomaticEntrySchema normalizes the plate; a missing plate is NO_PLATE
   expect(
     postAutomaticEntrySchema.safeParse({ weight: 25000, images: ["entries/1.jpg"] }).success,
   ).toBe(false);
+});
+
+test("postAutomaticEntrySchema stores the weight as the database will, and refuses none at all", () => {
+  const weigh = (weight: number) => postAutomaticEntrySchema.safeParse({ weight }).data?.weight;
+  expect(weigh(1000.126)).toBe(1000.13);
+  expect(weigh(0.01)).toBe(0.01);
+  expect(weigh(MAX_WEIGHT)).toBe(MAX_WEIGHT);
+  // Load-cell noise on an idle scale rounds to 0.00, which the table refuses.
+  for (const weight of [0.004, 0, -5, MAX_WEIGHT + 0.01, Number.NaN, Number.MAX_VALUE]) {
+    expect(weigh(weight), String(weight)).toBeUndefined();
+  }
 });
 
 test("createManualEntrySchema normalizes the plate and needs a center and a weight in range", () => {

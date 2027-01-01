@@ -1,5 +1,6 @@
 "use client";
 
+import type * as React from "react";
 import { Button } from "@/components/ui/button";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
@@ -11,7 +12,7 @@ export function DataTableClearButton({
   className,
 }: {
   label: string;
-  onClick: () => void;
+  onClick: React.MouseEventHandler<HTMLButtonElement>;
   className?: string;
 }) {
   return (

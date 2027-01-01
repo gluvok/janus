@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { setUnauthorizedHandler } from "@/lib/http";
 import type { SessionData } from "@/lib/auth";
 import { setSession } from "@/stores/session";
+import { useUserStore } from "@/stores/use-user-store";
 import { useDataTableStore } from "@/stores/data-table";
 import { useModeStore } from "@/stores/use-mode-store";
 import { useDashboardRangeStore } from "@/stores/use-dashboard-range-store";
@@ -48,6 +49,8 @@ export function BootingScreen({ initialSession, sidebarOpen, children }: Booting
     setUnauthorizedHandler(() => {
       const { pathname: path, search } = window.location;
       if (path.startsWith("/login")) return;
+      // Requests that fail together are reported once: the first clears the user, below.
+      if (!useUserStore.getState().user) return;
 
       toast.add({
         type: "error",

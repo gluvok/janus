@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { DatePickerWithRange } from "../date-range-picker/date-range-picker";
 import { DataTableClearButton } from "../clear-button";
 import { columnDisplay } from "../features";
+import { focusInTable } from "../focus";
 import { DataTableFacetedFilter } from "./faceted-filter";
 import type { DataTableFilterConfig } from "./toolbar";
 
@@ -66,6 +67,7 @@ export function DataTableFilterRow<TData extends RowData>({
       stays hidden, so a saved choice never flashes as "All ..." and nothing below shifts.
       The table's own spinner is the only one on screen meanwhile. */}
       <div
+        data-table-filters=""
         inert={filtersLoading}
         className={cn("flex flex-wrap items-center gap-2", filtersLoading && "invisible")}
       >
@@ -84,7 +86,13 @@ export function DataTableFilterRow<TData extends RowData>({
         </div>
 
         {hasActiveFilters ? (
-          <DataTableClearButton label="Clear Filters" onClick={resetAllFilters} />
+          <DataTableClearButton
+            label="Clear Filters"
+            onClick={(event) => {
+              focusInTable(event.currentTarget, "filters");
+              resetAllFilters();
+            }}
+          />
         ) : null}
 
         {hasMultipleSorts ? (

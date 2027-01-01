@@ -1,4 +1,3 @@
-import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import argon2 from "argon2";
@@ -20,6 +19,7 @@ import {
   createFactorySchema,
   type CreatedFactory,
 } from "@/lib/schemas/onboarding";
+import { randomPassword } from "../_lib/random-password";
 
 /** The unique constraint on users.username, named by Postgres in a duplicate-key error. */
 const USERNAME_CONSTRAINT = "users_username_key";
@@ -50,10 +50,9 @@ export const GET = handleAdminApiRoute(async () => {
  */
 export const POST = handleAdminApiRoute(async (request: Request) => {
   const { name, email, centers: centerCount } = await parseJson(request, createFactorySchema);
-  // A random password, shown once: one derived from the factory name could be guessed.
   const admin = {
     username: adminUsername(name),
-    password: crypto.randomBytes(12).toString("base64url"),
+    password: randomPassword(),
   };
 
   // The factory's own systems send this key to /api/v1.

@@ -33,6 +33,21 @@ export async function parseJson<T extends z.ZodType>(
   return parseInput(schema, await parseJsonBody(request));
 }
 
+/** A query string as one value per name: a repeated parameter is the caller's mistake. */
+export function singleValuedParams(searchParams: URLSearchParams): Record<string, string> {
+  const params: Record<string, string> = {};
+  for (const [name, value] of searchParams) {
+    if (Object.hasOwn(params, name)) {
+      throw new ServiceError(
+        `${name} was sent more than once: send it once, as a comma-separated list where it takes several values.`,
+        StatusCodes.BAD_REQUEST,
+      );
+    }
+    params[name] = value;
+  }
+  return params;
+}
+
 /** Reads a multipart body; a request that isn't multipart is the caller's error (400). */
 export async function parseFormData(request: Request): Promise<FormData> {
   const formData = await request.formData().catch(() => null);

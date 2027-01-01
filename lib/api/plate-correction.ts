@@ -5,6 +5,7 @@ import * as z from "zod";
 import { CONCURRENT_CHANGE_RULE, recordNotFoundRule, rpcError, ServiceError } from "./errors";
 import { parseJson } from "./request";
 import type { ApiContext } from "./route-handlers";
+import { parseRpcResult, plateCorrectionResultSchema } from "./rpc-results";
 import { canCorrectPlate } from "@/lib/rbac";
 import { schedulePlateCorrectionEmail } from "@/lib/email/notifications";
 import { supabase } from "@/lib/supabase";
@@ -55,7 +56,6 @@ export async function handleAutomaticPlateCorrection(
     rpcError(
       error,
       [
-        ["Forbidden", "Forbidden", StatusCodes.FORBIDDEN],
         recordNotFoundRule(config.entityLabel),
         ["Cannot correct plate on a voided", config.voidedClientMessage, StatusCodes.CONFLICT],
         ["Plate is unchanged", "The record already has this vehicle number.", StatusCodes.CONFLICT],
@@ -75,14 +75,7 @@ export async function handleAutomaticPlateCorrection(
     );
   }
 
-  const weighmentIds =
-    target === "entries" &&
-    data &&
-    typeof data === "object" &&
-    "weighment_ids" in data &&
-    Array.isArray(data.weighment_ids)
-      ? data.weighment_ids
-      : [];
+  const result = parseRpcResult(plateCorrectionResultSchema, data, `[${config.logTag}] RPC`);
   schedulePlateCorrectionEmail({
     factory: context.factory,
     target,
@@ -90,11 +83,11 @@ export async function handleAutomaticPlateCorrection(
     newPlate: vehicle_number,
     reason,
     actor: context.user,
-    weighmentIds,
+    weighmentIds: result.weighment_ids,
   });
 
   return NextResponse.json({
-    data,
+    data: result,
     message: "Vehicle number updated successfully.",
   });
 }

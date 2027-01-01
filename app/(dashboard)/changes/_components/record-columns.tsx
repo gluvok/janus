@@ -94,11 +94,9 @@ export function plateColumn(id: "old_vehicle_number" | "new_vehicle_number") {
     ...columnLabel(id),
     cell: ({ row }) =>
       row.original[id] === null ? (
-        <span
-          className="font-mono text-xs text-muted-foreground"
-          title="Not changed: voids and splits keep the plate"
-        >
+        <span className="font-mono text-xs text-muted-foreground">
           <PlateText plate={row.original.vehicle_number} />
+          <span className="sr-only"> (unchanged)</span>
         </span>
       ) : (
         <span

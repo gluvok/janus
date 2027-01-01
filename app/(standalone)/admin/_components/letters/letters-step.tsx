@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, useState } from "react";
+import { Activity } from "react";
 import { Button } from "@/components/ui/button";
 import type { Letterhead } from "@/lib/schemas/letters";
 import { useLetterheadStore } from "@/stores/use-letterhead-store";
@@ -22,21 +22,21 @@ export type LetterKind = (typeof LETTERS)[number]["kind"];
 /** The form of the chosen letter, or none while the panel shows something else. */
 export function LettersStep({
   kind,
-  onViewChange,
+  isEditing,
   onEditingChange,
+  onViewChange,
 }: {
   kind: LetterKind | null;
+  /** Whether the company details editor is open. */
+  isEditing: boolean;
+  onEditingChange: (isEditing: boolean) => void;
   /** Called when the company details take the letter's place, or the other way round. */
   onViewChange: () => void;
-  /** Optional listener notified when the company details editor opens or closes. */
-  onEditingChange?: (isEditing: boolean) => void;
 }) {
   const { letterhead, setLetterhead } = useLetterheadStore();
-  const [isEditing, setIsEditing] = useState(false);
 
   const editDetails = (next: boolean) => {
-    setIsEditing(next);
-    onEditingChange?.(next);
+    onEditingChange(next);
     onViewChange();
   };
   const save = (saved: Letterhead) => {

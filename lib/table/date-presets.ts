@@ -82,6 +82,11 @@ export function isPresetSelected(
   return isSameDay(current.from, p.from) && isSameDay(current.to ?? current.from, p.to);
 }
 
+/** The dates a named preset covers as of `now`. None for picked days or a preset since removed. */
+export function presetRange(label: string | null | undefined, now: Date) {
+  return PRESETS.find((preset) => preset.label === label)?.getValue(now);
+}
+
 /** The preset a range matches, if any, so the trigger can name it. */
 export function findPreset(
   current: DateRange | undefined,

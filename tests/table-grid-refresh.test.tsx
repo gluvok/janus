@@ -19,7 +19,9 @@ function GridFixture({ isRefreshing }: { isRefreshing: boolean }) {
     data: DATA,
     columns: COLUMNS,
   });
-  return <DataTableGrid table={table} isRefreshing={isRefreshing} emptyMessage="Empty" />;
+  return (
+    <DataTableGrid table={table} label="Rows" isRefreshing={isRefreshing} emptyMessage="Empty" />
+  );
 }
 
 test("refreshing pulses tbody only while keeping thead unaffected", () => {

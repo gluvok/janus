@@ -7,6 +7,7 @@ import {
   createIdColumn,
   createNameColumn,
   createMenuActionsColumn,
+  tableMetaOf,
   type DataTableFeatures,
   type RowDetailsButtonProps,
 } from "@/components/data-table";
@@ -15,6 +16,7 @@ import { CenterDetails } from "./center-details";
 
 export interface CentersTableMeta {
   onEditCenter?: (center: Center) => void;
+  onRegenerateKey?: (center: Center) => void;
 }
 
 const columnHelper = createColumnHelper<DataTableFeatures, Center>();
@@ -36,14 +38,15 @@ export const columns = columnHelper.columns([
   createTimestampColumn(columnHelper, "updated_at"),
   createMenuActionsColumn(columnHelper, ({ row, table }) => {
     const center = row.original;
-    const onEditCenter = (table.options.meta as CentersTableMeta).onEditCenter;
+    const { onEditCenter, onRegenerateKey } = tableMetaOf<CentersTableMeta>(table);
 
     return {
       details: centerDetailsProps(center),
       copyText: center.name,
-      copyLabel: "Copy Center Name",
+      copyLabel: "Center Name",
       onEdit: onEditCenter ? () => onEditCenter(center) : undefined,
       editLabel: "Edit Center",
+      onRegenerateKey: onRegenerateKey ? () => onRegenerateKey(center) : undefined,
     };
   }),
 ]);

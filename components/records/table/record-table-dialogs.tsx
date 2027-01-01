@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { InformationCircleIcon } from "@hugeicons/core-free-icons";
 import { UnavailableActionDialog } from "@/components/dialogs/unavailable-action-dialog";
-import { DialogBoundary } from "@/components/app-shell/dialog-boundary";
+import { LazyDialog } from "@/components/app-shell/lazy-dialog";
 import type { OperationalMode } from "@/lib/rbac";
 import { RECORD_KIND_META, recordLabel } from "@/lib/record-kind";
 import type { RecordBase } from "./types";
@@ -39,41 +39,27 @@ export function RecordTableDialogs<TRecord extends RecordBase>({
 
   return (
     <>
-      {photos.value && (
-        <DialogBoundary open={photos.open} onOpenChange={photos.setOpen}>
-          <PhotosDialog
-            {...photos.value}
-            open={photos.open}
-            onOpenChange={photos.setOpen}
-            kind={kind}
-          />
-        </DialogBoundary>
-      )}
+      <LazyDialog dialog={photos}>
+        {(dialogProps, payload) => <PhotosDialog {...payload} {...dialogProps} kind={kind} />}
+      </LazyDialog>
 
-      {voidRecord.value ? (
-        <DialogBoundary open={voidRecord.open} onOpenChange={voidRecord.setOpen}>
+      <LazyDialog dialog={voidRecord}>
+        {(dialogProps, record) => (
           <VoidRecordDialog
-            open={voidRecord.open}
-            onOpenChange={voidRecord.setOpen}
-            recordLabel={recordLabel(kind, voidRecord.value.id)}
-            description={voidDescription(voidRecord.value)}
+            {...dialogProps}
+            recordLabel={recordLabel(kind, record.id)}
+            description={voidDescription(record)}
             endpoint={`/api/${RECORD_KIND_META[kind].path}/${mode}/void`}
-            recordId={voidRecord.value.id}
-            successDescription={voidSuccessDescription(voidRecord.value)}
+            recordId={record.id}
+            successDescription={voidSuccessDescription(record)}
             onSuccess={onChanged}
           />
-        </DialogBoundary>
-      ) : null}
+        )}
+      </LazyDialog>
 
-      {changes.value && (
-        <DialogBoundary open={changes.open} onOpenChange={changes.setOpen}>
-          <ChangesDialog
-            open={changes.open}
-            record={changes.value}
-            onClose={() => changes.setOpen(false)}
-          />
-        </DialogBoundary>
-      )}
+      <LazyDialog dialog={changes}>
+        {(dialogProps, record) => <ChangesDialog {...dialogProps} record={record} />}
+      </LazyDialog>
 
       {unavailable.value && (
         <UnavailableActionDialog

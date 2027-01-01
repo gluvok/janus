@@ -1,10 +1,6 @@
 import * as z from "zod";
 import { userReference, userRoleEnum, type UserReference } from "../users.ts";
-import {
-  automaticWeighmentSchema,
-  manualWeighmentSchema,
-  weighmentTypeSchema,
-} from "../weighments/schemas.ts";
+import { automaticWeighmentSchema, manualWeighmentSchema } from "../weighments/schemas.ts";
 import { recordChangeSchema } from "../changes/record-change.ts";
 import { MAX_WEIGHT } from "../../validation/weights.ts";
 
@@ -23,9 +19,6 @@ const baseEntryFields = {
   weight: z.number().positive().max(MAX_WEIGHT),
   type: entryTypeSchema,
   weighment_id: z.int32().positive().nullable(),
-  weighment_type: weighmentTypeSchema.nullable(),
-  linked_entry_id: z.int32().positive().nullable(),
-  linked_entry_vehicle_number: z.string().nullable(),
   images: z.array(z.string()),
   changes: z.array(recordChangeSchema),
   created_at: z.string(),

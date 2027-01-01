@@ -14,15 +14,31 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
 export const isUnauthorized = (error: unknown): boolean =>
   axios.isAxiosError(error) && error.response?.status === 401;
 
-/** Prefers the API's `{ error }` text, which is written for users, over Axios' generic message. */
-export function getErrorMessage(err: unknown, fallback: string): string {
-  if (axios.isAxiosError(err)) {
-    return err.response?.data?.error || err.message || fallback;
-  }
-  if (err instanceof Error) {
-    return err.message || fallback;
-  }
-  return fallback;
+/** A failure whose message is written for users. Any other error's own text is never shown. */
+export class UserFacingError extends Error {}
+
+/** Whether a request was refused because of what is already recorded. */
+export const isConflict = (error: unknown): boolean =>
+  axios.isAxiosError(error) && error.response?.status === 409;
+
+/** Whether a request got no answer at all. The server may still have done what it asked. */
+export const isReplyLost = (error: unknown): boolean =>
+  axios.isAxiosError(error) && !error.response;
+
+/**
+ * The API's `{ error }` text or a `UserFacingError`'s message, both written for users, and
+ * otherwise the caller's own words. `noReply` is for a request that can't simply be sent again.
+ */
+export function getErrorMessage(
+  err: unknown,
+  fallback: string,
+  noReply = "Couldn’t reach the server. Check your connection and try again.",
+): string {
+  if (err instanceof UserFacingError) return err.message;
+  if (isReplyLost(err)) return noReply;
+  if (!axios.isAxiosError<{ error?: unknown } | null>(err)) return fallback;
+  const message = err.response?.data?.error;
+  return typeof message === "string" && message ? message : fallback;
 }
 
 /**

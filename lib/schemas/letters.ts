@@ -104,7 +104,8 @@ export type SalaryFormValues = Omit<z.infer<typeof oldRegimeSalarySchema>, "regi
   regime: Salary["regime"];
 };
 
-// The multi-line limits below are the longest that fit their page with every other field full.
+// The multi-line limits below fit their page with every other field full of ordinary text. Capitals
+// are wider and can run past it; generateReceiptPdf then asks for shorter text.
 
 export const offerLetterSchema = z
   .strictObject({

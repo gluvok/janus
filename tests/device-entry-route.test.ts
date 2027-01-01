@@ -29,9 +29,9 @@ const { POST } = await import("../app/api/entries/automatic/route.ts");
 
 const KEY = "01936f8e-7b2a-7c3d-8e4f-5a6b7c8d9e0f";
 
-function postEntry(headers: Record<string, string>) {
+function postEntry(headers: Record<string, string>, plate = "OD02AB1234") {
   const body = new FormData();
-  body.set("vehicle_number", "OD02AB1234");
+  body.set("vehicle_number", plate);
   body.set("weight", "18450");
   const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]);
   body.append("images", new File([jpeg], "in.jpg", { type: "image/jpeg" }));
@@ -134,4 +134,74 @@ test("a reading without an Idempotency-Key is refused before anything is stored"
   expect(res.status).toBe(400);
   expect(send).not.toHaveBeenCalled();
   expect(supabase.rpc).not.toHaveBeenCalled();
+});
+
+test("the replay check is already on its way while the upload is being read", async () => {
+  answer(true);
+  const order: string[] = [];
+  const resolved = vi.mocked(supabase.rpc).getMockImplementation()!;
+  // Like supabase-js, a call sends nothing until it is awaited or given a then().
+  vi.mocked(supabase.rpc).mockImplementation(
+    (fn, args) =>
+      ({
+        // oxlint-disable-next-line unicorn/no-thenable -- a lazy thenable is what is being imitated
+        then: (...handlers: Parameters<Promise<unknown>["then"]>) => {
+          order.push(fn);
+          return Promise.resolve(resolved(fn, args)).then(...handlers);
+        },
+      }) as never,
+  );
+  const formData = vi.spyOn(Request.prototype, "formData").mockImplementationOnce(function (
+    this: Request,
+  ) {
+    order.push("read upload");
+    return new Response(this.body, { headers: this.headers }).formData();
+  });
+
+  expect((await postEntry({ "idempotency-key": KEY })).status).toBe(201);
+
+  formData.mockRestore();
+  expect(order).toEqual(["automatic_entry_replay", "read upload", "create_automatic_entry"]);
+});
+
+test("a misread plate is saved as no plate, with what the camera read in the log", async () => {
+  answer(true);
+  const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+  const res = await postEntry({ "idempotency-key": KEY }, `0D02AB1234\n${"x".repeat(200)}`);
+
+  expect(res.status).toBe(201);
+  expect(supabase.rpc).toHaveBeenCalledWith(
+    "create_automatic_entry",
+    expect.objectContaining({ p_vehicle_number: "NO_PLATE_DETECTED", p_weight: 18450 }),
+  );
+  expect(warned).toHaveBeenCalledTimes(1);
+  const line = String(warned.mock.calls[0][0]);
+  expect(line).toContain("center 3");
+  expect(line).toContain("0D02AB1234");
+  // One short line, whatever was sent.
+  expect(line).not.toContain("\n");
+  expect(line.length).toBeLessThan(150);
+});
+
+test("a blank plate is saved as no plate without a log line", async () => {
+  answer(true);
+  const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+  warned.mockClear();
+
+  expect((await postEntry({ "idempotency-key": KEY }, "  ")).status).toBe(201);
+  expect(supabase.rpc).toHaveBeenCalledWith(
+    "create_automatic_entry",
+    expect.objectContaining({ p_vehicle_number: "NO_PLATE_DETECTED" }),
+  );
+  expect(warned).not.toHaveBeenCalled();
+});
+
+test("an empty answer from the database is a 500 that keeps the photos", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.mocked(supabase.rpc).mockResolvedValue({ data: null, error: null } as never);
+
+  expect((await postEntry({ "idempotency-key": KEY })).status).toBe(500);
+  expect(uploads()).toHaveLength(1);
+  expect(deletes()).toHaveLength(0);
 });

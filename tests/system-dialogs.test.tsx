@@ -2,15 +2,20 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { AppSidebar } from "@/components/layout/app-sidebar";
+import { CommandMenu } from "@/components/layout/command-menu";
 import { AccountDialog } from "@/components/layout/dialogs/account/account-dialog";
 import { SettingsDialog } from "@/components/layout/dialogs/settings/settings-dialog";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { http } from "@/lib/http";
+import { queryKeys } from "@/lib/query-keys";
 import { openSystemDialog, useShellDialogStore } from "@/stores/use-shell-dialog-store";
-import { renderWithClient } from "./helpers/query-client.tsx";
+import { newQueryClient, renderWithClient } from "./helpers/query-client.tsx";
 import { sampleFactory, sampleUser } from "./validation/fixtures.ts";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({ push: vi.fn() }),
+}));
 
 const MESSAGE = "The tare weight on weighment 37 is wrong.";
 // Each dialog's code is loaded the first time it opens.
@@ -25,7 +30,11 @@ beforeEach(() => {
     addEventListener: () => {},
     removeEventListener: () => {},
   })) as unknown as typeof window.matchMedia;
-  useShellDialogStore.setState({ systemDialog: null });
+  useShellDialogStore.setState({
+    systemDialog: null,
+    openedSystemDialogs: {},
+    commandOpen: false,
+  });
   const pending = new Promise((resolve) => {
     finishSave = () => resolve({ data: { data: sampleFactory } });
   });
@@ -60,7 +69,7 @@ test("a finished save closes its own dialog", async () => {
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 }, 20_000);
 
-// The command menu opens a System dialog over the one on screen, even while that one saves.
+// The System dialogs share one slot, so another can take it while the one on screen saves.
 test("a finished save leaves the dialog opened since on screen", async () => {
   await sendSupportRequest();
   act(() => openSystemDialog("#settings"));
@@ -120,4 +129,149 @@ test("the API key can't be regenerated while the settings save would close its d
 
   await act(async () => finishSave());
   expect(regenerate).toHaveProperty("disabled", false);
+});
+
+test("an admin can change how long a reading waits for its pair", async () => {
+  renderWithClient(<SettingsDialog open onOpenChange={() => {}} />);
+  const wait = await screen.findByLabelText(/^Pairing Wait/);
+  expect(wait).toHaveProperty("value", "24");
+
+  fireEvent.change(wait, { target: { value: "48" } });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save Changes" })));
+
+  await waitFor(() =>
+    expect(http.patch).toHaveBeenCalledWith(
+      "/api/factories",
+      expect.objectContaining({ pairing_wait_hours: 48 }),
+    ),
+  );
+});
+
+test("a settings error takes the place of its field's hint, so the dialog doesn't move", async () => {
+  renderWithClient(<SettingsDialog open onOpenChange={() => {}} />);
+  const hint = "Older unpaired readings start a new visit.";
+  const wait = await screen.findByLabelText(/^Pairing Wait/);
+  expect(screen.queryByText(hint)).not.toBeNull();
+
+  fireEvent.change(wait, { target: { value: "500" } });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save Changes" })));
+
+  await screen.findByText("Enter whole hours, from 1 to 168.");
+  expect(screen.queryByText(hint)).toBeNull();
+  expect(http.patch).not.toHaveBeenCalled();
+});
+
+// Measured in Chromium: from sm up these two fields share a row, 226px each.
+test("the name and email errors in Settings fit the one line their hints had", async () => {
+  renderWithClient(<SettingsDialog open onOpenChange={() => {}} />);
+  fireEvent.change(await screen.findByLabelText(/^Factory Name/), { target: { value: "" } });
+  fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "alerts@" } });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save Changes" })));
+
+  const errors = await screen.findAllByRole("alert");
+  expect(errors).toHaveLength(2);
+  for (const { textContent } of errors) expect(textContent.length).toBeLessThanOrEqual(36);
+});
+
+const pressMenuShortcut = () =>
+  act(() => {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true }));
+  });
+
+// Its System items would replace the dialog on screen without asking about unsaved edits.
+test("the command menu doesn't open over a dialog, and opens again once it is closed", async () => {
+  renderWithClient(
+    <SidebarProvider>
+      <AppSidebar />
+      <CommandMenu />
+    </SidebarProvider>,
+  );
+  act(() => openSystemDialog("#settings"));
+  const name = await screen.findByLabelText(/^Factory Name/, {}, LOADING);
+  fireEvent.change(name, { target: { value: "New name" } });
+
+  pressMenuShortcut();
+  expect(useShellDialogStore.getState().commandOpen).toBe(false);
+  expect(name).toHaveProperty("value", "New name");
+
+  act(() => useShellDialogStore.getState().setSystemDialog(null));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  pressMenuShortcut();
+  expect(await screen.findByPlaceholderText("Search pages…", {}, LOADING)).toBeTruthy();
+  // The menu is a dialog itself, and its own shortcut still closes it.
+  pressMenuShortcut();
+  expect(useShellDialogStore.getState().commandOpen).toBe(false);
+}, 20_000);
+
+test("the command menu can't take a new API key off the screen", async () => {
+  vi.mocked(http.post).mockResolvedValue({
+    data: { data: { api_key: "a".repeat(64), factory: sampleFactory } },
+  });
+  renderWithClient(
+    <>
+      <SettingsDialog open onOpenChange={() => {}} />
+      <CommandMenu />
+    </>,
+  );
+  await act(async () => fireEvent.click(await screen.findByRole("button", { name: "Regenerate" })));
+  await act(async () =>
+    fireEvent.click(await screen.findByRole("button", { name: "Regenerate API Key" })),
+  );
+  // Its code came with Settings: one that failed to load now would lose the key.
+  expect(screen.queryByText("a".repeat(64))).not.toBeNull();
+
+  pressMenuShortcut();
+  expect(useShellDialogStore.getState().commandOpen).toBe(false);
+});
+
+test("saving your own account refreshes the users table, wherever the dialog was opened", async () => {
+  const client = newQueryClient();
+  const usersKey = [...queryKeys.dataTable("users"), "page 1"];
+  client.setQueryData(usersKey, []);
+  vi.mocked(http.patch).mockResolvedValue({
+    data: { data: { ...sampleUser, name: "Jane Smith" } },
+  });
+  renderWithClient(<AccountDialog open onOpenChange={() => {}} />, client);
+  fireEvent.change(await screen.findByLabelText(/^Full Name/), { target: { value: "Jane Smith" } });
+  expect(client.getQueryState(usersKey)?.isInvalidated).toBe(false);
+
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save Changes" })));
+
+  await waitFor(() => expect(client.getQueryState(usersKey)?.isInvalidated).toBe(true));
+});
+
+test("a factory without an email can save other settings, and an email can be removed", async () => {
+  renderWithClient(<SettingsDialog open onOpenChange={() => {}} />);
+  const email = await screen.findByLabelText(/^Email/);
+  expect(email.getAttribute("aria-required")).toBeNull();
+  expect(screen.queryByText("Leave blank to turn off slip emails.")).not.toBeNull();
+
+  fireEvent.change(email, { target: { value: "" } });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save Changes" })));
+
+  await waitFor(() =>
+    expect(http.patch).toHaveBeenCalledWith(
+      "/api/factories",
+      expect.objectContaining({ email: "" }),
+    ),
+  );
+});
+
+test("retrying a profile that didn't load keeps the error and the focus", async () => {
+  vi.mocked(http.get).mockRejectedValueOnce(new Error("offline"));
+  renderWithClient(<AccountDialog open onOpenChange={() => {}} />);
+  const retry = await screen.findByRole("button", { name: "Retry" });
+  let answer: (session: object) => void = () => {};
+  vi.mocked(http.get).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+
+  retry.focus();
+  fireEvent.click(retry);
+
+  await waitFor(() => expect(http.get).toHaveBeenCalledTimes(2));
+  expect(screen.getByText(/^Couldn’t load your profile/)).toBeTruthy();
+  expect(retry.getAttribute("aria-disabled")).toBe("true");
+  expect(document.activeElement).toBe(retry);
+
+  await act(async () => answer({ data: { data: { user: sampleUser, factory: sampleFactory } } }));
+  expect(await screen.findByLabelText(/^Full Name/)).toBeTruthy();
 });

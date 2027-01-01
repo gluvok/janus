@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import {
   AuthError,
+  apiKeyDigest,
   authenticateCenter,
   authenticateFactory,
   type AuthenticatedCenter,
@@ -11,27 +12,41 @@ import {
 import {
   type RateLimiter,
   assertNotBlocked,
+  deviceAddressFailureLimiter,
   deviceKeyFailureLimiter,
   deviceLimiter,
   enforceRateLimit,
+  factoryAddressFailureLimiter,
   factoryKeyFailureLimiter,
   getClientIp,
   recordFailure,
 } from "@/lib/rate-limit";
 import { describeError, toErrorResponse } from "./errors";
 
-/** Checks an `x-api-key` with `authenticate`, blocking the address after repeated wrong keys. */
+/**
+ * Checks an `x-api-key` with `authenticate`. A wrong key used again and again is blocked for its
+ * address, and so is an address that has sent far too many wrong keys. A blocked key no longer
+ * counts against its address, or one device with a wrong key would block every other one there.
+ */
 async function authenticateByKey<T>(
   request: Request,
   authenticate: (request: Request) => Promise<T>,
-  failureLimiter: RateLimiter,
+  keyFailureLimiter: RateLimiter,
+  addressFailureLimiter: RateLimiter,
 ): Promise<T> {
   const ip = getClientIp(request);
-  await assertNotBlocked(failureLimiter, ip);
+  const ipAndKey = `${ip}|${apiKeyDigest(request) ?? "malformed"}`;
+  await Promise.all([
+    assertNotBlocked(keyFailureLimiter, ipAndKey),
+    assertNotBlocked(addressFailureLimiter, ip),
+  ]);
   return authenticate(request).catch(async (err: unknown) => {
     // Only a wrong key counts: a failed lookup must not block every caller behind this address.
-    if (err instanceof AuthError && err.statusCode === StatusCodes.UNAUTHORIZED) {
-      await recordFailure(failureLimiter, ip);
+    if (err instanceof AuthError) {
+      await Promise.all([
+        recordFailure(keyFailureLimiter, ipAndKey),
+        recordFailure(addressFailureLimiter, ip),
+      ]);
     }
     throw err;
   });
@@ -47,7 +62,12 @@ export function handleDeviceApiRoute(
 ): (request: Request) => Promise<NextResponse> {
   return async (request: Request) => {
     try {
-      const center = await authenticateByKey(request, authenticateCenter, deviceKeyFailureLimiter);
+      const center = await authenticateByKey(
+        request,
+        authenticateCenter,
+        deviceKeyFailureLimiter,
+        deviceAddressFailureLimiter,
+      );
       await enforceRateLimit(deviceLimiter, center.id);
       return await handler(request, center);
     } catch (err: unknown) {
@@ -90,6 +110,7 @@ export function handleFactoryApiRoute(
         request,
         authenticateFactory,
         factoryKeyFailureLimiter,
+        factoryAddressFailureLimiter,
       );
       await enforceRateLimit(limiter, factory.id);
       return withFactoryApiHeaders(await handler(request, factory));

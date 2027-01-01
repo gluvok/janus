@@ -33,8 +33,8 @@ async function handleUnauthenticatedRequest(
     return res;
   }
 
-  // Signed-out traffic is counted per address, including revoked sessions. Made-up cookies end up
-  // here too, but without a query: getSessionUser checks their signature first.
+  // Signed-out traffic is counted per address, including made-up cookies. A revoked session's
+  // cookie is still signed, so it doesn't end up here: the layouts and handleApiRoute turn it away.
   try {
     await enforceRateLimit(anonymousLimiter, getClientIp(request));
   } catch (err: unknown) {
@@ -71,7 +71,7 @@ async function route(request: NextRequest): Promise<NextResponse> {
   if (
     isPublicApi(pathname) ||
     isDeviceApi(request) ||
-    isFactoryApi(request) ||
+    isFactoryApi(pathname) ||
     isAdminPanel(pathname)
   ) {
     return NextResponse.next();
@@ -100,8 +100,8 @@ export const config = {
     {
       source:
         "/((?!api/|_next/static|_next/image|favicon\\.ico|logo\\.png|icon\\.png|apple-icon\\.png|robots\\.txt).*)",
-      // Page prefetches skip the proxy and its session lookup: they only fetch the route's
-      // shell, the real navigation still passes through here, and pages re-read the session.
+      // Page prefetches skip the proxy and its cookie check: they only fetch the route's shell,
+      // the real navigation still passes through here, and the layouts look the session up.
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

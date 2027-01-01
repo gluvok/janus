@@ -8,8 +8,11 @@ vi.mock("@/lib/supabase", () => ({ supabase: { rpc: vi.fn(), from: vi.fn() } }))
 const { POST } = await import("../app/api/admin/factories/centers/route.ts");
 const { GET } = await import("../app/api/admin/factories/route.ts");
 
-const add = (body: unknown, password?: string) =>
-  POST(adminPanelRequest("POST", "factories/centers", body, password));
+const KEY = "4c1f6f0e-3f0a-4c52-9a57-0d2f6c1b8e11";
+const EARLIER_KEY = "0b0f3a52-6f55-4a7c-8f0e-9f1f0f1d2c3b";
+
+const add = (body: object, password?: string) =>
+  POST(adminPanelRequest("POST", "factories/centers", { idempotency_key: KEY, ...body }, password));
 
 type DbError = { code: string; message: string } | null;
 
@@ -17,9 +20,15 @@ type DbError = { code: string; message: string } | null;
 function mockDb({
   factory = { id: 9, name: "Acme" } as { id: number; name: string } | null,
   existing = [] as string[],
+  sentEarlier = [] as string[],
   insertError = null as DbError,
 } = {}) {
-  const inserted: Array<{ factory_id: number; name: string; api_key_hash: string }>[] = [];
+  const inserted: Array<{
+    factory_id: number;
+    name: string;
+    api_key_hash: string;
+    idempotency_key: string;
+  }>[] = [];
   vi.mocked(supabase.from).mockImplementation(((table: string) => {
     if (table === "factories") {
       return {
@@ -30,7 +39,15 @@ function mockDb({
     }
     return {
       select: () => ({
-        eq: async () => ({ data: existing.map((name) => ({ name })), error: null }),
+        eq: () => ({
+          order: async () => ({
+            data: [
+              ...existing.map((name) => ({ name, idempotency_key: null })),
+              ...sentEarlier.map((name) => ({ name, idempotency_key: EARLIER_KEY })),
+            ],
+            error: null,
+          }),
+        }),
       }),
       insert: async (rows: (typeof inserted)[number]) => {
         inserted.push(rows);
@@ -63,9 +80,53 @@ describe("POST /api/admin/factories/centers", () => {
         factory_id: 9,
         name: c.name,
         api_key_hash: sha256Hex(c.api_key),
+        idempotency_key: KEY,
       })),
     ]);
     expect(supabase.rpc).not.toHaveBeenCalled();
+  });
+
+  test("a renamed factory's new centers continue the old numbering", async () => {
+    mockDb({ existing: ["Center 1 of Old Mills", "Center 2 of Old Mills"] });
+
+    const res = await add({ factory_id: 9, centers: 1 });
+
+    const { data } = await res.json();
+    expect(data.centers.map((c: { name: string }) => c.name)).toEqual(["Center 3 of Acme"]);
+  });
+
+  test("the same form sent again adds nothing, even for another number of centers", async () => {
+    const inserted = mockDb({
+      existing: ["Center 1 of Acme"],
+      sentEarlier: ["Center 2 of Acme", "Center 3 of Acme", "Center 4 of Acme"],
+    });
+
+    const res = await add({ factory_id: 9, centers: 5, idempotency_key: EARLIER_KEY });
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      data: null,
+      message:
+        "An earlier attempt already added “Center 2 of Acme” to “Center 4 of Acme”. An admin can make their device keys on the Centers page.",
+    });
+    expect(inserted).toEqual([]);
+  });
+
+  test("a repeat for one center names it", async () => {
+    mockDb({ sentEarlier: ["Center 1 of Acme"] });
+
+    const res = await add({ factory_id: 9, centers: 1, idempotency_key: EARLIER_KEY });
+
+    expect((await res.json()).message).toBe(
+      "An earlier attempt already added “Center 1 of Acme”. An admin can make its device key on the Centers page.",
+    );
+  });
+
+  test("a new form adds centers after another form's", async () => {
+    const inserted = mockDb({ sentEarlier: ["Center 1 of Acme"] });
+
+    expect((await add({ factory_id: 9, centers: 1 })).status).toBe(201);
+    expect(inserted[0].map(({ name }) => name)).toEqual(["Center 2 of Acme"]);
   });
 
   test("an unknown factory is a 404 and inserts nothing", async () => {
@@ -109,6 +170,8 @@ describe("POST /api/admin/factories/centers", () => {
     mockDb();
     expect((await add({ factory_id: 9, centers: 0 })).status).toBe(400);
     expect((await add({ factory_id: 9, centers: 2, extra: true })).status).toBe(400);
+    expect((await add({ factory_id: 9, centers: 2, idempotency_key: null })).status).toBe(400);
+    expect((await add({ factory_id: 9, centers: 2, idempotency_key: "again" })).status).toBe(400);
   });
 
   test("a wrong password is a 403", async () => {

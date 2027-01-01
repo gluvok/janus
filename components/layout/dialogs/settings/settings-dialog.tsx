@@ -11,7 +11,7 @@ import { SettingsForm } from "./settings-form";
  * while capping on short viewports so the dialog scrolls internally without clipping focus rings.
  */
 const BODY_CLASS =
-  "-m-1 flex h-[632px] max-h-[calc(100dvh-10rem)] flex-col overflow-y-auto overscroll-contain p-1 sm:h-[455px]";
+  "-m-1 flex h-[784px] max-h-[calc(100dvh-10rem)] flex-col overflow-y-auto overscroll-contain p-1 sm:h-[584px]";
 
 interface SettingsDialogProps {
   open: boolean;
@@ -28,7 +28,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
       title="Factory Settings"
       icon={Factory01Icon}
       className="sm:max-w-lg pb-3"
-      description="Facility identity and receipt layout."
+      description="Facility identity, pairing and receipt layout."
     >
       <ProfileDialogBody
         className={BODY_CLASS}

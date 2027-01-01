@@ -1,5 +1,4 @@
 import "server-only";
-import { StatusCodes } from "http-status-codes";
 import { internalError } from "@/lib/api/errors";
 import { supabase } from "@/lib/supabase";
 import { apiKeySchema } from "@/lib/validation/helpers";
@@ -15,6 +14,12 @@ export interface AuthenticatedFactory {
   id: number;
 }
 
+/** The stored form of the `x-api-key` header's key, or null when it is missing or malformed. */
+export function apiKeyDigest(req: Request): string | null {
+  const parsed = apiKeySchema.safeParse(req.headers.get("x-api-key"));
+  return parsed.success ? sha256Hex(parsed.data) : null;
+}
+
 /** Finds the row whose stored key digest matches the `x-api-key` header (no cookies). */
 async function findByApiKey<T>(
   req: Request,
@@ -22,21 +27,17 @@ async function findByApiKey<T>(
   columns: string,
   messages: { missing: string; invalid: string },
 ): Promise<T> {
-  const parsed = apiKeySchema.safeParse(req.headers.get("x-api-key"));
-  if (!parsed.success) {
-    throw new AuthError(messages.missing, StatusCodes.UNAUTHORIZED);
-  }
+  const digest = apiKeyDigest(req);
+  if (!digest) throw new AuthError(messages.missing);
 
   const { data, error } = await supabase
     .from(table)
     .select(columns)
-    .eq("api_key_hash", sha256Hex(parsed.data))
+    .eq("api_key_hash", digest)
     .maybeSingle();
 
   if (error) internalError(`[findByApiKey] ${table} lookup failed`, error);
-  if (!data) {
-    throw new AuthError(messages.invalid, StatusCodes.UNAUTHORIZED);
-  }
+  if (!data) throw new AuthError(messages.invalid);
   return data as T;
 }
 

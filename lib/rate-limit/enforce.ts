@@ -64,11 +64,10 @@ export async function enforceRateLimit(limiter: RateLimiter, key: string | numbe
   if (waitMs !== null) throw new RateLimitError(toRetryAfterSeconds(waitMs));
 }
 
-/** Throws RateLimitError if `key` has already used up its requests; returns prior failure count. */
-export async function assertNotBlocked(limiter: RateLimiter, key: string): Promise<number> {
+/** Throws RateLimitError if `key` has already used up its requests. */
+export async function assertNotBlocked(limiter: RateLimiter, key: string): Promise<void> {
   const { used, msBeforeNext } = await getUsage(limiter, key);
   if (used >= limiter.memory.points) throw new RateLimitError(toRetryAfterSeconds(msBeforeNext));
-  return used;
 }
 
 /** Records one failure for `key`. Going past the limit is not an error here. */
@@ -76,27 +75,52 @@ export async function recordFailure(limiter: RateLimiter, key: string): Promise<
   await consume(limiter, key);
 }
 
-/** Forgets the failures recorded for `key`, once it gets the password or key right. */
-export async function clearFailures(limiter: RateLimiter, key: string): Promise<void> {
-  await limiter.memory.delete(key);
-  await limiter.upstash?.resetUsedTokens(key).catch(reportUpstashFailure);
+/** Gives back the request spent for `key`. */
+async function refund(limiter: RateLimiter, key: string): Promise<void> {
+  if (limiter.upstash) {
+    try {
+      await limiter.upstash.limit(key, { rate: -1 });
+      return;
+    } catch (err: unknown) {
+      reportUpstashFailure(err);
+    }
+  }
+  await limiter.memory.reward(key);
 }
 
 /**
- * Runs a credential `check` for `key` behind a failure limit: refused while `key` is blocked,
- * a failure recorded when the check fails, and the slate wiped when it passes.
+ * Forgets the failures recorded for `key`, once it gets the password or key right. If Upstash
+ * can't, the request that this right answer spent is given back, so it never counts as a failure.
  */
-export async function checkWithFailureLimit(
+export async function clearFailures(limiter: RateLimiter, key: string): Promise<void> {
+  try {
+    await limiter.upstash?.resetUsedTokens(key);
+  } catch (err: unknown) {
+    reportUpstashFailure(err);
+    await refund(limiter, key);
+  }
+  await limiter.memory.delete(key);
+}
+
+/**
+ * Runs a credential `check` for `key` behind a failure limit, and returns its result: false for
+ * wrong credentials. Refused while `key` is blocked. Passing wipes the slate, and a check that
+ * throws (e.g. a failed lookup) counts as no failure.
+ */
+export async function checkWithFailureLimit<T>(
   limiter: RateLimiter,
   key: string,
-  check: () => Promise<boolean> | boolean,
-): Promise<boolean> {
-  const used = await assertNotBlocked(limiter, key);
-  const ok = await check();
-  if (ok) {
-    if (used > 0) await clearFailures(limiter, key);
-  } else {
-    await recordFailure(limiter, key);
+  check: () => Promise<T | false>,
+): Promise<T | false> {
+  // Counted before the check, so guesses sent at the same time can't all pass under the limit.
+  await enforceRateLimit(limiter, key);
+  let result: T | false;
+  try {
+    result = await check();
+  } catch (err: unknown) {
+    await refund(limiter, key);
+    throw err;
   }
-  return ok;
+  if (result !== false) await clearFailures(limiter, key);
+  return result;
 }

@@ -1,6 +1,6 @@
 import { useDataTableStore } from "@/stores/data-table";
 
-export const TABLE_ID = "test_table";
+export const TABLE_ID = "centers" as const;
 
 /** Forgets every table's saved state, in memory and in localStorage. */
 export function resetDataTableStore() {

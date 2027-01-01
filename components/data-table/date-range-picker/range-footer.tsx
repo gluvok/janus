@@ -1,5 +1,5 @@
 import { DataTableClearButton } from "../clear-button";
-import { formatDayRange } from "./presets";
+import { formatDayRange } from "@/lib/table/date-presets";
 
 /** Under the calendar: the picked range and a button that clears it. */
 export function RangeFooter({ from, to, onClear }: { from: Date; to?: Date; onClear: () => void }) {

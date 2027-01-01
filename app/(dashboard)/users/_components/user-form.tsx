@@ -9,7 +9,7 @@ import {
   type UseFormReturn,
 } from "react-hook-form";
 import { toast } from "@/components/ui/toast";
-import { DialogActionFooter, FormRequiredNotice, FormRootError } from "@/components/forms";
+import { DialogActionFooter, FormNotice } from "@/components/forms";
 import { PasswordChangeSection } from "@/components/forms/password-change-section";
 import { FullNameField, PasswordField, UsernameField } from "@/components/forms/user-fields";
 import type { User } from "@/lib/schemas/users";
@@ -42,8 +42,7 @@ export function UserForm<TInput extends FieldValues, TOutput>({
         onSubmit={form.handleSubmit(onSubmit)}
         className="flex flex-col gap-4 pt-1 pb-0"
       >
-        <FormRootError />
-        <FormRequiredNotice />
+        <FormNotice />
 
         {children}
 
@@ -108,10 +107,10 @@ export async function saveUser(
   {
     upsert,
     title,
-    description,
-  }: { upsert: (user: User) => void; title: string; description: string },
+    describe,
+  }: { upsert: (user: User) => void; title: string; describe: (user: User) => string },
 ): Promise<void> {
-  const res = await request;
-  upsert(res.data.data);
-  toast.add({ type: "success", title, description });
+  const { data: user } = (await request).data;
+  upsert(user);
+  toast.add({ type: "success", title, description: describe(user) });
 }

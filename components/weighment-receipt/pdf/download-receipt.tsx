@@ -44,19 +44,17 @@ async function renderWeighmentSlips(weighments: ReceiptRecordIdentity[], mode: O
   );
   // Every slip in the file carries the same printed time.
   const printedAt = new Date();
-  await generateReceiptPdf(
-    <>
-      {verified.map((w) => (
-        <WeighmentReceiptView
-          key={w.id}
-          weighment={w}
-          factory={factory}
-          mode={mode}
-          printedBy={user}
-          printedAt={printedAt.toISOString()}
-        />
-      ))}
-    </>,
+  return generateReceiptPdf(
+    verified.map((w) => (
+      <WeighmentReceiptView
+        key={w.id}
+        weighment={w}
+        factory={factory}
+        mode={mode}
+        printedBy={user}
+        printedAt={printedAt.toISOString()}
+      />
+    )),
     batchReceiptFileName(verified, printedAt),
   );
 }
@@ -91,14 +89,17 @@ export function downloadEntryReceipt({
         parseEntry(mode),
       );
       const printedAt = new Date();
-      await generateReceiptPdf(
-        <EntryReceiptView
-          entry={verified[0]}
-          mode={mode}
-          factory={factory}
-          printedBy={user}
-          printedAt={printedAt.toISOString()}
-        />,
+      return generateReceiptPdf(
+        [
+          <EntryReceiptView
+            key={verified[0].id}
+            entry={verified[0]}
+            mode={mode}
+            factory={factory}
+            printedBy={user}
+            printedAt={printedAt.toISOString()}
+          />,
+        ],
         receiptFileName("entry", verified[0], printedAt),
       );
     },

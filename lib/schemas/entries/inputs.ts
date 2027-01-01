@@ -14,10 +14,12 @@ export const createManualEntrySchema = z.strictObject({
 export type CreateManualEntryInput = z.infer<typeof createManualEntrySchema>;
 
 export const postAutomaticEntrySchema = z.strictObject({
-  vehicle_number: correctPlateSchema
-    .nullable()
-    .optional()
-    .transform((value) => value ?? NO_PLATE_DETECTED),
-  weight: z.number().positive().max(MAX_WEIGHT),
+  // A misread plate must not cost the reading its weight and photos: staff correct it later.
+  vehicle_number: correctPlateSchema.catch(NO_PLATE_DETECTED),
+  // Rounded as the database stores it, so a weight that would become 0.00 is refused here.
+  weight: z
+    .number()
+    .transform((weight) => Math.round(weight * 100) / 100)
+    .pipe(z.number().min(0.01).max(MAX_WEIGHT)),
   images: imageFilesSchema.default([]),
 });

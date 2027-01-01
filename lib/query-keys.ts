@@ -9,5 +9,9 @@ export const queryKeys = {
   myProfile: (dialog: "account" | "settings") => ["me", dialog] as const,
   /** The onboarding panel's factory list. */
   adminFactories: ["admin-factories"] as const,
+  /** One factory's admins; under adminFactories, so locking the panel clears it too. */
+  factoryAdmins: (factoryId: number) => ["admin-factories", factoryId, "admins"] as const,
+  /** Support messages, in the onboarding panel. */
+  adminSupport: ["admin-support"] as const,
   dashboard: (from: string, to: string) => ["dashboard", from, to] as const,
 };

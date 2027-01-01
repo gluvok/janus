@@ -1,5 +1,5 @@
-import { executeManualEntriesQuery } from "@/lib/api/query/entries";
-import { NextResponse } from "next/server";
+import { executeEntriesQuery } from "@/lib/api/query/entries";
+import { after, NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import {
   CENTER_NOT_FOUND_RULE,
@@ -11,14 +11,16 @@ import {
   type ApiContext,
 } from "@/lib/api";
 import { manualEntryCreateLimiter, tableReadLimiters } from "@/lib/rate-limit";
-import { getFormFiles, withUploadedImages } from "@/lib/api/entry-images";
+import { getFormFiles, removeEntryImages, withUploadedImages } from "@/lib/api/entry-images";
+import { entryResultSchema, parseRpcResult } from "@/lib/api/rpc-results";
 import { scheduleEntryCreatedEmail } from "@/lib/email/notifications";
 import { RBAC_MATRIX } from "@/lib/rbac";
 import { supabase } from "@/lib/supabase";
 import { createManualEntrySchema } from "@/lib/schemas/entries";
+import { formIdempotencyKeySchema } from "@/lib/validation/helpers";
 
 export const GET = handleApiRoute(async (request: Request, context: ApiContext) => {
-  return executeManualEntriesQuery(request, context.factory.id);
+  return executeEntriesQuery(request, context.factory.id, "manual");
 }, tableReadLimiters.entriesManual);
 
 export const POST = handleApiRoute(async (request: Request, context: ApiContext) => {
@@ -32,6 +34,7 @@ export const POST = handleApiRoute(async (request: Request, context: ApiContext)
     weight: Number(formData.get("weight")),
     images: getFormFiles(formData, "images"),
   });
+  const idempotencyKey = parseInput(formIdempotencyKeySchema, formData.get("idempotency_key"));
 
   return withUploadedImages(context.factory.id, [images], async ([imageUrls]) => {
     const { data, error } = await supabase.rpc("create_manual_entry", {
@@ -41,6 +44,7 @@ export const POST = handleApiRoute(async (request: Request, context: ApiContext)
       p_vehicle_number: vehicle_number,
       p_weight: weight,
       p_images: imageUrls,
+      p_idempotency_key: idempotencyKey,
     });
 
     if (error) {
@@ -53,21 +57,38 @@ export const POST = handleApiRoute(async (request: Request, context: ApiContext)
             "This reading was already recorded a moment ago. Refresh the table to see it.",
             StatusCodes.CONFLICT,
           ],
+          [
+            "Idempotency key conflict",
+            // A corrected reading added next to the wrong one would pair with it.
+            `Entry #${error.details} was already saved with the earlier values. Have it voided before adding the corrected reading.`,
+            StatusCodes.CONFLICT,
+          ],
         ],
         "[POST /api/entries/manual] RPC failed",
       );
     }
 
-    const created = data as { entry_id: number };
-    scheduleEntryCreatedEmail({
-      factory: context.factory,
-      mode: "manual",
-      entryId: created.entry_id,
-    });
+    const { created, ...entry } = parseRpcResult(
+      entryResultSchema,
+      data,
+      "[POST /api/entries/manual] RPC",
+    );
+    if (!created) {
+      after(() => removeEntryImages(imageUrls)); // the entry keeps the photos sent with it first
+    } else {
+      scheduleEntryCreatedEmail({
+        factory: context.factory,
+        mode: "manual",
+        entryId: entry.entry_id,
+      });
+    }
 
     return NextResponse.json(
-      { data, message: "Manual entry recorded successfully." },
-      { status: StatusCodes.CREATED },
+      {
+        data: { ...entry, created },
+        message: created ? "Manual entry recorded successfully." : "Manual entry already recorded.",
+      },
+      { status: created ? StatusCodes.CREATED : StatusCodes.OK },
     );
   });
 }, manualEntryCreateLimiter);

@@ -130,7 +130,7 @@ test("createUpdateMeSchema pairs the current and new passwords and rejects white
 test("passwordSchema preserves surrounding spaces and enforces length bounds", () => {
   expect(passwordSchema.safeParse("abcd").success).toBe(false);
   expect(passwordSchema.parse("  secret12  ")).toBe("  secret12  ");
-  // seed-cli trims its CLI input, while loginSchema accepts the exact password returned.
+  // The seed script keeps the spaces too, so the seeded admin signs in with what was typed.
   const seeded = parseCliArgs(["--admin-password", "  secret12  "]).admin_password;
   expect(loginSchema.parse({ username: "admin1", password: seeded }).password).toBe(seeded);
 });

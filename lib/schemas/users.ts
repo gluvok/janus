@@ -20,7 +20,7 @@ export const passwordSchema = z
   .min(6, { error: "Enter at least 6 characters for your password." })
   .max(128, { error: "Shorten your password to 128 characters or fewer." });
 
-const newPasswordSchema = passwordSchema.refine((p) => p.trim().length > 0, {
+export const newPasswordSchema = passwordSchema.refine((p) => p.trim().length > 0, {
   error: "Password cannot be only spaces. Include at least one visible character.",
 });
 
@@ -92,13 +92,18 @@ export const createUserSchema = z.strictObject({
 });
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 
-export const updateUserSchema = z.strictObject({
-  id: z.int32().positive({ error: "Invalid user ID" }),
-  name: nameSchema,
-  role: userRoleEnum,
-  username: usernameSchema,
-  password: optionalPasswordSchema,
-});
+/** Only the fields that changed are sent, so an old page can't undo another admin's edit. */
+export const updateUserSchema = z
+  .strictObject({
+    id: z.int32().positive({ error: "Invalid user ID" }),
+    name: nameSchema.optional(),
+    role: userRoleEnum.optional(),
+    username: usernameSchema.optional(),
+    password: optionalPasswordSchema,
+  })
+  .refine(({ name, role, username, password }) => name || role || username || password, {
+    error: "Change at least one field.",
+  });
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
 
 export const updateMeSchema = z.strictObject({

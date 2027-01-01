@@ -3,6 +3,7 @@
  */
 
 import argon2 from "argon2";
+import { supabase } from "../supabase.ts";
 import { ensureRows } from "./ensure-rows.ts";
 
 export async function seedUsers({
@@ -73,6 +74,23 @@ export async function seedUsers({
       factory_id: secondaryFactoryId,
     },
   ];
+
+  // Usernames are unique across factories, so ensureRows would take another factory's user as ours.
+  const { data: existing, error } = await supabase
+    .from("users")
+    .select("username, factory_id")
+    .in(
+      "username",
+      userConfigs.map((u) => u.username),
+    );
+  if (error) throw error;
+  const factoryOf = new Map(userConfigs.map((u) => [u.username, u.factory_id]));
+  const taken = existing.filter((row) => row.factory_id !== factoryOf.get(row.username));
+  if (taken.length > 0) {
+    throw new Error(
+      `Test usernames ${taken.map((row) => `'${row.username}'`).join(", ")} belong to another factory. Run with --clean, which deletes every record, or use another project.`,
+    );
+  }
 
   const { ids: userMap } = await ensureRows("users", userConfigs, {
     column: "username",

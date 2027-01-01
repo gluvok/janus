@@ -9,6 +9,8 @@ import { DataTableToolbar, type DataTableFilterConfig } from "./toolbar/toolbar"
 
 interface DataTableLayoutProps<TData extends RowData> {
   instance: UseDataTableReturn<TData>;
+  /** Names the table for screen readers, e.g. "Weighments". */
+  label: string;
   /** Buttons at the end of the toolbar. */
   actions?: ReactNode;
   filterConfigs?: DataTableFilterConfig[];
@@ -26,6 +28,7 @@ interface DataTableLayoutProps<TData extends RowData> {
 /** The page every table shares: toolbar, rows and pagination filling the space available. */
 export function DataTableLayout<TData extends RowData>({
   instance,
+  label,
   actions,
   filterConfigs,
   filtersLoading = false,
@@ -37,7 +40,10 @@ export function DataTableLayout<TData extends RowData>({
   // Rows wait for the filters the first time, so one spinner covers both and they show together.
   const loading = instance.loading || filtersLoading;
   return (
-    <div className="flex flex-1 flex-col gap-2 min-w-0 min-h-0 h-full overflow-hidden p-1">
+    <div
+      data-table-page=""
+      className="flex flex-1 flex-col gap-2 min-w-0 min-h-0 h-full overflow-hidden p-1"
+    >
       <DataTableToolbar
         instance={instance}
         actions={actions}
@@ -46,6 +52,7 @@ export function DataTableLayout<TData extends RowData>({
       />
       <DataTableContent
         table={instance.table}
+        label={label}
         loading={loading}
         isRefreshing={instance.isRefreshing}
         error={instance.error}

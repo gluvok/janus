@@ -4,16 +4,12 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { Factory01Icon } from "@hugeicons/core-free-icons";
-import {
-  FormField,
-  FormRequiredNotice,
-  FormRootError,
-  reportFormServerError,
-  SubmitButton,
-} from "@/components/forms";
+import { FormField, FormNotice, reportFormServerError, SubmitButton } from "@/components/forms";
 import { FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
+import { isReplyLost } from "@/lib/http";
+import { queryKeys } from "@/lib/query-keys";
 import {
   createFactorySchema,
   type CreateFactoryInput,
@@ -24,6 +20,9 @@ import { useReportUnsaved } from "../shared/unsaved-forms";
 import { CentersInput } from "./centers-input";
 import { addFactoryToCache } from "./use-admin-factories";
 import { useAdminCreate } from "./use-admin-create";
+
+const REPLY_LOST_MESSAGE =
+  "The factory may already have been created. Look for it under Factory Access before trying again: a new admin password and API key can be made there.";
 
 export function CreateFactoryStep({
   password,
@@ -53,9 +52,14 @@ export function CreateFactoryStep({
       clearUnsaved();
       onCreated(data);
     } catch (err: unknown) {
+      // The server may have saved the factory and only its reply been lost, so list it if so.
+      if (isReplyLost(err)) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.adminFactories });
+      }
       reportFormServerError(setError, err, {
         title: "Couldn’t Create Factory",
         fallback: "Couldn’t create the factory. Check your connection and try again.",
+        noReply: REPLY_LOST_MESSAGE,
       });
     }
   };
@@ -67,8 +71,7 @@ export function CreateFactoryStep({
       className="w-full rounded-xl border border-border/80 bg-card"
     >
       <div className="flex flex-col gap-3 p-4">
-        <FormRootError control={control} />
-        <FormRequiredNotice />
+        <FormNotice control={control} />
         <FieldGroup className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_6.5rem]">
           <FormField control={control} name="name" label="Factory Name" className="gap-1.5">
             {(field) => (

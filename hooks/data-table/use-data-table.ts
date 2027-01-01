@@ -3,8 +3,9 @@ import { useTable, type RowData, type TableMeta, type TableOptions } from "@tans
 import { DataTableColumnHeader } from "@/components/data-table/column-header";
 import { features, type DataTableFeatures } from "@/components/data-table/features";
 import { useDebounce } from "@/hooks/use-debounce";
-import { fromStoredRange } from "@/lib/table/date-range";
-import { getDefaultTableState } from "@/lib/table/defaults";
+import { useToday } from "@/hooks/use-today";
+import { fromStoredRange, refreshStoredRange } from "@/lib/table/date-range";
+import { getDefaultTableState, type TableId } from "@/lib/table/defaults";
 import { useDataTableStore } from "@/stores/data-table";
 import { buildQueryParams } from "./build-query-params";
 import { getRowId } from "./get-row-id";
@@ -14,7 +15,7 @@ import { useSelectionReset } from "./use-selection-reset";
 import { useTableQuery, type TableFetcher } from "./use-table-query";
 
 interface UseDataTableOptions<TData extends RowData> {
-  tableId: string;
+  tableId: TableId;
   columns: TableOptions<DataTableFeatures, TData>["columns"];
   fetchData: TableFetcher<TData>;
   meta?: TableMeta<DataTableFeatures, TData>;
@@ -31,8 +32,9 @@ export function useDataTable<TData extends RowData>({
   const storedTableState = useDataTableStore((s) => s.tables[tableId]);
   const tableState = storedTableState ?? getDefaultTableState(tableId);
   const { search, sorting, pagination, columnVisibility, filters } = tableState;
-  const fromIso = tableState.dateRange?.from;
-  const toIso = tableState.dateRange?.to;
+  const storedRange = refreshStoredRange(tableState.dateRange, useToday());
+  const fromIso = storedRange?.from;
+  const toIso = storedRange?.to;
   const dateRange = fromStoredRange(fromIso || toIso ? { from: fromIso, to: toIso } : undefined);
 
   // Serialize filters, sorting, and pageSize so selection resets whenever visible rows change.

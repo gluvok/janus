@@ -17,5 +17,12 @@ export const updateCenterSchema = z.strictObject({
   name: centerNameSchema,
 });
 
+export const regenerateCenterKeySchema = z.strictObject({ id: centerIdSchema });
+
 export type Center = z.infer<typeof centerSchema>;
 export type UpdateCenterInput = z.infer<typeof updateCenterSchema>;
+
+/** A center's new device key, returned only when it is regenerated. */
+export interface RegeneratedCenterKey {
+  api_key: string;
+}

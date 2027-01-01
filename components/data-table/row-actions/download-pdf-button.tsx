@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { FocusKeepingButton } from "@/components/forms/focus-keeping-button";
 import { preloadReceipts } from "@/hooks/use-weighment-pdf-download";
 import { cn } from "@/lib/utils";
 import { Download01Icon } from "@hugeicons/core-free-icons";
@@ -17,7 +17,7 @@ export function DownloadPdfButton({
 }) {
   const unavailable = unavailableNoteId !== undefined;
   return (
-    <Button
+    <FocusKeepingButton
       type="button"
       variant="outline"
       size="sm"
@@ -25,7 +25,7 @@ export function DownloadPdfButton({
       onPointerEnter={unavailable ? undefined : preloadReceipts}
       onFocus={unavailable ? undefined : preloadReceipts}
       disabled={isDownloading}
-      aria-disabled={unavailable || undefined}
+      aria-disabled={unavailable || isDownloading || undefined}
       aria-describedby={unavailableNoteId}
       className={cn("h-8 gap-1.5 text-xs", unavailable && "text-muted-foreground")}
     >
@@ -36,6 +36,6 @@ export function DownloadPdfButton({
         data-icon="inline-start"
       />
       <span>{isDownloading ? "Preparing…" : "Download PDF"}</span>
-    </Button>
+    </FocusKeepingButton>
   );
 }

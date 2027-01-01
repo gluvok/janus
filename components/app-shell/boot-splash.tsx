@@ -1,4 +1,4 @@
-import { Spinner } from "@/components/ui/spinner";
+import { DecorativeSpinner } from "@/components/decorative-spinner";
 import { BrandLogo } from "./brand-logo";
 
 /** Full-screen placeholder shown until the session and the browser's saved state are loaded. */
@@ -23,12 +23,7 @@ export function BootSplash() {
       </div>
 
       <div className="flex items-center gap-2 rounded-full border border-border/75 bg-card/80 px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-2xs">
-        <Spinner
-          className="size-3.5 text-primary"
-          aria-hidden="true"
-          role={undefined}
-          aria-label={undefined}
-        />
+        <DecorativeSpinner className="size-3.5 text-primary" />
         <span>Booting up…</span>
       </div>
     </div>

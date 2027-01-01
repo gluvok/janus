@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, type FocusEvent } from "react";
 import type { ReactTable, RowData } from "@tanstack/react-table";
 import { useIntersectionObserver } from "usehooks-ts";
 import {
@@ -18,14 +18,36 @@ import type { DataTableFeatures } from "./features";
 import { HOVER_ROW_CLASS, PINNED_ACTIONS_CLASS } from "./row-classes";
 import { ScrollHint } from "./scroll-hint";
 
+/**
+ * The browser scrolls a focused control just inside the scroller's edge, which is under the pinned
+ * actions column or header. scroll-padding can't fix it: it also scrolls for the pinned controls.
+ */
+function uncoverFocused({ currentTarget: scroller, target }: FocusEvent<HTMLDivElement>) {
+  const cell = target.closest("td, th");
+  const actionsCell = cell?.parentElement?.querySelector("[data-pinned]");
+  // Only for the keyboard: scrolling under a mouse press would move the control from the pointer.
+  if (!cell || !target.matches(":focus-visible")) return;
+
+  const { right, top } = target.getBoundingClientRect();
+  const headerBottom = scroller.querySelector("thead")?.getBoundingClientRect().bottom ?? top;
+  // The actions column is pinned sideways only: its own buttons can still be under the header.
+  const behindActions =
+    actionsCell && cell !== actionsCell ? right - actionsCell.getBoundingClientRect().left : 0;
+  const left = Math.max(0, behindActions);
+  const up = cell.tagName === "TH" ? 0 : Math.min(0, top - headerBottom);
+  if (left || up) scroller.scrollBy({ left, top: up });
+}
+
 /** The table's sticky header and its rows, or the empty message when there are none. */
 export function DataTableGrid<TData extends RowData>({
   table,
+  label,
   isRefreshing,
   emptyMessage,
   getRowClassName,
 }: {
   table: ReactTable<DataTableFeatures, TData>;
+  label: string;
   isRefreshing: boolean;
   emptyMessage: string;
   getRowClassName?: (row: TData) => string | undefined;
@@ -46,12 +68,18 @@ export function DataTableGrid<TData extends RowData>({
   return (
     <div
       ref={scrollerRef}
+      data-table-rows=""
+      role="group"
+      aria-label={label}
+      // Focused when the bulk actions bar closes itself.
+      tabIndex={-1}
+      onFocus={uncoverFocused}
       aria-busy={isRefreshing}
       // The primitive’s own scroll box is switched off: with two, neither the header nor the
       // actions column would stay pinned.
-      className="@container min-h-0 overflow-auto overscroll-x-contain motion-safe:scroll-smooth *:data-[slot=table-container]:overflow-visible"
+      className="@container min-h-0 overflow-auto -outline-offset-2 outline-ring/50 focus-visible:outline-2 overscroll-x-contain motion-safe:scroll-smooth *:data-[slot=table-container]:overflow-visible"
     >
-      <Table className="min-w-full w-max">
+      <Table aria-label={label} className="min-w-full w-max">
         <TableHeader className="chrome-translucent [--chrome-solid:var(--card)] sticky top-0 z-10 bg-card/95 backdrop-blur-xs shadow-2xs">
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id} className="h-9 border-border/75 hover:bg-transparent">
@@ -60,6 +88,7 @@ export function DataTableGrid<TData extends RowData>({
                 return (
                   <TableHead
                     key={header.id}
+                    data-pinned={header.column.id === "actions" || undefined}
                     aria-sort={
                       sorted ? (sorted === "desc" ? "descending" : "ascending") : undefined
                     }
@@ -102,6 +131,7 @@ export function DataTableGrid<TData extends RowData>({
                 {row.getVisibleCells().map((cell) => (
                   <TableCell
                     key={cell.id}
+                    data-pinned={cell.column.id === "actions" || undefined}
                     className={cn(
                       "px-3.5 py-1.5 text-xs",
                       cell.column.id === "actions" && PINNED_ACTIONS_CLASS,

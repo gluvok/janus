@@ -54,9 +54,9 @@ export function RoleTable() {
         <TableBody>
           {ROLE_ROWS.map(([action, ...roles]) => (
             <TableRow key={action}>
-              <TableCell className="font-medium whitespace-normal text-foreground">
+              <TableHead scope="row" className="h-auto p-2 whitespace-normal">
                 {action}
-              </TableCell>
+              </TableHead>
               {roles.map((allowed, index) => (
                 <TableCell
                   key={index}

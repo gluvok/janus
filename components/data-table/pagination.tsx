@@ -1,6 +1,5 @@
 import { useId, useRef, useState } from "react";
 import type { ReactTable, RowData } from "@tanstack/react-table";
-import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Input } from "@/components/ui/input";
 import {
@@ -11,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { FocusKeepingButton } from "@/components/forms/focus-keeping-button";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { PAGE_SIZES } from "@/lib/table/defaults";
@@ -22,10 +22,12 @@ const PAGE_SIZE_OPTIONS = PAGE_SIZES.map((n) => ({ label: String(n), value: n })
 function PageInput({
   currentPage,
   totalPages,
+  loading,
   onPageChange,
 }: {
   currentPage: number;
   totalPages: number;
+  loading: boolean;
   onPageChange: (page: number) => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -37,7 +39,7 @@ function PageInput({
     setDraft(null);
     if (!Number.isFinite(parsed)) return;
     const clamped = Math.min(totalPages, Math.max(1, parsed));
-    if (clamped !== currentPage) onPageChange(clamped);
+    if (clamped !== currentPage && !loading) onPageChange(clamped);
   };
 
   return (
@@ -66,7 +68,10 @@ function PageInput({
       onKeyDown={(event) => {
         if (event.key === "Enter") {
           event.preventDefault();
-          event.currentTarget.blur();
+          // The typed page stays, to be entered once this one has loaded.
+          if (loading) return;
+          commit();
+          event.currentTarget.select();
         } else if (event.key === "Escape") {
           skipBlurCommitRef.current = true;
           setDraft(null);
@@ -92,19 +97,23 @@ export function DataTablePagination<TData extends RowData>({
   const totalCount = table.getRowCount();
   const currentPage = table.state.pagination.pageIndex + 1;
   const totalPages = Math.max(1, table.getPageCount());
+  const canGoBack = table.getCanPreviousPage();
+  const canGoOn = table.getCanNextPage();
+  // Dimmed but never inert or disabled, which would take the focus from the control just used. The
+  // keyboard still reaches the controls, so each one ignores it until the page arrives.
+  const fade = cn(
+    "transition-opacity duration-150 ease-out",
+    loading && "opacity-40 pointer-events-none select-none",
+  );
 
   return (
-    <nav
-      aria-label="Pagination"
-      inert={loading}
-      className={cn(
-        "flex flex-col items-center justify-between gap-2.5 px-0.5 pt-2 pb-3.5 sm:px-2.5 lg:flex-row lg:gap-3 transition-opacity duration-150 ease-out",
-        loading && "opacity-40 pointer-events-none select-none",
-      )}
-    >
+    <div className="flex flex-col items-center justify-between gap-2.5 px-0.5 pt-2 pb-3.5 sm:px-2.5 lg:flex-row lg:gap-3">
       <div
         role="status"
-        className="w-full text-center text-xs text-muted-foreground lg:w-auto lg:min-w-48 lg:text-left tabular-nums"
+        className={cn(
+          "w-full text-center text-xs text-muted-foreground lg:w-auto lg:min-w-48 lg:text-left tabular-nums",
+          fade,
+        )}
       >
         {selectedCount > 0 ? (
           <>
@@ -115,7 +124,14 @@ export function DataTablePagination<TData extends RowData>({
         <span className="font-medium text-foreground">{formatNumber(totalCount)}</span>{" "}
         {totalCount === 1 ? "result" : "results"}
       </div>
-      <div className="flex w-full items-center justify-between gap-2 lg:w-auto lg:justify-end lg:gap-6">
+      <nav
+        aria-label="Pagination"
+        aria-busy={loading}
+        className={cn(
+          "flex w-full items-center justify-between gap-2 lg:w-auto lg:justify-end lg:gap-6",
+          fade,
+        )}
+      >
         <div className="flex items-center gap-2">
           <label htmlFor={pageSizeId} className="whitespace-nowrap text-xs font-medium">
             <span className="sm:hidden">Rows</span>
@@ -125,7 +141,7 @@ export function DataTablePagination<TData extends RowData>({
             items={PAGE_SIZE_OPTIONS}
             value={table.state.pagination.pageSize}
             onValueChange={(val) => {
-              if (val != null) table.setPageSize(Number(val));
+              if (val != null && !loading) table.setPageSize(Number(val));
             }}
           >
             <SelectTrigger id={pageSizeId} className="h-7 text-xs tabular-nums">
@@ -147,35 +163,38 @@ export function DataTablePagination<TData extends RowData>({
           <PageInput
             currentPage={currentPage}
             totalPages={totalPages}
+            loading={loading}
             onPageChange={(page) => table.setPageIndex(page - 1)}
           />
           <span>of {formatNumber(totalPages)}</span>
         </div>
         <ButtonGroup aria-label="Pagination navigation">
-          <Button
+          <FocusKeepingButton
             variant="outline"
             size="sm"
-            className="h-7 gap-1 px-2.5 text-xs"
+            // The whole group is dimmed while loading.
+            className={cn("h-7 gap-1 px-2.5 text-xs", canGoBack && "data-disabled:opacity-100")}
             aria-label="Previous page"
             onClick={() => table.previousPage()}
-            disabled={!table.getCanPreviousPage()}
+            disabled={loading || !canGoBack}
           >
             <HugeiconsIcon icon={ArrowLeft01Icon} data-icon="inline-start" aria-hidden="true" />
             <span className="hidden lg:inline">Previous</span>
-          </Button>
-          <Button
+          </FocusKeepingButton>
+          <FocusKeepingButton
             variant="outline"
             size="sm"
-            className="h-7 gap-1 px-2.5 text-xs"
+            // The whole group is dimmed while loading.
+            className={cn("h-7 gap-1 px-2.5 text-xs", canGoOn && "data-disabled:opacity-100")}
             aria-label="Next page"
             onClick={() => table.nextPage()}
-            disabled={!table.getCanNextPage()}
+            disabled={loading || !canGoOn}
           >
             <span className="hidden lg:inline">Next</span>
             <HugeiconsIcon icon={ArrowRight01Icon} data-icon="inline-end" aria-hidden="true" />
-          </Button>
+          </FocusKeepingButton>
         </ButtonGroup>
-      </div>
-    </nav>
+      </nav>
+    </div>
   );
 }

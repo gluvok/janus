@@ -39,6 +39,7 @@ test("center, user and factory names take 3-50 characters after trimming", () =>
         name: candidate,
         email: "factory@example.com",
         receipt_images_per_row: 2,
+        pairing_wait_hours: 24,
       }).name,
     ).toBe(trimmed);
   }
@@ -56,6 +57,7 @@ test("center, user and factory names take 3-50 characters after trimming", () =>
         name: candidate,
         email: "factory@example.com",
         receipt_images_per_row: 2,
+        pairing_wait_hours: 24,
       }).success,
     ).toBe(false);
   }

@@ -10,8 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useToday } from "@/hooks/use-today";
 import { cn } from "@/lib/utils";
-import { normalizeDateRange } from "./presets";
+import { normalizeDateRange } from "@/lib/table/date-presets";
 import { RangeLabel } from "./range-label";
 
 // The calendar (react-day-picker) only shows once the picker opens, so it stays out of the page's
@@ -21,20 +22,21 @@ const RangePickerPanel = dynamic(() => loadPanel().then((m) => m.RangePickerPane
 
 interface DatePickerWithRangeProps {
   date: DateRange | undefined;
-  onDateChange: (date: DateRange | undefined) => void;
+  /** `preset` names the quick range that was picked; calendar days have none. */
+  onDateChange: (date: DateRange | undefined, preset?: string) => void;
 }
 
 export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeProps) {
   const [open, setOpen] = React.useState(false);
-  const [openedAt, setOpenedAt] = React.useState<Date | undefined>(undefined);
+  const today = useToday();
   const isMobile = useIsMobile();
 
   const handleSelect = (selected: DateRange | undefined) => {
     onDateChange(normalizeDateRange(selected));
   };
 
-  const handlePresetSelect = (presetRange: DateRange) => {
-    onDateChange(normalizeDateRange(presetRange));
+  const handlePresetSelect = (presetRange: DateRange, preset: string) => {
+    onDateChange(normalizeDateRange(presetRange), preset);
     setOpen(false);
   };
 
@@ -44,12 +46,7 @@ export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeP
         open={open}
         // In a transition, the popover stays closed until the panel's code has arrived instead
         // of opening empty and then growing.
-        onOpenChange={(next) =>
-          React.startTransition(() => {
-            if (next) setOpenedAt(new Date());
-            setOpen(next);
-          })
-        }
+        onOpenChange={(next) => React.startTransition(() => setOpen(next))}
       >
         <PopoverTrigger
           onPointerEnter={loadPanel}
@@ -69,7 +66,7 @@ export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeP
                 aria-hidden="true"
               />
               <span className="sr-only">Date range: </span>
-              <RangeLabel date={date} now={openedAt} />
+              <RangeLabel date={date} now={today} />
             </Button>
           }
         />
@@ -83,7 +80,7 @@ export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeP
           >
             <RangePickerPanel
               date={date}
-              now={openedAt}
+              now={today}
               layout={isMobile ? "chips" : "column"}
               onSelect={handleSelect}
               onPresetSelect={handlePresetSelect}

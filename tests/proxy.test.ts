@@ -34,7 +34,7 @@ test("the proxy runs on pages and API routes but not on static files", () => {
   expect(matches("/apple-icon.png")).toBe(false);
 });
 
-test("prefetches skip the proxy and its session lookup", () => {
+test("prefetches skip the proxy and its cookie check", () => {
   expect(matches("/entries", { "next-router-prefetch": "1" })).toBe(false);
   expect(matches("/entries", { purpose: "prefetch" })).toBe(false);
 });
@@ -83,21 +83,29 @@ test("an API request with a session cookie passes through without a lookup", asy
   expect(lookedUpHashes).toEqual([]);
 });
 
-test("the proxy lets factory GETs under /api/v1 through to the route, which checks the key", () => {
+test("the proxy lets the factory API paths through to the route, which checks the key", () => {
   for (const path of [
     "weighments/automatic",
     "weighments/manual",
     "entries/automatic",
     "entries/manual",
   ]) {
-    expect(isFactoryApi(new NextRequest(`http://localhost/api/v1/${path}`))).toBe(true);
+    expect(isFactoryApi(`/api/v1/${path}`)).toBe(true);
   }
-  expect(
-    isFactoryApi(new NextRequest("http://localhost/api/v1/entries/manual", { method: "POST" })),
-  ).toBe(false);
   // The mode is part of the path: the bare lists no longer exist.
-  expect(isFactoryApi(new NextRequest("http://localhost/api/v1/weighments"))).toBe(false);
-  expect(isFactoryApi(new NextRequest("http://localhost/api/v10/entries"))).toBe(false);
-  expect(isFactoryApi(new NextRequest("http://localhost/api/v1/anything"))).toBe(false);
-  expect(isFactoryApi(new NextRequest("http://localhost/api/weighments/automatic"))).toBe(false);
+  expect(isFactoryApi("/api/v1/weighments")).toBe(false);
+  expect(isFactoryApi("/api/v10/entries")).toBe(false);
+  expect(isFactoryApi("/api/v1/anything")).toBe(false);
+  expect(isFactoryApi("/api/weighments/automatic")).toBe(false);
+});
+
+// A 401 here would tell a caller with the right key that the key is wrong.
+test.each(["GET", "HEAD", "POST"])("a factory API %s reaches the route", async (method) => {
+  const response = await proxy(
+    new NextRequest("http://localhost/api/v1/entries/manual", {
+      method,
+      headers: { "x-forwarded-for": freshIp("10.1.2"), "x-api-key": "f".repeat(64) },
+    }),
+  );
+  expect(response.status).toBe(200);
 });

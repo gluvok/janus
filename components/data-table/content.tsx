@@ -9,6 +9,7 @@ import { DataTableGrid } from "./table-grid";
 
 interface DataTableContentProps<TData extends RowData> {
   table: ReactTable<DataTableFeatures, TData>;
+  label: string;
   loading?: boolean;
   /** A fetch is replacing rows that are already on screen. */
   isRefreshing?: boolean;
@@ -21,6 +22,7 @@ interface DataTableContentProps<TData extends RowData> {
 
 export function DataTableContent<TData extends RowData>({
   table,
+  label,
   loading = false,
   isRefreshing = false,
   error = null,
@@ -53,6 +55,7 @@ export function DataTableContent<TData extends RowData>({
           >
             <DataTableGrid
               table={table}
+              label={label}
               isRefreshing={isRefreshing}
               emptyMessage={emptyMessage}
               getRowClassName={getRowClassName}

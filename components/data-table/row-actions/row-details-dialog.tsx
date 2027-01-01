@@ -12,7 +12,6 @@ import { cn } from "@/lib/utils";
 import type { AppIcon } from "@/lib/icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { DownloadPdfButton } from "./download-pdf-button";
-import { voidDownloadReason } from "./void-download-reason";
 
 export interface RowDetailsButtonProps {
   /** Short record name, e.g. "Weighment #26". */
@@ -29,20 +28,19 @@ export interface RowDetailsButtonProps {
   /** When set, a Download PDF button is passed to `renderDetails`. */
   onDownload?: () => void;
   isDownloading?: boolean;
-  /** Downloading the slip is not allowed for this record (e.g. it is void). */
-  downloadUnavailable?: boolean;
+  /** Why this record’s slip can’t be downloaded, when it can’t be (e.g. it is void). */
+  downloadUnavailableReason?: string;
 }
 
 /** Mounted while the dialog is on screen, so it stays through the exit animation. */
 function RowDetailsBody({
-  title,
   renderDetails,
   onDownload,
   isDownloading = false,
-  downloadUnavailable = false,
-}: Omit<RowDetailsButtonProps, "icon" | "compact">) {
+  downloadUnavailableReason,
+}: Omit<RowDetailsButtonProps, "title" | "icon" | "compact">) {
   const noteId = React.useId();
-  const showNote = Boolean(onDownload) && downloadUnavailable;
+  const showNote = Boolean(onDownload && downloadUnavailableReason);
 
   return (
     <>
@@ -51,7 +49,7 @@ function RowDetailsBody({
           id={noteId}
           className="rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-xs text-muted-foreground"
         >
-          {voidDownloadReason(title)}
+          {downloadUnavailableReason}
         </p>
       ) : null}
       {renderDetails(
@@ -97,7 +95,7 @@ export function RowDetailsDialog({
           </DialogTitle>
           <DialogDescription className="sr-only">Details for {title}.</DialogDescription>
         </DialogHeader>
-        <RowDetailsBody title={title} {...bodyProps} />
+        <RowDetailsBody {...bodyProps} />
       </DialogContent>
     </Dialog>
   );

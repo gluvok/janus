@@ -54,12 +54,12 @@ export function evaluateWeighmentPlateEdit(
 export function evaluateEntryPlateEdit(
   role: UserRole | null | undefined,
   mode: OperationalMode,
-  entry: EntryTimestamps & { type: EntryType; weighment_type?: WeighmentType | null },
+  entry: EntryTimestamps & { type: EntryType; weighment?: { type: WeighmentType } | null },
 ): PlateEditEvaluation {
   const evaluation = evaluateRolePlateEdit(role, "entries", mode);
   if (!evaluation.allowed) return evaluation;
 
-  if (entry.type === "void" || entry.weighment_type === "void") {
+  if (entry.type === "void" || entry.weighment?.type === "void") {
     return { allowed: false, reason: "voided" };
   }
 

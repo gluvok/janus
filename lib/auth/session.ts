@@ -4,7 +4,6 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { after, connection, type NextResponse } from "next/server";
 import { parseCookie } from "cookie";
-import { StatusCodes } from "http-status-codes";
 import { env } from "@/env";
 import { internalError } from "@/lib/api/errors";
 import { supabase } from "@/lib/supabase";
@@ -112,7 +111,7 @@ export async function getAuthSession(req: Request): Promise<SessionData> {
   const token = parseCookie(req.headers.get("cookie") ?? "")[SESSION_COOKIE_NAME];
   const session = token ? await getSessionUser(token) : null;
   if (!session) {
-    throw new AuthError("Unauthorized", StatusCodes.UNAUTHORIZED);
+    throw new AuthError("Unauthorized");
   }
   return session;
 }

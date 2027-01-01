@@ -1,11 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { Button } from "@/components/ui/button";
+import type { Button } from "@/components/ui/button";
+import { FocusKeepingButton } from "@/components/forms/focus-keeping-button";
 import { countOf } from "@/lib/count-of";
 import type { AppIcon } from "@/lib/icons";
 import { BusyIcon } from "./busy-icon";
 import { DataTableClearButton } from "./clear-button";
+import { focusInTable } from "./focus";
 
 interface DataTableBulkActionsBarProps {
   selectedCount: number;
@@ -22,18 +24,25 @@ export function DataTableBulkActionsBar({
 }: DataTableBulkActionsBarProps) {
   if (selectedCount <= 0) return null;
 
+  // Not a live region: the status in DataTablePagination already announces the selected count.
   return (
     <div
       role="region"
       aria-label="Bulk actions"
-      aria-live="polite"
       className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/80 bg-muted/40 px-3 py-1.5 text-xs"
     >
       <span className="font-medium text-muted-foreground tabular-nums">
         {countOf(selectedCount, entityLabel)} selected
       </span>
       <div className="flex items-center gap-1.5">
-        <DataTableClearButton label="Cancel" onClick={onClearSelection} className="h-6" />
+        <DataTableClearButton
+          label="Cancel"
+          onClick={(event) => {
+            focusInTable(event.currentTarget, "rows");
+            onClearSelection();
+          }}
+          className="h-6"
+        />
         {children}
       </div>
     </div>
@@ -52,9 +61,9 @@ export function BulkActionButton({
   loading?: boolean;
 }) {
   return (
-    <Button size="xs" className="h-6 gap-1.5 text-2xs" {...buttonProps}>
+    <FocusKeepingButton size="xs" className="h-6 gap-1.5 text-2xs" {...buttonProps}>
       <BusyIcon icon={icon} busy={loading} />
       <span>{label}</span>
-    </Button>
+    </FocusKeepingButton>
   );
 }

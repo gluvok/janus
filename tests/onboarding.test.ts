@@ -33,30 +33,29 @@ test("the longest allowed factory name still fits center, user and username limi
 
 describe("nextCenterNumber", () => {
   test("starts at 1 when no center is numbered", () => {
-    expect(nextCenterNumber("Acme", [])).toBe(1);
-    expect(nextCenterNumber("Acme", ["Main gate", "North yard"])).toBe(1);
+    expect(nextCenterNumber([])).toBe(1);
+    expect(nextCenterNumber(["Main gate", "North yard"])).toBe(1);
   });
 
   test("continues after the highest number, in either name form", () => {
-    expect(nextCenterNumber("Acme", ["Center 1 of Acme", "Center 3 of Acme"])).toBe(4);
-    expect(nextCenterNumber("Acme", ["Center 2 of Acme", "Center 7"])).toBe(8);
+    expect(nextCenterNumber(["Center 1 of Acme", "Center 3 of Acme"])).toBe(4);
+    expect(nextCenterNumber(["Center 2 of Acme", "Center 7"])).toBe(8);
   });
 
-  test("ignores centers named after another factory and huge renamed numbers", () => {
+  test("continues after centers that still carry the factory's old name", () => {
+    expect(nextCenterNumber(["Center 1 of Old Mills", "Center 3 of Old Mills"])).toBe(4);
+    expect(nextCenterNumber(["Center 4 of New Mills", "Center 9 of Old (Pvt) C++"])).toBe(10);
+  });
+
+  test("ignores huge renamed numbers and names that only start like a center's", () => {
     expect(
-      nextCenterNumber("Acme", [
+      nextCenterNumber([
         "Center 2 of Acme",
-        "Center 9 of Acme Old",
         "Center 9007199254740993 of Acme",
+        "Center 8 North",
+        "Weigh Center 7",
       ]),
     ).toBe(3);
-  });
-
-  test("treats regex characters in the factory name literally", () => {
-    expect(nextCenterNumber("A.B (Pvt)", ["Center 4 of A.B (Pvt)", "Center 8 of AxB (Pvt)"])).toBe(
-      5,
-    );
-    expect(nextCenterNumber("C++ Mills", ["Center 2 of C++ Mills"])).toBe(3);
   });
 });
 

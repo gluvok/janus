@@ -24,59 +24,53 @@ import {
 } from "@/lib/navigation";
 import { useUserStore } from "@/stores/use-user-store";
 import {
+  isSystemDialog,
   SYSTEM_DIALOGS,
   useShellDialogStore,
   type SystemDialog,
 } from "@/stores/use-shell-dialog-store";
 import { BrandLogo } from "@/components/app-shell/brand-logo";
 import { DialogBoundary } from "@/components/app-shell/dialog-boundary";
+import { LazyDialog } from "@/components/app-shell/lazy-dialog";
+import { useRetainedDialog } from "@/hooks/use-retained-dialog";
 
-// Opened from the sidebar on any page, so they stay out of every page's first load.
-const SYSTEM_DIALOG_LOADERS: Record<
-  SystemDialog,
-  () => Promise<React.ComponentType<{ open: boolean; onOpenChange: (open: boolean) => void }>>
-> = {
-  "#settings": () =>
+type DialogComponent = React.ComponentType<{
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}>;
+
+/** Opened from the sidebar on any page, so its code stays out of every page's first load. */
+const lazyDialog = (load: () => Promise<DialogComponent>) => ({ load, Component: dynamic(load) });
+
+const SYSTEM_DIALOG_CODE: Record<SystemDialog, ReturnType<typeof lazyDialog>> = {
+  "#settings": lazyDialog(() =>
     import("@/components/layout/dialogs/settings/settings-dialog").then((m) => m.SettingsDialog),
-  "#guidebook": () =>
+  ),
+  "#guidebook": lazyDialog(() =>
     import("@/components/guidebook/guidebook-dialog").then((m) => m.GuidebookDialog),
-  "#support": () =>
+  ),
+  "#support": lazyDialog(() =>
     import("@/components/layout/dialogs/support-dialog").then((m) => m.SupportDialog),
+  ),
 };
-const loadAccountDialog = () =>
-  import("@/components/layout/dialogs/account/account-dialog").then((m) => m.AccountDialog);
-
-const SettingsDialog = dynamic(SYSTEM_DIALOG_LOADERS["#settings"]);
-const AccountDialog = dynamic(loadAccountDialog);
-const GuidebookDialog = dynamic(SYSTEM_DIALOG_LOADERS["#guidebook"]);
-const SupportDialog = dynamic(SYSTEM_DIALOG_LOADERS["#support"]);
+const accountDialogCode = lazyDialog(() =>
+  import("@/components/layout/dialogs/account/account-dialog").then((m) => m.AccountDialog),
+);
 
 function preloadSystemDialog(url: string) {
-  if (url in SYSTEM_DIALOG_LOADERS) {
-    void SYSTEM_DIALOG_LOADERS[url as SystemDialog]();
-  }
+  if (isSystemDialog(url)) void SYSTEM_DIALOG_CODE[url].load();
 }
-
-const SYSTEM_DIALOG_COMPONENTS: Record<
-  SystemDialog,
-  React.ComponentType<{ open: boolean; onOpenChange: (open: boolean) => void }>
-> = {
-  "#settings": SettingsDialog,
-  "#guidebook": GuidebookDialog,
-  "#support": SupportDialog,
-};
 
 export function AppSidebar() {
   const accountUser = useUserStore((state) => state.user);
   const openDialog = useShellDialogStore((state) => state.systemDialog);
   const openedSystemDialogs = useShellDialogStore((state) => state.openedSystemDialogs);
   const setOpenDialog = useShellDialogStore((state) => state.setSystemDialog);
-  const [isAccountOpen, setIsAccountOpen] = React.useState(false);
-  const [hasOpenedAccount, setHasOpenedAccount] = React.useState(false);
+  const accountDialog = useRetainedDialog<true>();
   const closeMobileSidebar = useCloseMobileSidebar();
 
-  // The command menu can open another dialog while one is saving. The finished save then calls
-  // the close it was given, which must not close the dialog opened since.
+  // These dialogs share one slot. A save that finishes after another took it calls the close it
+  // was given, which must not close the dialog opened since.
   const closeDialog = (open: boolean) => {
     if (!open && useShellDialogStore.getState().systemDialog === openDialog) setOpenDialog(null);
   };
@@ -116,11 +110,8 @@ export function AppSidebar() {
           {accountUser ? (
             <NavUser
               user={accountUser}
-              onOpenAccount={() => {
-                setHasOpenedAccount(true);
-                setIsAccountOpen(true);
-              }}
-              onPreloadAccount={() => void loadAccountDialog()}
+              onOpenAccount={() => accountDialog.show(true)}
+              onPreloadAccount={() => void accountDialogCode.load()}
             />
           ) : null}
         </SidebarFooter>
@@ -128,19 +119,19 @@ export function AppSidebar() {
       </Sidebar>
 
       {SYSTEM_DIALOGS.map((key) => {
-        const SystemDialogComponent = SYSTEM_DIALOG_COMPONENTS[key];
+        if (!openedSystemDialogs[key]) return null;
+        const { Component } = SYSTEM_DIALOG_CODE[key];
         const open = openDialog?.url === key;
-        if (!open && !openedSystemDialogs[key]) return null;
         return (
           <DialogBoundary key={key} open={open} onOpenChange={closeDialog}>
-            <SystemDialogComponent open={open} onOpenChange={closeDialog} />
+            <Component open={open} onOpenChange={closeDialog} />
           </DialogBoundary>
         );
       })}
-      {accountUser && (hasOpenedAccount || isAccountOpen) ? (
-        <DialogBoundary open={isAccountOpen} onOpenChange={setIsAccountOpen}>
-          <AccountDialog open={isAccountOpen} onOpenChange={setIsAccountOpen} />
-        </DialogBoundary>
+      {accountUser ? (
+        <LazyDialog dialog={accountDialog}>
+          {(dialogProps) => <accountDialogCode.Component {...dialogProps} />}
+        </LazyDialog>
       ) : null}
     </>
   );

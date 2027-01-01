@@ -27,8 +27,9 @@ const FACTORY_API_PATHS = new Set([
 ]);
 
 // A factory's own systems read its records with the factory's x-api-key, checked in the route.
-export function isFactoryApi(request: NextRequest): boolean {
-  return request.method === "GET" && FACTORY_API_PATHS.has(request.nextUrl.pathname);
+// Every method passes: the route answers a HEAD, and Next.js a 405 to the rest.
+export function isFactoryApi(pathname: string): boolean {
+  return FACTORY_API_PATHS.has(pathname);
 }
 
 // The onboarding panel has no session; its routes check the panel password themselves.

@@ -1,14 +1,13 @@
 import "server-only";
 import type { NextResponse } from "next/server";
-import { executePaginatedEntityQuery } from "./entity-query";
+import { executeEntityQuery } from "./entity-query";
 import {
   WEIGHMENT_TYPES,
   AUTOMATIC_WEIGHMENT_SELECT_PROJECTION,
   MANUAL_WEIGHMENT_SELECT_PROJECTION,
-  type AutomaticWeighment,
-  type ManualWeighment,
 } from "@/lib/schemas/weighments";
 import { USER_ROLES } from "@/lib/schemas/users";
+import type { OperationalMode } from "@/lib/rbac";
 
 const ALLOWED_AUTOMATIC_WEIGHMENT_SORT_COLUMNS = [
   "id",
@@ -29,8 +28,6 @@ const ALLOWED_AUTOMATIC_WEIGHMENT_SORT_COLUMNS = [
   "updated_at",
 ] as const;
 
-type AutomaticWeighmentSortColumn = (typeof ALLOWED_AUTOMATIC_WEIGHMENT_SORT_COLUMNS)[number];
-
 const ALLOWED_MANUAL_WEIGHMENT_SORT_COLUMNS = [
   ...ALLOWED_AUTOMATIC_WEIGHMENT_SORT_COLUMNS,
   "in_creator_id",
@@ -43,14 +40,16 @@ const ALLOWED_MANUAL_WEIGHMENT_SORT_COLUMNS = [
   "out_creator_role",
 ] as const;
 
-type ManualWeighmentSortColumn = (typeof ALLOWED_MANUAL_WEIGHMENT_SORT_COLUMNS)[number];
-
 const AUTOMATIC_WEIGHMENT_QUERY = {
   table: "automatic_weighments_view",
   select: AUTOMATIC_WEIGHMENT_SELECT_PROJECTION,
   allowedSortColumns: ALLOWED_AUTOMATIC_WEIGHMENT_SORT_COLUMNS,
-  defaultSort: { col: "created_at", ascending: false },
+  // created_at is when the readings were paired, which a plate correction or a late upload can put
+  // days after the truck was weighed.
+  dateColumn: "out_time",
+  defaultSort: { col: "out_time", ascending: false },
   searchColumns: ["vehicle_number"],
+  plateColumns: ["vehicle_number"],
   relationSearch: [
     { idColumn: "in_center_id", source: "centers" },
     { idColumn: "out_center_id", source: "centers" },
@@ -85,24 +84,15 @@ const MANUAL_WEIGHMENT_QUERY = {
   ],
 } as const;
 
-export function executeAutomaticWeighmentsQuery(
-  request: Request,
-  factoryId: number,
-): Promise<NextResponse> {
-  return executePaginatedEntityQuery<AutomaticWeighmentSortColumn, AutomaticWeighment>({
-    request,
-    factoryId,
-    ...AUTOMATIC_WEIGHMENT_QUERY,
-  });
-}
+const WEIGHMENT_QUERIES = {
+  automatic: AUTOMATIC_WEIGHMENT_QUERY,
+  manual: MANUAL_WEIGHMENT_QUERY,
+} satisfies Record<OperationalMode, unknown>;
 
-export function executeManualWeighmentsQuery(
+export function executeWeighmentsQuery(
   request: Request,
   factoryId: number,
+  mode: OperationalMode,
 ): Promise<NextResponse> {
-  return executePaginatedEntityQuery<ManualWeighmentSortColumn, ManualWeighment>({
-    request,
-    factoryId,
-    ...MANUAL_WEIGHMENT_QUERY,
-  });
+  return executeEntityQuery({ request, factoryId, ...WEIGHMENT_QUERIES[mode] });
 }

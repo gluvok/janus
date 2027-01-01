@@ -22,8 +22,14 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
       new QueryClient({
         defaultOptions: {
           // Reads are rate limited per user, and a 401 or 429 fails again on a retry: fetch
-          // only when a screen asks, and report the first failure.
-          queries: { retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false },
+          // only when a screen asks, and report the first failure. That includes being offline,
+          // where a query would otherwise wait for the network without a word.
+          queries: {
+            retry: false,
+            refetchOnWindowFocus: false,
+            refetchOnReconnect: false,
+            networkMode: "always",
+          },
         },
       }),
   );

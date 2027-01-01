@@ -1,4 +1,4 @@
-import { useLazyDialog } from "@/hooks/use-lazy-dialog";
+import { useRetainedDialog } from "@/hooks/use-retained-dialog";
 import type { VoidBlock } from "@/components/records/void/void-unavailable-copy";
 import {
   canCorrectPlate,
@@ -41,7 +41,7 @@ export function useRecordTable<TRecord extends RecordBase>({
   const canVoid = hasRoleAccess(role, RBAC_MATRIX[target].void);
   const canAddManual = mode === "manual" && hasRoleAccess(role, RBAC_MATRIX[target].createManual);
   const canEditPlate = canCorrectPlate(role, target, mode);
-  const addManual = useLazyDialog();
+  const addManual = useRetainedDialog<true>();
 
   const evaluate = (record: TRecord) => evaluatePlateEdit(role, mode, record);
   const dialogs = useRecordTableDialogs<TRecord>({
@@ -54,8 +54,9 @@ export function useRecordTable<TRecord extends RecordBase>({
     onViewPhotos: dialogs.onViewPhotos,
     onDownloadPdf,
     isDownloadingPdf: isDownloading,
-    canCorrectPlate: canEditPlate ? (record) => evaluate(record).allowed : undefined,
-    onCorrectPlate: canEditPlate ? dialogs.onCorrectPlate : undefined,
+    correctPlate: canEditPlate
+      ? { isAllowed: (record) => evaluate(record).allowed, open: dialogs.onCorrectPlate }
+      : undefined,
     canVoid,
     onVoid: dialogs.onVoid,
     onViewChanges: dialogs.onViewChanges,

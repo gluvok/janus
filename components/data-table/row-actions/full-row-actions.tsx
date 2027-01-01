@@ -1,6 +1,6 @@
 "use client";
 
-import { Delete02Icon, Edit01Icon } from "@hugeicons/core-free-icons";
+import { Delete02Icon, Edit01Icon, Key01Icon } from "@hugeicons/core-free-icons";
 import { RowActionsMenu } from "./actions-menu";
 
 export interface FullRowActionsProps {
@@ -9,6 +9,7 @@ export interface FullRowActionsProps {
   copyLabel: string;
   onEdit?: () => void;
   editLabel?: string;
+  onRegenerateKey?: () => void;
   onDelete?: () => void;
   deleteLabel?: string;
   /** Why the record can’t be deleted: Delete moves to “Not Available” and explains this. */
@@ -21,6 +22,7 @@ export function FullRowActions({
   copyLabel,
   onEdit,
   editLabel = "Edit",
+  onRegenerateKey,
   onDelete,
   deleteLabel = "Delete",
   deleteUnavailableReason,
@@ -41,6 +43,12 @@ export function FullRowActions({
       }
       actions={[
         onEdit && { key: "edit", icon: Edit01Icon, label: editLabel, onClick: onEdit },
+        onRegenerateKey && {
+          key: "regenerate-key",
+          icon: Key01Icon,
+          label: "Regenerate Key",
+          onClick: onRegenerateKey,
+        },
         deleteUnavailableReason
           ? {
               key: "delete",

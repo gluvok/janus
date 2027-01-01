@@ -72,9 +72,11 @@ test("rows that fail to draw show an error in the table, and new rows try again"
       FlexRender: () => cell,
     }) as never;
 
-  const { rerender } = render(<DataTableContent table={table(<Broken />)} emptyMessage="" />);
+  const { rerender } = render(
+    <DataTableContent table={table(<Broken />)} label="Rows" emptyMessage="" />,
+  );
   expect(screen.getByText("Couldn’t show these rows.")).toBeTruthy();
 
-  rerender(<DataTableContent table={table("fine")} emptyMessage="" />);
+  rerender(<DataTableContent table={table("fine")} label="Rows" emptyMessage="" />);
   expect(screen.getByText("fine")).toBeTruthy();
 });

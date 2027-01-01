@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
 import { QuoteStep } from "@/app/(standalone)/admin/_components/quote/quote-step";
+
+afterEach(() => vi.useRealTimers());
 
 const quantities = () => screen.getAllByLabelText<HTMLInputElement>(/^Qty/).map((i) => i.value);
 
@@ -31,4 +33,22 @@ test.each(["", "0", "2.5"])("a Devices value of %j is refused and changes no qua
 
   fireEvent.change(devices, { target: { value: "2" } });
   expect(devices.getAttribute("aria-invalid")).toBe("false");
+});
+
+test("the total is announced once typing stops, not on every digit", () => {
+  vi.useFakeTimers();
+  const { container } = render(<QuoteStep />);
+  expect(container.querySelector("[aria-live]")).toBeNull();
+  const devices = screen.getByLabelText("Devices");
+  const announced = () => screen.getByRole("status").textContent;
+  const before = announced();
+
+  fireEvent.change(devices, { target: { value: "2" } });
+  act(() => vi.advanceTimersByTime(500));
+  fireEvent.change(devices, { target: { value: "20" } });
+  act(() => vi.advanceTimersByTime(900));
+  expect(announced()).toBe(before);
+
+  act(() => vi.advanceTimersByTime(100));
+  expect(announced()).toBe("Estimated total ₹16,99,200.00");
 });

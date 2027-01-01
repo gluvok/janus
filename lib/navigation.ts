@@ -1,5 +1,5 @@
 import { appIcons, type AppIcon } from "@/lib/icons";
-import type { ModeEntity } from "@/stores/use-mode-store";
+import type { ModeEntity } from "@/lib/rbac";
 
 export interface NavItem {
   title: string;

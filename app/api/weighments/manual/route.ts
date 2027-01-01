@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import {
   CENTER_NOT_FOUND_RULE,
@@ -10,15 +10,17 @@ import {
   type ApiContext,
 } from "@/lib/api";
 import { manualWeighmentCreateLimiter, tableReadLimiters } from "@/lib/rate-limit";
-import { getFormFiles, withUploadedImages } from "@/lib/api/entry-images";
+import { getFormFiles, removeEntryImages, withUploadedImages } from "@/lib/api/entry-images";
+import { manualWeighmentResultSchema, parseRpcResult } from "@/lib/api/rpc-results";
 import { scheduleManualWeighmentEmail } from "@/lib/email/notifications";
 import { RBAC_MATRIX } from "@/lib/rbac";
 import { supabase } from "@/lib/supabase";
-import { executeManualWeighmentsQuery } from "@/lib/api/query/weighments";
-import { createManualWeighmentSchema } from "@/lib/schemas/weighments";
+import { executeWeighmentsQuery } from "@/lib/api/query/weighments";
+import { createManualWeighmentSchema, keptOpenEntryIdSchema } from "@/lib/schemas/weighments";
+import { formIdempotencyKeySchema } from "@/lib/validation/helpers";
 
 export const GET = handleApiRoute(async (request: Request, context: ApiContext) => {
-  return executeManualWeighmentsQuery(request, context.factory.id);
+  return executeWeighmentsQuery(request, context.factory.id, "manual");
 }, tableReadLimiters.weighmentsManual);
 
 export const POST = handleApiRoute(async (request: Request, context: ApiContext) => {
@@ -35,6 +37,11 @@ export const POST = handleApiRoute(async (request: Request, context: ApiContext)
     in_images: getFormFiles(formData, "in_images"),
     out_images: getFormFiles(formData, "out_images"),
   });
+  const idempotencyKey = parseInput(formIdempotencyKeySchema, formData.get("idempotency_key"));
+  const keptOpenEntryId = parseInput(
+    keptOpenEntryIdSchema,
+    formData.get("kept_open_entry_id") ?? undefined,
+  );
 
   const { vehicle_number, in_center_id, out_center_id, in_weight, out_weight } = input;
   return withUploadedImages(
@@ -51,6 +58,8 @@ export const POST = handleApiRoute(async (request: Request, context: ApiContext)
         p_out_weight: out_weight,
         p_in_images: inImageUrls,
         p_out_images: outImageUrls,
+        p_idempotency_key: idempotencyKey,
+        p_kept_open_entry_id: keptOpenEntryId,
       });
 
       if (error) {
@@ -63,20 +72,51 @@ export const POST = handleApiRoute(async (request: Request, context: ApiContext)
               "This weighment was already recorded a moment ago. Refresh the table to see it.",
               StatusCodes.CONFLICT,
             ],
+            [
+              "Idempotency key conflict",
+              `Weighment #${error.details} was already saved with the earlier values. Have it voided, then add the corrected weighment.`,
+              StatusCodes.CONFLICT,
+            ],
           ],
           "[POST /api/weighments/manual] RPC failed",
         );
       }
 
-      const created = data as { weighment_id: number };
-      scheduleManualWeighmentEmail({
-        factory: context.factory,
-        weighmentId: created.weighment_id,
-      });
+      const result = parseRpcResult(
+        manualWeighmentResultSchema,
+        data,
+        "[POST /api/weighments/manual] RPC",
+      );
+      if ("open_entry_id" in result) {
+        after(() => removeEntryImages([...inImageUrls, ...outImageUrls]));
+        return NextResponse.json(
+          {
+            error: `Entry #${result.open_entry_id} is still unpaired. Add its Out reading in Entries, or add this again to save it anyway.`,
+            open_entry_id: result.open_entry_id,
+          },
+          { status: StatusCodes.CONFLICT },
+        );
+      }
+
+      const { created, ...weighment } = result;
+      if (!created) {
+        // the weighment keeps the photos sent with it first
+        after(() => removeEntryImages([...inImageUrls, ...outImageUrls]));
+      } else {
+        scheduleManualWeighmentEmail({
+          factory: context.factory,
+          weighmentId: weighment.weighment_id,
+        });
+      }
 
       return NextResponse.json(
-        { data, message: "Manual weighment recorded successfully." },
-        { status: StatusCodes.CREATED },
+        {
+          data: { ...weighment, created },
+          message: created
+            ? "Manual weighment recorded successfully."
+            : "Manual weighment already recorded.",
+        },
+        { status: created ? StatusCodes.CREATED : StatusCodes.OK },
       );
     },
   );

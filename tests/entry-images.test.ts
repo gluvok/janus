@@ -107,13 +107,47 @@ test("a failed database write removes every photo uploaded for it, in every grou
   expect(deletes[0]?.input.Delete?.Objects).toHaveLength(2);
 });
 
-test("photos are kept when the database's answer is lost, as the entry may be saved", async () => {
-  await expect(
-    withUploadedImages(7, [[jpeg()]], async () => {
-      throw new ServiceError("x", 500, { cause: { message: "fetch failed", code: "" } });
-    }),
-  ).rejects.toThrow("x");
-  expect(send.mock.calls.some(([command]) => command instanceof DeleteObjectsCommand)).toBe(false);
+const failWrite = (error: ServiceError) =>
+  withUploadedImages(7, [[jpeg()]], async () => {
+    throw error;
+  });
+const deleted = () => send.mock.calls.some(([command]) => command instanceof DeleteObjectsCommand);
+
+test.each([
+  ["a request that never got an answer", { message: "fetch failed", code: "" }],
+  ["a gateway's HTML error page", { message: "<html>504</html>" }],
+  ["a gateway's JSON error", { message: "The upstream server is timing out" }],
+  ["an answer that isn't what the function returns", new Error("unexpected result")],
+])("photos are kept after %s, as the entry may be saved", async (_, cause) => {
+  await expect(failWrite(new ServiceError("x", 500, { cause }))).rejects.toThrow("x");
+  expect(deleted()).toBe(false);
+});
+
+test.each([
+  ["reported a Postgres error", new ServiceError("x", 500, { cause: { code: "23514" } })],
+  ["matched one of our own rules", new ServiceError("x", 409)],
+])("photos are removed when the database refused the write: it %s", async (_, error) => {
+  await expect(failWrite(error)).rejects.toThrow("x");
+  expect(deleted()).toBe(true);
+});
+
+test("a bad photo in one group is rejected before any group is uploaded", async () => {
+  const fake = new File([new Uint8Array(12)], "x.jpg", { type: "image/jpeg" });
+  const write = vi.fn();
+
+  await expect(withUploadedImages(7, [[jpeg()], [fake]], write)).rejects.toMatchObject({
+    statusCode: 400,
+  });
+  expect(send).not.toHaveBeenCalled();
+  expect(write).not.toHaveBeenCalled();
+});
+
+test("each group gets its own photos' URLs, in order", async () => {
+  await withUploadedImages(7, [[jpeg(), png()], [], [png()]], async ([first, second, third]) => {
+    expect(first.map((url) => url.split(".").at(-1))).toEqual(["jpg", "png"]);
+    expect(second).toEqual([]);
+    expect(third.map((url) => url.split(".").at(-1))).toEqual(["png"]);
+  });
 });
 
 test("a successful write keeps its photos and returns what the write returned", async () => {

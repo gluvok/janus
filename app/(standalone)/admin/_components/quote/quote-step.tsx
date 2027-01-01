@@ -11,6 +11,7 @@ import { quoteSchema, type Quote } from "@/lib/schemas/quote";
 import { FormSummaryRail } from "../shared/form-actions";
 import { MultilineField, NumberField, TextField } from "../shared/form-fields";
 import { runDownload } from "../shared/run-download";
+import { SettledStatus } from "../shared/settled-status";
 import { useReportUnsaved } from "../shared/unsaved-forms";
 import { DevicesField } from "./devices-field";
 import { QuoteItemsFields } from "./quote-items-fields";
@@ -27,7 +28,8 @@ function QuoteTotal({ control }: { control: Control<Quote> }) {
     gst_rate: gstRate || 0,
   });
   return (
-    <div aria-live="polite" className="flex flex-col gap-0.5 tabular-nums lg:gap-2.5">
+    <div className="flex flex-col gap-0.5 tabular-nums lg:gap-2.5">
+      <SettledStatus text={`Estimated total ${formatPaise(total)}`} />
       <div className="flex flex-col gap-0.5">
         <span className="hidden text-xs text-muted-foreground lg:block">Estimated Total</span>
         <span className="font-heading text-base leading-tight font-bold tracking-tight text-foreground lg:text-xl">

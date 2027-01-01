@@ -1,8 +1,8 @@
 import type { DateRange } from "react-day-picker";
-import { findPreset, formatDayRange } from "./presets";
+import { findPreset, formatDayRange } from "@/lib/table/date-presets";
 
 /** The trigger’s text: the preset’s name when the range matches one, then its dates. */
-export function RangeLabel({ date, now }: { date: DateRange | undefined; now?: Date }) {
+export function RangeLabel({ date, now }: { date: DateRange | undefined; now: Date }) {
   if (!date?.from) return <span className="truncate">Pick a Date</span>;
   const preset = findPreset(date, now);
   const dates = formatDayRange(date.from, date.to);

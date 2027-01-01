@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { act, waitFor } from "@testing-library/react";
 import { AxiosError, type AxiosResponse } from "axios";
-import { beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { tableActions } from "@/hooks/data-table/table-actions";
 import { useDataTable } from "@/hooks/data-table/use-data-table";
 import { useDataTableStore } from "@/stores/data-table";
 import { toast } from "@/components/ui/toast";
+import { apiError } from "./helpers/api-error.ts";
 import { resetDataTableStore, TABLE_ID } from "./helpers/data-table.ts";
 import { newQueryClient, renderHookWithClient } from "./helpers/query-client.tsx";
 
@@ -16,11 +18,10 @@ interface Row {
 type Page = { data: Row[]; totalCount: number };
 
 const goToPage = (pageIndex: number) =>
-  act(() =>
-    useDataTableStore.getState().setTablePagination(TABLE_ID, (prev) => ({ ...prev, pageIndex })),
-  );
+  act(() => tableActions(TABLE_ID).setPagination((prev) => ({ ...prev, pageIndex })));
 
 beforeEach(resetDataTableStore);
+afterEach(() => void vi.useRealTimers());
 
 test("tables showing the same state share one request", async () => {
   const fetchData = vi.fn(async (): Promise<Page> => ({ data: [{ id: 1 }], totalCount: 1 }));
@@ -105,7 +106,7 @@ test("a page that exists again is not refused over an out-of-date cached count",
 test("a failed request is reported and refresh asks again", async () => {
   const fetchData = vi
     .fn<() => Promise<Page>>()
-    .mockRejectedValueOnce(new Error("Too many requests."))
+    .mockRejectedValueOnce(apiError({ error: "Too many requests." }))
     .mockResolvedValue({ data: [{ id: 1 }], totalCount: 1 });
 
   const { result } = renderHookWithClient(() =>
@@ -124,7 +125,7 @@ test("the error stays on screen while a retry is running", async () => {
   let resolveRetry: (page: Page) => void = () => {};
   const fetchData = vi
     .fn<() => Promise<Page>>()
-    .mockRejectedValueOnce(new Error("Too many requests."))
+    .mockRejectedValueOnce(apiError({ error: "Too many requests." }))
     .mockImplementationOnce(() => new Promise((resolve) => (resolveRetry = resolve)));
 
   const { result } = renderHookWithClient(() =>
@@ -146,7 +147,7 @@ test("a failed refresh keeps the rows on screen and says why in a toast", async 
   const fetchData = vi
     .fn<() => Promise<Page>>()
     .mockResolvedValueOnce({ data: [{ id: 1 }], totalCount: 1 })
-    .mockRejectedValueOnce(new Error("Too many requests."));
+    .mockRejectedValueOnce(apiError({ error: "Too many requests." }));
 
   const { result } = renderHookWithClient(() =>
     useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
@@ -170,7 +171,7 @@ test("a table opened again whose re-check fails keeps its rows and says why once
   const fetchData = vi
     .fn<() => Promise<Page>>()
     .mockResolvedValueOnce({ data: [{ id: 1 }], totalCount: 1 })
-    .mockRejectedValueOnce(new Error("Too many requests."))
+    .mockRejectedValueOnce(apiError({ error: "Too many requests." }))
     .mockResolvedValue({ data: [{ id: 2 }], totalCount: 1 });
   const options = { tableId: TABLE_ID, columns: [], fetchData };
   const first = renderHookWithClient(() => useDataTable<Row>(options), client);
@@ -202,7 +203,7 @@ test("going back to a page whose last re-check failed doesn't report it again", 
   vi.mocked(toast.add).mockClear();
   let isFailing = false;
   const fetchData = vi.fn(async (params: Record<string, unknown>): Promise<Page> => {
-    if (isFailing) throw new Error("Too many requests.");
+    if (isFailing) throw apiError({ error: "Too many requests." });
     return { data: [{ id: Number(params.page) }], totalCount: 100 };
   });
   const { result } = renderHookWithClient(() =>
@@ -228,9 +229,9 @@ test("every failed refresh is reported, and an error shown in the table is not",
   vi.mocked(toast.add).mockClear();
   const fetchData = vi
     .fn<() => Promise<Page>>()
-    .mockRejectedValueOnce(new Error("Too many requests."))
+    .mockRejectedValueOnce(apiError({ error: "Too many requests." }))
     .mockResolvedValueOnce({ data: [{ id: 1 }], totalCount: 1 })
-    .mockRejectedValue(new Error("Too many requests."));
+    .mockRejectedValue(apiError({ error: "Too many requests." }));
   const { result } = renderHookWithClient(() =>
     useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
   );
@@ -338,7 +339,7 @@ test("Refresh dims the rows until the new ones arrive", async () => {
 
 test("a cleared filter doesn't call the table empty before the full list arrives", async () => {
   const setCenter = (value: string) =>
-    act(() => useDataTableStore.getState().setTableFilter(TABLE_ID, "center_id", value));
+    act(() => tableActions(TABLE_ID).setFilter("center_id", value));
   let answer: (page: Page) => void = () => {};
   const fetchData = vi
     .fn()
@@ -357,4 +358,30 @@ test("a cleared filter doesn't call the table empty before the full list arrives
 
   await act(async () => answer({ data: [], totalCount: 0 }));
   await waitFor(() => expect(result.current.hasNoRecords).toBe(true));
+});
+
+test("a quick range follows the calendar on a page left open, and picked dates stay", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 8, 7, 23, 50) });
+  const day = new Date(2026, 8, 7);
+  const { setDateRange } = tableActions(TABLE_ID);
+  setDateRange({ from: day, to: day }, "Today");
+  const fetchData = vi.fn(async (_params: Record<string, unknown>): Promise<Page> => ({
+    data: [{ id: 1 }],
+    totalCount: 1,
+  }));
+  const requestedDay = () =>
+    new Date(String(fetchData.mock.lastCall?.[0].from)).toLocaleDateString("en-CA");
+  const { result } = renderHookWithClient(() =>
+    useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
+  );
+  await waitFor(() => expect(result.current.data).toEqual([{ id: 1 }]));
+  expect(requestedDay()).toBe("2026-09-07");
+
+  vi.setSystemTime(new Date(2026, 8, 8, 6));
+  act(() => result.current.refresh());
+  await waitFor(() => expect(requestedDay()).toBe("2026-09-08"));
+  expect(result.current.dateRange?.from?.getDate()).toBe(8);
+
+  act(() => setDateRange({ from: day, to: day }));
+  await waitFor(() => expect(requestedDay()).toBe("2026-09-07"));
 });

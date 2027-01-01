@@ -15,7 +15,7 @@ export function FormDirtyIndicator({ isDirty, className }: FormDirtyIndicatorPro
           isDirty ? "bg-warning" : "bg-muted-foreground/60",
         )}
       />
-      <span>{isDirty ? "You have unsaved changes." : "No unsaved changes."}</span>
+      <span>{isDirty ? "Unsaved changes." : "No unsaved changes."}</span>
     </div>
   );
 }

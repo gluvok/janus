@@ -1,5 +1,8 @@
-import { MAX_IMAGE_BYTES } from "@/lib/validation/images";
-
+/**
+ * Lower than the server's MAX_IMAGE_BYTES: a weighment sends six photos in one request, and some
+ * hosts refuse a body over 4.5 MB.
+ */
+const TARGET_IMAGE_BYTES = 700_000;
 const MAX_DIMENSION = 1600;
 const QUALITY_STEPS = [0.85, 0.75, 0.65, 0.55, 0.45];
 const FILE_EXTENSION_REGEX = /\.[^.]+$/;
@@ -17,7 +20,7 @@ export function centerCrop16x9(width: number, height: number) {
 
 /**
  * Crops an image to 16:9 around its centre and compresses it in the browser (kept in memory,
- * never uploaded raw) to a JPEG of at most MAX_IMAGE_BYTES: scales the longest side to
+ * never uploaded raw) to a JPEG of at most TARGET_IMAGE_BYTES: scales the longest side to
  * MAX_DIMENSION, then lowers quality and size until it fits.
  */
 export async function compressImage(file: File): Promise<File> {
@@ -44,7 +47,7 @@ export async function compressImage(file: File): Promise<File> {
 
       for (const quality of QUALITY_STEPS) {
         const blob = await canvasToBlob(canvas, quality);
-        if (blob && blob.size <= MAX_IMAGE_BYTES) {
+        if (blob && blob.size <= TARGET_IMAGE_BYTES) {
           const baseName = file.name.replace(FILE_EXTENSION_REGEX, "") || "photo";
           return new File([blob], `${baseName}.jpg`, { type: "image/jpeg" });
         }
@@ -57,5 +60,5 @@ export async function compressImage(file: File): Promise<File> {
     bitmap.close();
   }
 
-  throw new Error(`Could not compress ${file.name} under 1 MB.`);
+  throw new Error(`Could not compress ${file.name} enough.`);
 }

@@ -18,7 +18,9 @@ export const plateSection: GuidebookSection = {
         their plates.
       </li>
       <li>
-        Correcting a <Term>weighment</Term> changes the plate on both of its entries.
+        Correcting a <Term>weighment</Term> changes the plate on both of its entries, then matches
+        the readings of both plates again. The weighment is kept if its entries still belong
+        together, and marked <Term>Split</Term> if they don’t.
       </li>
       <li>
         A reason is required and recorded in Changes. Corrected rows are tinted in the tables.

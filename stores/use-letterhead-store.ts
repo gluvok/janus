@@ -2,7 +2,7 @@ import * as z from "zod";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { letterheadSchema, type Letterhead } from "@/lib/schemas/letters";
-import { browserStorage } from "./browser-storage";
+import { browserStorage, keepVersionZero } from "./browser-storage";
 
 interface LetterheadStoreState {
   /** Null until the details are filled in on this browser. */
@@ -30,9 +30,7 @@ export const useLetterheadStore = create<LetterheadStoreState>()(
       version: 1,
       storage: browserStorage(),
       partialize: ({ letterhead }) => ({ letterhead }),
-      migrate: (persisted, version) => ({
-        letterhead: version === 0 ? restoreLetterhead(persisted) : null,
-      }),
+      migrate: keepVersionZero<Pick<LetterheadStoreState, "letterhead">>,
       merge: (persisted, current) => ({ ...current, letterhead: restoreLetterhead(persisted) }),
     },
   ),

@@ -1,7 +1,7 @@
 import type { DateRange } from "react-day-picker";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { PRESETS, isPresetSelected } from "./presets";
+import { PRESETS, isPresetSelected } from "@/lib/table/date-presets";
 
 /** Quick ranges: a scrolling row of chips on phones, a column beside the calendar elsewhere. */
 export function PresetList({
@@ -11,9 +11,9 @@ export function PresetList({
   onSelect,
 }: {
   date: DateRange | undefined;
-  now?: Date;
+  now: Date;
   layout: "chips" | "column";
-  onSelect: (range: DateRange) => void;
+  onSelect: (range: DateRange, preset: string) => void;
 }) {
   const isChips = layout === "chips";
   return (
@@ -34,14 +34,14 @@ export function PresetList({
         {isChips ? "Presets:" : "Presets"}
       </span>
       {PRESETS.map((preset) => {
-        const isSelected = now ? isPresetSelected(preset, date, now) : false;
+        const isSelected = isPresetSelected(preset, date, now);
         return (
           <Button
             key={preset.label}
             variant={isSelected ? "secondary" : "ghost"}
             size="sm"
             aria-pressed={isSelected}
-            onClick={() => onSelect(preset.getValue(now ?? new Date()))}
+            onClick={() => onSelect(preset.getValue(now), preset.label)}
             className={cn(
               "font-normal",
               isChips

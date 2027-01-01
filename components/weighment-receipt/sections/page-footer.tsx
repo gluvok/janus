@@ -57,7 +57,7 @@ export function ReceiptPageFooter({
         By <span className="font-mono">#{printedBy.id}</span>
       </span>
       <span className="font-semibold text-paper-ink truncate">{printedBy.name}</span>
-      <span translate="no" className="font-mono">
+      <span translate="no" className="font-mono truncate">
         @{printedBy.username}
       </span>
       <ReceiptRolePill

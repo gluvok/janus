@@ -2,13 +2,10 @@
 
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
 import { http } from "@/lib/http";
-import {
-  DialogActionFooter,
-  FormRequiredNotice,
-  FormRootError,
-  reportFormServerError,
-} from "@/components/forms";
+import { queryKeys } from "@/lib/query-keys";
+import { DialogActionFooter, FormNotice, reportFormServerError } from "@/components/forms";
 import { FullNameField, UsernameField } from "@/components/forms/user-fields";
 import { DetailsTimestamps } from "@/components/record-details";
 import { toast } from "@/components/ui/toast";
@@ -20,14 +17,13 @@ import { AccountPasswordFields } from "./account-password-fields";
 /** Mounted after the fresh session profile loads, so every opening starts from latest values. */
 export function AccountForm({
   user,
-  onSaved,
   onClose,
 }: {
   /** The signed-in user from the fresh session response. */
   user: User;
-  onSaved?: () => void;
   onClose: () => void;
 }) {
+  const queryClient = useQueryClient();
   const userOptions = useUpdateFilterOptions("users");
 
   const form = useForm({
@@ -51,7 +47,8 @@ export function AccountForm({
 
     userOptions.upsert(updatedUser);
     useUserStore.getState().setUser(updatedUser);
-    onSaved?.();
+    // The users table shows this account too, and the sidebar opens this form on any page.
+    void queryClient.invalidateQueries({ queryKey: queryKeys.dataTable("users") });
     toast.add({
       type: "success",
       title: "Profile Updated",
@@ -70,8 +67,7 @@ export function AccountForm({
 
       <FormProvider {...form}>
         <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-1 flex-col gap-4">
-          <FormRequiredNotice />
-          <FormRootError />
+          <FormNotice />
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FullNameField

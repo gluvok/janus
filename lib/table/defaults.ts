@@ -4,7 +4,8 @@ export const PAGE_SIZES = [15, 30, 45, 60] as const;
 
 export interface TableItemState {
   search: string;
-  dateRange: { from?: string; to?: string } | undefined;
+  /** `preset` names the quick range it was picked from, so its dates can move with the calendar. */
+  dateRange: { from?: string; to?: string; preset?: string } | undefined;
   sorting: SortingState;
   pagination: PaginationState;
   columnVisibility: ColumnVisibilityState;
@@ -13,6 +14,8 @@ export interface TableItemState {
 
 const ID_DESC: SortingState = [{ id: "id", desc: true }];
 const CREATED_DESC: SortingState = [{ id: "created_at", desc: true }];
+// The time a weighment was weighed. Its created_at is when it was paired, which can be later.
+const OUT_TIME_DESC: SortingState = [{ id: "out_time", desc: true }];
 
 const DEFAULT_TABLE_ITEM_STATE: TableItemState = {
   search: "",
@@ -63,17 +66,24 @@ const CHANGES_HIDDEN = {
 const ID_SORTED_DEFAULTS = tableDefaults({}, ID_DESC);
 const CHANGES_DEFAULTS = tableDefaults(CHANGES_HIDDEN, ID_DESC);
 
-const TABLE_DEFAULTS: Record<string, TableItemState> = {
+const TABLE_DEFAULTS = {
   centers: ID_SORTED_DEFAULTS,
   users: ID_SORTED_DEFAULTS,
   automatic_entries: tableDefaults(AUTOMATIC_ENTRY_HIDDEN),
   manual_entries: tableDefaults(MANUAL_ENTRY_HIDDEN),
-  automatic_weighments: tableDefaults(AUTOMATIC_WEIGHMENT_HIDDEN),
-  manual_weighments: tableDefaults(MANUAL_WEIGHMENT_HIDDEN),
+  automatic_weighments: tableDefaults(AUTOMATIC_WEIGHMENT_HIDDEN, OUT_TIME_DESC),
+  manual_weighments: tableDefaults(MANUAL_WEIGHMENT_HIDDEN, OUT_TIME_DESC),
   automatic_changes: CHANGES_DEFAULTS,
   manual_changes: CHANGES_DEFAULTS,
-};
+} satisfies Record<string, TableItemState>;
 
+export type TableId = keyof typeof TABLE_DEFAULTS;
+
+export function isTableId(id: string): id is TableId {
+  return Object.hasOwn(TABLE_DEFAULTS, id);
+}
+
+/** Takes any string: what a browser saved can name a table that no longer exists. */
 export function getDefaultTableState(tableId: string): TableItemState {
-  return TABLE_DEFAULTS[tableId] ?? DEFAULT_TABLE_ITEM_STATE;
+  return isTableId(tableId) ? TABLE_DEFAULTS[tableId] : DEFAULT_TABLE_ITEM_STATE;
 }

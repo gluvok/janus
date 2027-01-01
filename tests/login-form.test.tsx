@@ -3,6 +3,7 @@ import { Activity } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { LoginForm } from "@/app/(standalone)/login/_components/login-form";
+import { toast } from "@/components/ui/toast";
 import { http } from "@/lib/http";
 import type { User } from "@/lib/schemas/users";
 import { resetSessionTabUsers, setSession } from "@/stores/session";
@@ -82,4 +83,14 @@ test("a user from before the last one also counts as different", async () => {
   await logInAs(sampleUser);
 
   expect(loadPage).toHaveBeenCalledWith("/entries");
+});
+
+test("no welcome toast is shown when the page reloads for a different user", async () => {
+  const toastAdd = vi.spyOn(toast, "add");
+  setSession({ user: { ...sampleUser, id: 1 }, factory: sampleFactory });
+
+  await logInAs({ ...sampleUser, id: 99, name: "New User" });
+
+  await waitFor(() => expect(loadPage).toHaveBeenCalledWith("/entries"));
+  expect(toastAdd).not.toHaveBeenCalled();
 });

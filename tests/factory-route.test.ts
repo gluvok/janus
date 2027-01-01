@@ -71,3 +71,12 @@ test("PATCH /api/factories returns 409 when email belongs to another factory", a
     "That email is already used by another factory. Enter a different email.",
   );
 });
+
+test("PATCH /api/factories stores a blank email as none", async () => {
+  single.mockResolvedValueOnce({ data: { ...sampleFactory, email: null }, error: null });
+
+  const res = await patchFactory({ email: "" });
+
+  expect(res.status).toBe(200);
+  expect(update).toHaveBeenCalledWith({ email: null });
+});

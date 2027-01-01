@@ -1,8 +1,8 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { FocusKeepingButton } from "@/components/forms/focus-keeping-button";
 import { DialogFooter } from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
+import { DecorativeSpinner } from "@/components/decorative-spinner";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import type { AppIcon } from "@/lib/icons";
@@ -39,7 +39,7 @@ export function DialogSubmitButtons({
 
   return (
     <>
-      <Button
+      <FocusKeepingButton
         type="button"
         variant="outline"
         size="sm"
@@ -54,8 +54,8 @@ export function DialogSubmitButtons({
           aria-hidden="true"
         />
         <span>Cancel</span>
-      </Button>
-      <Button
+      </FocusKeepingButton>
+      <FocusKeepingButton
         type={onSubmit ? "button" : "submit"}
         variant={variant}
         size="sm"
@@ -64,13 +64,7 @@ export function DialogSubmitButtons({
         className="h-8 gap-1.5 text-xs"
       >
         {isSubmitting ? (
-          <Spinner
-            className="size-3.5"
-            data-icon="inline-start"
-            aria-hidden="true"
-            role={undefined}
-            aria-label={undefined}
-          />
+          <DecorativeSpinner className="size-3.5" data-icon="inline-start" />
         ) : (
           <HugeiconsIcon
             icon={submitIcon}
@@ -80,7 +74,7 @@ export function DialogSubmitButtons({
           />
         )}
         <span>{isSubmitting ? (busyLabel ?? submitLabel) : submitLabel}</span>
-      </Button>
+      </FocusKeepingButton>
     </>
   );
 }

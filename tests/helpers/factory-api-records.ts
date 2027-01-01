@@ -1,6 +1,5 @@
 import type { AutomaticEntry, ManualEntry } from "../../lib/schemas/entries/index.ts";
 import type { AutomaticWeighment, ManualWeighment } from "../../lib/schemas/weighments/index.ts";
-import { UNLINKED_ENTRY } from "../validation/fixtures.ts";
 
 // Rows as the factory API's views return them, for one paired weighment and its entries.
 
@@ -78,9 +77,6 @@ export const automaticEntry: AutomaticEntry = {
   weight: 7210,
   type: "out",
   weighment_id: 412,
-  weighment_type: "inbound",
-  linked_entry_id: 901,
-  linked_entry_vehicle_number: "OD02AB1234",
   images: ["https://img/out.jpg"],
   changes: [],
   created_at: "2026-12-14T05:40:51+00:00",
@@ -90,7 +86,7 @@ export const automaticEntry: AutomaticEntry = {
 
 export const unpairedManualEntry: ManualEntry = {
   ...automaticEntry,
-  ...UNLINKED_ENTRY,
+  weighment_id: null,
   type: "in",
   creator_id: 9,
   creator_name: "Ravi Kumar",

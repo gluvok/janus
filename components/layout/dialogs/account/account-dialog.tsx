@@ -10,18 +10,18 @@ import { useMyProfile } from "../use-my-profile";
 import { AccountForm } from "./account-form";
 
 /**
- * Min-height keeps loading and loaded states steady while allowing shorter viewports to scroll.
+ * The loaded form's height, one column on phones and two from sm, so loading and errors match it.
+ * Shorter viewports scroll.
  */
 const BODY_CLASS =
-  "flex min-h-[18rem] max-h-[calc(100dvh-10rem)] flex-col overflow-y-auto overscroll-contain sm:min-h-[20rem]";
+  "flex min-h-[27rem] max-h-[calc(100dvh-10rem)] flex-col overflow-y-auto overscroll-contain sm:min-h-[21rem]";
 
 interface AccountDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSaved?: () => void;
 }
 
-export function AccountDialog({ open, onOpenChange, onSaved }: AccountDialogProps) {
+export function AccountDialog({ open, onOpenChange }: AccountDialogProps) {
   const profile = useMyProfile("account", open);
 
   return (
@@ -30,7 +30,7 @@ export function AccountDialog({ open, onOpenChange, onSaved }: AccountDialogProp
         <DialogHeader>
           <IconDialogTitle icon={UserCircleIcon}>Account Settings</IconDialogTitle>
           <div className="flex min-h-5 items-center justify-between gap-2">
-            <DialogDescription>Personal profile and account credentials.</DialogDescription>
+            <DialogDescription>Your profile and password.</DialogDescription>
             {profile.data ? <RoleBadge role={profile.data.user.role} /> : null}
           </div>
         </DialogHeader>
@@ -39,9 +39,7 @@ export function AccountDialog({ open, onOpenChange, onSaved }: AccountDialogProp
           profile={profile}
           errorFallback="Couldn’t load your profile. Try again in a moment."
         >
-          {(data) => (
-            <AccountForm user={data.user} onSaved={onSaved} onClose={() => onOpenChange(false)} />
-          )}
+          {(data) => <AccountForm user={data.user} onClose={() => onOpenChange(false)} />}
         </ProfileDialogBody>
       </DialogContent>
     </FormDialogRoot>

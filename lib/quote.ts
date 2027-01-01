@@ -54,25 +54,32 @@ function wrappedLines(text: string, perLine: number): number {
     .reduce((lines, line) => lines + Math.max(1, Math.ceil(line.length / perLine)), 0);
 }
 
-// Heights in px on the 1123px page, matching the classes in quote-view.tsx. Each is rounded up
-// and characters per line rounded down, so an estimate that is off leaves space, not an overlap.
+// Heights in px on the 1123px page, matching the classes in quote-view.tsx. The table clips rows
+// that don't fit, so estimates must err on the tall side: characters per line are counted for
+// text in capitals, which is wider, and mixed case leaves some space unused.
 const FIRST_PAGE_SPACE = 800;
 const NEXT_PAGE_SPACE = 900;
 const TOTALS_HEIGHT = 130;
 const LINE_HEIGHT = 16;
+const NAME_LINE_HEIGHT = 20;
 
 /**
  * Splits the rows into pages. The last page also carries the totals and notes, and always has
  * at least one row, so the totals never stand alone.
  */
 export function paginateQuote({
+  customer_name,
   customer_details,
   items,
   notes,
-}: Pick<Quote, "customer_details" | "items" | "notes">): QuoteItem[][] {
+}: Pick<Quote, "customer_name" | "customer_details" | "items" | "notes">): QuoteItem[][] {
   const pages: QuoteItem[][] = [[]];
-  let space = FIRST_PAGE_SPACE - wrappedLines(customer_details, 70) * LINE_HEIGHT;
-  const rowHeight = (item: QuoteItem) => 18 + wrappedLines(item.description, 36) * LINE_HEIGHT;
+  // FIRST_PAGE_SPACE already leaves out the name's first line.
+  let space =
+    FIRST_PAGE_SPACE -
+    (wrappedLines(customer_name, 60) - 1) * NAME_LINE_HEIGHT -
+    wrappedLines(customer_details, 70) * LINE_HEIGHT;
+  const rowHeight = (item: QuoteItem) => 18 + wrappedLines(item.description, 24) * LINE_HEIGHT;
 
   for (const item of items) {
     const height = rowHeight(item);

@@ -1,22 +1,16 @@
 import { after, NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
-import { executeAutomaticEntriesQuery } from "@/lib/api/query/entries";
+import { executeEntriesQuery } from "@/lib/api/query/entries";
 import { handleApiRoute, parseFormData, parseInput, rpcError, type ApiContext } from "@/lib/api";
 import { handleDeviceApiRoute } from "@/lib/api/key-route-handlers";
+import { entryResultSchema, parseRpcResult } from "@/lib/api/rpc-results";
 import { plateCorrectionLimiter, tableReadLimiters } from "@/lib/rate-limit";
 import { handleAutomaticPlateCorrection } from "@/lib/api/plate-correction";
 import { getFormFiles, removeEntryImages, withUploadedImages } from "@/lib/api/entry-images";
 import { scheduleEntryCreatedEmail } from "@/lib/email/notifications";
 import { supabase } from "@/lib/supabase";
-import { postAutomaticEntrySchema, type EntryType } from "@/lib/schemas/entries";
+import { NO_PLATE_DETECTED, postAutomaticEntrySchema } from "@/lib/schemas/entries";
 import { idempotencyKeySchema } from "@/lib/validation/helpers";
-
-interface AutomaticEntryResult {
-  entry_id: number;
-  type: EntryType;
-  weighment_id: number | null;
-  created: boolean;
-}
 
 const IDEMPOTENCY_CONFLICT_RULE = [
   "Idempotency key conflict",
@@ -24,25 +18,25 @@ const IDEMPOTENCY_CONFLICT_RULE = [
   StatusCodes.CONFLICT,
 ] as const;
 
+const MAX_LOGGED_PLATE_LENGTH = 40;
+
 export const GET = handleApiRoute(async (request: Request, context: ApiContext) => {
-  return executeAutomaticEntriesQuery(request, context.factory.id);
+  return executeEntriesQuery(request, context.factory.id, "automatic");
 }, tableReadLimiters.entriesAutomatic);
 
 export const POST = handleDeviceApiRoute(async (request: Request, center) => {
   const idempotencyKey = parseInput(idempotencyKeySchema, request.headers.get("idempotency-key"));
 
-  // Kick off the replay check alongside multipart body parsing; both only depend on the header
-  // and authenticated center.
-  const replayPromise = supabase.rpc("automatic_entry_replay", {
-    p_idempotency_key: idempotencyKey,
-    p_center_id: center.id,
-  });
+  // Runs while the upload is being read. The client sends nothing until then() is called, and a
+  // failed request resolves with an error, so an early return below leaves no unhandled rejection.
+  const replayPromise = supabase
+    .rpc("automatic_entry_replay", { p_idempotency_key: idempotencyKey, p_center_id: center.id })
+    .then((result) => result);
 
   const formData = await parseFormData(request);
   const plate = formData.get("vehicle_number");
   const { vehicle_number, weight, images } = parseInput(postAutomaticEntrySchema, {
-    // A blank field means no plate was read, the same as leaving the field out.
-    vehicle_number: typeof plate === "string" && plate.trim() === "" ? null : plate,
+    vehicle_number: plate,
     weight: Number(formData.get("weight")),
     images: getFormFiles(formData, "images"),
   });
@@ -58,10 +52,21 @@ export const POST = handleDeviceApiRoute(async (request: Request, center) => {
     );
   }
   if (replayData) {
-    const { created: _, ...entry } = replayData as AutomaticEntryResult;
+    const { created: _, ...entry } = parseRpcResult(
+      entryResultSchema,
+      replayData,
+      "[POST /api/entries/automatic] Replay check",
+    );
     return NextResponse.json(
       { data: entry, message: "Entry already recorded." },
       { status: StatusCodes.OK },
+    );
+  }
+
+  // Staff correct the plate later; the log is the only record of what the camera read.
+  if (vehicle_number === NO_PLATE_DETECTED && typeof plate === "string" && plate.trim()) {
+    console.warn(
+      `[POST /api/entries/automatic] Unusable plate from center ${center.id}: ${JSON.stringify(plate.slice(0, MAX_LOGGED_PLATE_LENGTH))}`,
     );
   }
 
@@ -78,7 +83,11 @@ export const POST = handleDeviceApiRoute(async (request: Request, center) => {
       rpcError(error, [IDEMPOTENCY_CONFLICT_RULE], "[POST /api/entries/automatic] RPC failed");
     }
 
-    const { created, ...entry } = data as AutomaticEntryResult;
+    const { created, ...entry } = parseRpcResult(
+      entryResultSchema,
+      data,
+      "[POST /api/entries/automatic] RPC",
+    );
     if (!created) {
       after(() => removeEntryImages(imageUrls)); // a replay keeps the photos stored with the first request
     } else {

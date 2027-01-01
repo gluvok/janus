@@ -2,13 +2,7 @@
 
 import { useEffect } from "react";
 import { Login01Icon } from "@hugeicons/core-free-icons";
-import {
-  FormField,
-  FormRequiredNotice,
-  FormRootError,
-  reportFormServerError,
-  SubmitButton,
-} from "@/components/forms";
+import { FormField, FormNotice, reportFormServerError, SubmitButton } from "@/components/forms";
 import { useRouter } from "next/navigation";
 import { useQueryState } from "nuqs";
 import { useForm } from "react-hook-form";
@@ -71,7 +65,7 @@ export function LoginForm() {
     } catch (err: unknown) {
       reportFormServerError(setError, err, {
         title: "Couldn’t Log In",
-        fallback: "Invalid username or password. Check your details and try again.",
+        fallback: "Couldn’t log you in. Try again in a moment.",
       });
     }
   };
@@ -82,8 +76,7 @@ export function LoginForm() {
       description="Enter your username and password to access the platform."
     >
       <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-        <FormRootError control={control} />
-        <FormRequiredNotice />
+        <FormNotice control={control} />
         <FieldGroup>
           <FormField control={control} name="username" label="Username">
             {(field) => (
@@ -103,7 +96,6 @@ export function LoginForm() {
             {(field) => (
               <PasswordInput
                 {...field}
-                placeholder="••••••••"
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}

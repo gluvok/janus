@@ -29,11 +29,21 @@ export function describeRejections(rejections: FileRejection[]): string {
   return messages.join(" ");
 }
 
-/** One photo at a time: compressing several at once can exhaust memory on a phone. */
-export async function compressAll(files: File[]): Promise<File[]> {
+/**
+ * One photo at a time: compressing several at once can exhaust memory on a phone. A photo the
+ * browser can't read is left out by name, so it doesn't cost the others.
+ */
+export async function compressAll(
+  files: File[],
+): Promise<{ compressed: File[]; unreadable: string[] }> {
   const compressed: File[] = [];
+  const unreadable: string[] = [];
   for (const file of files) {
-    compressed.push(await compressImage(file));
+    try {
+      compressed.push(await compressImage(file));
+    } catch {
+      unreadable.push(file.name);
+    }
   }
-  return compressed;
+  return { compressed, unreadable };
 }

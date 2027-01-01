@@ -11,6 +11,7 @@ import { SupportDialog } from "@/components/layout/dialogs/support-dialog";
 import { CorrectPlateDialogShell } from "@/components/records/plate/correct-plate-dialog";
 import { VoidRecordDialog } from "@/components/records/void/void-record-dialog";
 import { http } from "@/lib/http";
+import { apiError } from "./helpers/api-error.ts";
 import { renderWithClient } from "./helpers/query-client.tsx";
 import { sampleFactory, sampleUser } from "./validation/fixtures.ts";
 
@@ -29,7 +30,7 @@ beforeEach(() => {
     () =>
       new Promise((resolve, reject) => {
         succeed = () => resolve({ data: { data: sampleUser } });
-        fail = () => reject(new Error("Server is down."));
+        fail = () => reject(apiError({ error: "Server is down." }));
       }),
   );
   vi.spyOn(http, "post").mockImplementation(save);

@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { BrandHeading } from "@/app/(standalone)/_components/brand-heading";
 import { CenteredPage } from "@/app/(standalone)/_components/centered-page";
 import { StandaloneCard } from "@/app/(standalone)/_components/standalone-card";
-import { Spinner } from "@/components/ui/spinner";
+import { DecorativeSpinner } from "@/components/decorative-spinner";
 import { PasswordStep } from "./password-step";
 
 const AdminShell = dynamic(() => import("./admin-shell").then((m) => m.AdminShell), {
@@ -13,12 +13,7 @@ const AdminShell = dynamic(() => import("./admin-shell").then((m) => m.AdminShel
   loading: () => (
     <CenteredPage>
       <output className="flex justify-center p-8" aria-busy="true">
-        <Spinner
-          className="size-6 text-primary"
-          aria-hidden="true"
-          role={undefined}
-          aria-label={undefined}
-        />
+        <DecorativeSpinner className="size-6 text-primary" />
         <span className="sr-only">Loading Admin Panel…</span>
       </output>
     </CenteredPage>

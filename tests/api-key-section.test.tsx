@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { AxiosError } from "axios";
 import { beforeEach, expect, test, vi } from "vitest";
 import { ApiKeySection } from "@/components/layout/dialogs/settings/api-key-section";
 import { http } from "@/lib/http";
@@ -8,6 +9,7 @@ import { copyToClipboard } from "@/lib/copy-to-clipboard";
 import { useFactoryStore } from "@/stores/use-factory-store";
 import type { QueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
+import { apiError } from "./helpers/api-error.ts";
 import { newQueryClient, renderWithClient } from "./helpers/query-client.tsx";
 import { sampleFactory } from "./validation/fixtures.ts";
 
@@ -69,7 +71,7 @@ test("confirming shows the new key once, with copy and download", async () => {
 });
 
 test("a failed regeneration keeps the confirm dialog open with the reason, and shows no key", async () => {
-  vi.spyOn(http, "post").mockRejectedValue(new Error("Too many requests."));
+  vi.spyOn(http, "post").mockRejectedValue(apiError({ error: "Too many requests." }));
 
   await regenerate();
 
@@ -77,6 +79,15 @@ test("a failed regeneration keeps the confirm dialog open with the reason, and s
   await waitFor(() => expect(confirm.textContent).toContain("Too many requests."));
   expect(screen.queryByRole("dialog", { name: /new api key/i })).toBeNull();
   expect(useFactoryStore.getState().factory).toEqual(factory);
+});
+
+test("a lost reply says the old key may be gone, not that nothing happened", async () => {
+  vi.spyOn(http, "post").mockRejectedValue(new AxiosError("Network Error"));
+
+  await regenerate();
+
+  const confirm = await screen.findByRole("dialog", { name: /regenerate api key/i });
+  expect(confirm.textContent).toContain("the key may already have been replaced");
 });
 
 test("cancelling the confirm sends nothing", async () => {

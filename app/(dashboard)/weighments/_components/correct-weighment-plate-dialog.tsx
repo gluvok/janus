@@ -3,10 +3,14 @@
 import { http } from "@/lib/http";
 import { toast } from "@/components/ui/toast";
 import { CorrectPlateDialogShell } from "@/components/records/plate/correct-plate-dialog";
+import {
+  describeRematch,
+  type PlateCorrectionResult,
+} from "@/components/records/plate/plate-correction-result";
 import { formatDateTime, formatNumber } from "@/lib/utils";
 import type { AllowedPlateEditPolicy } from "@/lib/rbac";
 import type { UserRole } from "@/lib/schemas/users";
-import type { Weighment } from "@/lib/schemas/weighments";
+import type { AutomaticWeighment } from "@/lib/schemas/weighments";
 import { weighmentSide, type WeighmentSide } from "@/lib/schemas/weighments/sides";
 import { DIRECTION_META } from "@/lib/record-types";
 
@@ -48,7 +52,7 @@ function LinkedEntryCard({
 interface CorrectWeighmentPlateDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  weighment: Weighment;
+  weighment: AutomaticWeighment;
   policy: AllowedPlateEditPolicy;
   userRole: UserRole;
   onSuccess: () => void;
@@ -63,15 +67,14 @@ export function CorrectWeighmentPlateDialog({
   onSuccess,
 }: CorrectWeighmentPlateDialogProps) {
   const handleSubmitPlate = async (newPlate: string, reason: string) => {
-    await http.patch("/api/weighments/automatic", {
-      id: weighment.id,
-      vehicle_number: newPlate,
-      reason,
-    });
+    const { data: response } = await http.patch<{ data: PlateCorrectionResult }>(
+      "/api/weighments/automatic",
+      { id: weighment.id, vehicle_number: newPlate, reason },
+    );
     toast.add({
       type: "success",
       title: "Plate Updated",
-      description: `Weighment #${weighment.id} updated to ${newPlate}.`,
+      description: `Weighment #${weighment.id} updated to ${newPlate}.${describeRematch(response.data)}`,
     });
     onSuccess();
   };
@@ -81,7 +84,7 @@ export function CorrectWeighmentPlateDialog({
       open={open}
       onOpenChange={onOpenChange}
       currentPlate={weighment.vehicle_number}
-      description={`Saving changes the vehicle registration number on Weighment #${weighment.id} and on both of its linked entries below.`}
+      description={`Saving changes the vehicle registration number on Weighment #${weighment.id} and on both of its linked entries below. The readings of both plates are then paired again in the order they were taken, which can split this weighment and others.`}
       policy={policy}
       userRole={userRole}
       onSubmitPlate={handleSubmitPlate}

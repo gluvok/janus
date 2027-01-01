@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { DialogContent } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
-import { FormRequiredNotice, reportFormServerError } from "@/components/forms";
+import { FormNotice, reportFormServerError } from "@/components/forms";
 import { Callout } from "@/components/dialogs/callout";
 import { FormDialogRoot, useReportDirty } from "@/components/dialogs/form-dialog-root";
 import { IconDialogHeader } from "@/components/dialogs/icon-dialog-title";
@@ -92,7 +92,7 @@ function VoidRecordForm({
         Voiding is permanent and can’t be undone.
       </Callout>
 
-      <FormRequiredNotice />
+      <FormNotice control={control} />
       <ReasonSubmitSection
         control={control}
         name="reason"

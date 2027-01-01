@@ -45,6 +45,20 @@ test("GST is charged on the subtotal and rounded to the paisa", () => {
   });
 });
 
+test("GST on the largest quotes is exact, though the subtotal times the rate is not", () => {
+  // 389999999610325 × 1800 is past Number.MAX_SAFE_INTEGER: rounded directly, it is a paisa low.
+  const items = [
+    ...Array.from({ length: 39 }, () => item({ quantity: 10_000, unit_price: 9_999_999.99 })),
+    item({ unit_price: 3.25 }),
+  ];
+  expect(quoteSchema.safeParse({ ...quote, items }).success).toBe(true);
+  expect(quoteTotals({ items, gst_rate: 18 })).toEqual({
+    subtotal: 389_999_999_610_325,
+    gst: 70_199_999_929_859,
+    total: 460_199_999_540_184,
+  });
+});
+
 test("one device costs 50,000 with 10,000 maintenance and three 4,000 cameras", () => {
   expect(STANDARD_ITEMS.map((row) => [row.quantity, row.unit_price])).toEqual([
     [1, 50_000],
@@ -100,4 +114,26 @@ test("totals and notes that don't fit move to a new page with the last row", () 
   expect(sizes(11)).toEqual([11]);
   expect(sizes(12)).toEqual([11, 1]);
   expect(sizes(40)).toEqual([23, 16, 1]);
+});
+
+test("long descriptions in capitals are given the three lines each that they take", () => {
+  // 65px a row on the page, measured in a browser: twelve leave no room for the totals.
+  const description = "SUPPLY AND COMMISSIONING OF WEIGHBRIDGE CAMERA MOUNTING POLE, 6 METRE";
+  const sizes = (count: number) =>
+    paginateQuote({
+      ...quote,
+      items: Array.from({ length: count }, () => item({ description })),
+    }).map((page) => page.length);
+  expect(sizes(9)).toEqual([9]);
+  expect(sizes(12)).toEqual([11, 1]);
+  expect(Math.max(...sizes(40))).toBeLessThanOrEqual(13);
+});
+
+test("a customer name of two lines leaves room for one row less", () => {
+  const items = Array.from({ length: 40 }, () => item());
+  const customer_details = Array(5).fill("Plot 14").join("\n");
+  const firstPage = (customer_name: string) =>
+    paginateQuote({ ...quote, customer_name, customer_details, items })[0].length;
+  expect(firstPage("Acme Sugar")).toBe(21);
+  expect(firstPage("SAHAKARI SAKHAR KARKHANA ".repeat(4).trim())).toBe(20);
 });

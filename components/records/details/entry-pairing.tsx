@@ -74,7 +74,7 @@ export function EntryPairing({ entry }: { entry: Entry }) {
           ? "This entry is void and can’t be paired."
           : entry.vehicle_number === NO_PLATE_DETECTED
             ? "Not paired yet. Assign a valid vehicle plate to allow weighment pairing."
-            : "Not paired yet. It becomes part of a weighment when the vehicle’s next reading arrives."}
+            : "Not paired. An entry pairs only with the vehicle’s reading just before or after it, within the factory’s pairing wait."}
       </PairingNote>
     );
   }
@@ -104,8 +104,8 @@ export function EntryPairing({ entry }: { entry: Entry }) {
           label={isSplit ? "Former partner" : "Paired entry"}
           type={entry.type === "void" ? "void" : partnerSide}
           entryId={partner.entryId}
-          // The partner's current plate: a split weighment keeps the plate it had when split.
-          vehicleNumber={entry.linked_entry_vehicle_number ?? weighment.vehicle_number}
+          // Paired entries share a plate; a split weighment shows the one it had when split.
+          vehicleNumber={weighment.vehicle_number}
           weight={partner.weight}
           center={partner.center}
         />

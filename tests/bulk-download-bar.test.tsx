@@ -7,14 +7,14 @@ import type { Weighment } from "@/lib/schemas/weighments";
 const weighment = (id: number, type: string) => ({ id, type }) as Weighment;
 const NOTE = "Void and split weighments have no slip.";
 
-function renderBar(selectedRows: Weighment[]) {
+function renderBar(selectedRows: Weighment[], isDownloading = false) {
   const onDownload = vi.fn();
   render(
     <BulkDownloadBar
       selectedRows={selectedRows}
       onClearSelection={() => {}}
       onDownload={onDownload}
-      isDownloading={false}
+      isDownloading={isDownloading}
     />,
   );
   return onDownload;
@@ -32,4 +32,20 @@ test("nothing is explained when every weighment has a slip", () => {
   renderBar([weighment(1, "inbound")]);
   expect(screen.queryByText(NOTE)).toBeNull();
   expect(screen.getByRole("button", { name: "Download PDF" })).toBeTruthy();
+});
+
+test("the bar is not a live region, as the pagination status announces the count", () => {
+  renderBar([weighment(1, "inbound")]);
+  const bar = screen.getByRole("region", { name: "Bulk actions" });
+  expect(bar.textContent).toContain("1 weighment selected");
+  expect(bar.hasAttribute("aria-live")).toBe(false);
+});
+
+test("the download button keeps the focus while it works, and can't be pressed again", () => {
+  const onDownload = renderBar([weighment(1, "inbound")], true);
+  const download = screen.getByRole<HTMLButtonElement>("button", { name: "Download PDF" });
+  expect(download.disabled).toBe(false);
+  expect(download.getAttribute("aria-disabled")).toBe("true");
+  fireEvent.click(download);
+  expect(onDownload).not.toHaveBeenCalled();
 });

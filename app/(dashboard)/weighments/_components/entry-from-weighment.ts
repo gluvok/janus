@@ -14,7 +14,6 @@ export function entryFromWeighment(
   direction: Direction,
 ): AutomaticEntry | ManualEntry {
   const side = weighmentSide(weighment, direction);
-  const partner = weighmentSide(weighment, direction === "in" ? "out" : "in");
 
   const shared = {
     id: side.entryId,
@@ -25,9 +24,6 @@ export function entryFromWeighment(
     weight: side.weight,
     type: weighment.type === "void" ? ("void" as const) : direction,
     weighment_id: weighment.id,
-    weighment_type: weighment.type,
-    linked_entry_id: partner.entryId,
-    linked_entry_vehicle_number: weighment.vehicle_number,
     images: side.images,
     changes: weighment.changes.filter((change) => change.entry_id === side.entryId),
     created_at: side.time,

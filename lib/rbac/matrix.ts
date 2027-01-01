@@ -3,6 +3,8 @@ import type { UserRole } from "../schemas/users.ts";
 export type PlateEditPolicy = "none" | "once" | "multiple";
 export const OPERATIONAL_MODES = ["automatic", "manual"] as const;
 export type OperationalMode = (typeof OPERATIONAL_MODES)[number];
+/** The pages that show either automatic or manual records, each remembering its own mode. */
+export type ModeEntity = "dashboard" | "entries" | "weighments" | "changes";
 
 const roles = (...allowed: UserRole[]): readonly UserRole[] => allowed;
 

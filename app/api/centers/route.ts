@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import { supabase } from "@/lib/supabase";
 import { executeEntityQuery } from "@/lib/api/query/entity-query";
-import { updateCenterSchema, type Center } from "@/lib/schemas/centers";
+import { updateCenterSchema } from "@/lib/schemas/centers";
 import {
   handleApiRoute,
   internalError,
@@ -18,7 +18,7 @@ import { RBAC_MATRIX } from "@/lib/rbac";
 const ALLOWED_SORT_COLUMNS = ["id", "name", "created_at", "updated_at"] as const;
 
 export const GET = handleApiRoute(async (request: Request, context: ApiContext) => {
-  return executeEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], Center>({
+  return executeEntityQuery({
     request,
     factoryId: context.factory.id,
     table: "centers",
@@ -27,6 +27,7 @@ export const GET = handleApiRoute(async (request: Request, context: ApiContext) 
     defaultSort: { col: "id", ascending: false },
     searchColumns: ["name"],
     integerColumns: ["id"],
+    allowAll: true,
   });
 }, tableReadLimiters.centers);
 

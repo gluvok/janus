@@ -52,8 +52,16 @@ export async function uploadEntryImages(factoryId: number, files: File[]): Promi
   return urls;
 }
 
-function hasErrorCode(cause: unknown): cause is { code?: string } {
-  return cause !== null && typeof cause === "object" && "code" in cause;
+/**
+ * Whether the write may have been saved although it failed here. Postgres and PostgREST always
+ * give their refusals a code; a failed fetch has an empty one, and a gateway's timeout page or an
+ * empty answer has none. An error without a cause is one of our own refusals (rpcError's rules).
+ */
+function isAnswerLost(err: unknown): boolean {
+  if (!(err instanceof ServiceError) || err.cause === undefined) return false;
+  const { cause } = err;
+  const code = cause !== null && typeof cause === "object" && "code" in cause ? cause.code : null;
+  return typeof code !== "string" || code === "";
 }
 
 /**
@@ -66,24 +74,18 @@ export async function withUploadedImages<T>(
   groups: File[][],
   write: (urls: string[][]) => Promise<T>,
 ): Promise<T> {
-  const results = await Promise.allSettled(
-    groups.map((files) => uploadEntryImages(factoryId, files)),
-  );
-  const urls = results.map((result) => (result.status === "fulfilled" ? result.value : []));
-  const failure = results.find((result) => result.status === "rejected");
-  if (failure) {
-    await removeEntryImages(urls.flat());
-    throw failure.reason;
-  }
+  // One upload for all groups, so every photo is checked before any is sent.
+  const urls = await uploadEntryImages(factoryId, groups.flat());
+  let start = 0;
+  const urlGroups = groups.map((files) => {
+    const group = urls.slice(start, start + files.length);
+    start += files.length;
+    return group;
+  });
   try {
-    return await write(urls);
+    return await write(urlGroups);
   } catch (err: unknown) {
-    // Only remove photos when the DB did not lose its answer. A ServiceError whose cause has an
-    // empty Postgres code (e.g. fetch failed) means the write may have committed.
-    const cause = err instanceof ServiceError ? err.cause : undefined;
-    if (!hasErrorCode(cause) || cause.code) {
-      await removeEntryImages(urls.flat());
-    }
+    if (!isAnswerLost(err)) await removeEntryImages(urls);
     throw err;
   }
 }

@@ -7,25 +7,36 @@
 -- CREATE OR REPLACE VIEW can add them in place.
 -- The manual view's in_entry_updated_at and out_entry_updated_at were added later, so they come
 -- after the weights.
+-- The join to the out entry repeats the factory, which both rows always share, so that a list
+-- sorted by out_time can walk the factory's entries by time. The in entry's join doesn't: Postgres
+-- takes each repeat for a filter, expects too few rows and then sorts the whole factory.
 
 -- Security invoker view joining paired automatic weighments with in/out entries & centers.
--- A split weighment's vehicle_number is the plate it had when it was split (the old plate of the
--- plate correction that split it), not its entries' current plates.
+-- A split weighment's vehicle_number is the plate it had when it was split, not its entries' current
+-- plates: the old plate of its in entry's first plate correction from the split on, if any.
 CREATE OR REPLACE VIEW automatic_weighments_view WITH (security_invoker = true) AS
 SELECT
   w.id,
-  ic.factory_id,
+  w.factory_id,
   w.in_entry_id,
   w.out_entry_id,
   CASE
-    WHEN w.type = 'split'::weighment_type THEN (
-      SELECT l.old_vehicle_number
-      FROM public.automatic_changes l
-      WHERE l.weighment_id = w.id
-        AND l.action = 'plate_correction'::change_action
-        AND l.new_weighment_id IS DISTINCT FROM w.id
-      ORDER BY l.id DESC
-      LIMIT 1
+    WHEN w.type = 'split'::weighment_type THEN COALESCE(
+      (
+        SELECT l.old_vehicle_number
+        FROM public.automatic_changes l
+        WHERE l.entry_id = w.in_entry_id
+          AND l.action = 'plate_correction'::change_action
+          AND l.id >= (
+            SELECT min(s.id)
+            FROM public.automatic_changes s
+            WHERE s.weighment_id = w.id
+              AND s.new_weighment_id IS DISTINCT FROM w.id
+          )
+        ORDER BY l.id
+        LIMIT 1
+      ),
+      ie.vehicle_number
     )
     ELSE ie.vehicle_number
   END AS vehicle_number,
@@ -47,7 +58,7 @@ SELECT
   oe.updated_at AS out_entry_updated_at,
   COALESCE((
     SELECT jsonb_agg(
-      to_jsonb(l)
+      to_jsonb(l) - 'factory_id'
         || jsonb_build_object('actor_name', lu.name, 'actor_username', lu.username, 'actor_role', lu.role)
       ORDER BY l.created_at DESC, l.id DESC
     )
@@ -83,14 +94,14 @@ SELECT
 FROM public.automatic_weighments w
 JOIN public.automatic_entries ie ON ie.id = w.in_entry_id
 JOIN public.centers ic ON ic.id = ie.center_id
-JOIN public.automatic_entries oe ON oe.id = w.out_entry_id
+JOIN public.automatic_entries oe ON oe.id = w.out_entry_id AND oe.factory_id = w.factory_id
 JOIN public.centers oc ON oc.id = oe.center_id;
 
 -- Security invoker view joining paired manual weighments with in/out entries, centers & creators
 CREATE OR REPLACE VIEW manual_weighments_view WITH (security_invoker = true) AS
 SELECT
   w.id,
-  ic.factory_id,
+  w.factory_id,
   w.in_entry_id,
   w.out_entry_id,
   ie.vehicle_number,
@@ -116,7 +127,7 @@ SELECT
   ou.role AS out_creator_role,
   COALESCE((
     SELECT jsonb_agg(
-      to_jsonb(l)
+      to_jsonb(l) - 'factory_id'
         || jsonb_build_object('actor_name', lu.name, 'actor_username', lu.username, 'actor_role', lu.role)
       ORDER BY l.created_at DESC, l.id DESC
     )
@@ -136,47 +147,44 @@ FROM public.manual_weighments w
 JOIN public.manual_entries ie ON ie.id = w.in_entry_id
 JOIN public.centers ic ON ic.id = ie.center_id
 JOIN public.users iu ON iu.id = ie.creator_id
-JOIN public.manual_entries oe ON oe.id = w.out_entry_id
+JOIN public.manual_entries oe ON oe.id = w.out_entry_id AND oe.factory_id = w.factory_id
 JOIN public.centers oc ON oc.id = oe.center_id
 JOIN public.users ou ON ou.id = oe.creator_id;
 
--- Entry views: an entry is either the in entry (wi) or the out entry (wo) of its weighment, and
--- lo/li are the partner entry in each case. Every LEFT JOIN is a plain equality on a unique key,
--- so the planner drops the ones a query doesn't read (notably the row count behind each page).
+-- Entry views: an entry is either the in entry (wi) or the out entry (wo) of its weighment.
+-- Every LEFT JOIN is a plain equality on a unique key, so the planner drops the ones a query
+-- doesn't read (notably the row count behind each page).
 -- changes is the record's own history, newest first, so the tables know which rows have one
--- without a second request. Each item is the whole *_changes row plus its actor, so a column
--- added to those tables also reaches recordChangeSchema, which must accept it. On
--- automatic_weighments_view, a weighment's history is every change whose weighment_id or
--- new_weighment_id is the weighment (so a split weighment keeps the correction that split it, and
--- a weighment formed by a re-match shows the correction that formed it), plus changes made while
--- unpaired that precede the entry's next weighment-naming change row, or belong to its current
--- unsplit weighment.
+-- without a second request. Each item is the *_changes row (without the factory, which is the
+-- record's) plus its actor, so a column added to those tables also reaches recordChangeSchema,
+-- which must accept it. On automatic_weighments_view, a weighment's history is every change
+-- whose weighment_id or new_weighment_id is the weighment (so a split weighment keeps the
+-- correction that split it, and a weighment formed by a re-match shows the correction that formed
+-- it), plus changes made while unpaired that precede the entry's next weighment-naming change row,
+-- or belong to its current unsplit weighment.
 -- The automatic view joins on active_in_entry_id / active_out_entry_id, which are NULL on a split
 -- weighment, so an entry still has one row, for the weighment it is in now, and the joins stay
 -- on unique keys. Manual weighments are never split, so the manual view joins the entry ids.
 -- weighment is the entry's full weighment row (as its weighments view returns it), so the tables
--- can show the weighment without a second request. It is the last column so that
--- CREATE OR REPLACE VIEW can add it in place, and the weighment views come first because the
--- entry views read them.
+-- can show the weighment, and the entry's partner, without a second request. It is the last
+-- column so that CREATE OR REPLACE VIEW can add it in place, and the weighment views come first
+-- because the entry views read them.
 
--- Security invoker view exposing automatic entries with center, weighment, and paired entry details
+-- Security invoker view exposing automatic entries with center and weighment details
 CREATE OR REPLACE VIEW automatic_entries_view WITH (security_invoker = true) AS
 SELECT
   e.id,
-  c.factory_id,
+  e.factory_id,
   e.center_id,
   c.name AS center_name,
   e.vehicle_number,
   e.weight,
   e.type,
   COALESCE(wi.id, wo.id) AS weighment_id,
-  COALESCE(wi.type, wo.type) AS weighment_type,
-  COALESCE(wi.out_entry_id, wo.in_entry_id) AS linked_entry_id,
-  COALESCE(lo.vehicle_number, li.vehicle_number) AS linked_entry_vehicle_number,
   e.images,
   COALESCE((
     SELECT jsonb_agg(
-      to_jsonb(l)
+      to_jsonb(l) - 'factory_id'
         || jsonb_build_object('actor_name', lu.name, 'actor_username', lu.username, 'actor_role', lu.role)
       ORDER BY l.created_at DESC, l.id DESC
     )
@@ -194,15 +202,13 @@ SELECT
 FROM public.automatic_entries e
 JOIN public.centers c ON c.id = e.center_id
 LEFT JOIN public.automatic_weighments wi ON wi.active_in_entry_id = e.id
-LEFT JOIN public.automatic_weighments wo ON wo.active_out_entry_id = e.id
-LEFT JOIN public.automatic_entries lo ON lo.id = wi.out_entry_id
-LEFT JOIN public.automatic_entries li ON li.id = wo.in_entry_id;
+LEFT JOIN public.automatic_weighments wo ON wo.active_out_entry_id = e.id;
 
--- Security invoker view exposing manual entries with center, creator, weighment, and paired entry details
+-- Security invoker view exposing manual entries with center, creator, and weighment details
 CREATE OR REPLACE VIEW manual_entries_view WITH (security_invoker = true) AS
 SELECT
   e.id,
-  c.factory_id,
+  e.factory_id,
   e.center_id,
   c.name AS center_name,
   e.creator_id,
@@ -213,13 +219,10 @@ SELECT
   e.weight,
   e.type,
   COALESCE(wi.id, wo.id) AS weighment_id,
-  COALESCE(wi.type, wo.type) AS weighment_type,
-  COALESCE(wi.out_entry_id, wo.in_entry_id) AS linked_entry_id,
-  COALESCE(lo.vehicle_number, li.vehicle_number) AS linked_entry_vehicle_number,
   e.images,
   COALESCE((
     SELECT jsonb_agg(
-      to_jsonb(l)
+      to_jsonb(l) - 'factory_id'
         || jsonb_build_object('actor_name', lu.name, 'actor_username', lu.username, 'actor_role', lu.role)
       ORDER BY l.created_at DESC, l.id DESC
     )
@@ -238,22 +241,21 @@ FROM public.manual_entries e
 JOIN public.centers c ON c.id = e.center_id
 JOIN public.users u ON u.id = e.creator_id
 LEFT JOIN public.manual_weighments wi ON wi.in_entry_id = e.id
-LEFT JOIN public.manual_weighments wo ON wo.out_entry_id = e.id
-LEFT JOIN public.manual_entries lo ON lo.id = wi.out_entry_id
-LEFT JOIN public.manual_entries li ON li.id = wo.in_entry_id;
+LEFT JOIN public.manual_weighments wo ON wo.out_entry_id = e.id;
 
 -- Changes views: entry is the changed entry's full row (as its entries view returns it), which
 -- embeds the entry's current weighment. weighment and new_weighment are the full weighments view
 -- rows of the weighment the entry was in before the change and the one it is in after (NULL when
--- there is none), so the Changes page can open either without a second request. New columns go
--- last so that CREATE OR REPLACE VIEW can add them in place, and the entry and weighment views
--- come first because the changes views read them.
+-- there is none), so the Changes page can open either without a second request. All three are
+-- scalar subqueries, not joins, so Postgres builds them only for the rows a page returns. New
+-- columns go last so that CREATE OR REPLACE VIEW can add them in place, and the entry and
+-- weighment views come first because the changes views read them.
 
 -- Security invoker view exposing automatic changes with center and actor details
 CREATE OR REPLACE VIEW automatic_changes_view WITH (security_invoker = true) AS
 SELECT
   l.id,
-  c.factory_id,
+  l.factory_id,
   l.entry_id,
   l.weighment_id,
   l.action,
@@ -269,36 +271,20 @@ SELECT
   u.role AS actor_role,
   l.created_at,
   e.vehicle_number,
-  ev.j AS entry,
+  (SELECT to_jsonb(ev) FROM public.automatic_entries_view ev WHERE ev.id = l.entry_id) AS entry,
   l.new_weighment_id,
-  wv.j AS weighment,
-  CASE WHEN l.new_weighment_id = l.weighment_id THEN wv.j ELSE nwv.j END AS new_weighment
+  (SELECT to_jsonb(wv) FROM public.automatic_weighments_view wv WHERE wv.id = l.weighment_id) AS weighment,
+  (SELECT to_jsonb(wv) FROM public.automatic_weighments_view wv WHERE wv.id = l.new_weighment_id) AS new_weighment
 FROM public.automatic_changes l
 JOIN public.automatic_entries e ON e.id = l.entry_id
 JOIN public.centers c ON c.id = e.center_id
-JOIN public.users u ON u.id = l.actor_id
-LEFT JOIN LATERAL (
-  SELECT to_jsonb(ev) AS j
-  FROM public.automatic_entries_view ev
-  WHERE ev.id = l.entry_id
-) ev ON true
-LEFT JOIN LATERAL (
-  SELECT to_jsonb(wv) AS j
-  FROM public.automatic_weighments_view wv
-  WHERE wv.id = l.weighment_id
-) wv ON true
-LEFT JOIN LATERAL (
-  SELECT to_jsonb(nwv) AS j
-  FROM public.automatic_weighments_view nwv
-  WHERE nwv.id = l.new_weighment_id
-    AND l.new_weighment_id IS DISTINCT FROM l.weighment_id
-) nwv ON true;
+JOIN public.users u ON u.id = l.actor_id;
 
 -- Security invoker view exposing manual changes with center and actor details
 CREATE OR REPLACE VIEW manual_changes_view WITH (security_invoker = true) AS
 SELECT
   l.id,
-  c.factory_id,
+  l.factory_id,
   l.entry_id,
   l.weighment_id,
   l.action,
@@ -314,30 +300,14 @@ SELECT
   u.role AS actor_role,
   l.created_at,
   e.vehicle_number,
-  ev.j AS entry,
+  (SELECT to_jsonb(ev) FROM public.manual_entries_view ev WHERE ev.id = l.entry_id) AS entry,
   l.new_weighment_id,
-  wv.j AS weighment,
-  CASE WHEN l.new_weighment_id = l.weighment_id THEN wv.j ELSE nwv.j END AS new_weighment
+  (SELECT to_jsonb(wv) FROM public.manual_weighments_view wv WHERE wv.id = l.weighment_id) AS weighment,
+  (SELECT to_jsonb(wv) FROM public.manual_weighments_view wv WHERE wv.id = l.new_weighment_id) AS new_weighment
 FROM public.manual_changes l
 JOIN public.manual_entries e ON e.id = l.entry_id
 JOIN public.centers c ON c.id = e.center_id
-JOIN public.users u ON u.id = l.actor_id
-LEFT JOIN LATERAL (
-  SELECT to_jsonb(ev) AS j
-  FROM public.manual_entries_view ev
-  WHERE ev.id = l.entry_id
-) ev ON true
-LEFT JOIN LATERAL (
-  SELECT to_jsonb(wv) AS j
-  FROM public.manual_weighments_view wv
-  WHERE wv.id = l.weighment_id
-) wv ON true
-LEFT JOIN LATERAL (
-  SELECT to_jsonb(nwv) AS j
-  FROM public.manual_weighments_view nwv
-  WHERE nwv.id = l.new_weighment_id
-    AND l.new_weighment_id IS DISTINCT FROM l.weighment_id
-) nwv ON true;
+JOIN public.users u ON u.id = l.actor_id;
 
 -- Users with is_linked: true when another record references the user through an ON DELETE
 -- RESTRICT key (a manual entry they created, a change they made, or a support request), so

@@ -1,14 +1,13 @@
 import "server-only";
 import type { NextResponse } from "next/server";
-import { executePaginatedEntityQuery } from "./entity-query";
+import { executeEntityQuery } from "./entity-query";
 import {
   ENTRY_TYPES,
   AUTOMATIC_ENTRY_SELECT_PROJECTION,
   MANUAL_ENTRY_SELECT_PROJECTION,
-  type AutomaticEntry,
-  type ManualEntry,
 } from "@/lib/schemas/entries";
 import { USER_ROLES } from "@/lib/schemas/users";
+import type { OperationalMode } from "@/lib/rbac";
 
 const ALLOWED_AUTOMATIC_ENTRY_SORT_COLUMNS = [
   "id",
@@ -22,8 +21,6 @@ const ALLOWED_AUTOMATIC_ENTRY_SORT_COLUMNS = [
   "updated_at",
 ] as const;
 
-type AutomaticEntrySortColumn = (typeof ALLOWED_AUTOMATIC_ENTRY_SORT_COLUMNS)[number];
-
 const ALLOWED_MANUAL_ENTRY_SORT_COLUMNS = [
   ...ALLOWED_AUTOMATIC_ENTRY_SORT_COLUMNS,
   "creator_id",
@@ -31,8 +28,6 @@ const ALLOWED_MANUAL_ENTRY_SORT_COLUMNS = [
   "creator_username",
   "creator_role",
 ] as const;
-
-type ManualEntrySortColumn = (typeof ALLOWED_MANUAL_ENTRY_SORT_COLUMNS)[number];
 
 const AUTOMATIC_ENTRY_QUERY = {
   table: "automatic_entries_view",
@@ -66,24 +61,15 @@ const MANUAL_ENTRY_QUERY = {
   integerFilterColumns: [...AUTOMATIC_ENTRY_QUERY.integerFilterColumns, "creator_id"],
 } as const;
 
-export function executeAutomaticEntriesQuery(
-  request: Request,
-  factoryId: number,
-): Promise<NextResponse> {
-  return executePaginatedEntityQuery<AutomaticEntrySortColumn, AutomaticEntry>({
-    request,
-    factoryId,
-    ...AUTOMATIC_ENTRY_QUERY,
-  });
-}
+const ENTRY_QUERIES = {
+  automatic: AUTOMATIC_ENTRY_QUERY,
+  manual: MANUAL_ENTRY_QUERY,
+} satisfies Record<OperationalMode, unknown>;
 
-export function executeManualEntriesQuery(
+export function executeEntriesQuery(
   request: Request,
   factoryId: number,
+  mode: OperationalMode,
 ): Promise<NextResponse> {
-  return executePaginatedEntityQuery<ManualEntrySortColumn, ManualEntry>({
-    request,
-    factoryId,
-    ...MANUAL_ENTRY_QUERY,
-  });
+  return executeEntityQuery({ request, factoryId, ...ENTRY_QUERIES[mode] });
 }

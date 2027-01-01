@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { useController, type Control } from "react-hook-form";
+import { useController, useFormState, type Control } from "react-hook-form";
 import { Input } from "@/components/ui/input";
 import {
   FieldDescription,
@@ -12,8 +12,10 @@ import {
 } from "@/components/ui/field";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { FormField } from "@/components/forms";
+import { NumberInput } from "@/components/forms/number-input";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
+  Clock01Icon,
   Image01Icon,
   ImagesIcon,
   Layout2ColumnIcon,
@@ -126,15 +128,20 @@ function ReceiptImagesPerRowField({
 }
 
 export function FactoryForm({ control, readOnly = false }: FactoryFormProps) {
+  const { errors } = useFormState({ control });
+  // An error takes the hint's line, so nothing in the fixed-height dialog moves when it appears.
+  // Hints get the errors' line height, and the errors have to fit one line of a half-width field.
+  const hint = (name: keyof FactoryFormInput, text: string) => (errors[name] ? undefined : text);
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 **:data-[slot=field-description]:leading-relaxed">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <FormField
           control={control}
           name="name"
           label="Factory Name"
           icon={TextFontIcon}
-          description="Shown on Home and on receipts."
+          description={hint("name", "Shown on Home and on receipts.")}
         >
           {(field) => (
             <Input
@@ -152,7 +159,8 @@ export function FactoryForm({ control, readOnly = false }: FactoryFormProps) {
           name="email"
           label="Email"
           icon={Mail01Icon}
-          description="Used for facility slip notifications."
+          required={false}
+          description={hint("email", "Leave blank to turn off slip emails.")}
         >
           {(field) => (
             <Input
@@ -168,6 +176,27 @@ export function FactoryForm({ control, readOnly = false }: FactoryFormProps) {
           )}
         </FormField>
       </div>
+
+      <FormField
+        control={control}
+        name="pairing_wait_hours"
+        label="Pairing Wait (Hours)"
+        icon={Clock01Icon}
+        description={hint("pairing_wait_hours", "Older unpaired readings start a new visit.")}
+      >
+        {(field) => (
+          <NumberInput
+            {...field}
+            inputMode="numeric"
+            min="1"
+            max="168"
+            step="1"
+            disabled={readOnly}
+            autoComplete="off"
+            className="h-8 text-xs tabular-nums"
+          />
+        )}
+      </FormField>
 
       <ReceiptImagesPerRowField control={control} readOnly={readOnly} />
     </div>

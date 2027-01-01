@@ -27,6 +27,14 @@ export function parseSorting<T extends string>(
   return rules.length > 0 ? rules : [defaultSort];
 }
 
+/** Every sortable column that can be empty. */
+const NULLABLE_COLUMNS = new Set([
+  "weighment_id",
+  "new_weighment_id",
+  "old_vehicle_number",
+  "new_vehicle_number",
+]);
+
 export function applySorting<
   TQuery extends {
     order(col: string, opts: { ascending: boolean; nullsFirst?: boolean }): TQuery;
@@ -34,8 +42,12 @@ export function applySorting<
 >(query: TQuery, sortRules: readonly SortRule<string>[]): TQuery {
   let updated = query;
   for (const rule of sortRules) {
-    // Empty values sort last in both directions (PostgREST puts them first when descending).
-    updated = updated.order(rule.col, { ascending: rule.ascending, nullsFirst: false });
+    // Empty values sort last in both directions (PostgREST puts them first when descending). Asked
+    // of a column that is never empty, that would only keep Postgres from using its index.
+    updated = updated.order(rule.col, {
+      ascending: rule.ascending,
+      ...(NULLABLE_COLUMNS.has(rule.col) && { nullsFirst: false }),
+    });
   }
   return updated;
 }

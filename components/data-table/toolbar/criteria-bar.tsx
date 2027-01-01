@@ -27,6 +27,7 @@ import { Sorting05Icon } from "@hugeicons/core-free-icons";
 import { SortableSortChip, SortChipOverlay } from "./sortable-sort-chip";
 import type { AppIcon } from "@/lib/icons";
 import { DataTableClearButton } from "../clear-button";
+import { focusInTable } from "../focus";
 
 interface DataTableCriteriaBarProps {
   sorting: SortingState;
@@ -41,6 +42,7 @@ export function DataTableCriteriaBar({
   onSortingChange,
 }: DataTableCriteriaBarProps) {
   const [activeSortId, setActiveSortId] = React.useState<string | null>(null);
+  const removeButtonsRef = React.useRef(new Map<string, HTMLButtonElement>());
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
@@ -60,6 +62,18 @@ export function DataTableCriteriaBar({
       if (oldIndex === -1 || newIndex === -1) return prev;
       return arrayMove(prev, oldIndex, newIndex);
     });
+  };
+
+  const removeSort = (id: string, control: Element) => {
+    if (sorting.length > 2) {
+      const index = sorting.findIndex((s) => s.id === id);
+      const neighbor = sorting[index + 1] ?? sorting[index - 1];
+      removeButtonsRef.current.get(neighbor.id)?.focus();
+    } else {
+      // A single sort needs no chips, so this whole bar goes.
+      focusInTable(control, "filters");
+    }
+    onSortingChange((prev) => prev.filter((s) => s.id !== id));
   };
 
   const handleDragCancel = () => setActiveSortId(null);
@@ -105,15 +119,27 @@ export function DataTableCriteriaBar({
                 key={sortRule.id}
                 sortRule={sortRule}
                 index={index}
+                count={sorting.length}
                 colTitle={meta.title}
                 colIcon={meta.icon}
-                onRemove={(id) => onSortingChange((prev) => prev.filter((s) => s.id !== id))}
+                onRemove={removeSort}
+                removeButtonRef={(button) => {
+                  const buttons = removeButtonsRef.current;
+                  if (button) buttons.set(sortRule.id, button);
+                  return () => void buttons.delete(sortRule.id);
+                }}
               />
             );
           })}
         </SortableContext>
 
-        <DataTableClearButton label="Clear Sorts" onClick={() => onSortingChange([])} />
+        <DataTableClearButton
+          label="Clear Sorts"
+          onClick={(event) => {
+            focusInTable(event.currentTarget, "filters");
+            onSortingChange([]);
+          }}
+        />
 
         <DragOverlay>
           {activeSortRule && activeMeta ? (

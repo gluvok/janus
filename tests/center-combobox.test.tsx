@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { CenterCombobox } from "@/components/forms/center-combobox";
+import { SingleSelectCombobox } from "@/components/forms/single-select-combobox";
 import { http } from "@/lib/http";
 import { renderWithClient } from "./helpers/query-client.tsx";
 
@@ -19,4 +20,21 @@ test("a center list that failed to load says so and can be retried", async () =>
     expect(screen.getByRole<HTMLInputElement>("combobox").value).toBe("#3 North gate"),
   );
   expect(screen.queryByRole("button", { name: "Retry loading centers" })).toBeNull();
+});
+
+test("SingleSelectCombobox shows single ellipsis while loading centers", () => {
+  render(
+    <SingleSelectCombobox
+      id="center"
+      value={0}
+      onChange={() => {}}
+      items={[]}
+      noun={{ one: "center", many: "centers" }}
+      status="loading"
+      onRetry={() => {}}
+    />,
+  );
+  const input = screen.getByRole<HTMLInputElement>("combobox");
+  expect(input.placeholder).toContain("Loading centers…");
+  expect(input.placeholder).not.toContain("….");
 });

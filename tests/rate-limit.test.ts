@@ -4,6 +4,7 @@ import {
   RateLimitError,
   type RateLimiter,
   assertNotBlocked,
+  checkWithFailureLimit,
   clearFailures,
   enforceRateLimit,
   getClientIp,
@@ -24,14 +25,89 @@ test("a key past its budget is refused with a retry time; other keys keep theirs
 
 test("failures block a key until they are cleared", async () => {
   const failures = memoryLimiter("test_fail", 2, 60, 60);
-  await expect(assertNotBlocked(failures, "k")).resolves.toBe(0);
+  await expect(assertNotBlocked(failures, "k")).resolves.toBeUndefined();
   await recordFailure(failures, "k");
   await recordFailure(failures, "k");
   await expect(assertNotBlocked(failures, "k")).rejects.toBeInstanceOf(RateLimitError);
   // Past the limit, recording more failures doesn’t throw.
   await recordFailure(failures, "k");
   await clearFailures(failures, "k");
-  await expect(assertNotBlocked(failures, "k")).resolves.toBe(0);
+  await expect(assertNotBlocked(failures, "k")).resolves.toBeUndefined();
+});
+
+test("guesses sent all at once can't get past the failure limit", async () => {
+  const failures = memoryLimiter("test_parallel", 5, 60, 60);
+  const check = vi.fn(async () => false as const);
+
+  const results = await Promise.allSettled(
+    Array.from({ length: 30 }, () => checkWithFailureLimit(failures, "k", check)),
+  );
+
+  expect(check).toHaveBeenCalledTimes(5);
+  expect(results.filter((r) => r.status === "rejected")).toHaveLength(25);
+});
+
+test("a passed check returns its result and wipes the failures before it", async () => {
+  const failures = memoryLimiter("test_pass", 2, 60, 60);
+  for (let i = 0; i < 3; i++) {
+    expect(await checkWithFailureLimit(failures, "k", async () => false as const)).toBe(false);
+    expect(await checkWithFailureLimit(failures, "k", async () => ({ id: 7 }))).toEqual({ id: 7 });
+  }
+});
+
+test("a check that could not run counts as no failure, and keeps the ones before it", async () => {
+  const failures = memoryLimiter("test_outage", 2, 60, 60);
+  const outage = async () => {
+    throw new Error("database down");
+  };
+  await checkWithFailureLimit(failures, "k", async () => false as const);
+  for (let i = 0; i < 5; i++) {
+    await expect(checkWithFailureLimit(failures, "k", outage)).rejects.toThrow("database down");
+  }
+  await checkWithFailureLimit(failures, "k", async () => false as const);
+  await expect(checkWithFailureLimit(failures, "k", outage)).rejects.toBeInstanceOf(RateLimitError);
+
+  const shared = upstashLimiter({ limit: 2, remaining: 1, reset: Date.now() + 30_000 });
+  await expect(checkWithFailureLimit(shared, "k", outage)).rejects.toThrow("database down");
+  expect(shared.upstash.limit).toHaveBeenLastCalledWith("k", { rate: -1 });
+});
+
+test("right passwords never use up the failure limit, even when Upstash can't reset it", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  let used = 0;
+  const failures: RateLimiter = {
+    ...memoryLimiter("test_reset_down", 2, 60, 60),
+    upstash: {
+      limit: async (_key: string, { rate = 1 } = {}) => {
+        const success = rate < 0 || used < 2;
+        if (success) used += rate;
+        const reset = Date.now() + 30_000;
+        return { success, limit: 2, remaining: 2 - used, reset, pending: Promise.resolve() };
+      },
+      getRemaining: async () => ({ limit: 2, remaining: 2 - used, reset: Date.now() + 30_000 }),
+      resetUsedTokens: async () => {
+        throw new Error("timed out");
+      },
+    },
+  };
+
+  await checkWithFailureLimit(failures, "k", async () => false as const);
+  for (let i = 0; i < 5; i++) {
+    expect(await checkWithFailureLimit(failures, "k", async () => true as const)).toBe(true);
+  }
+  // The wrong password before them still counts.
+  expect(used).toBe(1);
+  expect(await failures.memory.get("k")).toBeNull();
+});
+
+test("a right password leaves nothing behind in memory while Upstash is down", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const down = upstashLimiter(new Error("fetch failed"));
+  down.upstash.resetUsedTokens.mockRejectedValue(new Error("fetch failed"));
+
+  expect(await checkWithFailureLimit(down, "k", async () => true as const)).toBe(true);
+
+  expect(await down.memory.get("k")).toBeNull();
 });
 
 test("the client address is the platform's x-real-ip, else the last forwarded hop", () => {
@@ -54,11 +130,13 @@ test("agreed limits", () => {
   const expected: Array<[RateLimiter, number, number, number]> = [
     [rateLimits.deviceLimiter, 20, MIN, 0],
     [rateLimits.deviceKeyFailureLimiter, 10, 15 * MIN, 15 * MIN],
+    [rateLimits.deviceAddressFailureLimiter, 200, 15 * MIN, 15 * MIN],
     [rateLimits.manualEntryCreateLimiter, 5, MIN, 0],
     [rateLimits.manualWeighmentCreateLimiter, 5, MIN, 0],
     [rateLimits.voidLimiter, 5, MIN, 0],
     [rateLimits.plateCorrectionLimiter, 5, MIN, 0],
     [rateLimits.centerUpdateLimiter, 5, MIN, 0],
+    [rateLimits.centerKeyRegenerateLimiter, 10, 10 * MIN, 0],
     [rateLimits.factoryUpdateLimiter, 5, 10 * MIN, 0],
     [rateLimits.factoryKeyRegenerateLimiter, 3, 10 * MIN, 0],
     [rateLimits.userWriteLimiter, 10, MIN, 0],
@@ -74,6 +152,7 @@ test("agreed limits", () => {
     [rateLimits.logoutLimiter, 30, 15 * MIN, 0],
     [rateLimits.factoryApiLimiter, 60, MIN, 0],
     [rateLimits.factoryKeyFailureLimiter, 10, 15 * MIN, 15 * MIN],
+    [rateLimits.factoryAddressFailureLimiter, 200, 15 * MIN, 15 * MIN],
     [rateLimits.adminPanelLimiter, 5, MIN, 0],
     [rateLimits.adminPasswordFailureLimiter, 5, 15 * MIN, 15 * MIN],
     [rateLimits.healthCheckLimiter, 6, MIN, 0],
@@ -102,7 +181,7 @@ function upstashLimiter(
   usage: { limit: number; remaining: number; reset: number } | Error,
   points = 2,
 ) {
-  const answer = vi.fn(async () => {
+  const answer = vi.fn(async (_key: string, _options?: { rate?: number }) => {
     if (usage instanceof Error) throw usage;
     return { ...usage, success: usage.remaining > 0, pending: Promise.resolve() };
   });
@@ -129,7 +208,7 @@ test("an Upstash refusal is reported with its reset time and never counted in me
   const allowed = upstashLimiter(usage, 5);
   await expect(enforceRateLimit(allowed, "u1")).resolves.toBeUndefined();
   // Three of five used: blocked at a threshold of three, not at five.
-  await expect(assertNotBlocked(allowed, "u1")).resolves.toBe(3);
+  await expect(assertNotBlocked(allowed, "u1")).resolves.toBeUndefined();
   await expect(assertNotBlocked(upstashLimiter(usage, 3), "u1")).rejects.toBeInstanceOf(
     RateLimitError,
   );

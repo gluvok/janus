@@ -28,7 +28,7 @@ interface SortChipContentProps {
 function SortChipContent({ sortRule, index, colTitle, colIcon }: SortChipContentProps) {
   return (
     <>
-      <span className="size-3 shrink-0 rounded-full bg-primary text-primary-foreground font-semibold flex items-center justify-center text-3xs tabular-nums shadow-2xs select-none">
+      <span className="size-3.5 shrink-0 rounded-full bg-primary text-primary-foreground font-semibold flex items-center justify-center text-2xs tabular-nums shadow-2xs select-none">
         {index + 1}
       </span>
       {colIcon ? (
@@ -51,10 +51,15 @@ function SortChipContent({ sortRule, index, colTitle, colIcon }: SortChipContent
 }
 
 export function SortableSortChip({
+  count,
   onRemove,
+  removeButtonRef,
   ...content
 }: SortChipContentProps & {
-  onRemove: (columnId: string) => void;
+  /** How many sorts there are. */
+  count: number;
+  onRemove: (columnId: string, control: Element) => void;
+  removeButtonRef: React.Ref<HTMLButtonElement>;
 }) {
   const { sortRule, colTitle } = content;
   const {
@@ -88,7 +93,7 @@ export function SortableSortChip({
         ref={setActivatorNodeRef}
         {...attributes}
         {...listeners}
-        aria-label={`Reorder ${colTitle} sort (currently ${content.index + 1})`}
+        aria-label={`Reorder ${colTitle} sort, ${sortRule.desc ? "descending" : "ascending"}, position ${content.index + 1} of ${count}`}
         className="inline-flex h-full cursor-grab touch-none items-center gap-1 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:cursor-grabbing"
       >
         <HugeiconsIcon
@@ -99,10 +104,11 @@ export function SortableSortChip({
         <SortChipContent {...content} />
       </button>
       <Button
+        ref={removeButtonRef}
         type="button"
         variant="ghost"
         size="icon-xs"
-        onClick={() => onRemove(sortRule.id)}
+        onClick={(event) => onRemove(sortRule.id, event.currentTarget)}
         className="size-6 rounded-full p-0 text-primary hover:bg-primary/20 hover:text-primary"
         aria-label={`Remove ${colTitle} sort`}
       >

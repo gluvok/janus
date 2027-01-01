@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { AxiosError } from "axios";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { NuqsTestingAdapter, type UrlUpdateEvent } from "nuqs/adapters/testing";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { AdminPanel } from "@/app/(standalone)/admin/_components/admin-panel/admin-panel";
-import { renderWithClient } from "./helpers/query-client.tsx";
+import { apiError } from "./helpers/api-error.ts";
+import { newQueryClient, renderWithClient } from "./helpers/query-client.tsx";
 
 const api = vi.hoisted(() => ({ adminPost: vi.fn(), adminGet: vi.fn() }));
 vi.mock("@/app/(standalone)/admin/_components/admin-panel/admin-api", () => api);
@@ -29,15 +31,18 @@ async function unlock({
   searchParams?: string;
   onUrlUpdate?: (event: UrlUpdateEvent) => void;
 } = {}) {
+  const client = newQueryClient();
   renderWithClient(
     <NuqsTestingAdapter hasMemory searchParams={searchParams} onUrlUpdate={onUrlUpdate}>
       <AdminPanel />
     </NuqsTestingAdapter>,
+    client,
   );
   expect(screen.queryByRole("navigation")).toBeNull();
   fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: "test" } });
   fireEvent.click(screen.getByRole("button", { name: "Unlock Panel" }));
   await screen.findByRole("navigation", { name: "Admin tasks" }, { timeout: 15_000 });
+  return client;
 }
 
 async function createFactory() {
@@ -151,9 +156,7 @@ test("locking asks before a started quote is cleared, even from another task", a
   open("Add Centers");
   fireEvent.click(button("Lock Panel"));
   const dialog = within(await screen.findByRole("dialog", { name: "Lock Panel?" }));
-  expect(
-    dialog.getByText("Locking clears the quote, letter, or company details you started."),
-  ).toBeTruthy();
+  expect(dialog.getByText("Locking clears the forms you started.")).toBeTruthy();
   expect(dialog.queryByText(/API keys/)).toBeNull();
 });
 
@@ -204,18 +207,230 @@ const leavingIsBlocked = () => {
   return event.defaultPrevented;
 };
 
-test("leaving the page is questioned while API keys or unsaved forms exist", async () => {
+test("leaving the page is questioned while a form holds typed values", async () => {
   await unlock();
   expect(leavingIsBlocked()).toBe(false);
   open("Quote");
   fireEvent.change(screen.getByLabelText("Devices"), { target: { value: "4" } });
   expect(leavingIsBlocked()).toBe(true);
-  open("New Factory");
+});
+
+test("leaving the page is questioned until the new API keys are downloaded", async () => {
+  await unlock();
   await createFactory();
+  // The request that made the keys blocks leaving too: let it settle, so only the keys can.
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
   expect(leavingIsBlocked()).toBe(true);
   fireEvent.click(button("Download API Keys"));
-  // Quote is still dirty, so beforeunload remains active.
-  expect(leavingIsBlocked()).toBe(true);
+  expect(leavingIsBlocked()).toBe(false);
+});
+
+test("a lost reply to creating a factory says it may exist, and reloads the list", async () => {
+  await unlock();
+  open("Add Centers");
+  await waitFor(() => expect(api.adminGet).toHaveBeenCalledTimes(1));
+  open("New Factory");
+  api.adminPost.mockRejectedValueOnce(new AxiosError("Network Error"));
+  fireEvent.change(screen.getByLabelText(/^Factory Name/), { target: { value: "Acme Sugar" } });
+  fireEvent.click(button("Create Factory"));
+
+  expect(await screen.findAllByText(/The factory may already have been created/)).toBeTruthy();
+  open("Factory Access");
+  await waitFor(() => expect(api.adminGet).toHaveBeenCalledTimes(2));
+});
+
+test("a lost reply to adding centers says they may exist, and reloads their count", async () => {
+  await openFactoryAccess();
+  open("Add Centers");
+  const lists = () => api.adminGet.mock.calls.filter(([path]) => path === "/factories").length;
+  const picker = screen.getByRole<HTMLInputElement>("combobox", { name: /^Factory/ });
+  await pickAcme(picker);
+  expect(lists()).toBe(1);
+  api.adminPost.mockRejectedValueOnce(new AxiosError("Network Error"));
+
+  // The menu has a button of the same name.
+  fireEvent.click(within(picker.form!).getByRole("button", { name: "Add Centers" }));
+
+  expect(await screen.findAllByText(/The centers may already have been added/)).toBeTruthy();
+  await waitFor(() => expect(lists()).toBe(2));
+});
+
+test("sending the same centers again is not a second request to add them", async () => {
+  await openFactoryAccess();
+  open("Add Centers");
+  const picker = screen.getByRole<HTMLInputElement>("combobox", { name: /^Factory/ });
+  const addCenters = async () => {
+    await pickAcme(picker);
+    const sent = api.adminPost.mock.calls.length;
+    fireEvent.click(within(picker.form!).getByRole("button", { name: "Add Centers" }));
+    await waitFor(() => expect(api.adminPost).toHaveBeenCalledTimes(sent + 1));
+  };
+  api.adminPost.mockRejectedValueOnce(new AxiosError("Network Error"));
+  await addCenters();
+  await screen.findAllByText(/The centers may already have been added/);
+
+  const message = "An earlier attempt already added “Center 3 of Acme”.";
+  api.adminPost.mockResolvedValueOnce({ data: { data: null, message } });
+  await addCenters();
+
+  // It stays in the form, which starts over: adding more centers means picking a factory again.
+  await waitFor(() => expect(picker.form!.textContent).toContain(message));
+  expect(picker.value).toBe("");
+  api.adminPost.mockRejectedValueOnce(new AxiosError("Network Error"));
+  await addCenters();
+
+  const keys = api.adminPost.mock.calls.map(([, body]) => body.idempotency_key);
+  expect(keys[0]).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4/);
+  expect(keys[1]).toBe(keys[0]);
+  expect(keys[2]).not.toBe(keys[0]);
+});
+
+test("centers found already added while another task is open leave no unsaved form", async () => {
+  await openFactoryAccess();
+  open("Add Centers");
+  const picker = screen.getByRole<HTMLInputElement>("combobox", { name: /^Factory/ });
+  await pickAcme(picker);
+  const { promise, resolve } = Promise.withResolvers<unknown>();
+  api.adminPost.mockReturnValueOnce(promise);
+  fireEvent.click(within(picker.form!).getByRole("button", { name: "Add Centers" }));
+  await waitFor(() => expect(api.adminPost).toHaveBeenCalledTimes(1));
+  open("Quote");
+  await act(async () => resolve({ data: { data: null, message: "Already added." } }));
+
+  await waitFor(() => expect(button("Lock Panel").disabled).toBe(false));
+  expect(leavingIsBlocked()).toBe(false);
+});
+
+const supportMessage = (id: number) => ({
+  id,
+  message: `Scale ${id} is stuck.\nPlease call.`,
+  created_at: "2027-01-01T05:30:00Z",
+  sender: { name: "Asha Rao", username: "asha", factory: { name: "Acme Sugar" } },
+});
+
+test("support messages are read once opened, older ones on request", async () => {
+  api.adminGet.mockResolvedValueOnce({
+    data: { data: [supportMessage(8), supportMessage(7)], has_more: true },
+  });
+  await unlock();
+  expect(api.adminGet).not.toHaveBeenCalled();
+
+  open("Support");
+  const first = (await screen.findByText(/Scale 8 is stuck/)).closest("li")!;
+  expect(heading()).toBe("Support");
+  expect(first.textContent).toContain("Asha Rao");
+  expect(first.textContent).toContain("@asha");
+  expect(first.textContent).toContain("Acme Sugar");
+  expect(first.querySelector("time")?.dateTime).toBe("2027-01-01T05:30:00Z");
+
+  api.adminGet.mockResolvedValueOnce({ data: { data: [supportMessage(3)], has_more: false } });
+  fireEvent.click(button("Show Older Messages"));
+  await screen.findByText(/Scale 3 is stuck/);
+  expect(api.adminGet.mock.calls.map(([path]) => path)).toEqual(["/support", "/support?before=7"]);
+  expect(screen.getAllByText(/is stuck/)).toHaveLength(3);
+  expect(screen.queryByRole("button", { name: "Show Older Messages" })).toBeNull();
+});
+
+test("with no support messages it says so", async () => {
+  api.adminGet.mockResolvedValueOnce({ data: { data: [], has_more: false } });
+  await unlock();
+  open("Support");
+  expect(await screen.findByText("No support messages yet.")).toBeTruthy();
+});
+
+test("support messages that can't be loaded can be asked for again", async () => {
+  api.adminGet.mockRejectedValueOnce(apiError({ error: "Too many requests." }, 429));
+  await unlock();
+  open("Support");
+  expect(await screen.findByText("Too many requests.")).toBeTruthy();
+
+  api.adminGet.mockResolvedValueOnce({ data: { data: [supportMessage(8)], has_more: true } });
+  fireEvent.click(button("Try Again"));
+  await screen.findByText(/Scale 8 is stuck/);
+
+  // A failed older page keeps what is already shown.
+  api.adminGet.mockRejectedValueOnce(apiError({ error: "Too many requests." }, 429));
+  fireEvent.click(button("Show Older Messages"));
+  expect(await screen.findByText("Too many requests.")).toBeTruthy();
+  expect(screen.getByText(/Scale 8 is stuck/)).toBeTruthy();
+
+  api.adminGet.mockResolvedValueOnce({ data: { data: [supportMessage(3)], has_more: false } });
+  fireEvent.click(button("Try Again"));
+  await screen.findByText(/Scale 3 is stuck/);
+  expect(api.adminGet.mock.lastCall?.[0]).toBe("/support?before=8");
+});
+
+/** Opens Support and shows its second, last page too. */
+async function openTwoSupportPages() {
+  api.adminGet
+    .mockResolvedValueOnce({ data: { data: [supportMessage(8)], has_more: true } })
+    .mockResolvedValueOnce({ data: { data: [supportMessage(3)], has_more: false } });
+  await unlock();
+  open("Support");
+  await screen.findByText(/Scale 8 is stuck/);
+  button("Show Older Messages").focus();
+  fireEvent.click(button("Show Older Messages"));
+  await screen.findByText(/Scale 3 is stuck/);
+}
+
+test("the button for older messages keeps the focus after a failure and after the last page", async () => {
+  api.adminGet.mockResolvedValueOnce({ data: { data: [supportMessage(8)], has_more: true } });
+  await unlock();
+  open("Support");
+  await screen.findByText(/Scale 8 is stuck/);
+  const older = button("Show Older Messages");
+  older.focus();
+
+  api.adminGet.mockRejectedValueOnce(apiError({ error: "Too many requests." }, 429));
+  fireEvent.click(older);
+  await screen.findByText("Too many requests.");
+  expect(document.activeElement).toBe(button("Try Again"));
+
+  api.adminGet.mockResolvedValueOnce({ data: { data: [supportMessage(3)], has_more: false } });
+  fireEvent.click(button("Try Again"));
+  await screen.findByText(/Scale 3 is stuck/);
+  expect(document.activeElement).toBe(button("No Older Messages"));
+  expect(screen.getByText("2 messages shown").getAttribute("role")).toBe("status");
+});
+
+test("looking back at Support within a minute asks for nothing", async () => {
+  await openTwoSupportPages();
+  open("Quote");
+  open("Support");
+  expect(screen.getByText(/Scale 3 is stuck/)).toBeTruthy();
+  expect(api.adminGet).toHaveBeenCalledTimes(2);
+});
+
+test("coming back to Support later reads only the newest page", async () => {
+  await openTwoSupportPages();
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+  open("Quote");
+  act(() => void vi.advanceTimersByTime(61_000));
+  vi.useRealTimers();
+
+  api.adminGet.mockResolvedValueOnce({ data: { data: [supportMessage(9)], has_more: true } });
+  open("Support");
+  await screen.findByText(/Scale 9 is stuck/);
+  expect(screen.queryByText(/Scale 3 is stuck/)).toBeNull();
+  expect(api.adminGet.mock.calls.map(([path]) => path)).toEqual([
+    "/support",
+    "/support?before=8",
+    "/support",
+  ]);
+});
+
+test("locking the panel drops the support messages", async () => {
+  api.adminGet.mockResolvedValueOnce({ data: { data: [supportMessage(8)], has_more: false } });
+  const client = await unlock();
+  open("Support");
+  await screen.findByText(/Scale 8 is stuck/);
+
+  fireEvent.click(button("Lock Panel"));
+
+  await screen.findByRole("button", { name: "Unlock Panel" });
+  expect(client.getQueryCache().getAll()).toEqual([]);
 });
 
 test("switching tasks updates ?task= and unlocks directly onto a saved task", async () => {
@@ -247,4 +462,142 @@ test("created credentials can be copied to the clipboard", async () => {
     expect(writeText).toHaveBeenNthCalledWith(1, "acme");
     expect(writeText).toHaveBeenNthCalledWith(2, "first-password");
   });
+});
+
+const ADMINS = [
+  { id: 1, username: "asha", name: "Asha" },
+  { id: 2, username: "ravi", name: "Ravi" },
+];
+
+/** Opens Factory Access with one factory picked and its admins listed. */
+async function openFactoryAccess(admins = ADMINS) {
+  api.adminGet.mockImplementation(async (path: string) => ({
+    data: { data: path === "/factories" ? [{ id: 9, name: "Acme", center_count: 2 }] : admins },
+  }));
+  await unlock();
+  api.adminPost.mockClear();
+  open("Factory Access");
+  const picker = await screen.findByRole<HTMLInputElement>("combobox", { name: "Factory" });
+  await waitFor(() => expect(picker.disabled).toBe(false));
+  expect(button("Issue New Key").disabled).toBe(true);
+  await pickAcme(picker);
+  await screen.findByText(admins[0].name);
+}
+
+async function pickAcme(picker: HTMLInputElement) {
+  picker.focus();
+  fireEvent.keyDown(picker, { key: "ArrowDown" });
+  const option = await screen.findByRole("option", { name: /Acme/ });
+  fireEvent.mouseDown(option);
+  fireEvent.click(option);
+}
+
+async function confirmIn(title: string, action: string) {
+  const dialog = within(await screen.findByRole("dialog", { name: title }));
+  await act(async () => fireEvent.click(dialog.getByRole("button", { name: action })));
+}
+
+test("an admin's new password is shown once, and leaving is questioned until it is closed", async () => {
+  await openFactoryAccess();
+  expect(api.adminGet).toHaveBeenCalledWith(
+    "/factories/admins?factory_id=9",
+    "test",
+    expect.anything(),
+  );
+  api.adminPost.mockResolvedValueOnce({
+    data: { data: { username: "asha", password: "second-password" }, message: "Done." },
+  });
+
+  fireEvent.click(button("Set a new password for Asha"));
+  await confirmIn("Set New Password?", "Set New Password");
+
+  expect(api.adminPost).toHaveBeenCalledWith(
+    "/factories/admins/password",
+    { factory_id: 9, user_id: 1 },
+    "test",
+  );
+  const shown = await screen.findByRole("dialog", { name: "New Admin Password" });
+  expect(shown.textContent).toContain("second-password");
+  expect(shown.textContent).toContain("asha");
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+  expect(leavingIsBlocked()).toBe(true);
+
+  fireEvent.click(button("Download password"));
+  fireEvent.click(button("Done"));
+  await waitFor(() => expect(screen.queryByText("second-password")).toBeNull());
+  expect(leavingIsBlocked()).toBe(false);
+});
+
+test("a demoted admin leaves the list, and the last one can't be demoted", async () => {
+  await openFactoryAccess();
+  api.adminPost.mockResolvedValueOnce({ data: { data: { id: 2 }, message: "Done." } });
+
+  fireEvent.click(button("Demote Ravi to operator"));
+  await confirmIn("Demote Admin?", "Demote to Operator");
+
+  expect(api.adminPost).toHaveBeenCalledWith(
+    "/factories/admins/demote",
+    { factory_id: 9, user_id: 2 },
+    "test",
+  );
+  await waitFor(() => expect(screen.queryByText("Ravi")).toBeNull());
+  expect(button("Demote Asha to operator").disabled).toBe(true);
+  expect(button("Set a new password for Asha").disabled).toBe(false);
+});
+
+test("a factory's new API key is shown once", async () => {
+  await openFactoryAccess();
+  api.adminPost.mockResolvedValueOnce({
+    data: { data: { api_key: "new-factory-key" }, message: "Done." },
+  });
+
+  fireEvent.click(button("Issue New Key"));
+  await confirmIn("Issue New API Key?", "Issue New Key");
+
+  expect(api.adminPost).toHaveBeenCalledWith("/factories/api-key", { factory_id: 9 }, "test");
+  const shown = await screen.findByRole("dialog", { name: "New API Key" });
+  expect(shown.textContent).toContain("new-factory-key");
+  fireEvent.click(button("Download API key"));
+  expect(downloads.downloadFile).toHaveBeenCalledWith(
+    "new-factory-key\n",
+    "acme_api_key.txt",
+    "text/plain",
+  );
+});
+
+test("a refused change keeps the question open with the reason", async () => {
+  await openFactoryAccess();
+  api.adminPost.mockRejectedValueOnce(apiError({ error: "Too many requests." }));
+
+  fireEvent.click(button("Issue New Key"));
+  await confirmIn("Issue New API Key?", "Issue New Key");
+
+  const dialog = screen.getByRole("dialog", { name: "Issue New API Key?" });
+  expect(within(dialog).getByText("Too many requests.")).toBeTruthy();
+  expect(screen.queryByRole("dialog", { name: "New API Key" })).toBeNull();
+});
+
+test.each([
+  [
+    "Issue New Key",
+    "Issue New API Key?",
+    "Issue New Key",
+    /the key may already have been replaced/,
+  ],
+  [
+    "Set a new password for Asha",
+    "Set New Password?",
+    "Set New Password",
+    /the password may already have been changed/,
+  ],
+])("%s: a lost reply says the old one may be gone", async (name, title, action, message) => {
+  await openFactoryAccess();
+  api.adminPost.mockRejectedValueOnce(new AxiosError("Network Error"));
+
+  fireEvent.click(button(name));
+  await confirmIn(title, action);
+
+  expect(within(screen.getByRole("dialog", { name: title })).getByText(message)).toBeTruthy();
 });

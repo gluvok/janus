@@ -1,4 +1,4 @@
-import { format, isSameDay, isValid, parse } from "date-fns";
+import { isSameDay, isValid, parse } from "date-fns";
 
 const DAY_FORMAT = "yyyy-MM-dd";
 const SINGLE_DAY_FORMAT = new Intl.DateTimeFormat("en-US", {
@@ -21,10 +21,6 @@ export function parseLocalDay(value: string | null): Date | null {
   if (!value) return null;
   const day = parse(value, DAY_FORMAT, new Date());
   return isValid(day) ? day : null;
-}
-
-export function formatLocalDay(day: Date): string {
-  return format(day, DAY_FORMAT);
 }
 
 /** A chosen range always has a start day; clearing the picker goes back to today. */

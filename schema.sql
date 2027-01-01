@@ -48,16 +48,25 @@ DROP FUNCTION IF EXISTS public.correct_automatic_weighment_plate(int, int, text,
 DROP FUNCTION IF EXISTS public.delete_expired_sessions() CASCADE;
 DROP FUNCTION IF EXISTS public.create_factory(text, text, text, text, text, jsonb) CASCADE;
 DROP FUNCTION IF EXISTS public.create_factory(text, text, text, text, text, jsonb, text) CASCADE;
+DROP FUNCTION IF EXISTS public.demote_factory_admin(int, int) CASCADE;
 DROP FUNCTION IF EXISTS public.lock_automatic_plates(int, text[]) CASCADE;
 DROP FUNCTION IF EXISTS public.lock_manual_plates(int, text[]) CASCADE;
 DROP FUNCTION IF EXISTS public.lock_plates(text, int, text[]) CASCADE;
+DROP FUNCTION IF EXISTS public.pairing_wait(int) CASCADE;
+DROP FUNCTION IF EXISTS public.open_manual_entry(int, text) CASCADE;
+DROP FUNCTION IF EXISTS public.split_automatic_weighments(int[]) CASCADE;
+DROP FUNCTION IF EXISTS public.log_automatic_splits(int[], int[], text, int) CASCADE;
+DROP FUNCTION IF EXISTS public.repair_automatic_pairs(int, text, timestamptz, int, int[], int[]) CASCADE;
 DROP FUNCTION IF EXISTS public.create_automatic_entry(int, text, numeric, text[], uuid) CASCADE;
 DROP FUNCTION IF EXISTS public.automatic_entry_replay(uuid, int) CASCADE;
 DROP FUNCTION IF EXISTS public.correct_automatic_entry_plate(int, int, text, role_enum) CASCADE;
 DROP FUNCTION IF EXISTS public.correct_automatic_entry_plate(int, int, text, role_enum, int, text) CASCADE;
 DROP FUNCTION IF EXISTS public.create_manual_weighment(int, int, text, int, int, numeric, numeric) CASCADE;
 DROP FUNCTION IF EXISTS public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[]) CASCADE;
+DROP FUNCTION IF EXISTS public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[], uuid) CASCADE;
+DROP FUNCTION IF EXISTS public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[], uuid, int) CASCADE;
 DROP FUNCTION IF EXISTS public.create_manual_entry(int, int, int, text, numeric, text[]) CASCADE;
+DROP FUNCTION IF EXISTS public.create_manual_entry(int, int, int, text, numeric, text[], uuid) CASCADE;
 DROP FUNCTION IF EXISTS public.void_manual_weighment(int, int) CASCADE;
 DROP FUNCTION IF EXISTS public.void_manual_weighment(int, int, int, text) CASCADE;
 DROP FUNCTION IF EXISTS public.void_automatic_weighment(int, int) CASCADE;
@@ -69,6 +78,8 @@ DROP FUNCTION IF EXISTS public.void_automatic_entry(int, int, int, text) CASCADE
 DROP FUNCTION IF EXISTS public.get_dashboard_stats(int, timestamptz, timestamptz) CASCADE;
 DROP FUNCTION IF EXISTS public.set_created_at_from_uuidv7() CASCADE;
 DROP FUNCTION IF EXISTS public.uuidv7_timestamp(uuid) CASCADE;
+DROP FUNCTION IF EXISTS public.trigger_set_entry_factory() CASCADE;
+DROP FUNCTION IF EXISTS public.trigger_set_change_factory() CASCADE;
 DROP FUNCTION IF EXISTS public.trigger_set_timestamp() CASCADE;
 DROP FUNCTION IF EXISTS public.trigger_invalidate_sessions() CASCADE;
 DROP FUNCTION IF EXISTS public.trigger_weighments_auto_populate() CASCADE;
@@ -105,6 +116,8 @@ CREATE TABLE factories (
   name TEXT NOT NULL,
   email TEXT,
   receipt_images_per_row INT NOT NULL DEFAULT 2 CHECK (receipt_images_per_row BETWEEN 1 AND 2),
+  -- How long an unpaired reading waits for its partner; up to a week
+  pairing_wait_hours INT NOT NULL DEFAULT 24 CHECK (pairing_wait_hours BETWEEN 1 AND 168),
   api_key_hash TEXT NOT NULL UNIQUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -128,6 +141,8 @@ CREATE TABLE centers (
   factory_id INT NOT NULL REFERENCES factories(id) ON DELETE RESTRICT,
   name TEXT NOT NULL,
   api_key_hash TEXT NOT NULL UNIQUE,
+  -- shared by the centers that one Add Centers request in the onboarding panel added
+  idempotency_key UUID,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT uq_centers_factory_name UNIQUE (factory_id, name),
@@ -164,7 +179,7 @@ CREATE TABLE sessions (
 CREATE INDEX idx_sessions_user_id ON sessions (user_id);
 CREATE INDEX idx_sessions_expires_at ON sessions (expires_at);
 
--- Support requests (free-text messages from staff, reviewed in a future admin dashboard)
+-- Support requests (free-text messages from staff, read in the onboarding panel)
 CREATE TABLE support_requests (
   id SERIAL PRIMARY KEY,
   created_by INT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
@@ -173,14 +188,19 @@ CREATE TABLE support_requests (
   CONSTRAINT chk_support_requests_message CHECK (length(trim(message)) BETWEEN 1 AND 2000)
 );
 CREATE INDEX idx_support_requests_created_by ON support_requests (created_by);
-CREATE INDEX idx_support_requests_created_at ON support_requests (created_at DESC);
 -- ----------------------------------------------------------------------------
 -- 4. Weighment Tables: Automatic & Manual Entries, Weighments
 -- ----------------------------------------------------------------------------
 
+-- factory_id repeats the factory of the entry's center on every table below, set by the insert
+-- triggers. Every read is for one factory, so each index that serves a list starts with it. Their
+-- order is Postgres's default (NULLS FIRST when descending), which one index scan can read both
+-- ways: a query that asks for NULLS LAST on a column that is never null can't use them.
+
 -- Automatic Entries table (raw automated scale readings at centers)
 CREATE TABLE automatic_entries (
   id SERIAL PRIMARY KEY,
+  factory_id INT NOT NULL REFERENCES factories(id) ON DELETE RESTRICT,
   center_id INT NOT NULL REFERENCES centers(id) ON DELETE RESTRICT,
   vehicle_number TEXT NOT NULL DEFAULT 'NO_PLATE_DETECTED',
   weight DECIMAL(10, 2) NOT NULL CHECK (weight > 0),
@@ -193,33 +213,37 @@ CREATE TABLE automatic_entries (
     vehicle_number = 'NO_PLATE_DETECTED' OR length(trim(vehicle_number)) BETWEEN 8 AND 11
   )
 );
-CREATE INDEX idx_automatic_entries_center_created ON automatic_entries (center_id, created_at DESC NULLS LAST, id DESC NULLS LAST) INCLUDE (type);
-CREATE INDEX idx_automatic_entries_vehicle_latest ON automatic_entries (vehicle_number, id DESC);
-CREATE INDEX idx_automatic_entries_created_at ON automatic_entries (created_at DESC NULLS LAST, id DESC NULLS LAST);
+CREATE INDEX idx_automatic_entries_factory_created ON automatic_entries (factory_id, created_at DESC, id DESC) INCLUDE (type);
+CREATE INDEX idx_automatic_entries_center_created ON automatic_entries (center_id, created_at DESC, id DESC);
+CREATE INDEX idx_automatic_entries_factory_vehicle ON automatic_entries (factory_id, vehicle_number, created_at DESC, id DESC);
 CREATE INDEX idx_automatic_entries_vehicle_trgm ON automatic_entries USING gin (vehicle_number gin_trgm_ops);
 
 -- Manual Entries table (raw operator-entered scale readings at centers)
 CREATE TABLE manual_entries (
   id SERIAL PRIMARY KEY,
+  factory_id INT NOT NULL REFERENCES factories(id) ON DELETE RESTRICT,
   center_id INT NOT NULL REFERENCES centers(id) ON DELETE RESTRICT,
   creator_id INT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
   vehicle_number TEXT NOT NULL,
   weight DECIMAL(10, 2) NOT NULL CHECK (weight > 0),
   type entry_type NOT NULL DEFAULT 'in',
   images TEXT[] NOT NULL DEFAULT '{}',
+  -- Sent by the form that recorded it, so sending the form again finds the entry
+  idempotency_key UUID UNIQUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT chk_manual_entries_vehicle CHECK (length(trim(vehicle_number)) BETWEEN 8 AND 11)
 );
-CREATE INDEX idx_manual_entries_center_created ON manual_entries (center_id, created_at DESC NULLS LAST, id DESC NULLS LAST) INCLUDE (type);
+CREATE INDEX idx_manual_entries_factory_created ON manual_entries (factory_id, created_at DESC, id DESC) INCLUDE (type);
+CREATE INDEX idx_manual_entries_center_created ON manual_entries (center_id, created_at DESC, id DESC);
 CREATE INDEX idx_manual_entries_creator_id ON manual_entries (creator_id);
-CREATE INDEX idx_manual_entries_vehicle_latest ON manual_entries (vehicle_number, id DESC);
-CREATE INDEX idx_manual_entries_created_at ON manual_entries (created_at DESC NULLS LAST, id DESC NULLS LAST);
+CREATE INDEX idx_manual_entries_factory_vehicle ON manual_entries (factory_id, vehicle_number, id DESC);
 CREATE INDEX idx_manual_entries_vehicle_trgm ON manual_entries USING gin (vehicle_number gin_trgm_ops);
 
 -- Automatic Weighments table (pairs automatic in-entry and out-entry)
 CREATE TABLE automatic_weighments (
   id SERIAL PRIMARY KEY,
+  factory_id INT NOT NULL REFERENCES factories(id) ON DELETE RESTRICT,
   in_entry_id INT NOT NULL REFERENCES automatic_entries(id) ON DELETE RESTRICT,
   out_entry_id INT NOT NULL REFERENCES automatic_entries(id) ON DELETE RESTRICT,
   gross DECIMAL(10, 2) NOT NULL CHECK (gross > 0),
@@ -247,20 +271,23 @@ CREATE TABLE automatic_weighments (
 -- The UNIQUEs are on the active_* columns, so the FK columns need indexes of their own
 CREATE INDEX idx_automatic_weighments_in_entry_id ON automatic_weighments (in_entry_id);
 CREATE INDEX idx_automatic_weighments_out_entry_id ON automatic_weighments (out_entry_id);
-CREATE INDEX idx_automatic_weighments_created_at ON automatic_weighments (created_at DESC NULLS LAST, id DESC NULLS LAST) INCLUDE (type, net, in_entry_id);
-CREATE INDEX idx_automatic_weighments_gross ON automatic_weighments (gross);
-CREATE INDEX idx_automatic_weighments_tare  ON automatic_weighments (tare);
-CREATE INDEX idx_automatic_weighments_net   ON automatic_weighments (net);
+CREATE INDEX idx_automatic_weighments_factory_created ON automatic_weighments (factory_id, created_at DESC, id DESC);
+CREATE INDEX idx_automatic_weighments_factory_updated ON automatic_weighments (factory_id, updated_at, id);
+CREATE INDEX idx_automatic_weighments_factory_gross ON automatic_weighments (factory_id, gross);
+CREATE INDEX idx_automatic_weighments_factory_tare ON automatic_weighments (factory_id, tare);
+CREATE INDEX idx_automatic_weighments_factory_net ON automatic_weighments (factory_id, net);
 
 -- Manual Weighments table (pairs manual in-entry and out-entry)
 CREATE TABLE manual_weighments (
   id SERIAL PRIMARY KEY,
+  factory_id INT NOT NULL REFERENCES factories(id) ON DELETE RESTRICT,
   in_entry_id INT NOT NULL REFERENCES manual_entries(id) ON DELETE RESTRICT,
   out_entry_id INT NOT NULL REFERENCES manual_entries(id) ON DELETE RESTRICT,
   gross DECIMAL(10, 2) NOT NULL CHECK (gross > 0),
   tare  DECIMAL(10, 2) NOT NULL CHECK (tare >= 0),
   net   DECIMAL(10, 2) GENERATED ALWAYS AS (gross - tare) STORED,
   type  weighment_type NOT NULL,
+  idempotency_key UUID UNIQUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT uq_manual_weighments_in_entry UNIQUE (in_entry_id),
@@ -270,26 +297,29 @@ CREATE TABLE manual_weighments (
   -- Manual weighments are never split (there is no manual entry plate correction)
   CONSTRAINT chk_manual_weighments_not_split CHECK (type <> 'split'::weighment_type)
 );
-CREATE INDEX idx_manual_weighments_created_at ON manual_weighments (created_at DESC NULLS LAST, id DESC NULLS LAST) INCLUDE (type, net, in_entry_id);
-CREATE INDEX idx_manual_weighments_gross ON manual_weighments (gross);
-CREATE INDEX idx_manual_weighments_tare  ON manual_weighments (tare);
-CREATE INDEX idx_manual_weighments_net   ON manual_weighments (net);
+CREATE INDEX idx_manual_weighments_factory_created ON manual_weighments (factory_id, created_at DESC, id DESC) INCLUDE (type, net);
+CREATE INDEX idx_manual_weighments_factory_updated ON manual_weighments (factory_id, updated_at, id);
+CREATE INDEX idx_manual_weighments_factory_gross ON manual_weighments (factory_id, gross);
+CREATE INDEX idx_manual_weighments_factory_tare ON manual_weighments (factory_id, tare);
+CREATE INDEX idx_manual_weighments_factory_net ON manual_weighments (factory_id, net);
 
 -- Automatic changes: one row per entry affected by a void, a plate correction or a split.
--- Insert-only. weighment_id is the weighment the entry was in before the change and
--- new_weighment_id the one it is in after (each NULL when there is none):
---   weighment plate correction / weighment void: both the weighment's id;
+-- Insert-only by convention: no function or route updates or deletes them, but the database
+-- doesn't refuse it (scripts/test-seed clears them). weighment_id is the weighment the entry was
+-- in before the change and new_weighment_id the one it is in after (each NULL when there is none):
+--   weighment void: both the weighment's id;
+--   weighment plate correction: its id -> its id again, or the one the re-pairing put the entry in;
 --   entry void (only unlinked entries): both NULL;
---   plate correction of an unlinked entry: NULL -> the weighment the re-match paired it into;
---   plate correction of a paired entry: the weighment is marked 'split' (kept, never deleted);
---     the corrected entry gets a 'plate_correction' row and its former partner a 'split' row,
---     both with weighment_id = the split weighment and new_weighment_id = wherever the re-match
---     left each one.
--- An entry the re-match pulls into a new weighment as the candidate gets no row of its own; the
--- new weighment's history shows how it was formed through new_weighment_id. A correction that
--- re-forms the same pair still splits the old weighment and forms a new one.
+--   plate correction of an unlinked entry: NULL -> the weighment the re-pairing put it in;
+--   plate correction of a paired entry: its weighment -> the one the re-pairing put it in;
+--   split: a plate correction re-pairs the readings of both plates, and each weighment that is no
+--     longer right is marked 'split' (kept, never deleted). Every entry in one, apart from the
+--     corrected ones, gets a 'split' row: the split weighment -> the one it is in now.
+-- An entry that was unpaired before the re-pairing gets no row of its own; the new weighment's
+-- history shows how it was formed through new_weighment_id.
 CREATE TABLE automatic_changes (
   id SERIAL PRIMARY KEY,
+  factory_id INT NOT NULL REFERENCES factories(id) ON DELETE RESTRICT,
   entry_id INT NOT NULL REFERENCES automatic_entries(id) ON DELETE RESTRICT,
   weighment_id INT REFERENCES automatic_weighments(id) ON DELETE RESTRICT,
   new_weighment_id INT REFERENCES automatic_weighments(id) ON DELETE RESTRICT,
@@ -308,24 +338,20 @@ CREATE TABLE automatic_changes (
   CONSTRAINT chk_automatic_changes_split CHECK (action <> 'split'::change_action OR weighment_id IS NOT NULL)
 );
 CREATE INDEX idx_automatic_changes_entry_id_id ON automatic_changes (entry_id, id);
-CREATE INDEX idx_automatic_changes_unpaired ON automatic_changes (entry_id, id)
-  WHERE weighment_id IS NULL AND new_weighment_id IS NULL;
 CREATE INDEX idx_automatic_changes_weighment_id ON automatic_changes (weighment_id)
   WHERE weighment_id IS NOT NULL;
-CREATE INDEX idx_automatic_changes_split_plate ON automatic_changes (weighment_id, id DESC)
-  WHERE weighment_id IS NOT NULL AND action = 'plate_correction';
 CREATE INDEX idx_automatic_changes_new_weighment_id ON automatic_changes (new_weighment_id)
   WHERE new_weighment_id IS NOT NULL;
 CREATE INDEX idx_automatic_changes_actor_id ON automatic_changes (actor_id);
-CREATE INDEX idx_automatic_changes_created_at ON automatic_changes (created_at DESC NULLS LAST, id DESC NULLS LAST);
-CREATE INDEX idx_automatic_changes_search_trgm ON automatic_changes
-  USING gin (old_vehicle_number gin_trgm_ops, new_vehicle_number gin_trgm_ops, reason gin_trgm_ops);
+CREATE INDEX idx_automatic_changes_factory_created ON automatic_changes (factory_id, created_at DESC, id DESC);
+CREATE INDEX idx_automatic_changes_factory_id_id ON automatic_changes (factory_id, id);
 
--- Manual changes: one row per entry affected by a void or plate correction. Insert-only, with
--- the same weighment_id / new_weighment_id meaning as automatic_changes. Manual weighments are
--- never split, so there are no 'split' rows.
+-- Manual changes: one row per entry affected by a void or plate correction. Insert-only by the
+-- same convention, with the same weighment_id / new_weighment_id meaning as automatic_changes.
+-- Manual weighments are never split, so there are no 'split' rows.
 CREATE TABLE manual_changes (
   id SERIAL PRIMARY KEY,
+  factory_id INT NOT NULL REFERENCES factories(id) ON DELETE RESTRICT,
   entry_id INT NOT NULL REFERENCES manual_entries(id) ON DELETE RESTRICT,
   weighment_id INT REFERENCES manual_weighments(id) ON DELETE RESTRICT,
   new_weighment_id INT REFERENCES manual_weighments(id) ON DELETE RESTRICT,
@@ -349,9 +375,8 @@ CREATE INDEX idx_manual_changes_weighment_id ON manual_changes (weighment_id)
 CREATE INDEX idx_manual_changes_new_weighment_id ON manual_changes (new_weighment_id)
   WHERE new_weighment_id IS NOT NULL;
 CREATE INDEX idx_manual_changes_actor_id ON manual_changes (actor_id);
-CREATE INDEX idx_manual_changes_created_at ON manual_changes (created_at DESC NULLS LAST, id DESC NULLS LAST);
-CREATE INDEX idx_manual_changes_search_trgm ON manual_changes
-  USING gin (old_vehicle_number gin_trgm_ops, new_vehicle_number gin_trgm_ops, reason gin_trgm_ops);
+CREATE INDEX idx_manual_changes_factory_created ON manual_changes (factory_id, created_at DESC, id DESC);
+CREATE INDEX idx_manual_changes_factory_id_id ON manual_changes (factory_id, id);
 -- ----------------------------------------------------------------------------
 -- 5. Views
 -- ----------------------------------------------------------------------------
@@ -361,25 +386,36 @@ CREATE INDEX idx_manual_changes_search_trgm ON manual_changes
 -- CREATE OR REPLACE VIEW can add them in place.
 -- The manual view's in_entry_updated_at and out_entry_updated_at were added later, so they come
 -- after the weights.
+-- The join to the out entry repeats the factory, which both rows always share, so that a list
+-- sorted by out_time can walk the factory's entries by time. The in entry's join doesn't: Postgres
+-- takes each repeat for a filter, expects too few rows and then sorts the whole factory.
 
 -- Security invoker view joining paired automatic weighments with in/out entries & centers.
--- A split weighment's vehicle_number is the plate it had when it was split (the old plate of the
--- plate correction that split it), not its entries' current plates.
+-- A split weighment's vehicle_number is the plate it had when it was split, not its entries' current
+-- plates: the old plate of its in entry's first plate correction from the split on, if any.
 CREATE OR REPLACE VIEW automatic_weighments_view WITH (security_invoker = true) AS
 SELECT
   w.id,
-  ic.factory_id,
+  w.factory_id,
   w.in_entry_id,
   w.out_entry_id,
   CASE
-    WHEN w.type = 'split'::weighment_type THEN (
-      SELECT l.old_vehicle_number
-      FROM public.automatic_changes l
-      WHERE l.weighment_id = w.id
-        AND l.action = 'plate_correction'::change_action
-        AND l.new_weighment_id IS DISTINCT FROM w.id
-      ORDER BY l.id DESC
-      LIMIT 1
+    WHEN w.type = 'split'::weighment_type THEN COALESCE(
+      (
+        SELECT l.old_vehicle_number
+        FROM public.automatic_changes l
+        WHERE l.entry_id = w.in_entry_id
+          AND l.action = 'plate_correction'::change_action
+          AND l.id >= (
+            SELECT min(s.id)
+            FROM public.automatic_changes s
+            WHERE s.weighment_id = w.id
+              AND s.new_weighment_id IS DISTINCT FROM w.id
+          )
+        ORDER BY l.id
+        LIMIT 1
+      ),
+      ie.vehicle_number
     )
     ELSE ie.vehicle_number
   END AS vehicle_number,
@@ -401,7 +437,7 @@ SELECT
   oe.updated_at AS out_entry_updated_at,
   COALESCE((
     SELECT jsonb_agg(
-      to_jsonb(l)
+      to_jsonb(l) - 'factory_id'
         || jsonb_build_object('actor_name', lu.name, 'actor_username', lu.username, 'actor_role', lu.role)
       ORDER BY l.created_at DESC, l.id DESC
     )
@@ -437,14 +473,14 @@ SELECT
 FROM public.automatic_weighments w
 JOIN public.automatic_entries ie ON ie.id = w.in_entry_id
 JOIN public.centers ic ON ic.id = ie.center_id
-JOIN public.automatic_entries oe ON oe.id = w.out_entry_id
+JOIN public.automatic_entries oe ON oe.id = w.out_entry_id AND oe.factory_id = w.factory_id
 JOIN public.centers oc ON oc.id = oe.center_id;
 
 -- Security invoker view joining paired manual weighments with in/out entries, centers & creators
 CREATE OR REPLACE VIEW manual_weighments_view WITH (security_invoker = true) AS
 SELECT
   w.id,
-  ic.factory_id,
+  w.factory_id,
   w.in_entry_id,
   w.out_entry_id,
   ie.vehicle_number,
@@ -470,7 +506,7 @@ SELECT
   ou.role AS out_creator_role,
   COALESCE((
     SELECT jsonb_agg(
-      to_jsonb(l)
+      to_jsonb(l) - 'factory_id'
         || jsonb_build_object('actor_name', lu.name, 'actor_username', lu.username, 'actor_role', lu.role)
       ORDER BY l.created_at DESC, l.id DESC
     )
@@ -490,47 +526,44 @@ FROM public.manual_weighments w
 JOIN public.manual_entries ie ON ie.id = w.in_entry_id
 JOIN public.centers ic ON ic.id = ie.center_id
 JOIN public.users iu ON iu.id = ie.creator_id
-JOIN public.manual_entries oe ON oe.id = w.out_entry_id
+JOIN public.manual_entries oe ON oe.id = w.out_entry_id AND oe.factory_id = w.factory_id
 JOIN public.centers oc ON oc.id = oe.center_id
 JOIN public.users ou ON ou.id = oe.creator_id;
 
--- Entry views: an entry is either the in entry (wi) or the out entry (wo) of its weighment, and
--- lo/li are the partner entry in each case. Every LEFT JOIN is a plain equality on a unique key,
--- so the planner drops the ones a query doesn't read (notably the row count behind each page).
+-- Entry views: an entry is either the in entry (wi) or the out entry (wo) of its weighment.
+-- Every LEFT JOIN is a plain equality on a unique key, so the planner drops the ones a query
+-- doesn't read (notably the row count behind each page).
 -- changes is the record's own history, newest first, so the tables know which rows have one
--- without a second request. Each item is the whole *_changes row plus its actor, so a column
--- added to those tables also reaches recordChangeSchema, which must accept it. On
--- automatic_weighments_view, a weighment's history is every change whose weighment_id or
--- new_weighment_id is the weighment (so a split weighment keeps the correction that split it, and
--- a weighment formed by a re-match shows the correction that formed it), plus changes made while
--- unpaired that precede the entry's next weighment-naming change row, or belong to its current
--- unsplit weighment.
+-- without a second request. Each item is the *_changes row (without the factory, which is the
+-- record's) plus its actor, so a column added to those tables also reaches recordChangeSchema,
+-- which must accept it. On automatic_weighments_view, a weighment's history is every change
+-- whose weighment_id or new_weighment_id is the weighment (so a split weighment keeps the
+-- correction that split it, and a weighment formed by a re-match shows the correction that formed
+-- it), plus changes made while unpaired that precede the entry's next weighment-naming change row,
+-- or belong to its current unsplit weighment.
 -- The automatic view joins on active_in_entry_id / active_out_entry_id, which are NULL on a split
 -- weighment, so an entry still has one row, for the weighment it is in now, and the joins stay
 -- on unique keys. Manual weighments are never split, so the manual view joins the entry ids.
 -- weighment is the entry's full weighment row (as its weighments view returns it), so the tables
--- can show the weighment without a second request. It is the last column so that
--- CREATE OR REPLACE VIEW can add it in place, and the weighment views come first because the
--- entry views read them.
+-- can show the weighment, and the entry's partner, without a second request. It is the last
+-- column so that CREATE OR REPLACE VIEW can add it in place, and the weighment views come first
+-- because the entry views read them.
 
--- Security invoker view exposing automatic entries with center, weighment, and paired entry details
+-- Security invoker view exposing automatic entries with center and weighment details
 CREATE OR REPLACE VIEW automatic_entries_view WITH (security_invoker = true) AS
 SELECT
   e.id,
-  c.factory_id,
+  e.factory_id,
   e.center_id,
   c.name AS center_name,
   e.vehicle_number,
   e.weight,
   e.type,
   COALESCE(wi.id, wo.id) AS weighment_id,
-  COALESCE(wi.type, wo.type) AS weighment_type,
-  COALESCE(wi.out_entry_id, wo.in_entry_id) AS linked_entry_id,
-  COALESCE(lo.vehicle_number, li.vehicle_number) AS linked_entry_vehicle_number,
   e.images,
   COALESCE((
     SELECT jsonb_agg(
-      to_jsonb(l)
+      to_jsonb(l) - 'factory_id'
         || jsonb_build_object('actor_name', lu.name, 'actor_username', lu.username, 'actor_role', lu.role)
       ORDER BY l.created_at DESC, l.id DESC
     )
@@ -548,15 +581,13 @@ SELECT
 FROM public.automatic_entries e
 JOIN public.centers c ON c.id = e.center_id
 LEFT JOIN public.automatic_weighments wi ON wi.active_in_entry_id = e.id
-LEFT JOIN public.automatic_weighments wo ON wo.active_out_entry_id = e.id
-LEFT JOIN public.automatic_entries lo ON lo.id = wi.out_entry_id
-LEFT JOIN public.automatic_entries li ON li.id = wo.in_entry_id;
+LEFT JOIN public.automatic_weighments wo ON wo.active_out_entry_id = e.id;
 
--- Security invoker view exposing manual entries with center, creator, weighment, and paired entry details
+-- Security invoker view exposing manual entries with center, creator, and weighment details
 CREATE OR REPLACE VIEW manual_entries_view WITH (security_invoker = true) AS
 SELECT
   e.id,
-  c.factory_id,
+  e.factory_id,
   e.center_id,
   c.name AS center_name,
   e.creator_id,
@@ -567,13 +598,10 @@ SELECT
   e.weight,
   e.type,
   COALESCE(wi.id, wo.id) AS weighment_id,
-  COALESCE(wi.type, wo.type) AS weighment_type,
-  COALESCE(wi.out_entry_id, wo.in_entry_id) AS linked_entry_id,
-  COALESCE(lo.vehicle_number, li.vehicle_number) AS linked_entry_vehicle_number,
   e.images,
   COALESCE((
     SELECT jsonb_agg(
-      to_jsonb(l)
+      to_jsonb(l) - 'factory_id'
         || jsonb_build_object('actor_name', lu.name, 'actor_username', lu.username, 'actor_role', lu.role)
       ORDER BY l.created_at DESC, l.id DESC
     )
@@ -592,22 +620,21 @@ FROM public.manual_entries e
 JOIN public.centers c ON c.id = e.center_id
 JOIN public.users u ON u.id = e.creator_id
 LEFT JOIN public.manual_weighments wi ON wi.in_entry_id = e.id
-LEFT JOIN public.manual_weighments wo ON wo.out_entry_id = e.id
-LEFT JOIN public.manual_entries lo ON lo.id = wi.out_entry_id
-LEFT JOIN public.manual_entries li ON li.id = wo.in_entry_id;
+LEFT JOIN public.manual_weighments wo ON wo.out_entry_id = e.id;
 
 -- Changes views: entry is the changed entry's full row (as its entries view returns it), which
 -- embeds the entry's current weighment. weighment and new_weighment are the full weighments view
 -- rows of the weighment the entry was in before the change and the one it is in after (NULL when
--- there is none), so the Changes page can open either without a second request. New columns go
--- last so that CREATE OR REPLACE VIEW can add them in place, and the entry and weighment views
--- come first because the changes views read them.
+-- there is none), so the Changes page can open either without a second request. All three are
+-- scalar subqueries, not joins, so Postgres builds them only for the rows a page returns. New
+-- columns go last so that CREATE OR REPLACE VIEW can add them in place, and the entry and
+-- weighment views come first because the changes views read them.
 
 -- Security invoker view exposing automatic changes with center and actor details
 CREATE OR REPLACE VIEW automatic_changes_view WITH (security_invoker = true) AS
 SELECT
   l.id,
-  c.factory_id,
+  l.factory_id,
   l.entry_id,
   l.weighment_id,
   l.action,
@@ -623,36 +650,20 @@ SELECT
   u.role AS actor_role,
   l.created_at,
   e.vehicle_number,
-  ev.j AS entry,
+  (SELECT to_jsonb(ev) FROM public.automatic_entries_view ev WHERE ev.id = l.entry_id) AS entry,
   l.new_weighment_id,
-  wv.j AS weighment,
-  CASE WHEN l.new_weighment_id = l.weighment_id THEN wv.j ELSE nwv.j END AS new_weighment
+  (SELECT to_jsonb(wv) FROM public.automatic_weighments_view wv WHERE wv.id = l.weighment_id) AS weighment,
+  (SELECT to_jsonb(wv) FROM public.automatic_weighments_view wv WHERE wv.id = l.new_weighment_id) AS new_weighment
 FROM public.automatic_changes l
 JOIN public.automatic_entries e ON e.id = l.entry_id
 JOIN public.centers c ON c.id = e.center_id
-JOIN public.users u ON u.id = l.actor_id
-LEFT JOIN LATERAL (
-  SELECT to_jsonb(ev) AS j
-  FROM public.automatic_entries_view ev
-  WHERE ev.id = l.entry_id
-) ev ON true
-LEFT JOIN LATERAL (
-  SELECT to_jsonb(wv) AS j
-  FROM public.automatic_weighments_view wv
-  WHERE wv.id = l.weighment_id
-) wv ON true
-LEFT JOIN LATERAL (
-  SELECT to_jsonb(nwv) AS j
-  FROM public.automatic_weighments_view nwv
-  WHERE nwv.id = l.new_weighment_id
-    AND l.new_weighment_id IS DISTINCT FROM l.weighment_id
-) nwv ON true;
+JOIN public.users u ON u.id = l.actor_id;
 
 -- Security invoker view exposing manual changes with center and actor details
 CREATE OR REPLACE VIEW manual_changes_view WITH (security_invoker = true) AS
 SELECT
   l.id,
-  c.factory_id,
+  l.factory_id,
   l.entry_id,
   l.weighment_id,
   l.action,
@@ -668,30 +679,14 @@ SELECT
   u.role AS actor_role,
   l.created_at,
   e.vehicle_number,
-  ev.j AS entry,
+  (SELECT to_jsonb(ev) FROM public.manual_entries_view ev WHERE ev.id = l.entry_id) AS entry,
   l.new_weighment_id,
-  wv.j AS weighment,
-  CASE WHEN l.new_weighment_id = l.weighment_id THEN wv.j ELSE nwv.j END AS new_weighment
+  (SELECT to_jsonb(wv) FROM public.manual_weighments_view wv WHERE wv.id = l.weighment_id) AS weighment,
+  (SELECT to_jsonb(wv) FROM public.manual_weighments_view wv WHERE wv.id = l.new_weighment_id) AS new_weighment
 FROM public.manual_changes l
 JOIN public.manual_entries e ON e.id = l.entry_id
 JOIN public.centers c ON c.id = e.center_id
-JOIN public.users u ON u.id = l.actor_id
-LEFT JOIN LATERAL (
-  SELECT to_jsonb(ev) AS j
-  FROM public.manual_entries_view ev
-  WHERE ev.id = l.entry_id
-) ev ON true
-LEFT JOIN LATERAL (
-  SELECT to_jsonb(wv) AS j
-  FROM public.manual_weighments_view wv
-  WHERE wv.id = l.weighment_id
-) wv ON true
-LEFT JOIN LATERAL (
-  SELECT to_jsonb(nwv) AS j
-  FROM public.manual_weighments_view nwv
-  WHERE nwv.id = l.new_weighment_id
-    AND l.new_weighment_id IS DISTINCT FROM l.weighment_id
-) nwv ON true;
+JOIN public.users u ON u.id = l.actor_id;
 
 -- Users with is_linked: true when another record references the user through an ON DELETE
 -- RESTRICT key (a manual entry they created, a change they made, or a support request), so
@@ -764,6 +759,45 @@ CREATE TRIGGER trg_automatic_entries_created_at_from_uuidv7
 BEFORE INSERT OR UPDATE OF idempotency_key ON automatic_entries
 FOR EACH ROW
 EXECUTE FUNCTION set_created_at_from_uuidv7();
+
+-- factory_id is always the center's factory, whatever the insert says. A weighment's is set by
+-- trigger_weighments_auto_populate.
+CREATE OR REPLACE FUNCTION trigger_set_entry_factory()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+  SELECT c.factory_id INTO NEW.factory_id FROM public.centers c WHERE c.id = NEW.center_id;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_automatic_entries_factory
+  BEFORE INSERT ON automatic_entries FOR EACH ROW EXECUTE FUNCTION trigger_set_entry_factory();
+
+CREATE TRIGGER trg_manual_entries_factory
+  BEFORE INSERT ON manual_entries FOR EACH ROW EXECUTE FUNCTION trigger_set_entry_factory();
+
+CREATE OR REPLACE FUNCTION trigger_set_change_factory()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+  EXECUTE format('SELECT e.factory_id FROM public.%I e WHERE e.id = $1', TG_ARGV[0])
+  INTO NEW.factory_id USING NEW.entry_id;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_automatic_changes_factory
+  BEFORE INSERT ON automatic_changes
+  FOR EACH ROW EXECUTE FUNCTION trigger_set_change_factory('automatic_entries');
+
+CREATE TRIGGER trg_manual_changes_factory
+  BEFORE INSERT ON manual_changes
+  FOR EACH ROW EXECUTE FUNCTION trigger_set_change_factory('manual_entries');
 
 -- Automatically update updated_at timestamp
 CREATE OR REPLACE FUNCTION trigger_set_timestamp()
@@ -839,10 +873,7 @@ BEGIN
   END IF;
 
   v_entry_sql := format(
-    'SELECT e.weight, e.vehicle_number, e.type, c.factory_id
-       FROM public.%I e
-       JOIN public.centers c ON c.id = e.center_id
-      WHERE e.id = $1',
+    'SELECT e.weight, e.vehicle_number, e.type, e.factory_id FROM public.%I e WHERE e.id = $1',
     entry_table
   );
   EXECUTE v_entry_sql INTO in_rec USING NEW.in_entry_id;
@@ -864,6 +895,8 @@ BEGIN
   IF in_rec.vehicle_number = 'NO_PLATE_DETECTED' OR out_rec.vehicle_number = 'NO_PLATE_DETECTED' THEN
     RAISE EXCEPTION 'Cannot pair NO_PLATE_DETECTED entries into a weighment';
   END IF;
+
+  NEW.factory_id := in_rec.factory_id;
 
   -- Auto-compute gross, tare, type
   NEW.gross := GREATEST(in_rec.weight, out_rec.weight);
@@ -968,7 +1001,10 @@ BEGIN
 END;
 $$;
 
--- Correct vehicle plate on an automatic weighment and its paired entries (role & edit-once aware)
+-- Correct the plate on both entries of an automatic weighment (role & edit-once aware), then
+-- re-pair the readings of the old and the new plate as correct_automatic_entry_plate does. The
+-- weighment is kept when its two readings are still each other's partner under the new plate.
+-- Returns the weighments created and split.
 CREATE OR REPLACE FUNCTION correct_automatic_weighment_plate(
   p_weighment_id int,
   p_factory_id int,
@@ -977,13 +1013,17 @@ CREATE OR REPLACE FUNCTION correct_automatic_weighment_plate(
   p_actor_id int,
   p_reason text
 )
-RETURNS void
+RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY INVOKER
 SET search_path = public
 AS $$
 DECLARE
   v_weighment RECORD;
+  v_from RECORD;
+  v_corrected_ids int[];
+  v_split_ids int[] := '{}';
+  v_created_ids int[] := '{}';
   v_locked_plates text[];
 BEGIN
   IF p_vehicle_number IS NULL OR p_vehicle_number = 'NO_PLATE_DETECTED' THEN
@@ -1049,22 +1089,16 @@ BEGIN
     RAISE EXCEPTION 'Plate has already been edited once';
   END IF;
 
-  -- A correction that changes nothing must not use up the single edit or mark the record edited
-  IF NOT EXISTS (
-    SELECT 1
-    FROM public.automatic_entries e
-    WHERE e.id IN (v_weighment.in_entry_id, v_weighment.out_entry_id)
-      AND e.vehicle_number <> p_vehicle_number
-  ) THEN
-    RAISE EXCEPTION 'Plate is unchanged';
-  END IF;
-
-  INSERT INTO public.automatic_changes
-    (entry_id, weighment_id, new_weighment_id, action, entry_type, old_vehicle_number, new_vehicle_number, reason, actor_id)
-  SELECT e.id, p_weighment_id, p_weighment_id, 'plate_correction', e.type, e.vehicle_number, p_vehicle_number, p_reason, p_actor_id
+  SELECT array_agg(e.id)
+  INTO v_corrected_ids
   FROM public.automatic_entries e
   WHERE e.id IN (v_weighment.in_entry_id, v_weighment.out_entry_id)
     AND e.vehicle_number <> p_vehicle_number;
+
+  -- A correction that changes nothing must not use up the single edit or mark the record edited
+  IF v_corrected_ids IS NULL THEN
+    RAISE EXCEPTION 'Plate is unchanged';
+  END IF;
 
   UPDATE public.automatic_entries
   SET vehicle_number = p_vehicle_number
@@ -1073,20 +1107,311 @@ BEGIN
   UPDATE public.automatic_weighments
   SET updated_at = now()
   WHERE id = p_weighment_id;
+
+  SELECT e.created_at, e.id
+  INTO v_from
+  FROM public.automatic_entries e
+  WHERE e.id IN (v_weighment.in_entry_id, v_weighment.out_entry_id)
+  ORDER BY e.created_at, e.id
+  LIMIT 1;
+
+  SELECT r.p_split_ids, r.p_created_ids
+  INTO v_split_ids, v_created_ids
+  FROM repair_automatic_pairs(
+    p_factory_id, v_weighment.in_vehicle_number, v_from.created_at, v_from.id, v_split_ids, v_created_ids
+  ) r;
+
+  SELECT r.p_split_ids, r.p_created_ids
+  INTO v_split_ids, v_created_ids
+  FROM repair_automatic_pairs(
+    p_factory_id, p_vehicle_number, v_from.created_at, v_from.id, v_split_ids, v_created_ids
+  ) r;
+
+  INSERT INTO public.automatic_changes
+    (entry_id, weighment_id, new_weighment_id, action, entry_type, old_vehicle_number, new_vehicle_number, reason, actor_id)
+  SELECT
+    side.entry_id,
+    p_weighment_id,
+    (
+      SELECT w.id FROM public.automatic_weighments w
+      WHERE (w.active_in_entry_id = side.entry_id OR w.active_out_entry_id = side.entry_id)
+    ),
+    'plate_correction'::change_action,
+    side.entry_type,
+    side.vehicle_number,
+    p_vehicle_number,
+    p_reason,
+    p_actor_id
+  FROM (
+    VALUES
+      (v_weighment.in_entry_id, v_weighment.in_type, v_weighment.in_vehicle_number),
+      (v_weighment.out_entry_id, v_weighment.out_type, v_weighment.out_vehicle_number)
+  ) AS side(entry_id, entry_type, vehicle_number)
+  WHERE side.entry_id = ANY (v_corrected_ids)
+  ORDER BY side.entry_type;
+
+  PERFORM log_automatic_splits(v_split_ids, v_corrected_ids, p_reason, p_actor_id);
+
+  RETURN jsonb_build_object(
+    'weighment_ids', to_jsonb(v_created_ids),
+    'split_weighment_ids', to_jsonb(v_split_ids)
+  );
 END;
 $$;
 
--- Correct the plate on a single automatic entry. If it was linked, its weighment is marked
--- 'split' (kept, never deleted) and both entries are re-matched by plate (backward first, then
--- forward) among unlinked, non-void entries in the same factory. "Linked" always means in a
--- weighment that isn't split, read through active_in_entry_id / active_out_entry_id. Returns the
--- weighments created.
--- The corrected entry gets a 'plate_correction' row and, if it was linked, its former partner a
--- 'split' row; both carry the split weighment as weighment_id and the weighment the re-match put
--- each in (or NULL) as new_weighment_id. They are written after the re-match, so the table stays
--- insert-only. A candidate the re-match pulls in gets no row of its own (the new weighment's
--- history shows it through new_weighment_id); re-forming the same pair still splits the old
--- weighment and forms a new one.
+-- How long an unpaired reading waits for its partner: the factory's own setting. A reading older
+-- than this is never paired, so a missed exit can't flip the vehicle's next visit.
+CREATE OR REPLACE FUNCTION pairing_wait(p_factory_id int)
+RETURNS interval
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = public
+AS $$
+  SELECT make_interval(hours => f.pairing_wait_hours) FROM public.factories f WHERE f.id = p_factory_id;
+$$;
+
+-- The manual entry that the plate's next manual reading would pair with: its latest non-void one,
+-- if that is unpaired and within the factory's pairing wait. Call it with the plate locked.
+CREATE OR REPLACE FUNCTION open_manual_entry(p_factory_id int, p_vehicle_number text)
+RETURNS int
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = public
+AS $$
+  SELECT latest.id
+  FROM (
+    SELECT e.id, e.created_at
+    FROM public.manual_entries e
+    WHERE e.factory_id = p_factory_id
+      AND e.vehicle_number = p_vehicle_number
+      AND e.type <> 'void'::entry_type
+    ORDER BY e.id DESC
+    LIMIT 1
+  ) latest
+  WHERE latest.created_at >= now() - pairing_wait(p_factory_id)
+    AND NOT EXISTS (
+      SELECT 1
+      FROM public.manual_weighments w
+      WHERE w.in_entry_id = latest.id OR w.out_entry_id = latest.id
+    );
+$$;
+
+-- Marks weighments split (kept, never deleted) and their entries unpaired. Returns the ids of the
+-- ones that weren't split already.
+CREATE OR REPLACE FUNCTION split_automatic_weighments(p_ids int[])
+RETURNS int[]
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+  v_split_ids int[];
+BEGIN
+  -- Only type changes, so trg_automatic_weighments_auto_populate (which fires on the entry
+  -- columns) leaves the split weighment's figures as they were.
+  WITH split AS (
+    UPDATE public.automatic_weighments
+    SET type = 'split'::weighment_type
+    WHERE id = ANY (p_ids) AND type <> 'split'::weighment_type
+    RETURNING id
+  )
+  SELECT COALESCE(array_agg(id ORDER BY id), '{}') INTO v_split_ids FROM split;
+
+  UPDATE public.automatic_entries e
+  SET type = 'in'::entry_type
+  FROM public.automatic_weighments w
+  WHERE w.id = ANY (v_split_ids) AND e.id IN (w.in_entry_id, w.out_entry_id);
+
+  RETURN v_split_ids;
+END;
+$$;
+
+-- Re-pairs one plate's automatic readings in the order they were taken, after a plate correction
+-- added a reading at (p_at, p_id) or took one away. It ends with the pairs the plate would have if
+-- the reading had been right from the start: each open reading pairs with the next one, unless
+-- the wait has passed or both weigh the same (a correction never voids anything, so those two
+-- stay unpaired). It stops at the first later pair that starts in step, so pairs that are already
+-- right are left alone. The caller holds the plate's lock.
+-- Adds the weighments it splits and creates to the two arrays it is given.
+CREATE OR REPLACE FUNCTION repair_automatic_pairs(
+  p_factory_id int,
+  p_plate text,
+  p_at timestamptz,
+  p_id int,
+  INOUT p_split_ids int[],
+  INOUT p_created_ids int[]
+)
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+  v_wait interval := pairing_wait(p_factory_id);
+  v_start_at timestamptz := p_at;
+  v_start_id int := p_id;
+  v_previous RECORD;
+  v_reading RECORD;
+  v_open_id int;
+  v_open_at timestamptz;
+  v_open_weight numeric;
+  v_open_weighment_id int;
+  v_old_ids int[];
+  v_weighment_id int;
+BEGIN
+  -- Start at the pair whose two readings lie on either side of the change, if there is one
+  SELECT ie.created_at, ie.id
+  INTO v_previous
+  FROM public.automatic_entries ie
+  JOIN public.automatic_weighments w ON w.active_in_entry_id = ie.id
+  JOIN public.automatic_entries oe ON oe.id = w.out_entry_id
+  WHERE ie.factory_id = p_factory_id
+    AND ie.vehicle_number = p_plate
+    AND ie.type <> 'void'::entry_type
+    AND (ie.created_at, ie.id) < (p_at, p_id)
+    AND (oe.created_at, oe.id) > (p_at, p_id)
+  ORDER BY ie.created_at, ie.id
+  LIMIT 1;
+  IF FOUND THEN
+    v_start_at := v_previous.created_at;
+    v_start_id := v_previous.id;
+  END IF;
+
+  -- and at the open readings right before that, which may now have a partner
+  LOOP
+    SELECT
+      e.id,
+      e.created_at,
+      EXISTS (
+        SELECT 1 FROM public.automatic_weighments w
+        WHERE w.active_in_entry_id = e.id OR w.active_out_entry_id = e.id
+      ) AS is_paired
+    INTO v_previous
+    FROM public.automatic_entries e
+    WHERE e.factory_id = p_factory_id
+      AND e.vehicle_number = p_plate
+      AND e.type <> 'void'::entry_type
+      AND (e.created_at, e.id) < (v_start_at, v_start_id)
+    ORDER BY e.created_at DESC, e.id DESC
+    LIMIT 1;
+    EXIT WHEN NOT FOUND OR v_previous.is_paired OR v_previous.created_at < v_start_at - v_wait;
+    v_start_at := v_previous.created_at;
+    v_start_id := v_previous.id;
+  END LOOP;
+
+  -- The loop reads each entry's weighment as it was before the loop began
+  FOR v_reading IN
+    SELECT
+      e.id,
+      e.created_at,
+      e.weight,
+      COALESCE(wi.id, wo.id) AS weighment_id,
+      wi.id IS NOT NULL AS starts_pair
+    FROM public.automatic_entries e
+    LEFT JOIN public.automatic_weighments wi ON wi.active_in_entry_id = e.id
+    LEFT JOIN public.automatic_weighments wo ON wo.active_out_entry_id = e.id
+    WHERE e.factory_id = p_factory_id
+      AND e.vehicle_number = p_plate
+      AND e.type <> 'void'::entry_type
+      AND (e.created_at, e.id) >= (v_start_at, v_start_id)
+    ORDER BY e.created_at, e.id
+  LOOP
+    IF v_open_id IS NOT NULL
+       AND v_reading.created_at <= v_open_at + v_wait
+       AND v_reading.weight <> v_open_weight THEN
+      -- Already each other's partner when the ids match
+      IF v_reading.weighment_id IS DISTINCT FROM v_open_weighment_id OR v_open_weighment_id IS NULL THEN
+        v_old_ids := array_remove(ARRAY[v_open_weighment_id, v_reading.weighment_id], NULL);
+        p_split_ids := p_split_ids || split_automatic_weighments(v_old_ids);
+
+        INSERT INTO public.automatic_weighments (in_entry_id, out_entry_id)
+        VALUES (v_open_id, v_reading.id)
+        RETURNING id INTO v_weighment_id;
+        p_created_ids := p_created_ids || v_weighment_id;
+      END IF;
+      v_open_id := NULL;
+      CONTINUE;
+    END IF;
+
+    -- The open reading stays unpaired
+    IF v_open_id IS NOT NULL AND v_open_weighment_id IS NOT NULL THEN
+      p_split_ids := p_split_ids || split_automatic_weighments(ARRAY[v_open_weighment_id]);
+    END IF;
+    v_open_id := NULL;
+
+    -- Back in step, unless a pair split above still has its later reading ahead
+    EXIT WHEN v_reading.starts_pair
+      AND (v_reading.created_at, v_reading.id) > (p_at, p_id)
+      AND NOT EXISTS (
+        SELECT 1
+        FROM public.automatic_weighments w
+        JOIN public.automatic_entries oe ON oe.id = w.out_entry_id
+        WHERE w.id = ANY (p_split_ids)
+          AND oe.vehicle_number = p_plate
+          AND (oe.created_at, oe.id) > (v_reading.created_at, v_reading.id)
+      );
+
+    v_open_id := v_reading.id;
+    v_open_at := v_reading.created_at;
+    v_open_weight := v_reading.weight;
+    v_open_weighment_id := v_reading.weighment_id;
+  END LOOP;
+
+  IF v_open_id IS NOT NULL AND v_open_weighment_id IS NOT NULL THEN
+    p_split_ids := p_split_ids || split_automatic_weighments(ARRAY[v_open_weighment_id]);
+  END IF;
+END;
+$$;
+
+-- Adds a 'split' change for every entry of the weighments a plate correction split, apart from the
+-- corrected entries, whose own 'plate_correction' change says where they went. Called after the
+-- re-pairing: new_weighment_id is the weighment each entry is in now.
+CREATE OR REPLACE FUNCTION log_automatic_splits(
+  p_split_ids int[],
+  p_corrected_ids int[],
+  p_reason text,
+  p_actor_id int
+)
+RETURNS void
+LANGUAGE sql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+  -- In a weighment, the in entry's type is 'in' and the out entry's 'out', which is what each was
+  -- before the split.
+  INSERT INTO public.automatic_changes
+    (entry_id, weighment_id, new_weighment_id, action, entry_type, reason, actor_id)
+  SELECT
+    side.entry_id,
+    w.id,
+    (
+      SELECT n.id FROM public.automatic_weighments n
+      WHERE (n.active_in_entry_id = side.entry_id OR n.active_out_entry_id = side.entry_id)
+    ),
+    'split'::change_action,
+    side.entry_type,
+    p_reason,
+    p_actor_id
+  FROM public.automatic_weighments w
+  CROSS JOIN LATERAL (
+    VALUES (w.in_entry_id, 'in'::entry_type), (w.out_entry_id, 'out'::entry_type)
+  ) AS side(entry_id, entry_type)
+  JOIN public.automatic_entries e ON e.id = side.entry_id
+  WHERE w.id = ANY (p_split_ids) AND side.entry_id <> ALL (p_corrected_ids)
+  ORDER BY e.created_at, e.id;
+$$;
+
+-- Correct the plate on a single automatic entry, then re-pair the readings of the old and the new
+-- plate as if it had been read right the first time (repair_automatic_pairs). Weighments that are
+-- no longer right are marked 'split' (kept, never deleted). "Linked" always means in a weighment
+-- that isn't split, read through active_in_entry_id / active_out_entry_id. Returns the weighments
+-- created and split.
+-- The corrected entry gets a 'plate_correction' row and every other entry of a split weighment a
+-- 'split' row; each carries the weighment the entry was in as weighment_id and the one it is in
+-- now (or NULL) as new_weighment_id. They are written after the re-pairing, so the table stays
+-- insert-only. An entry that wasn't in a weighment before gets no row of its own (the new
+-- weighment's history shows it through new_weighment_id).
 CREATE OR REPLACE FUNCTION correct_automatic_entry_plate(
   p_entry_id int,
   p_factory_id int,
@@ -1103,11 +1428,8 @@ AS $$
 DECLARE
   v_entry RECORD;
   v_weighment RECORD;
-  v_rematch_ids int[] := ARRAY[p_entry_id];
-  v_id int;
-  v_plate text;
-  v_candidate_id int;
-  v_weighment_id int;
+  v_from RECORD;
+  v_split_ids int[] := '{}';
   v_created_ids int[] := '{}';
   v_locked_plates text[];
 BEGIN
@@ -1115,7 +1437,7 @@ BEGIN
     RAISE EXCEPTION 'Vehicle number cannot be NO_PLATE_DETECTED';
   END IF;
 
-  -- Lock the entry's plate, its partner's (re-matched below) and the new one before any row, in
+  -- Lock the entry's plate, its partner's (re-paired below) and the new one before any row, in
   -- the order create_automatic_entry uses, so a reading that arrives meanwhile can't pair
   -- against a plate this correction is changing.
   SELECT array_agg(e.vehicle_number) || p_vehicle_number
@@ -1159,13 +1481,9 @@ BEGIN
     RAISE EXCEPTION 'Plate is unchanged';
   END IF;
 
-  -- The partner's type is read before the reset below, for its 'split' row
   SELECT
     w.id,
-    w.in_entry_id,
-    w.out_entry_id,
     pe.id AS partner_id,
-    pe.type AS partner_type,
     pe.vehicle_number AS partner_vehicle_number
   INTO v_weighment
   FROM public.automatic_weighments w
@@ -1180,108 +1498,57 @@ BEGIN
   END IF;
 
   IF v_weighment.id IS NOT NULL THEN
-    -- Only type changes, so trg_automatic_weighments_auto_populate (which fires on the entry
-    -- columns) leaves the split weighment's figures as they were.
-    UPDATE public.automatic_weighments
-    SET type = 'split'::weighment_type
-    WHERE id = v_weighment.id;
-
-    UPDATE public.automatic_entries
-    SET type = 'in'::entry_type
-    WHERE id IN (v_weighment.in_entry_id, v_weighment.out_entry_id);
-
-    v_rematch_ids := v_rematch_ids || v_weighment.partner_id;
+    v_split_ids := split_automatic_weighments(ARRAY[v_weighment.id]);
   END IF;
 
   UPDATE public.automatic_entries
   SET vehicle_number = p_vehicle_number
   WHERE id = p_entry_id;
 
-  FOREACH v_id IN ARRAY v_rematch_ids LOOP
-    -- Already re-paired (the edited entry matched its former partner)
-    CONTINUE WHEN EXISTS (
-      SELECT 1 FROM public.automatic_weighments w
-      WHERE (w.active_in_entry_id = v_id OR w.active_out_entry_id = v_id)
-    );
+  -- An unlinked entry took no other reading's partner, so its old plate needs no repair
+  IF v_weighment.id IS NOT NULL THEN
+    SELECT e.created_at, e.id
+    INTO v_from
+    FROM public.automatic_entries e
+    WHERE e.id IN (p_entry_id, v_weighment.partner_id)
+    ORDER BY e.created_at, e.id
+    LIMIT 1;
+    SELECT r.p_split_ids, r.p_created_ids
+    INTO v_split_ids, v_created_ids
+    FROM repair_automatic_pairs(
+      p_factory_id, v_entry.vehicle_number, v_from.created_at, v_from.id, v_split_ids, v_created_ids
+    ) r;
+  END IF;
 
-    SELECT e.vehicle_number INTO v_plate FROM public.automatic_entries e WHERE e.id = v_id;
+  SELECT r.p_split_ids, r.p_created_ids
+  INTO v_split_ids, v_created_ids
+  FROM repair_automatic_pairs(
+    p_factory_id, p_vehicle_number, v_entry.created_at, p_entry_id, v_split_ids, v_created_ids
+  ) r;
 
-    -- Nearest earlier entry, else nearest later one (two probes let Postgres scan the plate/id index).
-    v_candidate_id := COALESCE(
-      (
-        SELECT e.id
-        FROM public.automatic_entries e
-        JOIN public.centers c ON c.id = e.center_id
-        WHERE c.factory_id = p_factory_id
-          AND e.vehicle_number = v_plate
-          AND e.type <> 'void'::entry_type
-          AND e.id < v_id
-          AND NOT EXISTS (
-            SELECT 1 FROM public.automatic_weighments w
-            WHERE (w.active_in_entry_id = e.id OR w.active_out_entry_id = e.id)
-          )
-        ORDER BY e.id DESC
-        LIMIT 1
-      ),
-      (
-        SELECT e.id
-        FROM public.automatic_entries e
-        JOIN public.centers c ON c.id = e.center_id
-        WHERE c.factory_id = p_factory_id
-          AND e.vehicle_number = v_plate
-          AND e.type <> 'void'::entry_type
-          AND e.id > v_id
-          AND NOT EXISTS (
-            SELECT 1 FROM public.automatic_weighments w
-            WHERE (w.active_in_entry_id = e.id OR w.active_out_entry_id = e.id)
-          )
-        ORDER BY e.id ASC
-        LIMIT 1
-      )
-    );
-
-    IF v_candidate_id IS NOT NULL THEN
-      -- trg_automatic_weighments_auto_populate computes gross/tare/type and syncs entry types
-      -- The earlier reading is the in entry. created_at is when it was taken, which for a scale
-      -- that was offline is not the order the readings arrived in.
-      INSERT INTO public.automatic_weighments (in_entry_id, out_entry_id)
-      SELECT p.ids[1], p.ids[2]
-      FROM (
-        SELECT array_agg(e.id ORDER BY e.created_at, e.id) AS ids
-        FROM public.automatic_entries e
-        WHERE e.id IN (v_id, v_candidate_id)
-      ) p
-      RETURNING id INTO v_weighment_id;
-      v_created_ids := v_created_ids || v_weighment_id;
-    END IF;
-  END LOOP;
-
-  -- v_weighment.id stays NULL when the entry was unlinked; new_weighment_id is the weighment each
-  -- entry is in now, after the re-match
+  -- v_weighment.id stays NULL when the entry was unlinked
   INSERT INTO public.automatic_changes
     (entry_id, weighment_id, new_weighment_id, action, entry_type, old_vehicle_number, new_vehicle_number, reason, actor_id)
-  SELECT
-    x.entry_id,
+  VALUES (
+    p_entry_id,
     v_weighment.id,
     (
       SELECT w.id FROM public.automatic_weighments w
-      WHERE (w.active_in_entry_id = x.entry_id OR w.active_out_entry_id = x.entry_id)
+      WHERE (w.active_in_entry_id = p_entry_id OR w.active_out_entry_id = p_entry_id)
     ),
-    x.action,
-    x.entry_type,
-    x.old_vehicle_number,
-    x.new_vehicle_number,
+    'plate_correction'::change_action,
+    v_entry.type,
+    v_entry.vehicle_number,
+    p_vehicle_number,
     p_reason,
     p_actor_id
-  FROM (
-    VALUES
-      (p_entry_id, 'plate_correction'::change_action, v_entry.type, v_entry.vehicle_number, p_vehicle_number, 1),
-      (v_weighment.partner_id, 'split'::change_action, v_weighment.partner_type, NULL::text, NULL::text, 2)
-  ) AS x(entry_id, action, entry_type, old_vehicle_number, new_vehicle_number, ord)
-  WHERE x.entry_id IS NOT NULL
-  ORDER BY x.ord;
+  );
+  PERFORM log_automatic_splits(v_split_ids, ARRAY[p_entry_id], p_reason, p_actor_id);
 
-  RETURN jsonb_build_object('weighment_ids', to_jsonb(v_created_ids));
+  RETURN jsonb_build_object(
+    'weighment_ids', to_jsonb(v_created_ids),
+    'split_weighment_ids', to_jsonb(v_split_ids)
+  );
 END;
 $$;
 
@@ -1317,6 +1584,40 @@ BEGIN
   FROM jsonb_to_recordset(p_centers) AS c(name text, api_key_hash text);
 
   RETURN jsonb_build_object('id', v_factory_id, 'name', p_name);
+END;
+$$;
+
+-- Makes one of a factory's admins an operator, but never its last admin. Returns the username.
+CREATE OR REPLACE FUNCTION demote_factory_admin(p_factory_id int, p_user_id int)
+RETURNS text
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+  v_username text;
+BEGIN
+  -- One demotion per factory at a time, so two admins can't each be demoted because of the other.
+  PERFORM 1 FROM public.factories WHERE id = p_factory_id FOR NO KEY UPDATE;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.users
+    WHERE id = p_user_id AND factory_id = p_factory_id AND role = 'admin'
+  ) THEN
+    RAISE EXCEPTION 'User is not an admin of this factory';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.users
+    WHERE id <> p_user_id AND factory_id = p_factory_id AND role = 'admin'
+  ) THEN
+    RAISE EXCEPTION 'Factory needs at least one admin';
+  END IF;
+
+  UPDATE public.users SET role = 'operator'
+  WHERE id = p_user_id AND factory_id = p_factory_id
+  RETURNING username INTO v_username;
+  RETURN v_username;
 END;
 $$;
 
@@ -1637,9 +1938,13 @@ BEGIN
 END;
 $$;
 
--- Atomically ingest a hardware reading: idempotent on idempotency_key; pairs it as an
--- out entry (creating the weighment) when the vehicle's latest non-void entry in the
--- factory is unlinked, otherwise records it as an in entry
+-- Atomically ingest a hardware reading: idempotent on idempotency_key. Pairs it (creating the
+-- weighment) with the reading taken right before it when that one is unpaired and within the
+-- factory's pairing wait, otherwise records it as an in entry. Two readings of the same weight are
+-- never paired, as in repair_automatic_pairs: pairing would void both, and a void reading's plate
+-- can't be corrected. A reading that arrives late can also pair with the one right after it. One
+-- taken between the two readings of a pair stays unpaired: a device upload has no person to record
+-- the split under, so staff decide.
 CREATE OR REPLACE FUNCTION create_automatic_entry(
   p_center_id int,
   p_vehicle_number text,
@@ -1659,6 +1964,7 @@ DECLARE
   v_created_at timestamptz := uuidv7_timestamp(p_idempotency_key);
   v_replay jsonb;
   v_factory_id int;
+  v_wait interval;
   v_candidate_id int;
   v_is_out boolean;
   v_entry_id int;
@@ -1689,25 +1995,6 @@ BEGIN
     RETURN v_replay;
   END IF;
 
-  -- Unread plates are never paired with each other.
-  IF v_vehicle_number <> 'NO_PLATE_DETECTED' THEN
-    SELECT e.id
-    INTO v_candidate_id
-    FROM public.automatic_entries e
-    JOIN public.centers c ON c.id = e.center_id
-    WHERE c.factory_id = v_factory_id
-      AND e.vehicle_number = v_vehicle_number
-      AND e.type <> 'void'::entry_type
-    ORDER BY e.id DESC
-    LIMIT 1;
-  END IF;
-
-  v_is_out := v_candidate_id IS NOT NULL AND NOT EXISTS (
-    SELECT 1
-    FROM public.automatic_weighments w
-    WHERE (w.active_in_entry_id = v_candidate_id OR w.active_out_entry_id = v_candidate_id)
-  );
-
   -- The key's time is the scale's own clock. A wrong clock would put the reading on the wrong side
   -- of its pair and flip the weighment's direction, so a time it can't have is replaced by the
   -- time the reading arrived. A clock that is slow by less than c_max_offline goes unnoticed: its
@@ -1715,6 +2002,59 @@ BEGIN
   IF v_created_at > now() OR v_created_at < now() - c_max_offline THEN
     v_created_at := now();
   END IF;
+
+  -- Unread plates are never paired with each other.
+  IF v_vehicle_number <> 'NO_PLATE_DETECTED' THEN
+    v_wait := pairing_wait(v_factory_id);
+    SELECT near.id
+    INTO v_candidate_id
+    FROM (
+      (
+        SELECT e.id, e.created_at, e.weight, 1 AS preference
+        FROM public.automatic_entries e
+        WHERE e.factory_id = v_factory_id
+          AND e.vehicle_number = v_vehicle_number
+          AND e.type <> 'void'::entry_type
+          AND e.created_at <= v_created_at
+        ORDER BY e.created_at DESC, e.id DESC
+        LIMIT 1
+      )
+      UNION ALL
+      (
+        SELECT e.id, e.created_at, e.weight, 2
+        FROM public.automatic_entries e
+        WHERE e.factory_id = v_factory_id
+          AND e.vehicle_number = v_vehicle_number
+          AND e.type <> 'void'::entry_type
+          AND e.created_at > v_created_at
+        ORDER BY e.created_at, e.id
+        LIMIT 1
+      )
+    ) near
+    WHERE near.created_at BETWEEN v_created_at - v_wait AND v_created_at + v_wait
+      AND near.weight <> p_weight
+      AND NOT EXISTS (
+        SELECT 1
+        FROM public.automatic_weighments w
+        WHERE (w.active_in_entry_id = near.id OR w.active_out_entry_id = near.id)
+      )
+      -- Not taken between the two readings of a pair
+      AND NOT EXISTS (
+        SELECT 1
+        FROM public.automatic_entries oe
+        JOIN public.automatic_weighments w ON w.active_out_entry_id = oe.id
+        JOIN public.automatic_entries ie ON ie.id = w.in_entry_id
+        WHERE oe.factory_id = v_factory_id
+          AND oe.vehicle_number = v_vehicle_number
+          AND oe.type <> 'void'::entry_type
+          AND oe.created_at > v_created_at
+          AND ie.created_at <= v_created_at
+      )
+    ORDER BY near.preference
+    LIMIT 1;
+  END IF;
+
+  v_is_out := v_candidate_id IS NOT NULL;
 
   INSERT INTO public.automatic_entries (center_id, vehicle_number, weight, images, idempotency_key, type, created_at)
   VALUES (
@@ -1753,7 +2093,11 @@ $$;
 
 -- Atomically record a manual weighment: in entry, out entry, and their pairing.
 -- trg_manual_weighments_auto_populate computes gross/tare/type and syncs entry types.
--- Rejects a repeat of the same weighment (creator, plate, centers and weights) within a minute.
+-- A repeat with the same idempotency key (the form sent again) returns the weighment already
+-- saved, however late it comes. Without a key, a repeat of the same weighment (creator, plate,
+-- centers and weights) is rejected within a minute.
+-- While the plate has an open manual entry, nothing is saved and its id is returned, unless it is
+-- p_kept_open_entry_id: this weighment would end that entry's chance to pair, so staff choose.
 CREATE OR REPLACE FUNCTION create_manual_weighment(
   p_factory_id int,
   p_creator_id int,
@@ -1763,7 +2107,9 @@ CREATE OR REPLACE FUNCTION create_manual_weighment(
   p_in_weight numeric,
   p_out_weight numeric,
   p_in_images text[],
-  p_out_images text[]
+  p_out_images text[],
+  p_idempotency_key uuid DEFAULT NULL,
+  p_kept_open_entry_id int DEFAULT NULL
 )
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -1772,6 +2118,8 @@ SET search_path = public
 AS $$
 DECLARE
   v_center_count int;
+  v_existing RECORD;
+  v_open_entry_id int;
   v_in_entry_id int;
   v_out_entry_id int;
   v_weighment_id int;
@@ -1786,6 +2134,31 @@ BEGIN
 
   -- Serialize per (factory_id, vehicle_number), so a repeat sees the weighment it repeats
   PERFORM lock_plates('manual', p_factory_id, ARRAY[p_vehicle_number]);
+
+  SELECT
+    w.id,
+    w.in_entry_id,
+    w.out_entry_id,
+    (w.factory_id, ie.creator_id, ie.vehicle_number, ie.center_id, oe.center_id, ie.weight, oe.weight)
+      = (p_factory_id, p_creator_id, p_vehicle_number, p_in_center_id, p_out_center_id, p_in_weight, p_out_weight)
+      AS is_repeat
+  INTO v_existing
+  FROM public.manual_weighments w
+  JOIN public.manual_entries ie ON ie.id = w.in_entry_id
+  JOIN public.manual_entries oe ON oe.id = w.out_entry_id
+  WHERE w.idempotency_key = p_idempotency_key;
+
+  IF FOUND THEN
+    IF NOT v_existing.is_repeat THEN
+      RAISE EXCEPTION 'Idempotency key conflict' USING DETAIL = v_existing.id;
+    END IF;
+    RETURN jsonb_build_object(
+      'weighment_id', v_existing.id,
+      'in_entry_id', v_existing.in_entry_id,
+      'out_entry_id', v_existing.out_entry_id,
+      'created', false
+    );
+  END IF;
 
   -- The same weighment sent again (a double submit, or a retry after a lost response) would be
   -- recorded twice. A voided one doesn't count: it can be entered again at once.
@@ -1808,6 +2181,11 @@ BEGIN
     RAISE EXCEPTION 'Duplicate weighment';
   END IF;
 
+  v_open_entry_id := open_manual_entry(p_factory_id, p_vehicle_number);
+  IF v_open_entry_id IS NOT NULL AND v_open_entry_id IS DISTINCT FROM p_kept_open_entry_id THEN
+    RETURN jsonb_build_object('open_entry_id', v_open_entry_id);
+  END IF;
+
   INSERT INTO public.manual_entries (center_id, creator_id, vehicle_number, weight, images)
   VALUES (p_in_center_id, p_creator_id, p_vehicle_number, p_in_weight, p_in_images)
   RETURNING id INTO v_in_entry_id;
@@ -1816,28 +2194,33 @@ BEGIN
   VALUES (p_out_center_id, p_creator_id, p_vehicle_number, p_out_weight, p_out_images)
   RETURNING id INTO v_out_entry_id;
 
-  INSERT INTO public.manual_weighments (in_entry_id, out_entry_id)
-  VALUES (v_in_entry_id, v_out_entry_id)
+  INSERT INTO public.manual_weighments (in_entry_id, out_entry_id, idempotency_key)
+  VALUES (v_in_entry_id, v_out_entry_id, p_idempotency_key)
   RETURNING id INTO v_weighment_id;
 
   RETURN jsonb_build_object(
     'weighment_id', v_weighment_id,
     'in_entry_id', v_in_entry_id,
-    'out_entry_id', v_out_entry_id
+    'out_entry_id', v_out_entry_id,
+    'created', true
   );
 END;
 $$;
 
 -- Record one manual reading. Pairs it as an out entry (creating the manual weighment) when the
--- plate's latest non-void manual entry in the factory is unlinked, otherwise records an in entry.
--- Rejects a repeat of the same reading (center, creator, plate and weight) within a minute.
+-- plate's latest non-void manual entry in the factory is unlinked and within the factory's pairing
+-- wait, otherwise records an in entry.
+-- A repeat with the same idempotency key (the form sent again) returns the entry already saved,
+-- however late it comes. Without a key, a repeat of the same reading (center, creator, plate and
+-- weight) is rejected within a minute.
 CREATE OR REPLACE FUNCTION create_manual_entry(
   p_factory_id int,
   p_creator_id int,
   p_center_id int,
   p_vehicle_number text,
   p_weight numeric,
-  p_images text[]
+  p_images text[],
+  p_idempotency_key uuid DEFAULT NULL
 )
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -1845,8 +2228,8 @@ SECURITY INVOKER
 SET search_path = public
 AS $$
 DECLARE
-  v_candidate_id int;
-  v_is_out boolean;
+  v_existing RECORD;
+  v_open_entry_id int;
   v_entry_id int;
   v_weighment_id int;
 BEGIN
@@ -1859,8 +2242,33 @@ BEGIN
   -- Serialize pairing per (factory_id, vehicle_number) across concurrent transactions
   PERFORM lock_plates('manual', p_factory_id, ARRAY[p_vehicle_number]);
 
+  SELECT
+    e.id,
+    e.type,
+    w.id AS weighment_id,
+    (e.factory_id, e.creator_id, e.center_id, e.vehicle_number, e.weight)
+      = (p_factory_id, p_creator_id, p_center_id, p_vehicle_number, p_weight) AS is_repeat
+  INTO v_existing
+  FROM public.manual_entries e
+  LEFT JOIN public.manual_weighments w ON w.in_entry_id = e.id OR w.out_entry_id = e.id
+  WHERE e.idempotency_key = p_idempotency_key;
+
+  IF FOUND THEN
+    IF NOT v_existing.is_repeat THEN
+      RAISE EXCEPTION 'Idempotency key conflict' USING DETAIL = v_existing.id;
+    END IF;
+    RETURN jsonb_build_object(
+      'entry_id', v_existing.id,
+      'type', v_existing.type,
+      'weighment_id', v_existing.weighment_id,
+      'created', false
+    );
+  END IF;
+
   -- The same reading sent again (a double submit, or a retry after a lost response) would pair
-  -- with its own copy, and equal weights void both entries.
+  -- with its own copy, and equal weights void both entries. One that staff
+  -- voided doesn't count: it can be entered again at once. Only those have a void in
+  -- manual_changes, so a pair voided for its equal weights still counts.
   IF EXISTS (
     SELECT 1
     FROM public.manual_entries e
@@ -1869,54 +2277,49 @@ BEGIN
       AND e.vehicle_number = p_vehicle_number
       AND e.weight = p_weight
       AND e.created_at > now() - interval '1 minute'
+      AND NOT EXISTS (
+        SELECT 1
+        FROM public.manual_changes l
+        WHERE l.entry_id = e.id AND l.action = 'void'::change_action
+      )
   ) THEN
     RAISE EXCEPTION 'Duplicate entry';
   END IF;
 
-  SELECT e.id
-  INTO v_candidate_id
-  FROM public.manual_entries e
-  JOIN public.centers c ON c.id = e.center_id
-  WHERE c.factory_id = p_factory_id
-    AND e.vehicle_number = p_vehicle_number
-    AND e.type <> 'void'::entry_type
-  ORDER BY e.id DESC
-  LIMIT 1;
+  v_open_entry_id := open_manual_entry(p_factory_id, p_vehicle_number);
 
-  v_is_out := v_candidate_id IS NOT NULL AND NOT EXISTS (
-    SELECT 1
-    FROM public.manual_weighments w
-    WHERE w.in_entry_id = v_candidate_id OR w.out_entry_id = v_candidate_id
-  );
-
-  INSERT INTO public.manual_entries (center_id, creator_id, vehicle_number, weight, images, type)
+  INSERT INTO public.manual_entries (center_id, creator_id, vehicle_number, weight, images, type, idempotency_key)
   VALUES (
     p_center_id,
     p_creator_id,
     p_vehicle_number,
     p_weight,
     p_images,
-    CASE WHEN v_is_out THEN 'out'::entry_type ELSE 'in'::entry_type END
+    CASE WHEN v_open_entry_id IS NOT NULL THEN 'out'::entry_type ELSE 'in'::entry_type END,
+    p_idempotency_key
   )
   RETURNING id INTO v_entry_id;
 
-  IF v_is_out THEN
+  IF v_open_entry_id IS NOT NULL THEN
     -- trg_manual_weighments_auto_populate computes gross/tare/type and syncs entry types
     INSERT INTO public.manual_weighments (in_entry_id, out_entry_id)
-    VALUES (v_candidate_id, v_entry_id)
+    VALUES (v_open_entry_id, v_entry_id)
     RETURNING id INTO v_weighment_id;
   END IF;
 
   RETURN jsonb_build_object(
     'entry_id', v_entry_id,
     'type', (SELECT e.type FROM public.manual_entries e WHERE e.id = v_entry_id),
-    'weighment_id', v_weighment_id
+    'weighment_id', v_weighment_id,
+    'created', true
   );
 END;
 $$;
 
 -- Compute dashboard entry counts, weighment counts and net weight (kg) for a factory and time
--- range in one query. Void entries and weighments are left out of every figure.
+-- range in one query. Void entries and weighments are left out of every figure. An automatic
+-- weighment counts at the time of its out reading, not when it was paired: a plate correction or a
+-- late upload can pair readings days after they were taken. A manual one is paired as it is entered.
 CREATE OR REPLACE FUNCTION get_dashboard_stats(
   p_factory_id int,
   p_from timestamptz,
@@ -1951,8 +2354,7 @@ AS $$
       COUNT(*) FILTER (WHERE e.type = 'in'::entry_type) AS in_entries,
       COUNT(*) FILTER (WHERE e.type = 'out'::entry_type) AS out_entries
     FROM public.automatic_entries e
-    JOIN public.centers c ON c.id = e.center_id
-    WHERE c.factory_id = p_factory_id
+    WHERE e.factory_id = p_factory_id
       AND e.created_at >= p_from
       AND e.created_at <= p_to
       AND e.type IN ('in'::entry_type, 'out'::entry_type)
@@ -1964,11 +2366,10 @@ AS $$
       COALESCE(SUM(w.net) FILTER (WHERE w.type = 'inbound'::weighment_type), 0) AS inbound_net,
       COALESCE(SUM(w.net) FILTER (WHERE w.type = 'outbound'::weighment_type), 0) AS outbound_net
     FROM public.automatic_weighments w
-    JOIN public.automatic_entries ie ON ie.id = w.in_entry_id
-    JOIN public.centers ic ON ic.id = ie.center_id
-    WHERE ic.factory_id = p_factory_id
-      AND w.created_at >= p_from
-      AND w.created_at <= p_to
+    JOIN public.automatic_entries oe ON oe.id = w.out_entry_id
+    WHERE oe.factory_id = p_factory_id
+      AND oe.created_at >= p_from
+      AND oe.created_at <= p_to
       AND w.type IN ('inbound'::weighment_type, 'outbound'::weighment_type)
   ) aw,
   (
@@ -1976,8 +2377,7 @@ AS $$
       COUNT(*) FILTER (WHERE e.type = 'in'::entry_type) AS in_entries,
       COUNT(*) FILTER (WHERE e.type = 'out'::entry_type) AS out_entries
     FROM public.manual_entries e
-    JOIN public.centers c ON c.id = e.center_id
-    WHERE c.factory_id = p_factory_id
+    WHERE e.factory_id = p_factory_id
       AND e.created_at >= p_from
       AND e.created_at <= p_to
       AND e.type IN ('in'::entry_type, 'out'::entry_type)
@@ -1989,9 +2389,7 @@ AS $$
       COALESCE(SUM(w.net) FILTER (WHERE w.type = 'inbound'::weighment_type), 0) AS inbound_net,
       COALESCE(SUM(w.net) FILTER (WHERE w.type = 'outbound'::weighment_type), 0) AS outbound_net
     FROM public.manual_weighments w
-    JOIN public.manual_entries ie ON ie.id = w.in_entry_id
-    JOIN public.centers ic ON ic.id = ie.center_id
-    WHERE ic.factory_id = p_factory_id
+    WHERE w.factory_id = p_factory_id
       AND w.created_at >= p_from
       AND w.created_at <= p_to
       AND w.type IN ('inbound'::weighment_type, 'outbound'::weighment_type)
@@ -2011,23 +2409,40 @@ REVOKE ALL ON FUNCTION public.uuidv7_timestamp(uuid) FROM PUBLIC, anon, authenti
 GRANT EXECUTE ON FUNCTION public.uuidv7_timestamp(uuid) TO service_role;
 
 REVOKE ALL ON FUNCTION public.set_created_at_from_uuidv7() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.trigger_set_entry_factory() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.trigger_set_change_factory() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.trigger_set_timestamp() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.trigger_invalidate_sessions() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.trigger_weighments_auto_populate() FROM PUBLIC, anon, authenticated;
 
-REVOKE ALL ON FUNCTION public.create_manual_entry(int, int, int, text, numeric, text[]) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.create_manual_entry(int, int, int, text, numeric, text[]) TO service_role;
+REVOKE ALL ON FUNCTION public.create_manual_entry(int, int, int, text, numeric, text[], uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.create_manual_entry(int, int, int, text, numeric, text[], uuid) TO service_role;
 
 REVOKE ALL ON FUNCTION public.create_automatic_entry(int, text, numeric, text[], uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.create_automatic_entry(int, text, numeric, text[], uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.automatic_entry_replay(uuid, int) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.automatic_entry_replay(uuid, int) TO service_role;
 
-REVOKE ALL ON FUNCTION public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[]) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[]) TO service_role;
+REVOKE ALL ON FUNCTION public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[], uuid, int) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[], uuid, int) TO service_role;
 
 REVOKE ALL ON FUNCTION public.lock_plates(text, int, text[]) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.lock_plates(text, int, text[]) TO service_role;
+
+REVOKE ALL ON FUNCTION public.pairing_wait(int) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.pairing_wait(int) TO service_role;
+
+REVOKE ALL ON FUNCTION public.open_manual_entry(int, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.open_manual_entry(int, text) TO service_role;
+
+REVOKE ALL ON FUNCTION public.split_automatic_weighments(int[]) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.split_automatic_weighments(int[]) TO service_role;
+
+REVOKE ALL ON FUNCTION public.repair_automatic_pairs(int, text, timestamptz, int, int[], int[]) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.repair_automatic_pairs(int, text, timestamptz, int, int[], int[]) TO service_role;
+
+REVOKE ALL ON FUNCTION public.log_automatic_splits(int[], int[], text, int) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.log_automatic_splits(int[], int[], text, int) TO service_role;
 
 REVOKE ALL ON FUNCTION public.correct_automatic_weighment_plate(int, int, text, role_enum, int, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.correct_automatic_weighment_plate(int, int, text, role_enum, int, text) TO service_role;
@@ -2049,6 +2464,9 @@ GRANT EXECUTE ON FUNCTION public.void_manual_weighment(int, int, int, text) TO s
 
 REVOKE ALL ON FUNCTION public.create_factory(text, text, text, text, text, jsonb, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.create_factory(text, text, text, text, text, jsonb, text) TO service_role;
+
+REVOKE ALL ON FUNCTION public.demote_factory_admin(int, int) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.demote_factory_admin(int, int) TO service_role;
 
 REVOKE ALL ON FUNCTION public.delete_expired_sessions() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.delete_expired_sessions() TO service_role;

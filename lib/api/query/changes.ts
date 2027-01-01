@@ -1,11 +1,10 @@
 import "server-only";
 import type { NextResponse } from "next/server";
-import { executePaginatedEntityQuery } from "./entity-query";
+import { executeEntityQuery } from "./entity-query";
 import {
   CHANGE_ACTIONS,
   CHANGE_ENTRY_TYPES,
   CHANGE_SELECT_PROJECTION,
-  type Changes,
 } from "@/lib/schemas/changes";
 import { USER_ROLES } from "@/lib/schemas/users";
 import type { OperationalMode } from "@/lib/rbac";
@@ -34,7 +33,7 @@ export function executeChangesQuery(
   factoryId: number,
   mode: OperationalMode,
 ): Promise<NextResponse> {
-  return executePaginatedEntityQuery<(typeof ALLOWED_SORT_COLUMNS)[number], Changes>({
+  return executeEntityQuery({
     request,
     factoryId,
     table: `${mode}_changes_view`,
@@ -42,7 +41,7 @@ export function executeChangesQuery(
     allowedSortColumns: ALLOWED_SORT_COLUMNS,
     defaultSort: { col: "created_at", ascending: false },
     searchColumns: ["old_vehicle_number", "new_vehicle_number", "vehicle_number", "reason"],
-    plateColumns: ["old_vehicle_number", "vehicle_number"],
+    plateColumns: ["old_vehicle_number", "new_vehicle_number", "vehicle_number"],
     relationSearch: [
       { idColumn: "center_id", source: "centers" },
       { idColumn: "actor_id", source: "users" },

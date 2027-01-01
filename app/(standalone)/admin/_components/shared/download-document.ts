@@ -28,6 +28,6 @@ export function downloadDocument({
     preparingDescription: `Preparing ${name} ${number}…`,
     readyDescription: `${title} ${number} saved to your downloads.`,
     errorFallback: `Couldn’t prepare the ${name}. Try again in a moment.`,
-    render: () => generateReceiptPdf(render({ number, issuedAt }), `${fileName}.pdf`, title),
+    render: () => generateReceiptPdf([render({ number, issuedAt })], `${fileName}.pdf`, title),
   });
 }

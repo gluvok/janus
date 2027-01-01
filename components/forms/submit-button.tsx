@@ -1,5 +1,5 @@
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { FocusKeepingButton } from "./focus-keeping-button";
+import { DecorativeSpinner } from "@/components/decorative-spinner";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { AppIcon } from "@/lib/icons";
 import { cn } from "@/lib/utils";
@@ -22,19 +22,14 @@ export function SubmitButton({
   className?: string;
 }) {
   return (
-    <Button
+    <FocusKeepingButton
       type="submit"
       disabled={isSubmitting}
       className={cn("w-full h-8 text-xs font-medium cursor-pointer", className)}
     >
       {isSubmitting ? (
         <>
-          <Spinner
-            className="size-3.5"
-            aria-hidden="true"
-            role={undefined}
-            aria-label={undefined}
-          />
+          <DecorativeSpinner className="size-3.5" />
           <span>{busyLabel ?? label}</span>
         </>
       ) : (
@@ -48,6 +43,6 @@ export function SubmitButton({
           <span>{label}</span>
         </>
       )}
-    </Button>
+    </FocusKeepingButton>
   );
 }

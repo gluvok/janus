@@ -1,4 +1,5 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
+import { entriesList, weighmentsList } from "../lib/api/factory-api/read.ts";
 import { toPublicEntry, toPublicWeighment } from "../lib/api/factory-api/serialize.ts";
 import { manualWeighmentSchema } from "../lib/schemas/weighments/index.ts";
 import {
@@ -8,9 +9,12 @@ import {
   manualWeighment,
   unpairedManualEntry,
 } from "./helpers/factory-api-records.ts";
+import { sampleManualWeighment } from "./validation/fixtures.ts";
+
+vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
 const HIDDEN_KEYS =
-  /"(factory_id|\w*creator_\w+|actor_id|actor_username|(in|out)_entry_updated_at|linked_entry_\w+)"/;
+  /"(factory_id|\w*creator_\w+|actor_id|actor_username|(in|out)_entry_updated_at)"/;
 
 const reading = (
   id: number,
@@ -146,4 +150,45 @@ test("an unpaired manual entry has no weighment and says who entered it", () => 
 
 test("the manual weighment fixture is a row the manual view can return", () => {
   expect(manualWeighmentSchema.safeParse(manualWeighment).success).toBe(true);
+});
+
+/** A row as its list reads it: only the selected columns. */
+const selected = <T extends object>(row: T, select: string) =>
+  Object.fromEntries(
+    Object.entries(row).filter(([column]) => select.split(", ").includes(column)),
+  ) as T;
+
+// The row types also hold columns the lists don't read; showing one would compile, but be missing.
+test("every column a public record shows is one its list reads", () => {
+  for (const [row, mode] of [
+    [automaticWeighment, "automatic"],
+    [manualWeighment, "manual"],
+  ] as const) {
+    const { select, toPublic } = weighmentsList;
+    expect(toPublic(selected(row, select[mode]), mode)).toStrictEqual(toPublic(row, mode));
+  }
+  for (const [row, mode] of [
+    [automaticEntry, "automatic"],
+    [unpairedManualEntry, "manual"],
+  ] as const) {
+    const { select, toPublic } = entriesList;
+    expect(toPublic(selected(row, select[mode]), mode)).toStrictEqual(toPublic(row, mode));
+  }
+});
+
+test("manual factory API weighments select includes creator fields and returns entered_by", () => {
+  expect(weighmentsList.select.manual).toContain("in_creator_id");
+  expect(weighmentsList.select.manual).toContain("out_creator_id");
+  const result = weighmentsList.toPublic(sampleManualWeighment, "manual") as {
+    in: { entered_by: { name: string; role: string } | null };
+    out: { entered_by: { name: string; role: string } | null };
+  };
+  expect(result.in.entered_by).toEqual({
+    name: sampleManualWeighment.in_creator_name,
+    role: sampleManualWeighment.in_creator_role,
+  });
+  expect(result.out.entered_by).toEqual({
+    name: sampleManualWeighment.out_creator_name,
+    role: sampleManualWeighment.out_creator_role,
+  });
 });

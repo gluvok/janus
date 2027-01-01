@@ -1,13 +1,21 @@
 import type { ReactNode } from "react";
-import type { ColumnHelper, RowData, Table } from "@tanstack/react-table";
+import type { ColumnHelper, RowData } from "@tanstack/react-table";
 import {
-  createRecordRowActionsColumn,
+  CircleMinusIcon,
+  Download01Icon,
+  Edit01Icon,
+  TransactionHistoryIcon,
+} from "@hugeicons/core-free-icons";
+import {
+  createRowActionsColumn,
   createIdColumn,
+  tableMetaOf,
   type DataTableFeatures,
   type RowDetailsButtonProps,
 } from "@/components/data-table";
 import type { PhotosPayload } from "@/components/photos/types";
 import { columnLabel } from "@/components/data-table/columns/column-metadata";
+import { slipUnavailableReason } from "@/components/records/void/slip-unavailable-reason";
 import type { AppIcon } from "@/lib/icons";
 import { recordLabel, type RecordKind } from "@/lib/record-kind";
 import { isRetiredRecordType } from "@/lib/schemas/weighments";
@@ -23,23 +31,20 @@ export interface RecordDetailsConfig<TRecord> {
   renderDetails: (record: TRecord, downloadAction?: ReactNode) => ReactNode;
 }
 
-function metaOf<TRecord extends RowData>(table: Table<DataTableFeatures, TRecord>) {
-  return table.options.meta as RecordTableMeta<TRecord>;
-}
-
 /** The record's details dialog, shared by its ID cell and its eye button. */
 function recordDetailsProps<TRecord extends RecordBase>(
   record: TRecord,
   meta: RecordTableMeta<TRecord>,
   { kind, icon, renderDetails }: RecordDetailsConfig<TRecord>,
 ): RowDetailsButtonProps {
+  const title = recordLabel(kind, record.id);
   return {
-    title: recordLabel(kind, record.id),
+    title,
     icon,
     renderDetails: (downloadAction?: ReactNode) => renderDetails(record, downloadAction),
     onDownload: () => meta.onDownloadPdf(record),
     isDownloading: meta.isDownloadingPdf(record.id),
-    downloadUnavailable: isRetiredRecordType(record.type),
+    downloadUnavailableReason: slipUnavailableReason(title, record.type),
   };
 }
 
@@ -49,7 +54,7 @@ export function createRecordIdColumn<TRecord extends RecordBase>(
   config: RecordDetailsConfig<TRecord>,
 ) {
   return createIdColumn(helper, ({ row, table }) =>
-    recordDetailsProps(row.original, metaOf(table), config),
+    recordDetailsProps(row.original, tableMetaOf(table), config),
   );
 }
 
@@ -64,7 +69,7 @@ export function createPhotosColumn<TRecord extends RowData>(
       return (
         <PhotoCountCell
           count={payload.images.length}
-          onOpen={() => metaOf(table).onViewPhotos(payload)}
+          onOpen={() => tableMetaOf<RecordTableMeta<TRecord>>(table).onViewPhotos(payload)}
         />
       );
     },
@@ -80,20 +85,56 @@ export function createRecordActionsColumn<TRecord extends RecordBase>(
     isLinked?: (record: TRecord) => boolean;
   },
 ) {
-  return createRecordRowActionsColumn<TRecord>(helper, ({ row, table }) => {
-    const meta = metaOf(table);
+  return createRowActionsColumn<TRecord>(helper, ({ row, table }) => {
+    const meta = tableMetaOf<RecordTableMeta<TRecord>>(table);
     const record = row.original;
-    const { onCorrectPlate } = meta;
-    const isRetired = isRetiredRecordType(record.type);
+    const { correctPlate } = meta;
+    const details = recordDetailsProps(record, meta, config);
+    const { downloadUnavailableReason } = details;
+    const canVoid = meta.canVoid && !isRetiredRecordType(record.type) && !config.isLinked?.(record);
 
     return {
-      details: recordDetailsProps(record, meta, config),
+      details,
       copyText: record.vehicle_number,
-      onEdit: onCorrectPlate && (() => onCorrectPlate(record)),
-      disableEdit: meta.canCorrectPlate ? !meta.canCorrectPlate(record) : false,
-      onVoid: () => meta.onVoid(record),
-      voidDisabled: !meta.canVoid || isRetired || (config.isLinked?.(record) ?? false),
-      onViewChanges: record.changes.length > 0 ? () => meta.onViewChanges(record) : undefined,
+      copyLabel: "Vehicle No.",
+      contentClassName: "w-48",
+      unavailableDialog: downloadUnavailableReason
+        ? {
+            icon: Download01Icon,
+            title: "Download Unavailable",
+            description: downloadUnavailableReason,
+          }
+        : undefined,
+      actions: [
+        {
+          key: "download",
+          icon: Download01Icon,
+          label: "Download PDF",
+          onClick: downloadUnavailableReason ? undefined : details.onDownload,
+          tone: downloadUnavailableReason ? "unavailable" : "primary",
+          busy: details.isDownloading,
+        },
+        record.changes.length > 0 && {
+          key: "changes",
+          icon: TransactionHistoryIcon,
+          label: "View Changes",
+          onClick: () => meta.onViewChanges(record),
+        },
+        correctPlate && {
+          key: "edit",
+          icon: Edit01Icon,
+          label: "Correct Plate",
+          onClick: () => correctPlate.open(record),
+          tone: correctPlate.isAllowed(record) ? "default" : "unavailable",
+        },
+        {
+          key: "void",
+          icon: CircleMinusIcon,
+          label: "Mark as Void",
+          onClick: () => meta.onVoid(record),
+          tone: canVoid ? "destructive" : "unavailable",
+        },
+      ],
     };
   });
 }

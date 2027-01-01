@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { EntryReceiptView } from "@/components/weighment-receipt/views/entry-receipt-view";
+import { ReceiptPageFooter } from "@/components/weighment-receipt/sections/page-footer";
 import { WeighmentReceiptView } from "@/components/weighment-receipt/views/weighment-receipt-view";
 import { automaticEntry, manualWeighment } from "./helpers/factory-api-records";
 
@@ -14,6 +15,7 @@ const makeFactory = (imagesPerRow: number) => ({
   name: "Acme",
   email: null,
   receipt_images_per_row: imagesPerRow,
+  pairing_wait_hours: 24,
   created_at: TIME,
   updated_at: TIME,
 });
@@ -86,11 +88,13 @@ test("one photo per row: two full-width photos on page 1 and two on each later p
   const firstPageFrame = pages[0].querySelector('img[alt="Scale capture 1"]')?.parentElement;
   const secondPageFrame = pages[1].querySelector('img[alt="Scale capture 3"]')?.parentElement;
   expect(firstPageFrame?.className).toContain("w-full");
-  expect(firstPageFrame?.className).toContain("h-[388px]");
-  expect(firstPageFrame?.className).not.toContain("h-72");
+  // Page 1 shares out what the ledger leaves; a fixed height ran past the page on manual slips.
+  expect(firstPageFrame?.className).not.toMatch(/h-\[|aspect-video/);
+  expect(firstPageFrame?.parentElement?.className).toContain("min-h-0 flex-1 grid-rows-2");
   expect(firstPageFrame?.className).not.toContain("justify-self-center");
   expect(secondPageFrame?.className).toContain("w-full");
   expect(secondPageFrame?.className).toContain("aspect-video");
+  expect(secondPageFrame?.parentElement?.className).not.toContain("grid-rows-2");
 
   expect(pagePhotoNumbers(renderEntry(1, 3).container)).toEqual([[1, 2], [3]]);
 });
@@ -110,4 +114,41 @@ test("weighment slip photos keep direction badges while entry slip photos omit t
 test("a slip without photos still has its page", () => {
   expect(pagePhotoNumbers(renderWeighment(2, 0, 0).container)).toEqual([[]]);
   expect(pagePhotoNumbers(renderEntry(1, 0).container)).toEqual([[]]);
+});
+
+// A plate correction can form a weighment days after the truck was weighed.
+test("a weighment slip is dated by its out reading, not by when it was paired", () => {
+  const { container } = render(
+    <WeighmentReceiptView
+      weighment={{
+        ...manualWeighment,
+        out_time: "2026-12-14T05:40:51+00:00",
+        created_at: "2027-01-01T05:40:51+00:00",
+      }}
+      factory={makeFactory(2)}
+      mode="automatic"
+      printedBy={printedBy}
+      printedAt={TIME}
+    />,
+  );
+  const recorded = [...container.querySelectorAll("span")].find((span) =>
+    span.textContent?.startsWith("Recorded:"),
+  );
+  expect(recorded?.textContent).toContain("Dec 14, 2026");
+});
+
+// One line: a name or username that can't shrink prints over the page count.
+test("a long name and username are both cut to fit the footer", () => {
+  const username = "admin_acme_sugar_mills_private_limited";
+  render(
+    <ReceiptPageFooter
+      printedAt={TIME}
+      printedBy={{ ...printedBy, username }}
+      page={1}
+      totalPages={1}
+    />,
+  );
+  for (const text of [printedBy.name, `@${username}`]) {
+    expect(screen.getByText(text).className).toContain("truncate");
+  }
 });

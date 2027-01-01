@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import * as z from "zod";
-import { handleApiRoute, internalError, parseInput } from "@/lib/api";
-import { singleValuedParams } from "@/lib/api/factory-api/params";
+import { handleApiRoute, internalError, parseInput, singleValuedParams } from "@/lib/api";
+import { parseRpcResult } from "@/lib/api/rpc-results";
 import { dashboardReadLimiter } from "@/lib/rate-limit";
 import { supabase } from "@/lib/supabase";
-import type { DashboardStats } from "@/lib/schemas/dashboard";
+import { dashboardStatsSchema } from "@/lib/schemas/dashboard";
 
 const MAX_DASHBOARD_RANGE_MS = 366 * 24 * 60 * 60 * 1000;
 
@@ -46,5 +46,6 @@ export const GET = handleApiRoute(async (request, context) => {
     internalError("[GET /api/dashboard] Stats RPC failed", error);
   }
 
-  return NextResponse.json({ data: data as DashboardStats });
+  const stats = parseRpcResult(dashboardStatsSchema, data, "[GET /api/dashboard] Stats RPC");
+  return NextResponse.json({ data: stats });
 }, dashboardReadLimiter);

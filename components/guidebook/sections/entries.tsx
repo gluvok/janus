@@ -14,7 +14,8 @@ export const entriesSection: GuidebookSection = {
       </li>
       <li>
         The first reading for a vehicle is saved as an <Term>In</Term> entry. Its next reading is
-        saved as an <Term>Out</Term> entry and paired into a weighment.
+        saved as an <Term>Out</Term> entry and paired into a weighment, unless it comes later than
+        the factory’s pairing wait. It then starts a new visit as an In entry.
       </li>
       <li>
         <Term>Automatic</Term> entries come from the weighbridge hardware. <Term>Manual</Term>{" "}

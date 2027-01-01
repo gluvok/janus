@@ -6,7 +6,7 @@ import { DataTableSearchInput } from "@/components/data-table/toolbar/search-inp
 import { CommandMenuTrigger } from "@/components/layout/command-menu-trigger";
 import { tableActions } from "@/hooks/data-table/table-actions";
 import { hasTable, modeEntityForPath } from "@/lib/navigation";
-import { getDefaultTableState } from "@/lib/table/defaults";
+import { getDefaultTableState, isTableId, type TableId } from "@/lib/table/defaults";
 import { useDataTableStore } from "@/stores/data-table";
 import { useModeStore } from "@/stores/use-mode-store";
 
@@ -24,15 +24,12 @@ export function HeaderSearch() {
   if (!hasTable(pathname)) return null;
 
   const name = pathname.slice(1);
-  return (
-    <TableSearch
-      tableId={mode ? `${mode}_${name}` : name}
-      placeholder={`Search ${mode ? `${mode} ` : ""}${name}…`}
-    />
-  );
+  const tableId = mode ? `${mode}_${name}` : name;
+  if (!isTableId(tableId)) return null;
+  return <TableSearch tableId={tableId} placeholder={`Search ${mode ? `${mode} ` : ""}${name}…`} />;
 }
 
-function TableSearch({ tableId, placeholder }: { tableId: string; placeholder: string }) {
+function TableSearch({ tableId, placeholder }: { tableId: TableId; placeholder: string }) {
   const search = useDataTableStore(
     (state) => (state.tables[tableId] ?? getDefaultTableState(tableId)).search,
   );

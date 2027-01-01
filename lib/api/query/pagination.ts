@@ -61,12 +61,12 @@ export function formatPaginatedResponse<T>(
  * The answer when the page is past the last row (PAGE_PAST_END): rows were removed, or the page
  * came from saved table state. An empty page with the real total lets the client move back.
  */
-export async function emptyPageWithTotal<T>(
+export async function emptyPageWithTotal(
   countQuery: PromiseLike<{ count: number | null; error: unknown }>,
   pagination: PaginationParams,
   context: string,
-): Promise<PaginatedResult<T>> {
+): Promise<PaginatedResult<never>> {
   const { count, error } = await countQuery;
   if (error) internalError(context, error);
-  return formatPaginatedResponse<T>([], count ?? 0, pagination);
+  return formatPaginatedResponse([], count ?? 0, pagination);
 }

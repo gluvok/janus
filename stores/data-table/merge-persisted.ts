@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { isPlainObject } from "@/lib/is-plain-object";
 import { getDefaultTableState, PAGE_SIZES, type TableItemState } from "@/lib/table/defaults";
 
 const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
@@ -14,6 +15,7 @@ const persistedDateRangeSchema = z
   .object({
     from: isoDateString.optional(),
     to: isoDateString.optional(),
+    preset: z.string().optional().catch(undefined),
   })
   .refine((range) => range.from !== undefined || range.to !== undefined);
 
@@ -23,10 +25,6 @@ type PersistedTableState = Partial<
   }
 >;
 export type PersistedTablesPayload = { tables: Record<string, PersistedTableState> };
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
 
 function sanitizeBoolRecord(raw: unknown): Record<string, boolean> {
   if (!isPlainObject(raw)) return {};
@@ -68,6 +66,20 @@ export function sanitizePersistedTables(raw: unknown): PersistedTablesPayload {
     };
   }
   return { tables };
+}
+
+/**
+ * Up to version 1, any change to a table saved its order too, and weighments opened in the order
+ * they were paired. That order is dropped, so the new default reaches browsers that saved it.
+ */
+export function migratePersistedTables(saved: unknown, version: number): PersistedTablesPayload {
+  if (version > 1) return { tables: {} };
+  const payload = sanitizePersistedTables(saved);
+  for (const table of [payload.tables.automatic_weighments, payload.tables.manual_weighments]) {
+    const [first, ...others] = table?.sorting ?? [];
+    if (first?.id === "created_at" && first.desc && others.length === 0) delete table.sorting;
+  }
+  return payload;
 }
 
 /**

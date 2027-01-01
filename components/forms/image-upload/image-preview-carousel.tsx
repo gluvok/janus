@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
@@ -10,12 +11,25 @@ export function ImagePreviewCarousel({
   label,
   disabled,
   onRemove,
+  focusFallbackId,
 }: {
   previews: { file: File; url: string }[];
   label: string;
   disabled: boolean;
   onRemove: (file: File) => void;
+  /** Takes the focus once the last photo, and its button, is gone. */
+  focusFallbackId: string;
 }) {
+  const removeButtonsRef = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const remove = (index: number) => {
+    const buttons = removeButtonsRef.current;
+    const next =
+      buttons[index + 1] ?? buttons[index - 1] ?? document.getElementById(focusFallbackId);
+    next?.focus();
+    onRemove(previews[index].file);
+  };
+
   return (
     <Carousel className="w-full" opts={{ align: "start" }}>
       <CarouselContent>
@@ -31,11 +45,14 @@ export function ImagePreviewCarousel({
                 className="size-full object-cover"
               />
               <Button
+                ref={(button) => {
+                  removeButtonsRef.current[idx] = button;
+                }}
                 type="button"
                 variant="secondary"
                 size="icon-xs"
                 disabled={disabled}
-                onClick={() => onRemove(preview.file)}
+                onClick={() => remove(idx)}
                 className="absolute top-1 right-1 size-5 rounded-full after:absolute after:-inset-2 after:content-['']"
                 aria-label={`Remove ${label.toLowerCase()} ${idx + 1}`}
               >

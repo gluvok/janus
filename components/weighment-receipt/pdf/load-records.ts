@@ -1,4 +1,4 @@
-import { http } from "@/lib/http";
+import { http, UserFacingError } from "@/lib/http";
 import type { OperationalMode } from "@/lib/rbac";
 import { RECORD_KIND_META, recordLabel, type RecordKind } from "@/lib/record-kind";
 import { isRetiredRecordType } from "@/lib/schemas/weighments";
@@ -17,7 +17,7 @@ export function parsePrintableRecord<T extends { type: string }>(
 ): T {
   const verified = parseRecord(rawRecord);
   if (isRetiredRecordType(verified.type)) {
-    throw new Error(
+    throw new UserFacingError(
       `Cannot download the slip for ${verified.type === "split" ? "split" : "voided"} ${RECORD_KIND_META[kind].label.toLowerCase()} #${id}.`,
     );
   }
@@ -53,7 +53,7 @@ export async function loadPrintable<T extends { type: string }>(
   const verified = records.map((record) => {
     const rawRecord = byId.get(record.id);
     if (!rawRecord) {
-      throw new Error(`${recordLabel(kind, record.id)} could not be found.`);
+      throw new UserFacingError(`${recordLabel(kind, record.id)} could not be found.`);
     }
     return parsePrintableRecord(rawRecord, parseRecord, kind, record.id);
   });

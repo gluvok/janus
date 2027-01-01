@@ -1,7 +1,7 @@
 import { useDropzone, type FileRejection } from "react-dropzone";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ImageAdd01Icon } from "@hugeicons/core-free-icons";
-import { Spinner } from "@/components/ui/spinner";
+import { DecorativeSpinner } from "@/components/decorative-spinner";
 import { cn } from "@/lib/utils";
 import { ACCEPT } from "./upload-utils";
 
@@ -37,7 +37,7 @@ export function ImageDropzone({
         "aria-labelledby": `${id}-label ${id}-drop`,
         "aria-describedby": `${id}-hint`,
         className: cn(
-          "flex h-14 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border border-dashed border-border px-3 text-xs text-muted-foreground outline-none transition-colors duration-150 ease-out hover:bg-muted/40 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50",
+          "flex h-14 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border border-dashed border-input px-3 text-xs text-muted-foreground outline-none transition-colors duration-150 ease-out hover:bg-muted/40 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50",
           isDragActive && "border-primary bg-primary/5 text-foreground",
           isLocked && "cursor-not-allowed opacity-60 hover:bg-transparent",
         ),
@@ -45,12 +45,7 @@ export function ImageDropzone({
     >
       <input {...getInputProps({ id })} />
       {isCompressing ? (
-        <Spinner
-          data-icon="inline-start"
-          aria-hidden="true"
-          role={undefined}
-          aria-label={undefined}
-        />
+        <DecorativeSpinner data-icon="inline-start" />
       ) : (
         <HugeiconsIcon icon={ImageAdd01Icon} className="size-4 shrink-0" aria-hidden="true" />
       )}

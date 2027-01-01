@@ -1,11 +1,11 @@
 "use client";
 
 import type { Control, FieldPathByValue, FieldValues } from "react-hook-form";
-import { FormRootError, ReasonField } from "@/components/forms";
+import { ReasonField } from "@/components/forms";
 import { DialogSubmitFooter } from "@/components/dialogs/dialog-submit-footer";
 import type { AppIcon } from "@/lib/icons";
 
-/** The tail of a record change form: the reason, the server error and the submit buttons. */
+/** The tail of a record change form: the reason and the submit buttons. */
 export function ReasonSubmitSection<T extends FieldValues, N extends FieldPathByValue<T, string>>({
   control,
   name,
@@ -37,8 +37,6 @@ export function ReasonSubmitSection<T extends FieldValues, N extends FieldPathBy
         placeholder={placeholder}
         disabled={isSubmitting}
       />
-
-      <FormRootError control={control} />
 
       <DialogSubmitFooter
         onCancel={onCancel}

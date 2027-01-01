@@ -5,11 +5,9 @@ import { isAdminPassword } from "@/lib/auth";
 import {
   adminPanelLimiter,
   adminPasswordFailureLimiter,
-  assertNotBlocked,
-  clearFailures,
+  checkWithFailureLimit,
   enforceRateLimit,
   getClientIp,
-  recordFailure,
 } from "@/lib/rate-limit";
 import { ServiceError, toErrorResponse } from "./errors";
 import { assertSameOrigin } from "./request";
@@ -27,16 +25,12 @@ export function handleAdminApiRoute(
     try {
       assertSameOrigin(request);
       const ip = getClientIp(request);
-      const [, used] = await Promise.all([
-        enforceRateLimit(adminPanelLimiter, ip),
-        assertNotBlocked(adminPasswordFailureLimiter, ip),
-      ]);
-      const passwordMatches = isAdminPassword(request.headers.get("x-admin-password"));
-      if (passwordMatches) {
-        if (used > 0) await clearFailures(adminPasswordFailureLimiter, ip);
-      } else {
-        await recordFailure(adminPasswordFailureLimiter, ip);
-      }
+      await enforceRateLimit(adminPanelLimiter, ip);
+      const passwordMatches = await checkWithFailureLimit(
+        adminPasswordFailureLimiter,
+        ip,
+        async () => isAdminPassword(request.headers.get("x-admin-password")),
+      );
       if (!passwordMatches) {
         throw new ServiceError("Wrong password. Check it and try again.", StatusCodes.FORBIDDEN);
       }

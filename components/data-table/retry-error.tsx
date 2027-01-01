@@ -1,6 +1,6 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AlertCircleIcon, RefreshIcon } from "@hugeicons/core-free-icons";
-import { Button } from "@/components/ui/button";
+import { FocusKeepingButton } from "@/components/forms/focus-keeping-button";
 import { cn } from "@/lib/utils";
 
 /** Stands in for content that couldn't be loaded or drawn, with a "Try again" button. */
@@ -27,7 +27,7 @@ export function RetryError({
       />
       <p className="text-xs text-destructive">{message}</p>
       {onRetry ? (
-        <Button
+        <FocusKeepingButton
           variant="outline"
           size="sm"
           onClick={onRetry}
@@ -41,7 +41,7 @@ export function RetryError({
             aria-hidden="true"
           />
           Try Again
-        </Button>
+        </FocusKeepingButton>
       ) : null}
     </div>
   );

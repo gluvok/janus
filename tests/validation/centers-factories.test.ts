@@ -24,20 +24,20 @@ test("updateCenterSchema and updateFactorySchema", () => {
       name: "  Apex Mill  ",
       email: "  Ops@Apex.COM ",
       receipt_images_per_row: 1,
+      pairing_wait_hours: 24,
     }),
   ).toEqual({
     name: "Apex Mill",
     email: "ops@apex.com",
     receipt_images_per_row: 1,
+    pairing_wait_hours: 24,
   });
-  expect(
-    factoryFormSchema.safeParse({ name: "Apex", email: "", receipt_images_per_row: 1 }).success,
-  ).toBe(false);
   expect(
     factoryFormSchema.safeParse({
       name: "Ap",
       email: "ops@apex.com",
       receipt_images_per_row: 1,
+      pairing_wait_hours: 24,
     }).success,
   ).toBe(false);
   expect(
@@ -45,6 +45,32 @@ test("updateCenterSchema and updateFactorySchema", () => {
       name: "Apex",
       email: "ops@apex.com",
       receipt_images_per_row: 3,
+      pairing_wait_hours: 24,
     }).success,
   ).toBe(false);
+});
+
+test("the pairing wait is a whole number of hours, up to a week", () => {
+  for (const hours of [1, 24, 168]) {
+    expect(updateFactorySchema.parse({ pairing_wait_hours: hours })).toEqual({
+      pairing_wait_hours: hours,
+    });
+  }
+  // NaN is what the form holds while the field is empty.
+  for (const hours of [0, 169, 1.5, Number.NaN]) {
+    const result = updateFactorySchema.safeParse({ pairing_wait_hours: hours });
+    expect(result.error?.issues[0].message).toBe("Enter whole hours, from 1 to 168.");
+  }
+});
+
+test("a blank factory email is allowed, and is stored as none", () => {
+  const settings = { name: "Apex", receipt_images_per_row: 1, pairing_wait_hours: 24 };
+  expect(factoryFormSchema.parse({ ...settings, email: "" }).email).toBe("");
+  for (const email of ["", null]) {
+    expect(updateFactorySchema.parse({ email })).toEqual({ email: null });
+  }
+  expect(updateFactorySchema.parse({ name: "Apex" })).toEqual({ name: "Apex" });
+  expect(factoryFormSchema.safeParse({ ...settings, email: "apex" }).error?.issues).toMatchObject([
+    { path: ["email"], message: expect.stringContaining("Enter a valid email address") },
+  ]);
 });

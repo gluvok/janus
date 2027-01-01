@@ -5,13 +5,20 @@ import dynamic from "next/dynamic";
 import { ErrorBoundary } from "react-error-boundary";
 import { DatePickerWithRange } from "@/components/data-table/date-range-picker/date-range-picker";
 import { RefreshButton } from "@/components/data-table/toolbar/refresh-button";
-import { getErrorMessage } from "@/lib/http";
+import { toast } from "@/components/ui/toast";
+import { useHeldError } from "@/hooks/use-held-error";
+import { useToday } from "@/hooks/use-today";
+import { getErrorMessage, isUnauthorized } from "@/lib/http";
+import { formatLocalDay } from "@/lib/local-day";
+import { presetRange } from "@/lib/table/date-presets";
 import { useModeStore } from "@/stores/use-mode-store";
 import { useDashboardRangeStore } from "@/stores/use-dashboard-range-store";
 import { ACTIVITY_CHARTS, buildChart } from "./activity-series";
 import { ActivityError } from "./activity-error";
-import { describeRange, formatLocalDay, parseLocalDay, rangeFromDays } from "./day-range";
+import { describeRange, parseLocalDay, rangeFromDays } from "./day-range";
 import { useDashboardStats } from "./use-dashboard-stats";
+
+const FALLBACK_ERROR = "Couldn’t load activity for these dates. Try again or pick other dates.";
 
 // The charting library is large and only this page draws charts, so it loads on its own.
 const ChartPanel = dynamic(
@@ -38,22 +45,33 @@ export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
   // The chosen days last for this browser tab, reloads included. No days means today.
   const from = useDashboardRangeStore((state) => state.from);
   const to = useDashboardRangeStore((state) => state.to);
+  const preset = useDashboardRangeStore((state) => state.preset);
   const setDays = useDashboardRangeStore((state) => state.setDays);
-  const range = rangeFromDays({ from: parseLocalDay(from), to: parseLocalDay(to) });
+  const range =
+    presetRange(preset, useToday()) ??
+    rangeFromDays({ from: parseLocalDay(from), to: parseLocalDay(to) });
 
   const mode = useModeStore((state) => state.modes.dashboard);
   const query = useDashboardStats(range);
   // Both modes arrive in one response, so switching mode redraws without refetching.
   const stats = query.data ?? null;
   const isLoading = query.isFetching;
-  const error =
-    query.isError && !isLoading
-      ? getErrorMessage(
-          query.error,
-          "Couldn’t load activity for these dates. Try again or pick other dates.",
-        )
-      : null;
-  const reload = () => void query.refetch();
+  // Numbers already held for these days are still right, so they stay when a refresh fails.
+  const { error, refetch } = useHeldError(
+    query,
+    `${range.from.toDateString()}-${range.to?.toDateString()}`,
+    query.isError && query.data === undefined ? getErrorMessage(query.error, FALLBACK_ERROR) : null,
+  );
+  const reload = async () => {
+    const result = await refetch();
+    if (result.isError && result.data !== undefined && !isUnauthorized(result.error)) {
+      toast.add({
+        type: "error",
+        title: "Couldn't Refresh",
+        description: getErrorMessage(result.error, FALLBACK_ERROR),
+      });
+    }
+  };
   // A chart that fails to draw gets its own error card, and tries again once anything it draws
   // from changes.
   const chartResetKeys = [from, to, mode, query.dataUpdatedAt];
@@ -61,6 +79,7 @@ export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
     <ActivityError
       message="Couldn’t draw this chart. Try again, or reload the page if this continues."
       onRetry={reload}
+      isRetrying={isLoading}
     />
   );
 
@@ -78,21 +97,22 @@ export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
           <div className="flex min-w-0 items-center gap-2">
             <DatePickerWithRange
               date={range}
-              onDateChange={(next) =>
+              onDateChange={(next, nextPreset) =>
                 setDays(
                   next?.from
                     ? {
                         from: formatLocalDay(next.from),
                         to: next.to ? formatLocalDay(next.to) : null,
+                        preset: nextPreset ?? null,
                       }
-                    : { from: null, to: null },
+                    : { from: null, to: null, preset: null },
                 )
               }
             />
             <RefreshButton
               onClick={reload}
               loading={isLoading}
-              ariaLabel="Refresh dashboard"
+              subject="dashboard"
               className="h-8 px-2.5"
               labelClassName="hidden sm:inline"
             />
@@ -102,7 +122,7 @@ export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
 
       <section aria-labelledby="activity-heading" className="flex flex-1 flex-col">
         {error ? (
-          <ActivityError message={error} onRetry={reload} />
+          <ActivityError message={error} onRetry={reload} isRetrying={isLoading} />
         ) : (
           <div aria-busy={isLoading} className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
             {ACTIVITY_CHARTS.map((chart) => (

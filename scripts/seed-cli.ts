@@ -1,10 +1,12 @@
 import * as z from "zod";
 import { parseOrExit } from "./parse-or-exit.ts";
-import { passwordSchema } from "../lib/schemas/users.ts";
+import { newPasswordSchema } from "../lib/schemas/users.ts";
+import { boundedNameSchema } from "../lib/validation/helpers.ts";
 
 export const cliOptionsSchema = z
   .strictObject({
-    factory: z.string().trim().min(1).optional(),
+    // The admin is named "Admin <factory>", which must fit the 50-character limit on user names.
+    factory: boundedNameSchema("Factory name", 44).optional(),
     receipt_images_per_row: z.coerce
       .number()
       .int({ error: "Images per row must be an integer" })
@@ -33,8 +35,7 @@ export const cliOptionsSchema = z
         ),
       )
       .default([]),
-    // The login form's own rule (trimmed, 6 to 128 characters), so the seeded admin can sign in.
-    admin_password: passwordSchema.optional(),
+    admin_password: newPasswordSchema.optional(),
     help: z.boolean().default(false),
   })
   .refine((o) => o.centers === undefined || o.center_names.length <= o.centers, {
@@ -72,6 +73,10 @@ export function parseCliArgs(argv: string[]): CliOptions {
       } else {
         raw[key] = true;
       }
+    } else {
+      throw new Error(
+        `Unexpected word "${arg}". Put a value with spaces in quotes, e.g. --factory "Apex Agro".`,
+      );
     }
   }
 
@@ -84,7 +89,7 @@ Client Onboarding Seeder (scripts/seed.ts)
 
 Provisions the minimal entities to onboard a new client, following schema.sql:
   • 1 New Factory (receipt_images_per_row: 1 to 2, auto-generated API key)
-  • 1 New Admin user (username auto-indexed from current admin count)
+  • 1 New Admin user (username: the next free admin<N>)
   • N New Centers with dedicated API keys and unique factory constraints
 
 Usage:

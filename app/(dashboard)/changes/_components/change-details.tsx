@@ -26,7 +26,6 @@ import { formatDateTime } from "@/lib/utils";
 import type { Changes } from "@/lib/schemas/changes";
 import { PlateText } from "@/components/records/plate/plate-text";
 import { recordLabel } from "@/lib/record-kind";
-import { partnerDirection, weighmentSide } from "@/lib/schemas/weighments/sides";
 
 function Headline({ change }: { change: Changes }) {
   switch (change.action) {
@@ -34,13 +33,9 @@ function Headline({ change }: { change: Changes }) {
       return recordLabel("entry", change.entry_id);
     case "plate_correction":
       return <ChangePlate change={change} />;
-    case "split": {
-      // The partner whose plate correction split the weighment, from the weighment's own entries.
-      const { weighment } = change;
-      const partnerId =
-        weighment && weighmentSide(weighment, partnerDirection(weighment, change.entry_id)).entryId;
-      return `Weighment #${change.weighment_id} split by a plate correction on its partner entry${partnerId ? ` #${partnerId}` : ""}`;
-    }
+    // The corrected entry may be the partner or another reading of the same vehicle.
+    case "split":
+      return `Weighment #${change.weighment_id} split by a plate correction`;
   }
 }
 

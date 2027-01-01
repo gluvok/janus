@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { Activity, type ReactNode } from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { useQueryClient } from "@tanstack/react-query";
+import { onlineManager, useQueryClient } from "@tanstack/react-query";
 import { beforeEach, expect, test, vi } from "vitest";
 import { QueryProvider } from "@/components/app-shell/query-provider";
 import { useMyProfile } from "@/components/layout/dialogs/use-my-profile";
 import { useDashboardStats } from "@/app/(dashboard)/_components/dashboard/use-dashboard-stats";
 import { useTableQuery } from "@/hooks/data-table/use-table-query";
-import { http } from "@/lib/http";
+import { http, UserFacingError } from "@/lib/http";
 import { queryKeys } from "@/lib/query-keys";
 import type { User } from "@/lib/schemas/users";
 import { useUserStore } from "@/stores/use-user-store";
@@ -52,7 +52,7 @@ function renderTable(initialPage = 1) {
         page: params.page,
         signal,
         answer: (data) => resolve({ data, totalCount: 100 }),
-        fail: () => reject(new Error("offline")),
+        fail: () => reject(new UserFacingError("offline")),
       }),
     );
   // Next keeps a page the user left mounted but hidden.
@@ -135,6 +135,20 @@ test("a table on screen drops the last user's rows at once and asks again", asyn
   expect(requests).toHaveLength(2);
   await answer(1, NEW_ROWS);
   expect(result.current.table).toMatchObject({ loading: false, isRefreshing: false });
+});
+
+test("a table asks while the browser says it is offline, and shows the failure", async () => {
+  onlineManager.setOnline(false);
+  try {
+    const { result, requests } = renderTable();
+    await waitFor(() => expect(requests).toHaveLength(1));
+    requests[0].fail();
+    await waitFor(() =>
+      expect(result.current.table).toMatchObject({ error: "offline", loading: false }),
+    );
+  } finally {
+    onlineManager.setOnline(true);
+  }
 });
 
 test("a next page still loading shows none of the last user's rows", async () => {

@@ -19,7 +19,8 @@ export const logoutLimiter = limiter("logout_ip", 30, FIFTEEN_MINUTES);
  * offline catch-up posts one after another; the device waits and retries on a 429. */
 export const deviceLimiter = limiter("device", 20, MINUTE);
 
-/** Wrong x-api-key values from one address, before any center is known. */
+/** Uses of one wrong x-api-key from one address. Counted per key, so a device set up with a wrong
+ * key can't lock out the others on its network. */
 export const deviceKeyFailureLimiter = limiter(
   "device_key_fail",
   10,
@@ -27,14 +28,29 @@ export const deviceKeyFailureLimiter = limiter(
   FIFTEEN_MINUTES,
 );
 
+/** Wrong device keys from one address, whatever the key: stops a caller that keeps changing it. */
+export const deviceAddressFailureLimiter = limiter(
+  "device_address_fail",
+  200,
+  FIFTEEN_MINUTES,
+  FIFTEEN_MINUTES,
+);
+
 /** Reads by one factory's own systems through /api/v1, across entries and weighments. */
 export const factoryApiLimiter = limiter("factory_api", 60, MINUTE);
 
-/** Wrong factory x-api-key values from one address. Kept apart from the device counter, so a
- * misconfigured factory system can't lock out the weighbridges on the same network. */
+/** The same two counts for wrong factory keys. Kept apart from the device ones, so a misconfigured
+ * factory system can't lock out the weighbridges on the same network. */
 export const factoryKeyFailureLimiter = limiter(
   "factory_key_fail",
   10,
+  FIFTEEN_MINUTES,
+  FIFTEEN_MINUTES,
+);
+
+export const factoryAddressFailureLimiter = limiter(
+  "factory_address_fail",
+  200,
   FIFTEEN_MINUTES,
   FIFTEEN_MINUTES,
 );
@@ -61,6 +77,8 @@ export const voidLimiter = limiter("void", 5, MINUTE);
 export const plateCorrectionLimiter = limiter("plate_correction", 5, MINUTE);
 
 export const centerUpdateLimiter = limiter("center_update", 5, MINUTE);
+/** Regenerating a center's device key; ten replaces every key of a usual factory in one go. */
+export const centerKeyRegenerateLimiter = limiter("center_key_regenerate", 10, 10 * MINUTE);
 export const factoryUpdateLimiter = limiter("factory_update", 5, 10 * MINUTE);
 
 /** Regenerating the factory's /api/v1 key in Factory Settings. */

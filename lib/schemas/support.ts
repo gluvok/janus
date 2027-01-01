@@ -13,3 +13,16 @@ export const createSupportRequestSchema = z.strictObject({
 });
 
 export type CreateSupportRequestInput = z.infer<typeof createSupportRequestSchema>;
+
+/** `before` is the id of the oldest message already read. */
+export const supportListQuerySchema = z.strictObject({
+  before: z.coerce.number().pipe(z.int32().positive()).optional(),
+});
+
+/** A support message as the onboarding panel lists it. */
+export interface SupportRequest {
+  id: number;
+  message: string;
+  created_at: string;
+  sender: { name: string; username: string; factory: { name: string } };
+}

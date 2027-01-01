@@ -12,6 +12,7 @@ export const sampleFactory: Factory = {
   name: "Acme",
   email: "factory@example.com",
   receipt_images_per_row: 2,
+  pairing_wait_hours: 24,
   created_at: "2026-12-01T00:00:00Z",
   updated_at: "2026-12-01T00:00:00Z",
 };
@@ -33,14 +34,6 @@ export const sampleUser = {
   updated_at: isoNow,
 };
 
-/** The weighment and partner columns of an entry that isn't paired. */
-export const UNLINKED_ENTRY = {
-  weighment_id: null,
-  weighment_type: null,
-  linked_entry_id: null,
-  linked_entry_vehicle_number: null,
-} as const;
-
 export const sampleAutomaticEntry = {
   id: INT32_MAX,
   factory_id: INT32_MAX,
@@ -50,9 +43,6 @@ export const sampleAutomaticEntry = {
   weight: MAX_WEIGHT,
   type: "in" as const,
   weighment_id: INT32_MAX,
-  weighment_type: "inbound" as const,
-  linked_entry_id: INT32_MAX,
-  linked_entry_vehicle_number: "MH12AB1028",
   images: [],
   changes: [],
   created_at: isoNow,

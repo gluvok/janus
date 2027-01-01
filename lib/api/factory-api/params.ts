@@ -1,27 +1,42 @@
 import "server-only";
-import { StatusCodes } from "http-status-codes";
 import * as z from "zod";
-import type { OperationalMode } from "@/lib/rbac";
-import { ServiceError } from "../errors";
-import { sanitizePostgrestSearch } from "../query/search";
+import { ENTRY_TYPES } from "@/lib/schemas/entries";
+import { WEIGHMENT_TYPES } from "@/lib/schemas/weighments";
+import { normalizeVehicleNumber } from "@/lib/validation/helpers";
+import { endOfDay, isDateOnly } from "../query/date-range";
+import { escapeLike } from "../query/search";
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 100;
 /** The most ids one id filter takes, keeping the query PostgREST receives a sane length. */
 const MAX_IDS = 100;
 
-/** What the query string of a v1 list may filter on. */
-export interface ListFilters {
-  views: Record<OperationalMode, `${OperationalMode}_${"entries" | "weighments"}_view`>;
-  /** Id columns, each filtered by a comma-separated list in the query param of the same name. */
-  idFilters: readonly string[];
-  types: readonly string[];
+/** The parameters that take ids, each filtering the column of the same name. */
+export const ID_FILTERS = ["id", "center_id", "in_center_id", "out_center_id"] as const;
+
+/** What the query string of a v1 list holds once it is checked; each list takes some of the filters. */
+export interface Params extends Partial<Record<(typeof ID_FILTERS)[number], number[]>> {
+  sort: "asc" | "desc";
+  from?: string;
+  to?: string;
+  updated_from?: string;
+  page: number;
+  page_size: number;
+  vehicle_number?: string;
+  type?: string[];
 }
 
+// The time is passed on as sent, to its last microsecond, so what Postgres refuses is refused here.
 const isoDate = (name: string) =>
-  z.union([z.iso.date(), z.iso.datetime({ offset: true })], {
-    error: `${name} must be an ISO 8601 date or date-time, such as 2026-12-14 or 2026-12-14T05:30:00Z.`,
-  });
+  z
+    .union([z.iso.date(), z.iso.datetime({ offset: true })], {
+      error: `${name} must be an ISO 8601 date or date-time, such as 2026-12-14 or 2026-12-14T05:30:00Z.`,
+    })
+    .refine((value) => value >= "1970", { error: `${name} must be in 1970 or later.` })
+    .refine((value) => !/[+-](1[6-9]|2\d):\d\d$/.test(value), {
+      error: `${name} must have a UTC offset under 16 hours.`,
+    })
+    .optional();
 
 const commaList = <T extends z.ZodType>(item: T, message: string, max: number) =>
   z.string().transform((value, ctx) => {
@@ -35,16 +50,37 @@ const commaList = <T extends z.ZodType>(item: T, message: string, max: number) =
     return z.NEVER;
   });
 
+const idList = (name: (typeof ID_FILTERS)[number]) =>
+  commaList(
+    z
+      .string()
+      .regex(/^[1-9]\d{0,9}$/)
+      .transform(Number)
+      .pipe(z.int32()),
+    `${name} must be a comma-separated list of up to ${MAX_IDS} ids.`,
+    MAX_IDS,
+  ).optional();
+
+const typeList = (types: readonly [string, ...string[]]) =>
+  commaList(
+    z.enum(types),
+    `type must be a comma-separated list of: ${types.join(", ")}.`,
+    // A repeated value is harmless, so only the values are checked, not how many.
+    Number.MAX_SAFE_INTEGER,
+  )
+    .transform((values) => [...new Set(values)])
+    .optional();
+
 const wholeNumber = (message: string, max: number) =>
   z.coerce
     .number({ error: message })
     .pipe(z.int({ error: message }).min(1, { error: message }).max(max, { error: message }));
 
-export function paramsSchema(list: ListFilters) {
-  const shape: Record<string, z.ZodType> = {
+const commonParams = z.strictObject(
+  {
     sort: z.enum(["asc", "desc"], { error: "sort must be asc or desc." }).default("desc"),
-    from: isoDate("from").optional(),
-    to: isoDate("to").optional(),
+    from: isoDate("from"),
+    to: isoDate("to"),
     page: wholeNumber("page must be a whole number from 1.", Number.MAX_SAFE_INTEGER).default(1),
     page_size: wholeNumber(
       `page_size must be a whole number from 1 to ${MAX_PAGE_SIZE}.`,
@@ -57,58 +93,32 @@ export function paramsSchema(list: ListFilters) {
       .refine((value) => /[a-z0-9]/i.test(value), {
         error: "vehicle_number must hold at least one letter or digit.",
       })
-      .transform((value) => sanitizePostgrestSearch(value.trim()))
+      // Plates are stored without spaces and dashes.
+      .transform((value) => escapeLike(normalizeVehicleNumber(value)))
       .optional(),
-    type: commaList(
-      z.enum(list.types as [string, ...string[]]),
-      `type must be a comma-separated list of: ${list.types.join(", ")}.`,
-      // A repeated value is harmless, so only the values are checked, not how many.
-      Number.MAX_SAFE_INTEGER,
-    )
-      .transform((values) => [...new Set(values)])
-      .optional(),
-  };
-  for (const name of list.idFilters) {
-    shape[name] = commaList(
-      z
-        .string()
-        .regex(/^[1-9]\d{0,9}$/)
-        .transform(Number)
-        .pipe(z.int32()),
-      `${name} must be a comma-separated list of up to ${MAX_IDS} ids.`,
-      MAX_IDS,
-    ).optional();
-  }
-  return z.strictObject(shape, {
+    id: idList("id"),
+  },
+  {
     error: (issue) =>
       issue.code === "unrecognized_keys"
         ? `Unknown parameter: ${issue.keys.join(", ")}.`
         : undefined,
-  });
-}
+  },
+);
 
-export interface Params {
-  sort: "asc" | "desc";
-  from?: string;
-  to?: string;
-  page: number;
-  page_size: number;
-  vehicle_number?: string;
-  type?: string[];
-  [idFilter: string]: unknown;
-}
+const isForwardRange = ({ from, to }: Pick<Params, "from" | "to">) =>
+  !from || !to || Date.parse(from) <= Date.parse(isDateOnly(to) ? endOfDay(to) : to);
+const REVERSED_RANGE = { error: "from must not be after to." };
 
-/** A query string as one value per name: a repeated parameter is the caller's mistake. */
-export function singleValuedParams(searchParams: URLSearchParams): Record<string, string> {
-  const params: Record<string, string> = {};
-  for (const [name, value] of searchParams) {
-    if (Object.hasOwn(params, name)) {
-      throw new ServiceError(
-        `${name} was sent more than once: send it once, as a comma-separated list where it takes several values.`,
-        StatusCodes.BAD_REQUEST,
-      );
-    }
-    params[name] = value;
-  }
-  return params;
-}
+export const weighmentParams = commonParams
+  .extend({
+    updated_from: isoDate("updated_from"),
+    type: typeList(WEIGHMENT_TYPES),
+    in_center_id: idList("in_center_id"),
+    out_center_id: idList("out_center_id"),
+  })
+  .refine(isForwardRange, REVERSED_RANGE);
+
+export const entryParams = commonParams
+  .extend({ type: typeList(ENTRY_TYPES), center_id: idList("center_id") })
+  .refine(isForwardRange, REVERSED_RANGE);

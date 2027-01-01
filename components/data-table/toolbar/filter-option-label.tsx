@@ -12,7 +12,7 @@ export function FilterOptionLabel({
 }) {
   const isChip = size === "chip";
   return (
-    <div className={cn("flex items-center", isChip ? "min-w-0 gap-1" : "gap-1.5")}>
+    <div className={cn("flex min-w-0 items-center", isChip ? "gap-1" : "gap-1.5")}>
       {option.icon ? (
         <HugeiconsIcon
           icon={option.icon}
@@ -24,7 +24,7 @@ export function FilterOptionLabel({
           {option.idPrefix}
         </span>
       ) : null}
-      <span className={cn(isChip && "truncate")}>{option.label}</span>
+      <span className={isChip ? "truncate" : "min-w-0 wrap-break-word"}>{option.label}</span>
     </div>
   );
 }

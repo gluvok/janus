@@ -1,14 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import {
-  DataTableLayout,
-  type DataTableFilterConfig,
-  useDataTable,
-  endpointFetcher,
-} from "@/components/data-table";
+import { DataTableLayout, type DataTableFilterConfig } from "@/components/data-table";
 import { SecurityCheckIcon, UserAdd01Icon } from "@hugeicons/core-free-icons";
-import { DialogBoundary } from "@/components/app-shell/dialog-boundary";
+import { LazyDialog } from "@/components/app-shell/lazy-dialog";
 import { ToolbarActionButton } from "@/components/data-table/toolbar/toolbar-action-button";
 import { getColumns, type UsersTableMeta } from "./columns";
 import { BulkDeleteBar } from "./bulk-delete-bar";
@@ -16,7 +11,8 @@ import type { BlockedUser } from "./blocked-users-list";
 import type { DeleteTarget } from "./delete-users-dialog";
 import { ROLE_OPTIONS } from "@/lib/roles";
 import { type User, type UserRow } from "@/lib/schemas/users";
-import { useLazyDialog } from "@/hooks/use-lazy-dialog";
+import { endpointFetcher } from "@/hooks/data-table/endpoint-fetcher";
+import { useDataTable } from "@/hooks/data-table/use-data-table";
 import { useRetainedDialog } from "@/hooks/use-retained-dialog";
 import { useUserStore } from "@/stores/use-user-store";
 import { getUserDeleteBlockedReason, hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
@@ -58,10 +54,10 @@ function buildDeleteSelection(currentUser: User | null, selectedRows: UserRow[])
 
 export function UsersDataTable() {
   const currentUser = useUserStore((s) => s.user);
-  const createDialog = useLazyDialog();
+  const createDialog = useRetainedDialog<true>();
   const editDialog = useRetainedDialog<User>();
   const deleteDialog = useRetainedDialog<DeleteTarget>();
-  const accountDialog = useLazyDialog();
+  const accountDialog = useRetainedDialog<true>();
   const canManage = hasRoleAccess(currentUser?.role, RBAC_MATRIX.users.manage);
 
   const dataTable = useDataTable<UserRow>({
@@ -72,7 +68,7 @@ export function UsersDataTable() {
       currentUser,
       // Everyone, admins included, edits their own account in the account dialog.
       onEditUser: (user) => {
-        if (user.id === currentUser?.id) accountDialog.setOpen(true);
+        if (user.id === currentUser?.id) accountDialog.show(true);
         else editDialog.show(user);
       },
       onDeleteUser: (user) => deleteDialog.show({ kind: "single", user }),
@@ -87,6 +83,7 @@ export function UsersDataTable() {
   return (
     <DataTableLayout
       instance={dataTable}
+      label="Users"
       filterConfigs={FILTER_CONFIGS}
       actions={
         canManage ? (
@@ -94,7 +91,7 @@ export function UsersDataTable() {
             icon={UserAdd01Icon}
             label="Add User"
             onPreload={() => void loadCreateUserDialog()}
-            onClick={() => createDialog.setOpen(true)}
+            onClick={() => createDialog.show(true)}
           />
         ) : undefined
       }
@@ -110,47 +107,27 @@ export function UsersDataTable() {
         ) : undefined
       }
     >
-      {canManage && createDialog.mounted ? (
-        <DialogBoundary open={createDialog.open} onOpenChange={createDialog.setOpen}>
-          <CreateUserDialog
-            open={createDialog.open}
-            onOpenChange={createDialog.setOpen}
-            onSuccess={handleMutationSuccess}
-          />
-        </DialogBoundary>
+      {canManage ? (
+        <LazyDialog dialog={createDialog}>
+          {(dialogProps) => <CreateUserDialog {...dialogProps} onSuccess={handleMutationSuccess} />}
+        </LazyDialog>
       ) : null}
 
-      {editDialog.value ? (
-        <DialogBoundary open={editDialog.open} onOpenChange={editDialog.setOpen}>
-          <EditUserDialog
-            open={editDialog.open}
-            onOpenChange={editDialog.setOpen}
-            user={editDialog.value}
-            onSuccess={handleMutationSuccess}
-          />
-        </DialogBoundary>
-      ) : null}
+      <LazyDialog dialog={editDialog}>
+        {(dialogProps, user) => (
+          <EditUserDialog {...dialogProps} user={user} onSuccess={handleMutationSuccess} />
+        )}
+      </LazyDialog>
 
-      {accountDialog.mounted ? (
-        <DialogBoundary open={accountDialog.open} onOpenChange={accountDialog.setOpen}>
-          <AccountDialog
-            open={accountDialog.open}
-            onOpenChange={accountDialog.setOpen}
-            onSaved={dataTable.refresh}
-          />
-        </DialogBoundary>
-      ) : null}
+      <LazyDialog dialog={accountDialog}>
+        {(dialogProps) => <AccountDialog {...dialogProps} />}
+      </LazyDialog>
 
-      {deleteDialog.value ? (
-        <DialogBoundary open={deleteDialog.open} onOpenChange={deleteDialog.setOpen}>
-          <DeleteUsersDialog
-            open={deleteDialog.open}
-            onOpenChange={deleteDialog.setOpen}
-            target={deleteDialog.value}
-            onSuccess={handleMutationSuccess}
-          />
-        </DialogBoundary>
-      ) : null}
+      <LazyDialog dialog={deleteDialog}>
+        {(dialogProps, target) => (
+          <DeleteUsersDialog {...dialogProps} target={target} onSuccess={handleMutationSuccess} />
+        )}
+      </LazyDialog>
     </DataTableLayout>
   );
 }

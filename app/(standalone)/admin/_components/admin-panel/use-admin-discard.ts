@@ -9,7 +9,6 @@ interface DiscardAction {
   title: string;
   description: string;
   label: string;
-  busyLabel: string;
   icon: AppIcon;
   run: () => void;
 }
@@ -44,7 +43,6 @@ export function useAdminDiscard({
       title: "Discard Unsaved API Keys?",
       description: keysLostMessage(hasPassword),
       label: "Discard Keys",
-      busyLabel: "Discarding…",
       icon: Delete02Icon,
       run: () => {
         result.clear();
@@ -55,16 +53,16 @@ export function useAdminDiscard({
   const confirmLock = () => {
     const losses = [
       (hasCreatedUnsaved || hasAddedUnsaved) && keysLostMessage(hasCreatedUnsaved),
-      hasUnsavedForms && "Locking clears the quote, letter, or company details you started.",
+      hasUnsavedForms && "Locking clears the forms you started.",
     ].filter(Boolean);
     confirmDiscard(losses.length > 0, {
       title: "Lock Panel?",
       description: losses.join(" "),
       label: "Lock Panel",
-      busyLabel: "Locking…",
       icon: SquareLock02Icon,
       run: () => {
         queryClient.removeQueries({ queryKey: queryKeys.adminFactories });
+        queryClient.removeQueries({ queryKey: queryKeys.adminSupport });
         onLock();
       },
     });

@@ -3,7 +3,6 @@
 import * as React from "react";
 import type { FileRejection } from "react-dropzone";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
-import { getErrorMessage } from "@/lib/http";
 import { MAX_IMAGES_PER_READING } from "@/lib/validation/images";
 import { ImageDropzone } from "./image-dropzone";
 import { ImagePreviewCarousel } from "./image-preview-carousel";
@@ -36,58 +35,25 @@ export function ImageUploadField({
 }: ImageUploadFieldProps) {
   const [isCompressing, setIsCompressing] = React.useState(false);
   const [localError, setLocalError] = React.useState<string | null>(null);
-  const latestValueRef = React.useRef(value);
-  const isMountedRef = React.useRef(true);
-  const generationRef = React.useRef(0);
-
-  React.useEffect(() => {
-    latestValueRef.current = value;
-  }, [value]);
-
-  React.useEffect(() => {
-    isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
-      generationRef.current += 1;
-    };
-  }, []);
-
-  // Invalidate any in-flight drop if the form resets or clears `value` externally.
-  const prevLenRef = React.useRef(value.length);
-  React.useEffect(() => {
-    if (value.length < prevLenRef.current) generationRef.current += 1;
-    prevLenRef.current = value.length;
-  }, [value.length]);
-
   const previews = useObjectUrls(value);
 
   const remaining = MAX_IMAGES_PER_READING - value.length;
   const isLocked = disabled || isCompressing || remaining <= 0;
 
   const handleDrop = async (accepted: File[], rejections: FileRejection[]) => {
-    setLocalError(rejections.length > 0 ? describeRejections(rejections) : null);
+    const rejected = describeRejections(rejections);
+    setLocalError(rejected || null);
     if (accepted.length === 0) return;
 
-    const gen = generationRef.current;
     setIsCompressing(true);
     onCompressingChange?.(true);
-    const compressed = await compressAll(accepted).catch((err: unknown) => {
-      if (isMountedRef.current && gen === generationRef.current) {
-        setLocalError(
-          getErrorMessage(err, "Couldn’t process photo. Try another JPEG, PNG, or WebP file."),
-        );
-      }
-      return null;
-    });
-    if (isMountedRef.current) {
-      setIsCompressing(false);
-      onCompressingChange?.(false);
-      if (compressed && gen === generationRef.current) {
-        const current = latestValueRef.current;
-        const room = Math.max(0, MAX_IMAGES_PER_READING - current.length);
-        if (room > 0) onChange([...current, ...compressed.slice(0, room)]);
-      }
+    const { compressed, unreadable } = await compressAll(accepted);
+    setIsCompressing(false);
+    onCompressingChange?.(false);
+    if (unreadable.length > 0) {
+      setLocalError(`${rejected} Couldn’t read ${unreadable.join(", ")}; skipped.`.trim());
     }
+    if (compressed.length > 0) onChange([...value, ...compressed]);
   };
 
   const message = error ?? localError;
@@ -109,6 +75,7 @@ export function ImageUploadField({
           label={label}
           // The drop appends to the photos it started with, so a removal now would be undone.
           disabled={disabled || isCompressing}
+          focusFallbackId={`${id}-drop`}
           onRemove={(file) => {
             setLocalError(null);
             onChange(value.filter((f) => f !== file));
@@ -123,6 +90,10 @@ export function ImageUploadField({
         isCompressing={isCompressing}
         onDrop={handleDrop}
       />
+      {/* Always mounted: a live region that appears together with its text may not be read out. */}
+      <span role="status" className="sr-only">
+        {isCompressing ? "Compressing photos…" : null}
+      </span>
 
       {message ? (
         <FieldError id={`${id}-hint`} errors={[{ message }]} />

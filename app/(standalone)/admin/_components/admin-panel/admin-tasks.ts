@@ -4,13 +4,20 @@ import {
   ChartIncreaseIcon,
   Factory01Icon,
   Invoice01Icon,
+  Key01Icon,
   Logout03Icon,
   PlusSignIcon,
 } from "@hugeicons/core-free-icons";
-import type { AppIcon } from "@/lib/icons";
+import { appIcons, type AppIcon } from "@/lib/icons";
 import type { LetterKind } from "../letters/letters-step";
 
-export type AdminTaskId = "new-factory" | "add-centers" | "quote" | LetterKind;
+export type AdminTaskId =
+  | "new-factory"
+  | "add-centers"
+  | "factory-access"
+  | "support"
+  | "quote"
+  | LetterKind;
 
 interface AdminTask {
   id: AdminTaskId;
@@ -43,6 +50,23 @@ export const ADMIN_TASK_GROUPS: Array<{ label: string; tasks: AdminTask[] }> = [
         title: "Add Centers",
         icon: PlusSignIcon,
         description: "Adds centers to an existing factory, numbered after its current ones.",
+      },
+      {
+        id: "factory-access",
+        title: "Factory Access",
+        icon: Key01Icon,
+        description: "Sets a new admin password, demotes an admin, or issues a new API key.",
+      },
+    ],
+  },
+  {
+    label: "Support",
+    tasks: [
+      {
+        id: "support",
+        title: "Support",
+        icon: appIcons.support,
+        description: "Messages that staff sent from the Support dialog, newest first.",
       },
     ],
   },

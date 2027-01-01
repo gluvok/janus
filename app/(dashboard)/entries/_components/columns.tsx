@@ -4,6 +4,7 @@ import { createColumnHelper } from "@tanstack/react-table";
 import {
   createTimestampColumn,
   DetailsCellButton,
+  tableMetaOf,
   type DataTableFeatures,
 } from "@/components/data-table";
 import { columnLabel } from "@/components/data-table/columns/column-metadata";
@@ -26,10 +27,11 @@ import {
   createVehicleNumberColumn,
 } from "@/components/records/columns/reference-columns";
 import type { RecordTableMeta } from "@/components/records/table/types";
+import { slipUnavailableReason } from "@/components/records/void/slip-unavailable-reason";
 import { appIcons } from "@/lib/icons";
 import { recordLabel } from "@/lib/record-kind";
 import { entryCreator, isManualEntry, type Entry } from "@/lib/schemas/entries";
-import { isRetiredRecordType, type Weighment } from "@/lib/schemas/weighments";
+import type { Weighment } from "@/lib/schemas/weighments";
 import { isAutomaticEntryEdited, type OperationalMode } from "@/lib/rbac";
 
 export interface EntriesTableMeta extends RecordTableMeta<Entry> {
@@ -68,18 +70,19 @@ const LEADING_COLUMNS = helper.columns([
       if (weighment === null) {
         return <span className="text-2xs text-muted-foreground">Unlinked</span>;
       }
-      const meta = table.options.meta as EntriesTableMeta;
+      const title = recordLabel("weighment", weighment.id);
+      const meta = tableMetaOf<EntriesTableMeta>(table);
       return (
         <DetailsCellButton
           variant="pill"
-          title={recordLabel("weighment", weighment.id)}
+          title={title}
           icon={appIcons.weighments}
           renderDetails={(downloadAction) => (
             <WeighmentDetails downloadAction={downloadAction} weighment={weighment} />
           )}
           onDownload={() => meta.onDownloadWeighment(weighment)}
           isDownloading={meta.isDownloadingWeighment(weighment.id)}
-          downloadUnavailable={isRetiredRecordType(weighment.type)}
+          downloadUnavailableReason={slipUnavailableReason(title, weighment.type)}
         >
           #{weighment.id}
         </DetailsCellButton>

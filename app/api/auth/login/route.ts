@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { StatusCodes } from "http-status-codes";
 import argon2 from "argon2";
 import { supabase } from "@/lib/supabase";
 import { USER_SELECT_PROJECTION, loginSchema } from "@/lib/schemas/users";
@@ -7,13 +6,11 @@ import { FACTORY_SELECT_PROJECTION } from "@/lib/schemas/factory";
 import { AuthError, startSession } from "@/lib/auth";
 import { assertSameOrigin, internalError, parseJson, toErrorResponse } from "@/lib/api";
 import {
-  assertNotBlocked,
-  clearFailures,
+  checkWithFailureLimit,
   enforceRateLimit,
   getClientIp,
   loginAttemptLimiter,
   loginFailureLimiter,
-  recordFailure,
 } from "@/lib/rate-limit";
 
 const INVALID_CREDENTIALS = "Invalid username or password.";
@@ -21,6 +18,29 @@ const INVALID_CREDENTIALS = "Invalid username or password.";
 // Verified against when the username doesn't exist, so a missing user costs the same time
 // as a wrong password and the response can't be used to find valid usernames.
 let dummyPasswordHash: Promise<string> | undefined;
+
+/** The account with this username, or false when there is none or the password is wrong. */
+async function findUserByPassword(username: string, password: string) {
+  const { data: user, error } = await supabase
+    .from("users")
+    .select(
+      `${USER_SELECT_PROJECTION}, password_hash, factory:factories!factory_id(${FACTORY_SELECT_PROJECTION})` as const,
+    )
+    .eq("username", username)
+    .maybeSingle();
+
+  if (error) internalError("[POST /api/auth/login] User query failed", error);
+
+  if (!user) {
+    dummyPasswordHash ??= argon2.hash("mesto-no-such-user").catch((err) => {
+      dummyPasswordHash = undefined;
+      throw err;
+    });
+    await argon2.verify(await dummyPasswordHash, password);
+    return false;
+  }
+  return (await argon2.verify(user.password_hash, password)) && user;
+}
 
 export async function POST(request: Request) {
   try {
@@ -33,40 +53,11 @@ export async function POST(request: Request) {
     await enforceRateLimit(loginAttemptLimiter, ip);
 
     const { username, password } = await parseJson(request, loginSchema);
-    const failureKey = `${username}|${ip}`;
     // A locked username is refused before any database work.
-    const used = await assertNotBlocked(loginFailureLimiter, failureKey);
-
-    const { data: user, error: userError } = await supabase
-      .from("users")
-      .select(
-        `${USER_SELECT_PROJECTION}, password_hash, factory:factories!factory_id(${FACTORY_SELECT_PROJECTION})` as const,
-      )
-      .eq("username", username)
-      .maybeSingle();
-
-    if (userError) {
-      internalError("[POST /api/auth/login] User query failed", userError);
-    }
-
-    let passwordMatches = false;
-    if (user) {
-      passwordMatches = await argon2.verify(user.password_hash, password);
-    } else {
-      dummyPasswordHash ??= argon2.hash("mesto-no-such-user").catch((err) => {
-        dummyPasswordHash = undefined;
-        throw err;
-      });
-      await argon2.verify(await dummyPasswordHash, password);
-    }
-    if (passwordMatches) {
-      if (used > 0) await clearFailures(loginFailureLimiter, failureKey);
-    } else {
-      await recordFailure(loginFailureLimiter, failureKey);
-    }
-    if (!user || !passwordMatches) {
-      throw new AuthError(INVALID_CREDENTIALS, StatusCodes.UNAUTHORIZED);
-    }
+    const user = await checkWithFailureLimit(loginFailureLimiter, `${username}|${ip}`, () =>
+      findUserByPassword(username, password),
+    );
+    if (!user) throw new AuthError(INVALID_CREDENTIALS);
 
     const { password_hash: _, factory, ...publicUser } = user;
     const response = NextResponse.json({

@@ -30,3 +30,27 @@ test("a given name colliding with a generated one is rejected before any insert"
 test("without --admin-password no fixed default is used", () => {
   expect(parseCliArgs([]).admin_password).toBeUndefined();
 });
+
+test.each([
+  ["an unquoted second word", ["--factory", "Apex", "Agro"]],
+  ["a word before any flag", ["Apex", "--centers", "2"]],
+  ["a single-dash word", ["-factory"]],
+])("%s is refused instead of dropped", (_, argv) => {
+  expect(() => parseCliArgs(argv)).toThrow(/Unexpected word "(Agro|Apex|-factory)"/);
+});
+
+test("the factory name fits the database, also as the admin's name", () => {
+  const accepts = (factory: string) => cliOptionsSchema.safeParse({ factory }).success;
+  expect(accepts("AB")).toBe(false);
+  expect(accepts("Apex Agro")).toBe(true);
+  // "Admin <name>" must fit chk_users_name's 50 characters.
+  expect(accepts("a".repeat(44))).toBe(true);
+  expect(accepts("a".repeat(45))).toBe(false);
+});
+
+test("--admin-password follows the app's rule for a new password", () => {
+  const accepts = (admin_password: string) =>
+    cliOptionsSchema.safeParse({ admin_password }).success;
+  expect(accepts("      ")).toBe(false);
+  expect(accepts("  secret12  ")).toBe(true);
+});

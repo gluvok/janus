@@ -1,7 +1,6 @@
 "use client";
 
-import * as React from "react";
-import dynamic from "next/dynamic";
+import { UnavailableActionDialog } from "@/components/dialogs/unavailable-action-dialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -13,11 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Copy01Icon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
-const UnavailableActionDialog = dynamic(
-  () =>
-    import("@/components/dialogs/unavailable-action-dialog").then((m) => m.UnavailableActionDialog),
-  { ssr: false },
-);
+import { useRetainedDialog } from "@/hooks/use-retained-dialog";
 import { copyToClipboard } from "@/lib/copy-to-clipboard";
 import type { AppIcon } from "@/lib/icons";
 import { RowMenuItem, type RowMenuAction } from "./menu-items";
@@ -29,10 +24,11 @@ interface UnavailableDialogConfig {
   description: string;
 }
 
-interface RowActionsMenuProps {
+export interface RowActionsMenuProps {
   /** Short record name, e.g. "Weighment #26", so each row’s menu has its own name. */
   title: string;
   copyText: string;
+  /** What Copy copies, e.g. "Vehicle No.": named in the menu and in the toast. */
   copyLabel: string;
   contentClassName?: string;
   /** After Copy; unavailable ones move to a “Not Available” group below. */
@@ -49,7 +45,7 @@ export function RowActionsMenu({
   actions,
   unavailableDialog,
 }: RowActionsMenuProps) {
-  const [infoOpen, setInfoOpen] = React.useState(false);
+  const info = useRetainedDialog<UnavailableDialogConfig>();
 
   const available: RowMenuAction[] = [];
   const unavailable: RowMenuAction[] = [];
@@ -75,7 +71,7 @@ export function RowActionsMenu({
             <DropdownMenuLabel className="text-xs">Actions</DropdownMenuLabel>
             <RowMenuItem
               icon={Copy01Icon}
-              label={copyLabel}
+              label={`Copy ${copyLabel}`}
               onClick={() => copyToClipboard(copyText, copyLabel)}
             />
             {available.map(({ key, ...action }) => (
@@ -93,7 +89,9 @@ export function RowActionsMenu({
                   <RowMenuItem
                     key={key}
                     {...action}
-                    onClick={unavailableDialog && !onClick ? () => setInfoOpen(true) : onClick}
+                    onClick={
+                      unavailableDialog && !onClick ? () => info.show(unavailableDialog) : onClick
+                    }
                   />
                 ))}
               </DropdownMenuGroup>
@@ -102,14 +100,8 @@ export function RowActionsMenu({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {unavailableDialog && infoOpen ? (
-        <UnavailableActionDialog
-          open={infoOpen}
-          onOpenChange={setInfoOpen}
-          icon={unavailableDialog.icon}
-          title={unavailableDialog.title}
-          description={unavailableDialog.description}
-        />
+      {info.value ? (
+        <UnavailableActionDialog open={info.open} onOpenChange={info.setOpen} {...info.value} />
       ) : null}
     </div>
   );

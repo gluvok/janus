@@ -20,6 +20,7 @@ import {
   renderPlateCorrectionEmail,
   renderVoidSlipEmail,
   renderWeighmentSlipEmail,
+  type RecordEmailTarget,
 } from "./slip-template";
 
 type EmailFactory = Pick<Factory, "id" | "name" | "email">;
@@ -34,12 +35,16 @@ const WEIGHMENT_SOURCES = {
   manual: { view: "manual_weighments_view", select: MANUAL_WEIGHMENT_SELECT_PROJECTION },
 } as const;
 
+function logFailure(context: string, err: unknown): void {
+  console.error(`[Email Notification] ${context}`, err);
+}
+
 function runInBackground(context: string, work: () => Promise<void>): void {
   after(async () => {
     try {
       await work();
     } catch (err) {
-      console.error(`[Email Notification] ${context}`, err);
+      logFailure(context, err);
     }
   });
 }
@@ -71,6 +76,20 @@ const fetchEntry = (mode: OperationalMode, id: number) => fetchRow<Entry>(ENTRY_
 
 const fetchWeighment = (mode: OperationalMode, id: number) =>
   fetchRow<Weighment>(WEIGHMENT_SOURCES[mode], id);
+
+/** The record an email is about, tagged with its kind as the templates take it. */
+async function fetchTarget(
+  target: RecordEmailTarget["target"],
+  mode: OperationalMode,
+  id: number,
+): Promise<RecordEmailTarget | null> {
+  if (target === "entries") {
+    const record = await fetchEntry(mode, id);
+    return record && { target, record };
+  }
+  const record = await fetchWeighment(mode, id);
+  return record && { target, record };
+}
 
 async function fetchAutomaticWeighments(ids: number[]): Promise<Weighment[]> {
   if (ids.length === 0) return [];
@@ -107,7 +126,8 @@ export function scheduleEntryCreatedEmail(
 ): void {
   if (params.factory && !params.factory.email) return;
 
-  runInBackground(`${params.mode} entry #${params.entryId}`, async () => {
+  const context = `${params.mode} entry #${params.entryId}`;
+  runInBackground(context, async () => {
     const target = params.factory ?? (await fetchFactory(params.factoryId));
     if (!target?.email) return;
 
@@ -119,9 +139,12 @@ export function scheduleEntryCreatedEmail(
       mode: params.mode,
       entry,
     });
-    await sendEmail({ to: target.email, ...entryContent });
+    // One after the other, to stay under Resend's limit of 2 requests a second. The weighment slip
+    // carries the net weight, so it goes out even when the entry slip can't.
+    await sendEmail({ to: target.email, ...entryContent }).catch((err: unknown) =>
+      logFailure(`${context} entry slip`, err),
+    );
 
-    // Sequential send avoids bursting past Resend's 2 req/sec free-tier limit.
     if (entry.weighment !== null) {
       const weighmentContent = renderWeighmentSlipEmail({
         factoryName: target.name,
@@ -170,7 +193,7 @@ export function schedulePlateCorrectionEmail({
   weighmentIds = [],
 }: {
   factory: EmailFactory;
-  target: "entries" | "weighments";
+  target: RecordEmailTarget["target"];
   id: number;
   newPlate: string;
   reason: string;
@@ -181,38 +204,20 @@ export function schedulePlateCorrectionEmail({
   const recipient = factory.email;
 
   runInBackground(`plate correction ${target} #${id}`, async () => {
-    if (target === "entries") {
-      const [entry, linkedWeighments] = await Promise.all([
-        fetchEntry("automatic", id),
-        fetchAutomaticWeighments(weighmentIds),
-      ]);
-      if (!entry) return;
-      const latestCorrection = findLatestCorrection(entry.changes, newPlate);
-      const content = renderPlateCorrectionEmail({
-        factoryName: factory.name,
-        target: "entries",
-        record: entry,
-        oldPlate: latestCorrection?.old_vehicle_number ?? null,
-        newPlate,
-        reason,
-        actor,
-        linkedWeighments,
-      });
-      await sendEmail({ to: recipient, ...content });
-      return;
-    }
-
-    const weighment = await fetchWeighment("automatic", id);
-    if (!weighment) return;
-    const latestCorrection = findLatestCorrection(weighment.changes, newPlate);
+    const [subject, linkedWeighments] = await Promise.all([
+      fetchTarget(target, "automatic", id),
+      fetchAutomaticWeighments(weighmentIds),
+    ]);
+    if (!subject) return;
+    const latestCorrection = findLatestCorrection(subject.record.changes, newPlate);
     const content = renderPlateCorrectionEmail({
+      ...subject,
       factoryName: factory.name,
-      target: "weighments",
-      record: weighment,
       oldPlate: latestCorrection?.old_vehicle_number ?? null,
       newPlate,
       reason,
       actor,
+      linkedWeighments,
     });
     await sendEmail({ to: recipient, ...content });
   });
@@ -227,7 +232,7 @@ export function scheduleVoidEmail({
   actor,
 }: {
   factory: EmailFactory;
-  target: "entries" | "weighments";
+  target: RecordEmailTarget["target"];
   mode: OperationalMode;
   id: number;
   reason: string;
@@ -237,28 +242,12 @@ export function scheduleVoidEmail({
   const recipient = factory.email;
 
   runInBackground(`void ${mode} ${target} #${id}`, async () => {
-    if (target === "entries") {
-      const entry = await fetchEntry(mode, id);
-      if (!entry) return;
-      const content = renderVoidSlipEmail({
-        factoryName: factory.name,
-        target: "entries",
-        mode,
-        record: entry,
-        reason,
-        actor,
-      });
-      await sendEmail({ to: recipient, ...content });
-      return;
-    }
-
-    const weighment = await fetchWeighment(mode, id);
-    if (!weighment) return;
+    const subject = await fetchTarget(target, mode, id);
+    if (!subject) return;
     const content = renderVoidSlipEmail({
+      ...subject,
       factoryName: factory.name,
-      target: "weighments",
       mode,
-      record: weighment,
       reason,
       actor,
     });

@@ -91,6 +91,36 @@ test("wrong passwords never sign in, and five of them lock the username", async 
   expect(insertSession).not.toHaveBeenCalled();
 });
 
+test("guesses sent all at once are held to the same five", async () => {
+  const statuses = await Promise.all(
+    Array.from({ length: 12 }, async () => {
+      const res = await loginWith("jane_op", "wrong-password", "203.0.113.22");
+      return res.status;
+    }),
+  );
+  expect(statuses.filter((status) => status === 401)).toHaveLength(5);
+  expect(statuses.filter((status) => status === 429)).toHaveLength(7);
+});
+
+test("a failed user lookup is a 500 that never locks the username", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const lookup = { eq: () => lookup, maybeSingle: async () => ({ data: null, error: {} }) };
+  vi.mocked(supabase.from).mockReturnValue({ select: () => lookup } as never);
+
+  for (let i = 0; i < 7; i++) {
+    expect((await loginWith("jane_op", "right-password", "203.0.113.23")).status).toBe(500);
+  }
+});
+
+test("an unknown username is refused like a wrong password", async () => {
+  const lookup = { eq: () => lookup, maybeSingle: async () => ({ data: null, error: null }) };
+  vi.mocked(supabase.from).mockReturnValue({ select: () => lookup } as never);
+
+  const res = await loginWith("nobody", "right-password", "203.0.113.24");
+  expect(res.status).toBe(401);
+  expect((await res.json()).error).toBe("Invalid username or password.");
+});
+
 test("a username change with a wrong current password changes nothing", async () => {
   vi.mocked(getAuthSession).mockResolvedValue({ user: sampleUser, factory: sampleFactory });
 

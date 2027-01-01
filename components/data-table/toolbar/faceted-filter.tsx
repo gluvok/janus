@@ -137,7 +137,7 @@ export function DataTableFacetedFilter({
               <ComboboxItem
                 key={item.value}
                 value={item}
-                className="text-xs whitespace-nowrap cursor-pointer pr-6"
+                className="text-xs whitespace-normal cursor-pointer pr-6"
               >
                 <FilterOptionLabel option={item} size="item" />
               </ComboboxItem>

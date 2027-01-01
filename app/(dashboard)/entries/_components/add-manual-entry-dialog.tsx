@@ -1,15 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { http } from "@/lib/http";
+import { http, isConflict } from "@/lib/http";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "@/components/ui/toast";
 import { FieldGroup } from "@/components/ui/field";
 import {
   DialogActionFooter,
-  FormRootError,
-  FormRequiredNotice,
+  FormNotice,
   reportFormServerError,
   VehicleNumberField,
 } from "@/components/forms";
@@ -67,26 +66,39 @@ function AddManualEntryForm({
   });
   useAutoSelectSingleCenter(CENTER_FIELDS, getValues, resetField);
   const [isCompressing, setIsCompressing] = useState(false);
+  // Sent with every attempt of this form, so one that is sent again is recorded once.
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
 
   const onSubmit = async (values: CreateManualEntryInput) => {
     try {
       const { data: response } = await http.post<{
-        data: { entry_id: number; type: EntryType; weighment_id: number | null };
-      }>("/api/entries/manual", toFormData(values));
-      const created = response.data;
-      if (created.type === "void") {
+        data: {
+          entry_id: number;
+          type: EntryType;
+          weighment_id: number | null;
+          created: boolean;
+        };
+      }>("/api/entries/manual", toFormData({ ...values, idempotency_key: idempotencyKey }));
+      const entry = response.data;
+      if (!entry.created) {
+        toast.add({
+          type: "info",
+          title: "Manual Entry Already Saved",
+          description: `An earlier attempt saved Entry #${entry.entry_id}${entry.type === "void" ? ", which is now void" : ""}, with the photos sent then. Photos changed since weren’t saved.`,
+        });
+      } else if (entry.type === "void") {
         toast.add({
           type: "info",
           title: "Manual Entry Voided",
-          description: `Entry #${created.entry_id} weighs the same as this vehicle’s “in” entry, so both entries and Weighment #${created.weighment_id} were marked void.`,
+          description: `Entry #${entry.entry_id} weighs the same as this vehicle’s “in” entry, so both entries and Weighment #${entry.weighment_id} were marked void.`,
         });
       } else {
         toast.add({
           type: "success",
           title: "Manual Entry Added",
-          description: created.weighment_id
-            ? `Entry #${created.entry_id} recorded as “out” and paired into Weighment #${created.weighment_id}.`
-            : `Entry #${created.entry_id} recorded as an “in” entry for ${values.vehicle_number}.`,
+          description: entry.weighment_id
+            ? `Entry #${entry.entry_id} recorded as “out” and paired into Weighment #${entry.weighment_id}.`
+            : `Entry #${entry.entry_id} recorded as an “in” entry for ${values.vehicle_number}.`,
         });
       }
       onClose();
@@ -96,13 +108,14 @@ function AddManualEntryForm({
         title: "Couldn’t Add Entry",
         fallback: "Couldn’t add this manual entry. Check your inputs and try again.",
       });
+      // The entry is already in the table: an earlier attempt, or someone else, saved it.
+      if (isConflict(err)) onSuccess();
     }
   };
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-      <FormRootError control={control} />
-      <FormRequiredNotice />
+      <FormNotice control={control} />
 
       <FieldGroup className="gap-3">
         <VehicleNumberField control={control} name="vehicle_number" />
@@ -114,12 +127,6 @@ function AddManualEntryForm({
           onCompressingChange={setIsCompressing}
         />
       </FieldGroup>
-
-      {isCompressing ? (
-        <p role="status" className="text-2xs text-muted-foreground">
-          Optimizing photos…
-        </p>
-      ) : null}
 
       <DialogActionFooter
         control={control}

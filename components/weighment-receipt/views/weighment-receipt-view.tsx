@@ -37,7 +37,7 @@ export function WeighmentReceiptView({
           factory={factory}
           documentTitle="Weighment Slip"
           titleLabel={`Slip #${weighment.id}`}
-          createdAt={weighment.created_at}
+          createdAt={weighment.out_time}
           badges={
             <div className="flex items-center gap-1.5">
               <ReceiptModeBadge mode={mode} />

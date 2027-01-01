@@ -52,7 +52,7 @@ export async function seedChanges({
       admin: requireId(ctx.userMap, "admin1"),
       manager: requireId(ctx.userMap, "manager1"),
       operator: requireId(ctx.userMap, "operator1"),
-      plates: ["MH12ZZ9001", "MH12ZZ9002"],
+      platePrefix: "MH12",
     },
     {
       id: ctx.secondaryFactoryId,
@@ -60,7 +60,7 @@ export async function seedChanges({
       admin: requireId(ctx.userMap, "admin2"),
       manager: requireId(ctx.userMap, "manager2"),
       operator: requireId(ctx.userMap, "operator3"),
-      plates: ["KA05ZZ9001", "KA05ZZ9002"],
+      platePrefix: "KA05",
     },
   ];
 
@@ -69,6 +69,9 @@ export async function seedChanges({
     const auto = forFactory(factory.centerIds, entries.automatic, weighments.automatic);
     const manual = forFactory(factory.centerIds, entries.manual, weighments.manual);
     const base = { p_factory_id: factory.id };
+    // Unique per record: a repeated plate would pair it with an earlier run's readings.
+    const plate = (series: string, id: number) =>
+      `${factory.platePrefix}${series}${String(id).padStart(4, "0")}`;
 
     steps.push(
       // An operator's one allowed correction, then an admin correcting the same weighment
@@ -78,7 +81,7 @@ export async function seedChanges({
         args: {
           ...base,
           p_weighment_id: auto.weighmentIds[0],
-          p_vehicle_number: factory.plates[0],
+          p_vehicle_number: plate("ZW", auto.weighmentIds[0]),
           p_role: "operator",
           p_actor_id: factory.operator,
           p_reason: "Camera misread the last two digits",
@@ -89,19 +92,18 @@ export async function seedChanges({
         args: {
           ...base,
           p_weighment_id: auto.weighmentIds[0],
-          p_vehicle_number: factory.plates[1],
+          p_vehicle_number: plate("ZX", auto.weighmentIds[0]),
           p_role: "admin",
           p_actor_id: factory.admin,
           p_reason: "Checked against the gate pass, earlier correction was wrong",
         },
       },
-      // Unique per entry: a repeated plate would pair it with an earlier run's entry.
       {
         rpc: "correct_automatic_entry_plate",
         args: {
           ...base,
           p_entry_id: auto.standaloneIds[0],
-          p_vehicle_number: `${factory.plates[0].slice(0, 6)}${String(auto.standaloneIds[0]).padStart(4, "0")}`,
+          p_vehicle_number: plate("ZZ", auto.standaloneIds[0]),
           p_role: "manager",
           p_actor_id: factory.manager,
           p_reason: "Plate was covered in mud, read from the photo",
@@ -114,7 +116,7 @@ export async function seedChanges({
         args: {
           ...base,
           p_entry_id: auto.pairedInEntryIds[2],
-          p_vehicle_number: `${factory.plates[0].slice(0, 4)}ZY${String(auto.pairedInEntryIds[2]).padStart(4, "0")}`,
+          p_vehicle_number: plate("ZY", auto.pairedInEntryIds[2]),
           p_role: "manager",
           p_actor_id: factory.manager,
           p_reason: "Plate read from the wrong vehicle in the queue",

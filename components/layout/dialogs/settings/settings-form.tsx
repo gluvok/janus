@@ -4,12 +4,7 @@ import { http } from "@/lib/http";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "@/components/ui/toast";
-import {
-  DialogActionFooter,
-  FormRequiredNotice,
-  FormRootError,
-  reportFormServerError,
-} from "@/components/forms";
+import { DialogActionFooter, FormNotice, reportFormServerError } from "@/components/forms";
 import { DetailsTimestamps } from "@/components/record-details";
 import { type Factory, factoryFormSchema, type FactoryFormInput } from "@/lib/schemas/factory";
 import type { UserRole } from "@/lib/schemas/users";
@@ -41,6 +36,7 @@ export function SettingsForm({
       name: factory.name,
       email: factory.email ?? "",
       receipt_images_per_row: factory.receipt_images_per_row,
+      pairing_wait_hours: factory.pairing_wait_hours,
     },
   });
 
@@ -72,9 +68,8 @@ export function SettingsForm({
       onSubmit={handleSubmit(onSubmit)}
       className="flex flex-1 flex-col gap-4 pt-1 pb-0"
     >
-      <FormRootError control={control} />
       {isAdmin ? (
-        <FormRequiredNotice />
+        <FormNotice control={control} />
       ) : (
         <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
           View-only mode. Only administrators can modify factory settings.

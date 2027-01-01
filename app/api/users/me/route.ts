@@ -10,7 +10,7 @@ import {
 } from "@/lib/rate-limit";
 import { supabase } from "@/lib/supabase";
 import { startSession } from "@/lib/auth";
-import { updateUserAccount } from "@/app/api/users/_lib/update-user";
+import { updateOwnAccount } from "@/app/api/users/_lib/update-user";
 import { createUpdateMeSchema } from "@/lib/schemas/users";
 
 export const GET = handleApiRoute(async (_request: Request, context: ApiContext) => {
@@ -31,6 +31,7 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
   const isCredentialChange = Boolean(password) || username !== context.user.username;
 
   if (isCredentialChange) {
+    // The schema already requires it; this only tells TypeScript that it is there.
     if (!currentPassword) {
       throw new ServiceError(
         "Enter your current password to confirm this change.",
@@ -69,16 +70,7 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
     }
   }
 
-  const updated = await updateUserAccount(
-    {
-      id: context.user.id,
-      name,
-      username,
-      password,
-    },
-    context.factory.id,
-    context.user.id,
-  );
+  const updated = await updateOwnAccount(context, { name, username, password });
 
   const response = NextResponse.json({
     data: updated,

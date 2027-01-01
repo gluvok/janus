@@ -86,14 +86,7 @@ export function FormDialogRoot({
               description="Closing now discards the changes you haven’t saved yet."
               icon={Delete02Icon}
               confirmLabel="Discard Changes"
-              confirmBusyLabel="Discarding…"
-              errorTitle="Nothing Discarded"
-              errorToastTitle="Something Went Wrong"
-              errorFallback="Something went wrong. Try again."
-              onConfirm={async () => {
-                setConfirmDiscardOpen(false);
-                onOpenChange(false);
-              }}
+              onConfirm={() => onOpenChange(false)}
             />
           ) : null}
         </SetDirtyCountContext>

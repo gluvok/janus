@@ -4,7 +4,7 @@ import { useRef, type RefObject } from "react";
 import { useResizeObserver } from "usehooks-ts";
 import type { AppIcon } from "@/lib/icons";
 import type { ChartConfig } from "@/components/ui/chart";
-import { Spinner } from "@/components/ui/spinner";
+import { DecorativeSpinner } from "@/components/decorative-spinner";
 import { cn } from "@/lib/utils";
 import type { Series } from "../activity-series";
 import { ChartEmptyState } from "./chart-empty-state";
@@ -83,12 +83,7 @@ export function ChartPanel({
           </div>
           {loading ? (
             <output className="absolute inset-0 flex items-center justify-center">
-              <Spinner
-                className="size-6 text-primary"
-                aria-hidden="true"
-                role={undefined}
-                aria-label={undefined}
-              />
+              <DecorativeSpinner className="size-6 text-primary" />
               <span className="sr-only">Loading {title.toLowerCase()}…</span>
             </output>
           ) : null}

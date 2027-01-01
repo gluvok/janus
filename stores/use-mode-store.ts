@@ -1,10 +1,9 @@
 import * as z from "zod";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { OPERATIONAL_MODES, type OperationalMode } from "@/lib/rbac";
-import { browserStorage } from "./browser-storage";
-
-export type ModeEntity = "dashboard" | "entries" | "weighments" | "changes";
+import { isPlainObject } from "@/lib/is-plain-object";
+import { OPERATIONAL_MODES, type ModeEntity, type OperationalMode } from "@/lib/rbac";
+import { browserStorage, keepVersionZero } from "./browser-storage";
 
 interface ModeStoreState {
   modes: Record<ModeEntity, OperationalMode>;
@@ -19,10 +18,6 @@ const DEFAULT_MODES: Record<ModeEntity, OperationalMode> = {
 };
 
 const modeSchema = z.enum(OPERATIONAL_MODES);
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
 
 export function sanitizePersistedModes(persisted: unknown): {
   modes: Record<ModeEntity, OperationalMode>;
@@ -53,8 +48,7 @@ export const useModeStore = create<ModeStoreState>()(
       version: 1,
       storage: browserStorage(),
       partialize: (state) => ({ modes: state.modes }),
-      migrate: (persisted, version) =>
-        version === 0 ? sanitizePersistedModes(persisted) : { modes: { ...DEFAULT_MODES } },
+      migrate: keepVersionZero<Pick<ModeStoreState, "modes">>,
       // Loaded by BootingScreen before any page mounts, so the server and first client
       // render agree.
       skipHydration: true,

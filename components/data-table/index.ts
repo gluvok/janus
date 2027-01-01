@@ -5,15 +5,12 @@ export {
   createNameColumn,
 } from "./columns/base-columns";
 
-export { createRecordRowActionsColumn, createMenuActionsColumn } from "./columns/actions-columns";
+export { createRowActionsColumn, createMenuActionsColumn } from "./columns/actions-columns";
 
 export { DetailsCellButton, type RowDetailsButtonProps } from "./row-actions";
 
-export { type DataTableFeatures } from "./features";
+export { tableMetaOf, type DataTableFeatures } from "./features";
 
 export { DataTableLayout } from "./layout";
 
 export { type DataTableFilterConfig } from "./toolbar/toolbar";
-
-export { useDataTable } from "@/hooks/data-table/use-data-table";
-export { endpointFetcher } from "@/hooks/data-table/endpoint-fetcher";

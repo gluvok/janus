@@ -8,8 +8,7 @@ import { toast } from "@/components/ui/toast";
 import {
   DescriptionWithCount,
   FormField,
-  FormRequiredNotice,
-  FormRootError,
+  FormNotice,
   reportFormServerError,
 } from "@/components/forms";
 import { DialogSubmitFooter } from "@/components/dialogs/dialog-submit-footer";
@@ -77,8 +76,7 @@ function SupportForm({ onClose }: { onClose: () => void }) {
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-      <FormRootError control={control} />
-      <FormRequiredNotice />
+      <FormNotice control={control} />
 
       <FormField
         control={control}

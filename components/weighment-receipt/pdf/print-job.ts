@@ -1,5 +1,12 @@
 import { toast } from "@/components/ui/toast";
+import { countOf } from "@/lib/count-of";
 import { getErrorMessage } from "@/lib/http";
+
+/** Why the PDF has empty frames, for the toast. */
+function blankImagesWarning(count: number) {
+  const [verb, pronoun] = count === 1 ? ["is", "it"] : ["are", "them"];
+  return `${countOf(count, "image")} couldn’t be loaded and ${verb} blank in this PDF. Download it again to include ${pronoun}.`;
+}
 
 export async function runPdfPrintJob({
   documentName = "Slip",
@@ -13,7 +20,8 @@ export async function runPdfPrintJob({
   preparingDescription: string;
   readyDescription: string;
   errorFallback: string;
-  render: () => Promise<void>;
+  /** Saves the PDF and resolves to how many of its images are blank; see generateReceiptPdf. */
+  render: () => Promise<number>;
 }): Promise<void> {
   toast.add({
     type: "info",
@@ -22,11 +30,11 @@ export async function runPdfPrintJob({
   });
 
   try {
-    await render();
+    const blankImages = await render();
     toast.add({
-      type: "success",
+      type: blankImages > 0 ? "warning" : "success",
       title: `${documentName} Downloaded`,
-      description: readyDescription,
+      description: blankImages > 0 ? blankImagesWarning(blankImages) : readyDescription,
     });
   } catch (err) {
     toast.add({

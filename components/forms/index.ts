@@ -1,4 +1,4 @@
-export { FormRequiredNotice, FormRootError, reportFormServerError } from "./form-errors";
+export { FormNotice, FormRequiredNotice, reportFormServerError } from "./form-errors";
 export * from "./form-field";
 export * from "./character-count";
 export * from "./dialog-action-footer";
