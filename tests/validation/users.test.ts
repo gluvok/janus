@@ -51,8 +51,8 @@ test("Login, account and user schemas", () => {
     updateUserSchema.safeParse({ id: 1.5, name: "Jane", role: "manager", username: "jane" })
       .success,
   ).toBe(false);
-  expect(deleteUserSchema.safeParse({ ids: [1, 2] }).success).toBe(true);
-  expect(deleteUserSchema.safeParse({ ids: [] }).success).toBe(false);
+  expect(deleteUserSchema.safeParse({ id: 1 }).success).toBe(true);
+  expect(deleteUserSchema.safeParse({ ids: [1, 2] }).success).toBe(false);
 });
 
 test("Password whitespace preservation and max-length consistency", () => {

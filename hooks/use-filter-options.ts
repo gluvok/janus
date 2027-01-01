@@ -87,7 +87,7 @@ const byName = (a: FilterOption, b: FilterOption) => a.name.localeCompare(b.name
  */
 export function useUpdateFilterOptions(kind: OptionKind): {
   upsert: (record: FilterOption) => void;
-  remove: (ids: number[]) => void;
+  remove: (id: number) => void;
 } {
   const queryClient = useQueryClient();
   const queryKey = queryKeys.filterOptions(kind);
@@ -96,11 +96,9 @@ export function useUpdateFilterOptions(kind: OptionKind): {
       queryClient.setQueryData<FilterOption[]>(queryKey, (list) =>
         list ? [...list.filter((o) => o.id !== id), { id, name }].sort(byName) : list,
       ),
-    remove: (ids) => {
-      const idSet = new Set(ids);
+    remove: (id) =>
       queryClient.setQueryData<FilterOption[]>(queryKey, (list) =>
-        list?.filter((o) => !idSet.has(o.id)),
-      );
-    },
+        list?.filter((o) => o.id !== id),
+      ),
   };
 }

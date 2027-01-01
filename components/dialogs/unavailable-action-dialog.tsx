@@ -15,15 +15,12 @@ export function UnavailableActionDialog({
   icon,
   title,
   description,
-  children,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   icon: AppIcon;
   title: string;
   description: React.ReactNode;
-  /** Shown under the description, e.g. a list of the records it applies to. */
-  children?: React.ReactNode;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -34,7 +31,6 @@ export function UnavailableActionDialog({
           description={description}
           descriptionClassName="text-xs leading-relaxed"
         />
-        {children}
         <DialogFooter className="pt-2">
           <Button
             type="button"

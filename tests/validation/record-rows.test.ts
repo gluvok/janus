@@ -45,8 +45,8 @@ test("user rows hold int32 ids", () => {
       username: "jane_op",
     }),
   ).toBe(false);
-  expect(valid(deleteUserSchema, { ids: [INT32_MAX] })).toBe(true);
-  expect(valid(deleteUserSchema, { ids: [INT32_OVERFLOW] })).toBe(false);
+  expect(valid(deleteUserSchema, { id: INT32_MAX })).toBe(true);
+  expect(valid(deleteUserSchema, { id: INT32_OVERFLOW })).toBe(false);
 });
 
 test("void requests hold an int32 id", () => {

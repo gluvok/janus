@@ -157,5 +157,5 @@ export function createUpdateMeSchema(currentUsername: string) {
 }
 
 export const deleteUserSchema = z.strictObject({
-  ids: z.array(z.int32().positive()).min(1, { error: "At least one user ID is required" }),
+  id: z.int32().positive(),
 });

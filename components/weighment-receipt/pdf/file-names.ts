@@ -1,5 +1,5 @@
 import { format } from "date-fns";
-import type { RecordKind } from "@/lib/record-kind";
+import { RECORD_KIND_META, type RecordKind } from "@/lib/record-kind";
 import type { ReceiptRecordIdentity } from "./load-records";
 
 /** Letters, digits and dashes only, so the name is valid on every filesystem. */
@@ -25,8 +25,12 @@ export function receiptFileName(kind: RecordKind, record: ReceiptRecordIdentity,
  * One file for several slips. Listing every plate would make the name unbounded, so it carries the
  * id range and the count instead, e.g. weighments-412-to-430-3-slips-2026-12-15T10-48.pdf.
  */
-export function batchReceiptFileName(records: ReceiptRecordIdentity[], at: Date): string {
-  if (records.length === 1) return receiptFileName("weighment", records[0], at);
+export function batchReceiptFileName(
+  kind: RecordKind,
+  records: ReceiptRecordIdentity[],
+  at: Date,
+): string {
+  if (records.length === 1) return receiptFileName(kind, records[0], at);
   let min = Infinity;
   let max = -Infinity;
   for (const { id } of records) {
@@ -34,5 +38,5 @@ export function batchReceiptFileName(records: ReceiptRecordIdentity[], at: Date)
     if (id > max) max = id;
   }
   const range = `${min}-to-${max}`;
-  return `weighments-${range}-${records.length}-slips-${fileNameTimestamp(at)}.pdf`;
+  return `${RECORD_KIND_META[kind].path}-${range}-${records.length}-slips-${fileNameTimestamp(at)}.pdf`;
 }

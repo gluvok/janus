@@ -5,35 +5,41 @@ import {
   DataTableBulkActionsBar,
 } from "@/components/data-table/bulk-actions-bar";
 import { Download01Icon } from "@hugeicons/core-free-icons";
+import { countOf } from "@/lib/count-of";
+import { RECORD_KIND_META, type RecordKind } from "@/lib/record-kind";
 import { formatNumber } from "@/lib/utils";
-import { isRetiredRecordType, type Weighment } from "@/lib/schemas/weighments";
+import { isRetiredRecordType } from "@/lib/schemas/weighments";
 
-/** Shown while weighments are selected: downloads the slips of the ones that aren't void or split. */
-export function BulkDownloadBar({
+const NO_SLIP_NOTE: Record<RecordKind, string> = {
+  entry: "Void entries have no slip.",
+  weighment: "Void and split weighments have no slip.",
+};
+
+/** Shown while records are selected: downloads the slips of the ones that have one. */
+export function BulkDownloadBar<TRecord extends { type: string }>({
+  kind,
   selectedRows,
   onClearSelection,
   onDownload,
   isDownloading,
 }: {
-  selectedRows: Weighment[];
+  kind: RecordKind;
+  selectedRows: TRecord[];
   onClearSelection: () => void;
-  onDownload: (downloadable: Weighment[]) => void;
+  onDownload: (downloadable: TRecord[]) => void;
   isDownloading: boolean;
 }) {
-  const downloadable = selectedRows.filter((w) => !isRetiredRecordType(w.type));
+  const downloadable = selectedRows.filter((record) => !isRetiredRecordType(record.type));
   const hasSkipped = downloadable.length < selectedRows.length;
+  const { label, path } = RECORD_KIND_META[kind];
 
   return (
     <DataTableBulkActionsBar
       selectedCount={selectedRows.length}
-      entityLabel="weighment"
+      label={countOf(selectedRows.length, label.toLowerCase(), path)}
       onClearSelection={onClearSelection}
     >
-      {hasSkipped && (
-        <span className="text-2xs text-muted-foreground">
-          Void and split weighments have no slip.
-        </span>
-      )}
+      {hasSkipped && <span className="text-2xs text-muted-foreground">{NO_SLIP_NOTE[kind]}</span>}
       <BulkActionButton
         variant="outline"
         icon={Download01Icon}

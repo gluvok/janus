@@ -19,7 +19,7 @@ const routes = {
   "void a manual weighment": (await import("../app/api/weighments/manual/void/route.ts")).POST,
   "add a user": users.POST,
   "edit a user": users.PATCH,
-  "delete users": users.DELETE,
+  "delete a user": users.DELETE,
 };
 
 test.each(Object.entries(routes))("an operator can't %s", async (_, route) => {

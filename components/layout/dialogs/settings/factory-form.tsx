@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { useController, useFormState, type Control } from "react-hook-form";
 import { Input } from "@/components/ui/input";
 import {
+  Field,
   FieldDescription,
   FieldError,
   FieldLabel,
@@ -11,6 +12,14 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { FormField } from "@/components/forms";
 import { NumberInput } from "@/components/forms/number-input";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -41,10 +50,18 @@ const RECEIPT_IMAGE_OPTIONS = [
 ] as const;
 
 const PAIRING_WAIT_PRESETS = [
-  { hours: null, label: "No Limit (Default)" },
-  { hours: 24, label: "1 Day" },
-  { hours: 48, label: "2 Days" },
-] as const;
+  { value: null, label: "No Limit (Default)" },
+  { value: 24, label: "1 Day" },
+  { value: 48, label: "2 Days" },
+  { value: 72, label: "3 Days" },
+  { value: 168, label: "7 Days" },
+];
+const CUSTOM_WAIT = "custom";
+type PairingWaitOption = number | typeof CUSTOM_WAIT;
+const PAIRING_WAIT_OPTIONS: { value: PairingWaitOption | null; label: string }[] = [
+  ...PAIRING_WAIT_PRESETS,
+  { value: CUSTOM_WAIT, label: "Custom" },
+];
 
 const optionCardClass = (isSelected: boolean, readOnly: boolean) =>
   cn(
@@ -68,7 +85,6 @@ function ReceiptImagesPerRowField({
   readOnly: boolean;
 }) {
   const groupId = useId();
-  const descriptionId = `${groupId}-description`;
   const {
     field: { value, onChange, onBlur, ref, name },
     fieldState,
@@ -79,7 +95,7 @@ function ReceiptImagesPerRowField({
 
   return (
     <FieldSet data-invalid={Boolean(fieldState.error)} className="gap-1.5">
-      <FieldLegend variant="label" className="mb-0 flex items-center gap-1.5 text-xs font-medium">
+      <FieldLegend variant="label" className="mb-1.5 flex items-center gap-1.5 text-xs font-medium">
         <HugeiconsIcon
           icon={ImagesIcon}
           className="size-3.5 text-muted-foreground"
@@ -87,9 +103,6 @@ function ReceiptImagesPerRowField({
         />
         Receipt Images per Row
       </FieldLegend>
-      <FieldDescription id={descriptionId} className="mb-1">
-        Photos per receipt row.
-      </FieldDescription>
       <RadioGroup
         ref={ref}
         name={name}
@@ -99,7 +112,6 @@ function ReceiptImagesPerRowField({
           if (next) onChange(Number(next));
         }}
         disabled={readOnly}
-        aria-describedby={descriptionId}
         className="grid grid-cols-1 gap-3 sm:grid-cols-2"
       >
         {RECEIPT_IMAGE_OPTIONS.map((opt) => {
@@ -141,8 +153,8 @@ function ReceiptImagesPerRowField({
 
 /**
  * How long an unpaired reading waits for its partner: no limit, a preset or a number of hours.
- * The hours field is always in its card, and an error takes the hint's line, so choosing an option
- * or failing validation moves nothing in the dialog.
+ * The hours field is always in its place, and an error takes the hint's line, so choosing an
+ * option or failing validation moves nothing in the dialog.
  */
 function PairingWaitField({
   control,
@@ -151,117 +163,84 @@ function PairingWaitField({
   control: Control<FactoryFormInput>;
   readOnly: boolean;
 }) {
-  const groupId = useId();
-  const hintId = `${groupId}-hint`;
-  const customId = `${groupId}-custom`;
+  const id = useId();
+  const hintId = `${id}-hint`;
   const {
-    field: { value, onChange, onBlur, ref, name },
+    field: { value, onChange, onBlur, ref },
     fieldState: { error },
   } = useController({ control, name: "pairing_wait_hours" });
-  // Not read from the value: 24 typed as custom hours must not jump to the 1 Day card.
+  // Not read from the value: 24 typed as custom hours must not turn into 1 Day.
   const [isCustom, setIsCustom] = useState(
-    () => !PAIRING_WAIT_PRESETS.some(({ hours }) => hours === value),
+    () => !PAIRING_WAIT_PRESETS.some((preset) => preset.value === value),
   );
 
-  const selectCustom = () => {
-    if (isCustom) return;
-    setIsCustom(true);
+  const choose = (next: PairingWaitOption | null) => {
+    setIsCustom(next === CUSTOM_WAIT);
+    if (next !== CUSTOM_WAIT) onChange(next);
     // A preset's hours are a starting point; after No Limit the field starts empty.
-    if (value === null) onChange(Number.NaN);
+    else if (value === null) onChange(Number.NaN);
   };
 
   return (
-    <FieldSet data-invalid={Boolean(error)} className="gap-1.5">
-      <FieldLegend variant="label" className="mb-0 flex items-center gap-1.5 text-xs font-medium">
+    <Field data-invalid={Boolean(error)} className="gap-1.5">
+      <FieldLabel htmlFor={id} className="text-xs font-medium">
         <HugeiconsIcon
           icon={Clock01Icon}
           className="size-3.5 text-muted-foreground"
           aria-hidden="true"
         />
         Pairing Wait
-      </FieldLegend>
-      {error ? (
-        // -mt-1 is the margin FieldDescription has in this place
-        <FieldError id={hintId} className="-mt-1 mb-1" errors={[error]} />
-      ) : (
-        <FieldDescription id={hintId} className="mb-1">
-          Older unpaired readings start a new visit.
-        </FieldDescription>
-      )}
-      <RadioGroup
-        name={`${name}_option`}
-        onBlur={onBlur}
-        value={isCustom ? "custom" : String(value)}
-        onValueChange={(next) => {
-          if (next === "custom") {
-            selectCustom();
-            return;
-          }
-          setIsCustom(false);
-          onChange(next === "null" ? null : Number(next));
-        }}
-        disabled={readOnly}
-        aria-describedby={hintId}
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2"
-      >
-        {PAIRING_WAIT_PRESETS.map(({ hours, label }) => {
-          const isSelected = !isCustom && value === hours;
-          const optionId = `${groupId}-${hours}`;
-          return (
-            <FieldLabel
-              key={label}
-              htmlFor={optionId}
-              className={cn(
-                optionCardClass(isSelected, readOnly),
-                "flex h-11 w-full items-center gap-3 px-3 text-xs",
-              )}
-            >
-              <RadioGroupItem id={optionId} value={String(hours)} className="shrink-0" />
-              <span className={isSelected ? "font-semibold text-primary" : "text-foreground"}>
-                {label}
-              </span>
-            </FieldLabel>
-          );
-        })}
-        <div className={cn(optionCardClass(isCustom, readOnly), "flex h-11 items-center pr-3")}>
-          <FieldLabel
-            htmlFor={customId}
-            className="flex h-full flex-1 cursor-[inherit] items-center gap-3 pl-3 text-xs font-normal has-data-checked:bg-transparent dark:has-data-checked:bg-transparent"
+      </FieldLabel>
+      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <Select<PairingWaitOption>
+          items={PAIRING_WAIT_OPTIONS}
+          value={isCustom ? CUSTOM_WAIT : value}
+          onValueChange={choose}
+          disabled={readOnly}
+        >
+          <SelectTrigger
+            id={id}
+            onBlur={onBlur}
+            aria-describedby={hintId}
+            // No Limit is null, which the trigger would grey out like a missing choice.
+            className="flex-1 text-xs text-foreground data-placeholder:text-foreground data-[size=default]:h-8"
           >
-            <RadioGroupItem id={customId} value="custom" className="shrink-0" />
-            <span className={isCustom ? "font-semibold text-primary" : "text-foreground"}>
-              Custom
-            </span>
-          </FieldLabel>
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <NumberInput
-              ref={ref}
-              value={isCustom && value !== null ? value : Number.NaN}
-              onChange={onChange}
-              onBlur={onBlur}
-              // Clicking into the field chooses Custom. Tab skips it until then.
-              onFocus={selectCustom}
-              tabIndex={isCustom ? undefined : -1}
-              // The group would take these keys to move between its options.
-              onKeyDown={(event) => {
-                if (/^(Arrow|Home|End)/.test(event.key)) event.stopPropagation();
-              }}
-              inputMode="numeric"
-              min="1"
-              max="168"
-              step="1"
-              disabled={readOnly}
-              autoComplete="off"
-              aria-label="Custom pairing wait in hours"
-              aria-describedby={hintId}
-              aria-invalid={Boolean(error)}
-              className="w-16 text-xs tabular-nums"
-            />
-            hours
-          </div>
-        </div>
-      </RadioGroup>
-    </FieldSet>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              {PAIRING_WAIT_OPTIONS.map((option) => (
+                <SelectItem key={option.label} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+        <NumberInput
+          ref={ref}
+          value={value ?? Number.NaN}
+          onChange={onChange}
+          onBlur={onBlur}
+          inputMode="numeric"
+          min="1"
+          max="168"
+          step="1"
+          disabled={readOnly || !isCustom}
+          autoComplete="off"
+          aria-label="Custom pairing wait in hours"
+          aria-describedby={hintId}
+          aria-invalid={Boolean(error)}
+          className="h-8 w-20 text-xs tabular-nums"
+        />
+        hours
+      </div>
+      {error ? (
+        <FieldError id={hintId} errors={[error]} />
+      ) : (
+        <FieldDescription id={hintId}>Older unpaired readings start a new visit.</FieldDescription>
+      )}
+    </Field>
   );
 }
 

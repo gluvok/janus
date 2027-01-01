@@ -2,6 +2,7 @@
 
 import { createColumnHelper } from "@tanstack/react-table";
 import {
+  createSelectColumn,
   createTimestampColumn,
   DetailsCellButton,
   tableMetaOf,
@@ -50,6 +51,7 @@ const DETAILS: RecordDetailsConfig<Entry> = {
 };
 
 const LEADING_COLUMNS = helper.columns([
+  createSelectColumn(helper),
   createRecordIdColumn(helper, DETAILS),
   createVehicleNumberColumn(
     helper,

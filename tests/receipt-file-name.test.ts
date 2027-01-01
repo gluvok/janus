@@ -28,10 +28,15 @@ test("a batch names its id range and count, and a batch of one is named like a s
     { id: 412, vehicle_number: "B2" },
     { id: 415, vehicle_number: "C3" },
   ];
-  expect(batchReceiptFileName(records, at)).toBe(
+  expect(batchReceiptFileName("weighment", records, at)).toBe(
     "weighments-412-to-430-3-slips-2026-12-15T10-48.pdf",
   );
-  expect(batchReceiptFileName([records[1]], at)).toBe("weighment-412-B2-2026-12-15T10-48.pdf");
+  expect(batchReceiptFileName("entry", records, at)).toBe(
+    "entries-412-to-430-3-slips-2026-12-15T10-48.pdf",
+  );
+  expect(batchReceiptFileName("weighment", [records[1]], at)).toBe(
+    "weighment-412-B2-2026-12-15T10-48.pdf",
+  );
 });
 
 test("slips can't be downloaded for void or split weighments", () => {

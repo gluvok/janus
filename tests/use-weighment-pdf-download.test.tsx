@@ -5,18 +5,18 @@ import { useWeighmentPdfDownload } from "@/hooks/use-weighment-pdf-download";
 
 const downloadWeighmentReceipt = vi.fn();
 const downloadEntryReceipt = vi.fn();
-const downloadWeighmentsBatchReceipt = vi.fn();
+const downloadBatchReceipt = vi.fn();
 
 vi.mock("@/components/weighment-receipt/pdf/download-receipt", () => ({
   downloadWeighmentReceipt: (...args: unknown[]) => downloadWeighmentReceipt(...args),
   downloadEntryReceipt: (...args: unknown[]) => downloadEntryReceipt(...args),
-  downloadWeighmentsBatchReceipt: (...args: unknown[]) => downloadWeighmentsBatchReceipt(...args),
+  downloadBatchReceipt: (...args: unknown[]) => downloadBatchReceipt(...args),
 }));
 
 beforeEach(() => {
   downloadWeighmentReceipt.mockReset();
   downloadEntryReceipt.mockReset();
-  downloadWeighmentsBatchReceipt.mockReset();
+  downloadBatchReceipt.mockReset();
 });
 
 test("useWeighmentPdfDownload prevents double-click races and separates entry and weighment IDs", async () => {
@@ -51,7 +51,7 @@ test("useWeighmentPdfDownload prevents double-click races and separates entry an
 
 test("a second click on the batch download is ignored while the first runs", async () => {
   let finish!: () => void;
-  downloadWeighmentsBatchReceipt.mockImplementation(
+  downloadBatchReceipt.mockImplementation(
     () =>
       new Promise<void>((resolve) => {
         finish = resolve;
@@ -60,14 +60,14 @@ test("a second click on the batch download is ignored while the first runs", asy
   const { result } = renderHook(() => useWeighmentPdfDownload());
   const weighments = [{ id: 12, vehicle_number: "MH12AB1234" }];
 
-  await act(() => result.current.downloadBatchReceipts([], "automatic"));
-  expect(downloadWeighmentsBatchReceipt).not.toHaveBeenCalled();
+  await act(() => result.current.downloadBatchReceipts("weighment", [], "automatic"));
+  expect(downloadBatchReceipt).not.toHaveBeenCalled();
 
   let clicks!: Promise<unknown>;
   await act(async () => {
     clicks = Promise.all([
-      result.current.downloadBatchReceipts(weighments, "automatic"),
-      result.current.downloadBatchReceipts(weighments, "automatic"),
+      result.current.downloadBatchReceipts("weighment", weighments, "automatic"),
+      result.current.downloadBatchReceipts("weighment", weighments, "automatic"),
     ]);
   });
   expect(result.current.isBatchDownloading).toBe(true);
@@ -77,6 +77,6 @@ test("a second click on the batch download is ignored while the first runs", asy
     finish();
     await clicks;
   });
-  expect(downloadWeighmentsBatchReceipt).toHaveBeenCalledTimes(1);
+  expect(downloadBatchReceipt).toHaveBeenCalledTimes(1);
   expect(result.current.isBatchDownloading).toBe(false);
 });

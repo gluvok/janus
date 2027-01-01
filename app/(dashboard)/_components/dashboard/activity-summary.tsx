@@ -18,7 +18,7 @@ import { useModeStore } from "@/stores/use-mode-store";
 import { useDashboardRangeStore } from "@/stores/use-dashboard-range-store";
 import { ACTIVITY_CHARTS, buildChart } from "./activity-series";
 import { ActivityError } from "./activity-error";
-import { describeRange, type DayRange } from "./day-range";
+import type { DayRange } from "./day-range";
 import { useDashboardStats } from "./use-dashboard-stats";
 
 const FALLBACK_ERROR = "Couldn’t load activity for these dates. Try again or pick other dates.";
@@ -93,40 +93,32 @@ export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
     <div className="flex flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         {heading}
-        <div className="flex w-full items-center justify-between gap-3 sm:ml-auto sm:w-auto">
-          <h2
-            id="activity-heading"
-            className="font-heading text-sm font-semibold tabular-nums text-foreground"
-          >
-            {describeRange(range)}
-          </h2>
-          <div className="flex min-w-0 items-center gap-2">
-            <DatePickerWithRange
-              date={range}
-              onDateChange={(next, nextPreset) =>
-                setDays(
-                  next?.from
-                    ? {
-                        from: formatLocalDay(next.from),
-                        to: next.to ? formatLocalDay(next.to) : null,
-                        preset: nextPreset ?? null,
-                      }
-                    : { from: null, to: null, preset: null },
-                )
-              }
-            />
-            <RefreshButton
-              onClick={reload}
-              loading={isLoading}
-              subject="dashboard"
-              className="h-8 px-2.5"
-              labelClassName="hidden sm:inline"
-            />
-          </div>
+        <div className="flex w-full min-w-0 items-center gap-2 sm:ml-auto sm:w-auto">
+          <DatePickerWithRange
+            date={range}
+            onDateChange={(next, nextPreset) =>
+              setDays(
+                next?.from
+                  ? {
+                      from: formatLocalDay(next.from),
+                      to: next.to ? formatLocalDay(next.to) : null,
+                      preset: nextPreset ?? null,
+                    }
+                  : { from: null, to: null, preset: null },
+              )
+            }
+          />
+          <RefreshButton
+            onClick={reload}
+            loading={isLoading}
+            subject="dashboard"
+            className="h-8 px-2.5"
+            labelClassName="hidden sm:inline"
+          />
         </div>
       </div>
 
-      <section aria-labelledby="activity-heading" className="flex flex-1 flex-col">
+      <section aria-label="Activity" className="flex flex-1 flex-col">
         {error ? (
           <ActivityError message={error} onRetry={reload} isRetrying={isLoading} />
         ) : (

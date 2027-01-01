@@ -5,6 +5,7 @@ import { DataTableLayout } from "@/components/data-table";
 import { PlusSignIcon } from "@hugeicons/core-free-icons";
 import { LazyDialog } from "@/components/app-shell/lazy-dialog";
 import { ToolbarActionButton } from "@/components/data-table/toolbar/toolbar-action-button";
+import { BulkDownloadBar } from "@/components/records/table/bulk-download-bar";
 import { RecordTableDialogs } from "@/components/records/table/record-table-dialogs";
 import { recordRowClassName } from "@/components/records/table/record-row-class-name";
 import { useRecordTable } from "@/components/records/table/use-record-table";
@@ -20,7 +21,6 @@ import {
 } from "@/lib/rbac";
 import { isManualWeighment, type Weighment } from "@/lib/schemas/weighments";
 import { formatEntityOptions } from "@/lib/table/filter-helpers";
-import { BulkDownloadBar } from "./bulk-download-bar";
 import { getWeighmentColumns } from "./columns";
 import { weighmentFilterConfigs } from "./filter-configs";
 
@@ -88,9 +88,10 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
       }
       bulkActions={
         <BulkDownloadBar
+          kind="weighment"
           selectedRows={dataTable.selectedRows}
           onClearSelection={() => dataTable.setRowSelection({})}
-          onDownload={(downloadable) => downloadBatchReceipts(downloadable, mode)}
+          onDownload={(downloadable) => downloadBatchReceipts("weighment", downloadable, mode)}
           isDownloading={isBatchDownloading}
         />
       }

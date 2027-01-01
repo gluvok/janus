@@ -5,32 +5,24 @@ import { DataTableLayout, type DataTableFilterConfig } from "@/components/data-t
 import { SecurityCheckIcon, UserAdd01Icon } from "@hugeicons/core-free-icons";
 import { LazyDialog } from "@/components/app-shell/lazy-dialog";
 import { ToolbarActionButton } from "@/components/data-table/toolbar/toolbar-action-button";
-import { getColumns, type UsersTableMeta } from "./columns";
-import { BulkDeleteBar } from "./bulk-delete-bar";
-import type { BlockedUser } from "./blocked-users-list";
-import type { DeleteTarget } from "./delete-users-dialog";
+import { columns, type UsersTableMeta } from "./columns";
 import { ROLE_OPTIONS } from "@/lib/roles";
 import { type User, type UserRow } from "@/lib/schemas/users";
 import { endpointFetcher } from "@/hooks/data-table/endpoint-fetcher";
 import { useDataTable } from "@/hooks/data-table/use-data-table";
 import { useRetainedDialog } from "@/hooks/use-retained-dialog";
 import { useUserStore } from "@/stores/use-user-store";
-import { getUserDeleteBlockedReason, hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
+import { hasRoleAccess, RBAC_MATRIX } from "@/lib/rbac";
 
 const loadCreateUserDialog = () => import("./create-user-dialog");
 const CreateUserDialog = dynamic(() => loadCreateUserDialog().then((m) => m.CreateUserDialog));
 const EditUserDialog = dynamic(() => import("./edit-user-dialog").then((m) => m.EditUserDialog));
-const DeleteUsersDialog = dynamic(() =>
-  import("./delete-users-dialog").then((m) => m.DeleteUsersDialog),
+const DeleteUserDialog = dynamic(() =>
+  import("./delete-user-dialog").then((m) => m.DeleteUserDialog),
 );
 const AccountDialog = dynamic(() =>
   import("@/components/layout/dialogs/account/account-dialog").then((m) => m.AccountDialog),
 );
-
-const USER_COLUMNS = {
-  manage: getColumns({ canManage: true }),
-  view: getColumns({ canManage: false }),
-};
 
 const FILTER_CONFIGS: DataTableFilterConfig[] = [
   {
@@ -41,28 +33,17 @@ const FILTER_CONFIGS: DataTableFilterConfig[] = [
   },
 ];
 
-function buildDeleteSelection(currentUser: User | null, selectedRows: UserRow[]): DeleteTarget {
-  const users: UserRow[] = [];
-  const blocked: BlockedUser[] = [];
-  for (const user of selectedRows) {
-    const reason = getUserDeleteBlockedReason(currentUser, user);
-    if (reason) blocked.push({ user, reason });
-    else users.push(user);
-  }
-  return { kind: "selection", users, blocked };
-}
-
 export function UsersDataTable() {
   const currentUser = useUserStore((s) => s.user);
   const createDialog = useRetainedDialog<true>();
   const editDialog = useRetainedDialog<User>();
-  const deleteDialog = useRetainedDialog<DeleteTarget>();
+  const deleteDialog = useRetainedDialog<User>();
   const accountDialog = useRetainedDialog<true>();
   const canManage = hasRoleAccess(currentUser?.role, RBAC_MATRIX.users.manage);
 
   const dataTable = useDataTable<UserRow>({
     tableId: "users",
-    columns: canManage ? USER_COLUMNS.manage : USER_COLUMNS.view,
+    columns,
     fetchData: endpointFetcher("/api/users"),
     meta: {
       currentUser,
@@ -71,14 +52,9 @@ export function UsersDataTable() {
         if (user.id === currentUser?.id) accountDialog.show(true);
         else editDialog.show(user);
       },
-      onDeleteUser: (user) => deleteDialog.show({ kind: "single", user }),
+      onDeleteUser: deleteDialog.show,
     } satisfies UsersTableMeta,
   });
-
-  const handleMutationSuccess = () => {
-    dataTable.setRowSelection({});
-    dataTable.refresh();
-  };
 
   return (
     <DataTableLayout
@@ -95,27 +71,16 @@ export function UsersDataTable() {
           />
         ) : undefined
       }
-      bulkActions={
-        canManage ? (
-          <BulkDeleteBar
-            selectedCount={dataTable.selectedRows.length}
-            onClearSelection={() => dataTable.setRowSelection({})}
-            onDelete={() =>
-              deleteDialog.show(buildDeleteSelection(currentUser, dataTable.selectedRows))
-            }
-          />
-        ) : undefined
-      }
     >
       {canManage ? (
         <LazyDialog dialog={createDialog}>
-          {(dialogProps) => <CreateUserDialog {...dialogProps} onSuccess={handleMutationSuccess} />}
+          {(dialogProps) => <CreateUserDialog {...dialogProps} onSuccess={dataTable.refresh} />}
         </LazyDialog>
       ) : null}
 
       <LazyDialog dialog={editDialog}>
         {(dialogProps, user) => (
-          <EditUserDialog {...dialogProps} user={user} onSuccess={handleMutationSuccess} />
+          <EditUserDialog {...dialogProps} user={user} onSuccess={dataTable.refresh} />
         )}
       </LazyDialog>
 
@@ -124,8 +89,8 @@ export function UsersDataTable() {
       </LazyDialog>
 
       <LazyDialog dialog={deleteDialog}>
-        {(dialogProps, target) => (
-          <DeleteUsersDialog {...dialogProps} target={target} onSuccess={handleMutationSuccess} />
+        {(dialogProps, user) => (
+          <DeleteUserDialog {...dialogProps} user={user} onSuccess={dataTable.refresh} />
         )}
       </LazyDialog>
     </DataTableLayout>

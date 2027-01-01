@@ -52,11 +52,12 @@ export function useWeighmentPdfDownload() {
     runDownload(downloadKey("entry", entry.id), (r) => r.downloadEntryReceipt({ entry, mode }));
 
   const downloadBatchReceipts = async (
-    weighments: ReceiptRecordIdentity[],
+    kind: RecordKind,
+    records: ReceiptRecordIdentity[],
     mode: OperationalMode,
   ) => {
-    if (weighments.length === 0) return;
-    await runDownload(BATCH_KEY, (r) => r.downloadWeighmentsBatchReceipt({ weighments, mode }));
+    if (records.length === 0) return;
+    await runDownload(BATCH_KEY, (r) => r.downloadBatchReceipt({ kind, records, mode }));
   };
 
   return {

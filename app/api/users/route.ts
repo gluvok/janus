@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import { executeEntityQuery } from "@/lib/api/query/entity-query";
 import { handleApiRoute, parseJson, requireRoles, ServiceError, type ApiContext } from "@/lib/api";
-import { countOf } from "@/lib/count-of";
 import { tableReadLimiters, userWriteLimiter } from "@/lib/rate-limit";
 import { RBAC_MATRIX } from "@/lib/rbac";
 import {
@@ -14,7 +13,7 @@ import {
 import { ALLOWED_SORT_COLUMNS, USER_ROW_SELECT_PROJECTION } from "@/app/api/users/_lib/projections";
 import { createUserAccount } from "@/app/api/users/_lib/create-user";
 import { updateStaffAccount } from "@/app/api/users/_lib/update-user";
-import { deleteUserAccounts } from "@/app/api/users/_lib/delete-users";
+import { deleteUserAccount } from "@/app/api/users/_lib/delete-user";
 
 export const GET = handleApiRoute(async (request: Request, context: ApiContext) => {
   const isOptions = new URL(request.url).searchParams.get("fields") === "options";
@@ -70,16 +69,16 @@ export const PATCH = handleApiRoute(async (request: Request, context: ApiContext
 export const DELETE = handleApiRoute(async (request: Request, context: ApiContext) => {
   requireRoles(context, RBAC_MATRIX.users.manage);
 
-  const input = await parseJson(request, deleteUserSchema);
+  const { id } = await parseJson(request, deleteUserSchema);
 
-  if (input.ids.includes(context.user.id)) {
+  if (id === context.user.id) {
     throw new ServiceError("You cannot delete your own account.", StatusCodes.BAD_REQUEST);
   }
 
-  const { deletedCount } = await deleteUserAccounts(input.ids, context.factory.id);
+  await deleteUserAccount(id, context.factory.id);
 
   return NextResponse.json({
     success: true,
-    message: `Successfully deleted ${countOf(deletedCount, "account")}.`,
+    message: "Account deleted successfully.",
   });
 }, userWriteLimiter);

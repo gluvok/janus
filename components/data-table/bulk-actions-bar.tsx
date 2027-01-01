@@ -3,7 +3,6 @@
 import * as React from "react";
 import type { Button } from "@/components/ui/button";
 import { FocusKeepingButton } from "@/components/forms/focus-keeping-button";
-import { countOf } from "@/lib/count-of";
 import type { AppIcon } from "@/lib/icons";
 import { BusyIcon } from "./busy-icon";
 import { DataTableClearButton } from "./clear-button";
@@ -11,14 +10,15 @@ import { focusInTable } from "./focus";
 
 interface DataTableBulkActionsBarProps {
   selectedCount: number;
-  entityLabel: string;
+  /** What is selected, e.g. "2 entries". */
+  label: string;
   onClearSelection: () => void;
   children?: React.ReactNode;
 }
 
 export function DataTableBulkActionsBar({
   selectedCount,
-  entityLabel,
+  label,
   onClearSelection,
   children,
 }: DataTableBulkActionsBarProps) {
@@ -31,9 +31,7 @@ export function DataTableBulkActionsBar({
       aria-label="Bulk actions"
       className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/80 bg-muted/40 px-3 py-1.5 text-xs"
     >
-      <span className="font-medium text-muted-foreground tabular-nums">
-        {countOf(selectedCount, entityLabel)} selected
-      </span>
+      <span className="font-medium text-muted-foreground tabular-nums">{label} selected</span>
       <div className="flex items-center gap-1.5">
         <DataTableClearButton
           label="Cancel"

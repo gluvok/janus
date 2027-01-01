@@ -3,7 +3,10 @@ import { useTable, type TableMeta } from "@tanstack/react-table";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { getWeighmentColumns } from "@/app/(dashboard)/weighments/_components/columns";
-import { getColumns, type UsersTableMeta } from "@/app/(dashboard)/users/_components/columns";
+import {
+  columns as userColumns,
+  type UsersTableMeta,
+} from "@/app/(dashboard)/users/_components/columns";
 import { features, type DataTableFeatures } from "@/components/data-table/features";
 import { DataTableGrid } from "@/components/data-table/table-grid";
 import type { RecordTableMeta } from "@/components/records/table/types";
@@ -95,11 +98,10 @@ test("columns that need a table's meta say so when it is missing", () => {
   expect(() => render(<Weighments rows={[weighment]} />)).toThrow(/columns read `meta`/);
 });
 
-const USER_COLUMNS = getColumns({ canManage: true });
 const user: UserRow = { ...sampleUser, role: "admin", is_linked: false };
 
 function Users({ meta }: { meta: UsersTableMeta }) {
-  const table = useTable({ features, data: [user], columns: USER_COLUMNS, meta });
+  const table = useTable({ features, data: [user], columns: userColumns, meta });
   return <DataTableGrid table={table} label="Users" isRefreshing={false} emptyMessage="" />;
 }
 

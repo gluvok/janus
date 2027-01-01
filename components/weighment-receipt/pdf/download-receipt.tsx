@@ -9,7 +9,7 @@ import {
 import { automaticEntrySchema, manualEntrySchema, type Entry } from "@/lib/schemas/entries";
 import { EntryReceiptView } from "../views/entry-receipt-view";
 import { WeighmentReceiptView } from "../views/weighment-receipt-view";
-import { batchReceiptFileName, receiptFileName } from "./file-names";
+import { batchReceiptFileName } from "./file-names";
 import { loadPrintable, type ReceiptRecordIdentity } from "./load-records";
 import { runPdfPrintJob } from "./print-job";
 
@@ -55,9 +55,35 @@ async function renderWeighmentSlips(weighments: ReceiptRecordIdentity[], mode: O
         printedAt={printedAt.toISOString()}
       />
     )),
-    batchReceiptFileName(verified, printedAt),
+    batchReceiptFileName("weighment", verified, printedAt),
   );
 }
+
+/** Saves one PDF with a slip for each entry. */
+async function renderEntrySlips(entries: ReceiptRecordIdentity[], mode: OperationalMode) {
+  const { verified, user, factory, generateReceiptPdf } = await loadPrintable(
+    "entry",
+    mode,
+    entries,
+    parseEntry(mode),
+  );
+  const printedAt = new Date();
+  return generateReceiptPdf(
+    verified.map((entry) => (
+      <EntryReceiptView
+        key={entry.id}
+        entry={entry}
+        mode={mode}
+        factory={factory}
+        printedBy={user}
+        printedAt={printedAt.toISOString()}
+      />
+    )),
+    batchReceiptFileName("entry", verified, printedAt),
+  );
+}
+
+const SLIP_RENDERERS = { weighment: renderWeighmentSlips, entry: renderEntrySlips };
 
 export function downloadWeighmentReceipt({
   weighment,
@@ -81,43 +107,26 @@ export function downloadEntryReceipt({
 }): Promise<void> {
   return runPdfPrintJob({
     ...singleSlipMessages("entry", entry),
-    render: async () => {
-      const { verified, user, factory, generateReceiptPdf } = await loadPrintable(
-        "entry",
-        mode,
-        [entry],
-        parseEntry(mode),
-      );
-      const printedAt = new Date();
-      return generateReceiptPdf(
-        [
-          <EntryReceiptView
-            key={verified[0].id}
-            entry={verified[0]}
-            mode={mode}
-            factory={factory}
-            printedBy={user}
-            printedAt={printedAt.toISOString()}
-          />,
-        ],
-        receiptFileName("entry", verified[0], printedAt),
-      );
-    },
+    render: () => renderEntrySlips([entry], mode),
   });
 }
 
-export function downloadWeighmentsBatchReceipt({
-  weighments,
+/** Saves the slips of several records of one kind as one PDF. */
+export function downloadBatchReceipt({
+  kind,
+  records,
   mode,
 }: {
-  weighments: ReceiptRecordIdentity[];
+  kind: RecordKind;
+  records: ReceiptRecordIdentity[];
   mode: OperationalMode;
 }): Promise<void> {
-  const slips = countOf(weighments.length, "weighment slip");
+  const noun = RECORD_KIND_META[kind].label.toLowerCase();
+  const slips = countOf(records.length, `${noun} slip`);
   return runPdfPrintJob({
     preparingDescription: `Preparing ${slips}…`,
     readyDescription: `${slips} saved to your downloads.`,
-    errorFallback: "Failed to prepare the weighment slips.",
-    render: () => renderWeighmentSlips(weighments, mode),
+    errorFallback: `Failed to prepare the ${noun} slips.`,
+    render: () => SLIP_RENDERERS[kind](records, mode),
   });
 }

@@ -11,7 +11,7 @@ import { SettingsForm } from "./settings-form";
  * while capping on short viewports so the dialog scrolls internally without clipping focus rings.
  */
 const BODY_CLASS =
-  "-m-1 flex h-[941px] max-h-[calc(100dvh-10rem)] flex-col overflow-y-auto overscroll-contain p-1 sm:h-[645px]";
+  "-m-1 flex h-[748px] max-h-[calc(100dvh-7.5rem)] flex-col overflow-y-auto overscroll-contain p-1 sm:h-[548px]";
 
 interface SettingsDialogProps {
   open: boolean;

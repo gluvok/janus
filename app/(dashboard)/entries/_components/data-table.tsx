@@ -5,6 +5,7 @@ import { DataTableLayout } from "@/components/data-table";
 import { PlusSignIcon } from "@hugeicons/core-free-icons";
 import { LazyDialog } from "@/components/app-shell/lazy-dialog";
 import { ToolbarActionButton } from "@/components/data-table/toolbar/toolbar-action-button";
+import { BulkDownloadBar } from "@/components/records/table/bulk-download-bar";
 import { RecordTableDialogs } from "@/components/records/table/record-table-dialogs";
 import { recordRowClassName } from "@/components/records/table/record-row-class-name";
 import { useRecordTable } from "@/components/records/table/use-record-table";
@@ -44,7 +45,13 @@ export function EntriesDataTable({ mode }: { mode: OperationalMode }) {
   const filterOptions = useFilterOptions({ includeUsers: mode === "manual" });
   const centerOptions = formatEntityOptions(filterOptions.centers);
 
-  const { downloadEntryReceipt, downloadReceipt, isDownloading } = useWeighmentPdfDownload();
+  const {
+    downloadEntryReceipt,
+    downloadReceipt,
+    isDownloading,
+    downloadBatchReceipts,
+    isBatchDownloading,
+  } = useWeighmentPdfDownload();
 
   const { canAddManual, canEditPlate, addManual, dialogs, meta } = useRecordTable<Entry>({
     kind: "entry",
@@ -87,6 +94,15 @@ export function EntriesDataTable({ mode }: { mode: OperationalMode }) {
             onClick={() => addManual.show(true)}
           />
         ) : undefined
+      }
+      bulkActions={
+        <BulkDownloadBar
+          kind="entry"
+          selectedRows={dataTable.selectedRows}
+          onClearSelection={() => dataTable.setRowSelection({})}
+          onDownload={(downloadable) => downloadBatchReceipts("entry", downloadable, mode)}
+          isDownloading={isBatchDownloading}
+        />
       }
     >
       {canAddManual ? (

@@ -143,7 +143,7 @@ function FilteredTable({ fetchData = FETCH_ROWS }: { fetchData?: TableFetcher<Ro
       bulkActions={
         <DataTableBulkActionsBar
           selectedCount={selected}
-          entityLabel="center"
+          label="1 center"
           onClearSelection={() => setSelected(0)}
         />
       }

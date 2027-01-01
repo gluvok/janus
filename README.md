@@ -83,7 +83,7 @@ Search queries across data tables dynamically evaluate type-aware multi-column m
 | `GET`    | `/api/users`                     | List staff users (Admin, Manager, Operator) for current factory.                                           |
 | `POST`   | `/api/users`                     | Create staff user accounts linked to current factory.                                                      |
 | `PATCH`  | `/api/users`                     | Update staff user accounts.                                                                                |
-| `DELETE` | `/api/users`                     | Hard-delete users (protected by `ON DELETE RESTRICT` against linked weighments/entries).                   |
+| `DELETE` | `/api/users`                     | Hard-delete a user (protected by `ON DELETE RESTRICT` against linked weighments/entries).                  |
 | `POST`   | `/api/support`                   | Send a support request.                                                                                    |
 | `GET`    | `/api/health`                    | Unauthenticated health check (`Cache-Control: no-store`).                                                  |
 | `POST`   | `/api/admin/verify`              | Check the onboarding panel password.                                                                       |

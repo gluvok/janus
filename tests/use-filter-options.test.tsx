@@ -81,8 +81,13 @@ test("saved records patch the cached list in name order without fetching again",
     ]),
   );
 
-  act(() => result.current.users.remove([7, 8]));
-  await waitFor(() => expect(result.current.options.users).toEqual([{ id: 9, name: "Bilal" }]));
+  act(() => result.current.users.remove(7));
+  await waitFor(() =>
+    expect(result.current.options.users).toEqual([
+      { id: 9, name: "Bilal" },
+      { id: 8, name: "Zoya" },
+    ]),
+  );
 
   act(() => result.current.centers.upsert({ id: 1, name: "South gate" }));
   await waitFor(() =>
