@@ -2,8 +2,7 @@ import { http, UserFacingError } from "@/lib/http";
 import type { OperationalMode } from "@/lib/rbac";
 import { RECORD_KIND_META, recordLabel, type RecordKind } from "@/lib/record-kind";
 import { isRetiredRecordType } from "@/lib/schemas/weighments";
-import { useFactoryStore } from "@/stores/use-factory-store";
-import { useUserStore } from "@/stores/use-user-store";
+import { fetchSession } from "@/stores/session";
 
 export interface ReceiptRecordIdentity {
   id: number;
@@ -34,8 +33,8 @@ async function fetchRecordsById(endpoint: string, ids: number[]): Promise<Map<nu
 
 /**
  * Everything a slip is drawn from: the records as the server has them now, the signed-in user and
- * factory as this tab has them, and the PDF code. The PDF chunk is the heaviest part, so it
- * downloads alongside the records instead of after them.
+ * factory, and the PDF code. The PDF chunk is the heaviest part, so it downloads alongside the
+ * fetches instead of after them.
  */
 export async function loadPrintable<T extends { type: string }>(
   kind: RecordKind,
@@ -43,16 +42,12 @@ export async function loadPrintable<T extends { type: string }>(
   records: ReceiptRecordIdentity[],
   parseRecord: (raw: unknown) => T,
 ) {
-  // Read before waiting: signing out meanwhile clears both.
-  const { user } = useUserStore.getState();
-  const { factory } = useFactoryStore.getState();
-  if (!user || !factory) throw new UserFacingError("Sign in again to download slips.");
-
-  const [byId, { generateReceiptPdf }] = await Promise.all([
+  const [byId, session, { generateReceiptPdf }] = await Promise.all([
     fetchRecordsById(
       `/api/${RECORD_KIND_META[kind].path}/${mode}`,
       records.map((r) => r.id),
     ),
+    fetchSession(),
     import("./generate-pdf"),
   ]);
   const verified = records.map((record) => {
@@ -62,5 +57,5 @@ export async function loadPrintable<T extends { type: string }>(
     }
     return parsePrintableRecord(rawRecord, parseRecord, kind, record.id);
   });
-  return { verified, user, factory, generateReceiptPdf };
+  return { verified, ...session, generateReceiptPdf };
 }

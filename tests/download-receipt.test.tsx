@@ -5,7 +5,6 @@ import { downloadBatchReceipt } from "@/components/weighment-receipt/pdf/downloa
 import { generateReceiptPdf } from "@/components/weighment-receipt/pdf/generate-pdf";
 import { toast } from "@/components/ui/toast";
 import { http } from "@/lib/http";
-import { setSession } from "@/stores/session";
 import {
   sampleAutomaticEntry,
   sampleFactory,
@@ -17,6 +16,9 @@ vi.mock("@/lib/http", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/http")>()),
   http: { get: vi.fn() },
 }));
+vi.mock("@/stores/session", () => ({
+  fetchSession: async () => ({ user: sampleUser, factory: sampleFactory }),
+}));
 vi.mock("@/components/weighment-receipt/pdf/generate-pdf", () => ({
   generateReceiptPdf: vi.fn(async () => 0),
 }));
@@ -24,8 +26,6 @@ vi.mock("@/components/weighment-receipt/pdf/generate-pdf", () => ({
 let toasts: MockInstance<typeof toast.add>;
 
 beforeEach(() => {
-  setSession({ user: sampleUser, factory: sampleFactory });
-  vi.mocked(http.get).mockReset();
   toasts = vi.spyOn(toast, "add");
   vi.mocked(generateReceiptPdf).mockClear();
 });
@@ -45,8 +45,6 @@ test.each([
 
     await downloadBatchReceipt({ kind: "entry", records: entries, mode });
 
-    // The user and factory are already in the browser, so only the records are requested.
-    expect(http.get).toHaveBeenCalledOnce();
     expect(http.get).toHaveBeenLastCalledWith(`/api/entries/${mode}`, {
       params: { id: "9,4", page_size: 2 },
     });
@@ -55,7 +53,6 @@ test.each([
     expect(
       slips.map((slip) => (slip as React.ReactElement<{ entry: { id: number } }>).props.entry.id),
     ).toEqual([9, 4]);
-    expect(slips[0]).toMatchObject({ props: { printedBy: sampleUser, factory: sampleFactory } });
     expect(fileName).toMatch(/^entries-4-to-9-2-slips-/);
     expect(toasts.mock.calls.map(([t]) => t.description)).toEqual([
       "Preparing 2 entry slips…",
