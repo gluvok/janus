@@ -26,7 +26,7 @@ function imageFormat(
   return { ext: "jpg", contentType: "image/jpeg" };
 }
 
-export function buildStoragePath(target: PhotoTarget, ext: "png" | "jpg" = "jpg"): string {
+function buildStoragePath(target: PhotoTarget, ext: "png" | "jpg"): string {
   return `${target.factoryId}/entry_${target.entryIndex}_${target.direction}_${target.photoIndex}.${ext}`;
 }
 
@@ -80,10 +80,10 @@ function getBaseImageBuffer(photoIndex: number) {
   return fetchPromise;
 }
 
-/** Maps each target's storage path to the URL its entry should store. */
-export async function uploadPhotos(targets: PhotoTarget[]): Promise<Map<string, string>> {
-  const urlMap = new Map<string, string>();
-  if (targets.length === 0) return urlMap;
+/** Returns the URL each target's entry should store, in the order of the targets. */
+export async function uploadPhotos(targets: PhotoTarget[]): Promise<string[]> {
+  const urls: string[] = [];
+  if (targets.length === 0) return urls;
 
   console.log(
     `\n📸 Processing ${targets.length} open-license transport photos for Cloudflare R2 ('${R2_BUCKET}' bucket)...`,
@@ -96,29 +96,27 @@ export async function uploadPhotos(targets: PhotoTarget[]): Promise<Map<string, 
   for (let i = 0; i < targets.length; i += CHUNK_SIZE) {
     const chunk = targets.slice(i, i + CHUNK_SIZE);
 
-    await Promise.all(
-      chunk.map(async (target, idx) => {
-        const photoIndex = (i + idx) % COMMONS_PHOTO_URLS.length;
-        const storagePath = buildStoragePath(target);
-        // The query string keeps each entry's fallback URL distinct.
-        const fallbackUrl = `${COMMONS_PHOTO_URLS[photoIndex]}?transit=${target.factoryId}_${target.entryIndex}_${target.direction}_${target.photoIndex}`;
+    urls.push(
+      ...(await Promise.all(
+        chunk.map(async (target, idx) => {
+          const photoIndex = (i + idx) % COMMONS_PHOTO_URLS.length;
+          // The query string keeps each entry's fallback URL distinct.
+          const fallbackUrl = `${COMMONS_PHOTO_URLS[photoIndex]}?transit=${target.factoryId}_${target.entryIndex}_${target.direction}_${target.photoIndex}`;
 
-        const image = storageError ? null : await getBaseImageBuffer(photoIndex);
-        if (!image) {
-          urlMap.set(storagePath, fallbackUrl);
-          return;
-        }
+          const image = storageError ? null : await getBaseImageBuffer(photoIndex);
+          if (!image) return fallbackUrl;
 
-        try {
-          const uploadPath = buildStoragePath(target, image.ext);
-          const publicUrl = await uploadR2Object(uploadPath, image.buffer, image.contentType);
-          uploadSuccessCount++;
-          urlMap.set(storagePath, publicUrl);
-        } catch (err) {
-          storageError = err instanceof Error ? err.message : String(err);
-          urlMap.set(storagePath, fallbackUrl);
-        }
-      }),
+          try {
+            const uploadPath = buildStoragePath(target, image.ext);
+            const publicUrl = await uploadR2Object(uploadPath, image.buffer, image.contentType);
+            uploadSuccessCount++;
+            return publicUrl;
+          } catch (err) {
+            storageError = err instanceof Error ? err.message : String(err);
+            return fallbackUrl;
+          }
+        }),
+      )),
     );
   }
 
@@ -131,5 +129,5 @@ export async function uploadPhotos(targets: PhotoTarget[]): Promise<Map<string, 
     );
   }
 
-  return urlMap;
+  return urls;
 }

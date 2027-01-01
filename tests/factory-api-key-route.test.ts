@@ -4,7 +4,7 @@ import { sha256Hex } from "../lib/auth/hash.ts";
 import { supabase } from "../lib/supabase.ts";
 import type { UserRole } from "../lib/schemas/users.ts";
 import { sameOriginRequest } from "./helpers/requests.ts";
-import { sampleFactory } from "./validation/fixtures.ts";
+import { sampleFactory, sampleUser } from "./validation/fixtures.ts";
 
 vi.mock("@/lib/supabase", () => ({ supabase: { from: vi.fn() } }));
 vi.mock("@/lib/auth", async (importOriginal) => ({
@@ -14,14 +14,12 @@ vi.mock("@/lib/auth", async (importOriginal) => ({
 
 const { POST } = await import("../app/api/factories/api-key/route.ts");
 
-const factory = { ...sampleFactory, updated_at: "2026-12-18T00:00:00Z" };
-
 let userId = 0;
 function signInAs(role: UserRole) {
   // A user of its own per test, so the regenerate limiter never trips across tests.
   vi.mocked(getAuthSession).mockResolvedValue({
-    user: { id: ++userId, role } as never,
-    factory,
+    user: { ...sampleUser, id: ++userId, role },
+    factory: sampleFactory,
   });
 }
 
@@ -32,7 +30,7 @@ let eq: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   vi.mocked(supabase.from).mockReset();
   eq = vi.fn(() => ({
-    select: () => ({ single: async () => ({ data: factory, error: null }) }),
+    select: () => ({ single: async () => ({ data: sampleFactory, error: null }) }),
   }));
   update = vi.fn(() => ({ eq }));
   vi.mocked(supabase.from).mockReturnValue({ update } as never);
@@ -47,10 +45,10 @@ test("an admin gets a new key once; only its digest is stored, on their own fact
   expect(res.status).toBe(200);
   expect(res.headers.get("Cache-Control")).toBe("private, no-store");
   expect(body.data.api_key).toMatch(/^[a-f0-9]{64}$/);
-  expect(body.data.factory).toEqual(factory);
+  expect(body.data.factory).toEqual(sampleFactory);
   expect(supabase.from).toHaveBeenCalledWith("factories");
   expect(update).toHaveBeenCalledWith({ api_key_hash: sha256Hex(body.data.api_key) });
-  expect(eq).toHaveBeenCalledWith("id", factory.id);
+  expect(eq).toHaveBeenCalledWith("id", sampleFactory.id);
 });
 
 test("every regeneration makes a different key", async () => {

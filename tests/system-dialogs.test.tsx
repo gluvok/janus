@@ -25,11 +25,6 @@ const LOADING = { timeout: 15_000 };
 let finishSave: () => void;
 
 beforeEach(() => {
-  window.matchMedia = vi.fn(() => ({
-    matches: false,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  })) as unknown as typeof window.matchMedia;
   useShellDialogStore.setState({
     systemDialog: null,
     openedSystemDialogs: {},
@@ -131,30 +126,82 @@ test("the API key can't be regenerated while the settings save would close its d
   expect(regenerate).toHaveProperty("disabled", false);
 });
 
-test("an admin can change how long a reading waits for its pair", async () => {
-  renderWithClient(<SettingsDialog open onOpenChange={() => {}} />);
-  const wait = await screen.findByLabelText(/^Pairing Wait/);
-  expect(wait).toHaveProperty("value", "24");
-
-  fireEvent.change(wait, { target: { value: "48" } });
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save Changes" })));
-
-  await waitFor(() =>
+const HOURS = "Custom pairing wait in hours";
+const saveSettings = () =>
+  act(async () => fireEvent.click(screen.getByRole("button", { name: "Save Changes" })));
+const expectSavedWait = (pairing_wait_hours: number | null) =>
+  waitFor(() =>
     expect(http.patch).toHaveBeenCalledWith(
       "/api/factories",
-      expect.objectContaining({ pairing_wait_hours: 48 }),
+      expect.objectContaining({ pairing_wait_hours }),
     ),
   );
+
+test.each([
+  ["No Limit (Default)", null],
+  ["2 Days", 48],
+])("an admin can set the pairing wait to %s", async (option, hours) => {
+  renderWithClient(<SettingsDialog open onOpenChange={() => {}} />);
+  // The sample factory waits 24 hours.
+  expect((await screen.findByRole("radio", { name: "1 Day" })).ariaChecked).toBe("true");
+
+  fireEvent.click(screen.getByRole("radio", { name: option }));
+  await saveSettings();
+
+  await expectSavedWait(hours);
+});
+
+// The dialog may have been open for a while: the other settings could undo another admin's change.
+test.each([
+  [
+    "the email",
+    () =>
+      fireEvent.change(screen.getByLabelText(/^Notifications Email/), {
+        target: { value: "new@example.com" },
+      }),
+    { email: "new@example.com" },
+  ],
+  [
+    "the pairing wait",
+    () => fireEvent.click(screen.getByRole("radio", { name: "No Limit (Default)" })),
+    { pairing_wait_hours: null },
+  ],
+])("changing only %s saves only that", async (_setting, change, sent) => {
+  renderWithClient(<SettingsDialog open onOpenChange={() => {}} />);
+  await screen.findByLabelText(/^Factory Name/);
+
+  change();
+  await saveSettings();
+
+  await waitFor(() => expect(http.patch).toHaveBeenCalledTimes(1));
+  // As it goes over the wire, where undefined fields are left out.
+  const [, body] = vi.mocked(http.patch).mock.calls[0];
+  expect(JSON.parse(JSON.stringify(body))).toEqual(sent);
+});
+
+test("an admin can set the pairing wait to a number of hours", async () => {
+  renderWithClient(<SettingsDialog open onOpenChange={() => {}} />);
+  const hours = await screen.findByLabelText(HOURS);
+  expect(hours).toHaveProperty("value", "");
+
+  // Going into the field is enough to choose it.
+  fireEvent.focus(hours);
+  expect(screen.getByRole("radio", { name: "Custom" }).ariaChecked).toBe("true");
+  fireEvent.change(hours, { target: { value: "36" } });
+  await saveSettings();
+
+  await expectSavedWait(36);
 });
 
 test("a settings error takes the place of its field's hint, so the dialog doesn't move", async () => {
   renderWithClient(<SettingsDialog open onOpenChange={() => {}} />);
   const hint = "Older unpaired readings start a new visit.";
-  const wait = await screen.findByLabelText(/^Pairing Wait/);
+  const hours = await screen.findByLabelText(HOURS);
   expect(screen.queryByText(hint)).not.toBeNull();
 
-  fireEvent.change(wait, { target: { value: "500" } });
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save Changes" })));
+  fireEvent.focus(hours);
+  fireEvent.change(hours, { target: { value: "500" } });
+  await saveSettings();
 
   await screen.findByText("Enter whole hours, from 1 to 168.");
   expect(screen.queryByText(hint)).toBeNull();
@@ -165,7 +212,7 @@ test("a settings error takes the place of its field's hint, so the dialog doesn'
 test("the name and email errors in Settings fit the one line their hints had", async () => {
   renderWithClient(<SettingsDialog open onOpenChange={() => {}} />);
   fireEvent.change(await screen.findByLabelText(/^Factory Name/), { target: { value: "" } });
-  fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "alerts@" } });
+  fireEvent.change(screen.getByLabelText(/^Notifications Email/), { target: { value: "alerts@" } });
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save Changes" })));
 
   const errors = await screen.findAllByRole("alert");
@@ -240,9 +287,27 @@ test("saving your own account refreshes the users table, wherever the dialog was
   await waitFor(() => expect(client.getQueryState(usersKey)?.isInvalidated).toBe(true));
 });
 
+test("a space after the username doesn't hold up saving your own account", async () => {
+  renderWithClient(<AccountDialog open onOpenChange={() => {}} />);
+  fireEvent.change(await screen.findByLabelText(/^Full Name/), { target: { value: "Jane Smith" } });
+  fireEvent.change(screen.getByLabelText(/^Username/), {
+    target: { value: `${sampleUser.username} ` },
+  });
+  expect(screen.queryByLabelText(/^Current Password/)).toBeNull();
+
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save Changes" })));
+
+  await waitFor(() =>
+    expect(http.patch).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ username: sampleUser.username }),
+    ),
+  );
+});
+
 test("a factory without an email can save other settings, and an email can be removed", async () => {
   renderWithClient(<SettingsDialog open onOpenChange={() => {}} />);
-  const email = await screen.findByLabelText(/^Email/);
+  const email = await screen.findByLabelText(/^Notifications Email/);
   expect(email.getAttribute("aria-required")).toBeNull();
   expect(screen.queryByText("Leave blank to turn off slip emails.")).not.toBeNull();
 

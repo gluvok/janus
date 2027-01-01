@@ -74,7 +74,7 @@ export function EntryPairing({ entry }: { entry: Entry }) {
           ? "This entry is void and can’t be paired."
           : entry.vehicle_number === NO_PLATE_DETECTED
             ? "Not paired yet. Assign a valid vehicle plate to allow weighment pairing."
-            : "Not paired. An entry pairs only with the vehicle’s reading just before or after it, within the factory’s pairing wait."}
+            : "Not paired. An entry pairs only with the vehicle’s reading just before or after it, if the two weights differ, and within the factory’s pairing wait if it has one."}
       </PairingNote>
     );
   }

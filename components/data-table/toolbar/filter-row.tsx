@@ -3,8 +3,7 @@
 import { useEffect } from "react";
 import dynamic from "next/dynamic";
 import { catchError } from "next/error";
-import type { RowData } from "@tanstack/react-table";
-import type { UseDataTableReturn } from "@/hooks/data-table/use-data-table";
+import type { TableRow, UseDataTableReturn } from "@/hooks/data-table/use-data-table";
 import { ALL_FILTER, prunedFilterValue } from "@/lib/table/filter-helpers";
 import { cn } from "@/lib/utils";
 import { DatePickerWithRange } from "../date-range-picker/date-range-picker";
@@ -24,7 +23,7 @@ const DataTableCriteriaBar = dynamic(
 const CriteriaBarBoundary = catchError(() => null);
 
 /** Date range, faceted filters, Clear filters and, with several sorts, the sort chips. */
-export function DataTableFilterRow<TData extends RowData>({
+export function DataTableFilterRow<TData extends TableRow>({
   instance,
   filterConfigs,
   filtersLoading,
@@ -40,15 +39,13 @@ export function DataTableFilterRow<TData extends RowData>({
     table,
     dateRange,
     setDateRange,
-    tableState,
+    filters,
     setFilter,
     hasActiveFilters,
     resetAllFilters,
-    hasMultipleSorts,
     sorting,
     setSorting,
   } = instance;
-  const filters = tableState.filters;
 
   // A saved choice can name a user or center that has since been removed. Drop the ids the lists
   // no longer hold, again whenever a re-fetch changes them, so the filter and its rows agree. A
@@ -65,7 +62,7 @@ export function DataTableFilterRow<TData extends RowData>({
   return (
     <div className={className}>
       {/* Until the filters' options are known, the row keeps its real size but
-      stays hidden, so a saved choice never flashes as "All ..." and nothing below shifts.
+      stays hidden, so a saved choice never flashes as its ids and nothing below shifts.
       The table's own spinner is the only one on screen meanwhile. */}
       <div
         data-table-filters=""
@@ -96,7 +93,7 @@ export function DataTableFilterRow<TData extends RowData>({
           />
         ) : null}
 
-        {hasMultipleSorts ? (
+        {sorting.length > 1 ? (
           <CriteriaBarBoundary>
             <DataTableCriteriaBar
               sorting={sorting}

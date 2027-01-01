@@ -1,7 +1,8 @@
 "use client";
 
-import * as React from "react";
+import type * as React from "react";
 import { Button } from "@/components/ui/button";
+import { useRetainedDialog } from "@/hooks/use-retained-dialog";
 import { cn } from "@/lib/utils";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ViewIcon } from "@hugeicons/core-free-icons";
@@ -14,16 +15,14 @@ function DetailsTrigger({
   trigger,
   ...props
 }: RowDetailsButtonProps & { trigger: (open: () => void) => React.ReactNode }) {
-  const [open, setOpen] = React.useState(false);
   // A table has several of these on every row, so each dialog mounts on its first opening.
-  const [hasOpened, setHasOpened] = React.useState(false);
+  const dialog = useRetainedDialog<true>();
   return (
     <>
-      {trigger(() => {
-        setHasOpened(true);
-        setOpen(true);
-      })}
-      {hasOpened && <RowDetailsDialog open={open} onOpenChange={setOpen} {...props} />}
+      {trigger(() => dialog.show(true))}
+      {dialog.value && (
+        <RowDetailsDialog open={dialog.open} onOpenChange={dialog.setOpen} {...props} />
+      )}
     </>
   );
 }

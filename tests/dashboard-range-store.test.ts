@@ -42,6 +42,9 @@ test("a range that ends before it starts, or a bad saved one, goes back to today
     ),
   ).toEqual({ from: null, to: null, preset: null, pickedOn: null });
   expect(
+    restoreDashboardDays({ from: "2026-13-40", pickedOn: "2026-12-28" }, "2026-12-28"),
+  ).toEqual({ from: null, to: null, preset: null, pickedOn: null });
+  expect(
     restoreDashboardDays(
       { from: "2026-12-20", to: "2026-12-28", pickedOn: "2026-12-28" },
       "2026-12-28",

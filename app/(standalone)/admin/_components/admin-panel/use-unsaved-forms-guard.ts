@@ -18,8 +18,7 @@ export function useUnsavedFormsGuard({
     const forms = unsavedForms.current;
     if (isUnsaved) forms.add(formId);
     else forms.delete(formId);
-    const next = forms.size > 0;
-    setHasUnsavedForms((prev) => (prev === next ? prev : next));
+    setHasUnsavedForms(forms.size > 0);
   }, []);
 
   const mustStay = hasUnsavedKeys || isCreating || hasUnsavedForms;

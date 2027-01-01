@@ -31,3 +31,5 @@ export function toDrawnSeries(series: Series[], total: number) {
     };
   });
 }
+
+export type DrawnSeries = ReturnType<typeof toDrawnSeries>[number];

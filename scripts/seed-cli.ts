@@ -71,7 +71,9 @@ export function parseCliArgs(argv: string[]): CliOptions {
         raw[key] = next;
         i++;
       } else {
-        raw[key] = true;
+        throw new Error(
+          `Missing value for "${arg}". Write it after the flag, e.g. --factory "Apex Agro".`,
+        );
       }
     } else {
       throw new Error(

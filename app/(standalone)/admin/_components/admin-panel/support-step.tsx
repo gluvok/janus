@@ -2,6 +2,8 @@
 
 import type { ReactNode } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { RetryError } from "@/components/data-table/retry-error";
 import { DecorativeSpinner } from "@/components/decorative-spinner";
 import { FocusKeepingButton } from "@/components/forms/focus-keeping-button";
@@ -106,11 +108,6 @@ export function SupportStep({ password }: { password: string }) {
       {/* One button throughout, so it keeps the focus when older messages fail or run out. */}
       {messages.hasNextPage || isPaged ? (
         <div className="flex flex-col items-center gap-2 border-t border-border/80 p-3">
-          {messages.isFetchNextPageError ? (
-            <p role="alert" className="text-center text-xs text-destructive">
-              {getErrorMessage(messages.error, LOAD_ERROR)}
-            </p>
-          ) : null}
           <FocusKeepingButton
             type="button"
             variant="outline"
@@ -121,9 +118,21 @@ export function SupportStep({ password }: { password: string }) {
           >
             {messages.isFetchingNextPage ? (
               <DecorativeSpinner className="size-3.5" data-icon="inline-start" />
-            ) : null}
+            ) : (
+              <HugeiconsIcon
+                icon={ArrowDown01Icon}
+                className="size-3.5"
+                data-icon="inline-start"
+                aria-hidden="true"
+              />
+            )}
             {olderLabel}
           </FocusKeepingButton>
+          {messages.isFetchNextPageError ? (
+            <p role="alert" className="text-center text-xs text-destructive">
+              {getErrorMessage(messages.error, LOAD_ERROR)}
+            </p>
+          ) : null}
         </div>
       ) : null}
       <p role="status" className="sr-only">

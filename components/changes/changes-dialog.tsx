@@ -7,22 +7,17 @@ import { recordLabel, type RecordKind } from "@/lib/record-kind";
 import { TransactionHistoryIcon } from "@hugeicons/core-free-icons";
 import { ChangeList } from "./change-list";
 
-/** The record whose changes are shown; they arrive with its table row, newest first. */
-export interface ChangesRecord {
-  kind: RecordKind;
-  id: number;
-  changes: RecordChange[];
-}
-
 interface ChangesDialogProps {
   open: boolean;
-  record: ChangesRecord;
+  kind: RecordKind;
+  /** Its changes arrive with its table row, newest first. */
+  record: { id: number; changes: RecordChange[] };
   onOpenChange: (open: boolean) => void;
 }
 
 /** Lists every void, plate correction, and split recorded for one entry or weighment. */
-export function ChangesDialog({ open, record, onOpenChange }: ChangesDialogProps) {
-  const label = recordLabel(record.kind, record.id);
+export function ChangesDialog({ open, kind, record, onOpenChange }: ChangesDialogProps) {
+  const label = recordLabel(kind, record.id);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

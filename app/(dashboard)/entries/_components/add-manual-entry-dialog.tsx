@@ -31,7 +31,7 @@ export function AddManualEntryDialog({ open, onOpenChange, ...formProps }: AddMa
       onOpenChange={onOpenChange}
       title="Add Manual Entry"
       icon={appIcons.entries}
-      description="Record a single scale reading. If this vehicle has an open “in” entry, this reading completes the weighment automatically."
+      description="Record a single scale reading. If this vehicle has an open “in” entry, within the factory’s pairing wait if it has one, this reading completes the weighment automatically."
     >
       <AddManualEntryForm onClose={() => onOpenChange(false)} {...formProps} />
     </FormDialogShell>
@@ -132,7 +132,6 @@ function AddManualEntryForm({
         control={control}
         onCancel={onClose}
         submitLabel="Add Entry"
-        busyLabel="Adding Entry…"
         requireDirty={false}
         submitDisabled={isCompressing}
       />

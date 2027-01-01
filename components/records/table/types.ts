@@ -16,7 +16,8 @@ export interface RecordTableMeta<TRecord> {
   isDownloadingPdf: (id: number) => boolean;
   /** Unset when the role may never correct plates in this mode. `open` says why when not allowed. */
   correctPlate?: { isAllowed: (record: TRecord) => boolean; open: (record: TRecord) => void };
-  canVoid: boolean;
+  /** Whether the record can be voided; `onVoid` says why when it can’t. */
+  canVoid: (record: TRecord) => boolean;
   onVoid: (record: TRecord) => void;
   onViewChanges: (record: TRecord) => void;
 }

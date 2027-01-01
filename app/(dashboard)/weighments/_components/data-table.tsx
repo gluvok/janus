@@ -21,7 +21,7 @@ import {
 import { isManualWeighment, type Weighment } from "@/lib/schemas/weighments";
 import { formatEntityOptions } from "@/lib/table/filter-helpers";
 import { BulkDownloadBar } from "./bulk-download-bar";
-import { getWeighmentColumns, type WeighmentsTableMeta } from "./columns";
+import { getWeighmentColumns } from "./columns";
 import { weighmentFilterConfigs } from "./filter-configs";
 
 const loadAddManualWeighmentDialog = () => import("./add-manual-weighment-dialog");
@@ -43,7 +43,7 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
   const { downloadReceipt, isDownloading, downloadBatchReceipts, isBatchDownloading } =
     useWeighmentPdfDownload();
 
-  const { role, canAddManual, canEditPlate, addManual, dialogs, meta } = useRecordTable<Weighment>({
+  const { canAddManual, canEditPlate, addManual, dialogs, meta } = useRecordTable<Weighment>({
     kind: "weighment",
     mode,
     getVoidBlock: (weighment, canVoid) => {
@@ -59,7 +59,7 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
     tableId: `${mode}_weighments`,
     columns: WEIGHMENT_COLUMNS[mode],
     fetchData: endpointFetcher(`/api/weighments/${mode}`),
-    meta: meta satisfies WeighmentsTableMeta,
+    meta,
   });
 
   const filterConfigs = weighmentFilterConfigs(
@@ -115,7 +115,7 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
         onChanged={dataTable.refresh}
       />
 
-      {canEditPlate && role ? (
+      {canEditPlate ? (
         <LazyDialog dialog={dialogs.correctPlate}>
           {(dialogProps, { record, policy }) =>
             isManualWeighment(record) ? null : (
@@ -123,7 +123,6 @@ export function WeighmentsDataTable({ mode }: { mode: OperationalMode }) {
                 {...dialogProps}
                 weighment={record}
                 policy={policy}
-                userRole={role}
                 onSuccess={dataTable.refresh}
               />
             )

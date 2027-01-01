@@ -38,3 +38,23 @@ test("SingleSelectCombobox shows single ellipsis while loading centers", () => {
   expect(input.placeholder).toContain("Loading centers…");
   expect(input.placeholder).not.toContain("….");
 });
+
+test("the arrow button is named, and opens the list", async () => {
+  render(
+    <SingleSelectCombobox
+      id="center"
+      value={0}
+      onChange={() => {}}
+      items={[{ id: 3, name: "North gate" }]}
+      noun={{ one: "center", many: "centers" }}
+      status="ready"
+      onRetry={() => {}}
+    />,
+  );
+  const arrow = screen.getByRole("button", { name: "Show centers" });
+
+  fireEvent.click(arrow);
+
+  expect(await screen.findByRole("option", { name: /North gate/ })).toBeTruthy();
+  expect(arrow.getAttribute("aria-expanded")).toBe("true");
+});

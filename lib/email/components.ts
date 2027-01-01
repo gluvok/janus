@@ -8,51 +8,37 @@ import {
   GOOGLE_FONTS_URL,
   MAX_EMAIL_PHOTOS,
   PHOTO_COLUMNS,
+  TONE,
   capitalize,
   safeHttpUrl,
   type BannerSpec,
   type PhotoItem,
+  type Tone,
 } from "./format";
 
-export function renderPill(
-  label: string,
-  color: string,
-  bg: string,
-  border: string,
-  gapLeft = true,
-): string {
+export function renderPill(label: string, tone: Tone, gapLeft = true): string {
   const margin = gapLeft ? "margin-left:4px;" : "";
-  return `<span style="display:inline-block;padding:3px 9px;border:1px solid ${border};border-radius:999px;background:${bg};color:${color};font-family:${FONT.sans};font-size:11px;font-weight:600;line-height:1.25;${margin}white-space:nowrap;">${escapeHtml(label)}</span>`;
+  return `<span style="display:inline-block;padding:3px 9px;border:1px solid ${tone.border};border-radius:999px;background:${tone.bg};color:${tone.color};font-family:${FONT.sans};font-size:11px;font-weight:600;line-height:1.25;${margin}white-space:nowrap;">${escapeHtml(label)}</span>`;
 }
 
 function renderModePill(mode: OperationalMode): string {
   return mode === "automatic"
-    ? renderPill("Automatic", COLOR.matcha, COLOR.matchaBg, COLOR.matchaBorder)
-    : renderPill("Manual", COLOR.ink, COLOR.chipBg, COLOR.border);
+    ? renderPill("Automatic", TONE.matcha)
+    : renderPill("Manual", { ...TONE.neutral, color: COLOR.ink });
 }
 
 export function renderTypePill(type: Entry["type"] | Weighment["type"]): string {
   if (type === "in" || type === "inbound") {
-    return renderPill(capitalize(type), COLOR.matcha, COLOR.matchaBg, COLOR.matchaBorder);
+    return renderPill(capitalize(type), TONE.matcha);
   }
   if (type === "out" || type === "outbound") {
-    return renderPill(
-      capitalize(type),
-      COLOR.terracotta,
-      COLOR.terracottaBg,
-      COLOR.terracottaBorder,
-    );
+    return renderPill(capitalize(type), TONE.terracotta);
   }
-  return renderPill(capitalize(type), COLOR.muted, COLOR.chipBg, COLOR.border);
+  return renderPill(capitalize(type), TONE.neutral);
 }
 
 function renderBanner(banner: BannerSpec): string {
-  const palette =
-    banner.tone === "danger"
-      ? { color: COLOR.terracotta, bg: COLOR.terracottaBg, border: COLOR.terracottaBorder }
-      : banner.tone === "warning"
-        ? { color: COLOR.amber, bg: COLOR.amberBg, border: COLOR.amberBorder }
-        : { color: COLOR.matcha, bg: COLOR.matchaBg, border: COLOR.matchaBorder };
+  const palette = { info: TONE.matcha, warning: TONE.amber, danger: TONE.terracotta }[banner.tone];
 
   const lines = banner.lines
     .map(

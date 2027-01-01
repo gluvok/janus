@@ -2,8 +2,6 @@ import { expect, test } from "vitest";
 import {
   ACTIVITY_CHARTS,
   buildChart,
-  buildConfig,
-  buildSeries,
 } from "../app/(dashboard)/_components/dashboard/activity-series.ts";
 import type { DashboardStats } from "../lib/schemas/dashboard.ts";
 
@@ -21,22 +19,18 @@ const stats: DashboardStats = {
   manual: { inEntries: 1, outEntries: 2, inbound: 1, outbound: 0, inboundNet: 50, outboundNet: 0 },
 };
 
-test("buildSeries keeps only the chosen mode's in and out series", () => {
-  const manual = buildSeries(stats, "manual", weighmentsChart);
+test("buildChart keeps only the chosen mode's in and out series", () => {
+  const manual = buildChart(stats, "manual", weighmentsChart).series;
   expect(manual.map(({ key, name, value, net }) => ({ key, name, value, net }))).toEqual([
     { key: "inManual", name: "Inbound", value: 1, net: 50 },
     { key: "outManual", name: "Outbound", value: 0, net: 0 },
   ]);
 
-  const automatic = buildSeries(stats, "automatic", entriesChart);
+  const automatic = buildChart(stats, "automatic", entriesChart).series;
   expect(automatic.map(({ key, value, net }) => ({ key, value, net }))).toEqual([
     { key: "inAutomatic", value: 5, net: undefined },
     { key: "outAutomatic", value: 4, net: undefined },
   ]);
-});
-
-test("buildConfig has one entry per series of the chosen mode", () => {
-  expect(Object.keys(buildConfig(["In", "Out"], "manual"))).toEqual(["inManual", "outManual"]);
 });
 
 test("buildChart sums the totals from its series, with net weight only for weighments", () => {
@@ -49,7 +43,7 @@ test("buildChart sums the totals from its series, with net weight only for weigh
   expect(entries.netTotal).toBeUndefined();
 
   const loading = buildChart(null, "manual", weighmentsChart);
-  expect(loading.series).toBeNull();
+  expect(loading.series.map((item) => item.value)).toEqual([0, 0]);
   expect(loading.total).toBeNull();
   expect(loading.netTotal).toBeNull();
 });

@@ -67,7 +67,6 @@ function CreateUserForm({ onSuccess, onClose }: { onSuccess: () => void; onClose
       onSubmit={onSubmit}
       onCancel={onClose}
       submitLabel="Create User"
-      busyLabel="Creating User…"
       requireDirty={false}
     >
       <CreateUserFields />

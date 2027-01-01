@@ -34,6 +34,19 @@ export const COLOR = {
   chipBg: "#eef0eb",
 } as const;
 
+export interface Tone {
+  color: string;
+  bg: string;
+  border: string;
+}
+
+export const TONE = {
+  matcha: { color: COLOR.matcha, bg: COLOR.matchaBg, border: COLOR.matchaBorder },
+  terracotta: { color: COLOR.terracotta, bg: COLOR.terracottaBg, border: COLOR.terracottaBorder },
+  amber: { color: COLOR.amber, bg: COLOR.amberBg, border: COLOR.amberBorder },
+  neutral: { color: COLOR.muted, bg: COLOR.chipBg, border: COLOR.border },
+} satisfies Record<string, Tone>;
+
 const istDateTimeFormat = new Intl.DateTimeFormat("en-IN", {
   timeZone: "Asia/Kolkata",
   dateStyle: "medium",

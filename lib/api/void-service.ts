@@ -14,14 +14,12 @@ const VOID_CONFIG = {
     rpcNames: { automatic: "void_automatic_entry", manual: "void_manual_entry" },
     idParamName: "p_entry_id",
     entityLabel: "Entry",
-    allowedRoles: RBAC_MATRIX.entries.void,
     successMessage: "Entry marked as void.",
   },
   weighments: {
     rpcNames: { automatic: "void_automatic_weighment", manual: "void_manual_weighment" },
     idParamName: "p_weighment_id",
     entityLabel: "Weighment",
-    allowedRoles: RBAC_MATRIX.weighments.void,
     successMessage: "Weighment and linked entries marked as void.",
   },
 } as const;
@@ -34,7 +32,7 @@ export async function handleVoidRecord(
 ): Promise<NextResponse> {
   const config = VOID_CONFIG[target];
   const rpcName = config.rpcNames[mode];
-  requireRoles(context, config.allowedRoles);
+  requireRoles(context, RBAC_MATRIX[target].void);
 
   const { id, reason } = await parseJson(request, voidRecordSchema);
   const { error } = await supabase.rpc(rpcName, {

@@ -1,5 +1,6 @@
 "use client";
 
+import { Delete02Icon, Edit01Icon } from "@hugeicons/core-free-icons";
 import { appIcons } from "@/lib/icons";
 import { createColumnHelper } from "@tanstack/react-table";
 import {
@@ -7,7 +8,7 @@ import {
   createIdColumn,
   createNameColumn,
   createSelectColumn,
-  createMenuActionsColumn,
+  createRowActionsColumn,
   tableMetaOf,
   type DataTableFeatures,
   type RowDetailsButtonProps,
@@ -47,7 +48,7 @@ export function getColumns({ canManage }: { canManage: boolean }) {
     createRoleColumn(columnHelper, "role", (user) => user),
     createTimestampColumn(columnHelper, "created_at"),
     createTimestampColumn(columnHelper, "updated_at"),
-    createMenuActionsColumn(columnHelper, ({ row, table }) => {
+    createRowActionsColumn(columnHelper, ({ row, table }) => {
       const user = row.original;
       const meta = tableMetaOf<UsersTableMeta>(table);
       const { canEdit, canDelete } = getUserRowPermissions(meta.currentUser, user);
@@ -57,11 +58,24 @@ export function getColumns({ canManage }: { canManage: boolean }) {
         details: userDetailsProps(user),
         copyText: user.username,
         copyLabel: "Username",
-        onEdit: canEdit ? () => meta.onEditUser(user) : undefined,
-        editLabel: "Edit User",
-        onDelete: canDelete ? () => meta.onDeleteUser(user) : undefined,
-        deleteLabel: "Delete User",
-        deleteUnavailableReason,
+        actions: [
+          canEdit && {
+            key: "edit",
+            icon: Edit01Icon,
+            label: "Edit User",
+            onClick: () => meta.onEditUser(user),
+          },
+          (canDelete || deleteUnavailableReason !== null) && {
+            key: "delete",
+            icon: Delete02Icon,
+            label: "Delete User",
+            onClick: () => meta.onDeleteUser(user),
+            tone: deleteUnavailableReason ? "unavailable" : "destructive",
+            explanation: deleteUnavailableReason
+              ? { title: "Deletion Unavailable", description: deleteUnavailableReason }
+              : undefined,
+          },
+        ],
       };
     }),
   ]);

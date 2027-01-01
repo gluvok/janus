@@ -4,7 +4,6 @@ import * as z from "zod";
 import { supabase } from "@/lib/supabase";
 import { handleAdminApiRoute } from "@/lib/api/admin-route-handler";
 import { rpcError } from "@/lib/api/errors";
-import { PRIVATE_NO_STORE } from "@/lib/api/key-route-handlers";
 import { parseJson } from "@/lib/api/request";
 import { parseRpcResult } from "@/lib/api/rpc-results";
 import { factoryAdminSchema } from "@/lib/schemas/onboarding";
@@ -38,11 +37,8 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
   }
   const username = parseRpcResult(z.string(), data, "demote_factory_admin");
 
-  return NextResponse.json(
-    {
-      data: { id: userId },
-      message: `“${username}” is now an operator and is signed out everywhere.`,
-    },
-    { headers: { "Cache-Control": PRIVATE_NO_STORE } },
-  );
+  return NextResponse.json({
+    data: { id: userId },
+    message: `“${username}” is now an operator and is signed out everywhere.`,
+  });
 });

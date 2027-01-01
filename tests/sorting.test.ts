@@ -9,7 +9,7 @@ function orderOf(rules: SortRule[]): Order[] {
     order: (col: string, opts: Order[1]) => (orders.push([col, opts]), query),
     range: () => query,
   };
-  applySortingAndPagination(query, rules, { page: 1, pageSize: 15, offset: 0 });
+  applySortingAndPagination(query, rules, { page: 1, pageSize: 15 });
   return orders;
 }
 

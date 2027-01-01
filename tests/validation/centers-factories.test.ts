@@ -50,8 +50,8 @@ test("updateCenterSchema and updateFactorySchema", () => {
   ).toBe(false);
 });
 
-test("the pairing wait is a whole number of hours, up to a week", () => {
-  for (const hours of [1, 24, 168]) {
+test("the pairing wait is a whole number of hours up to a week, or no limit", () => {
+  for (const hours of [1, 24, 168, null]) {
     expect(updateFactorySchema.parse({ pairing_wait_hours: hours })).toEqual({
       pairing_wait_hours: hours,
     });

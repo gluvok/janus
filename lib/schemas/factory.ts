@@ -10,12 +10,13 @@ const receiptImagesPerRowSchema = z
   .min(1, { error: "Choose 1 or 2 photos per row." })
   .max(2, { error: "Choose 1 or 2 photos per row." });
 
-/** Matches the CHECK on factories.pairing_wait_hours. */
+/** Matches the CHECK on factories.pairing_wait_hours. Null is no limit. */
 const PAIRING_WAIT_ERROR = "Enter whole hours, from 1 to 168.";
 const pairingWaitHoursSchema = z
   .int({ error: PAIRING_WAIT_ERROR })
   .min(1, { error: PAIRING_WAIT_ERROR })
-  .max(168, { error: PAIRING_WAIT_ERROR });
+  .max(168, { error: PAIRING_WAIT_ERROR })
+  .nullable();
 
 export const factorySchema = z.strictObject({
   id: z.int32().positive({ error: "Factory ID must be a positive integer." }),
@@ -39,16 +40,9 @@ export const updateFactorySchema = z
     receipt_images_per_row: receiptImagesPerRowSchema.optional(),
     pairing_wait_hours: pairingWaitHoursSchema.optional(),
   })
-  .refine(
-    (data) =>
-      data.name !== undefined ||
-      data.email !== undefined ||
-      data.receipt_images_per_row !== undefined ||
-      data.pairing_wait_hours !== undefined,
-    {
-      error: "At least one field must be provided to update",
-    },
-  );
+  .refine((data) => Object.values(data).some((value) => value !== undefined), {
+    error: "At least one field must be provided to update",
+  });
 
 export const factoryFormSchema = factorySchema
   .pick({ name: true, receipt_images_per_row: true, pairing_wait_hours: true })

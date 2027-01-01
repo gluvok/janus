@@ -4,14 +4,13 @@ import dynamic from "next/dynamic";
 import { InformationCircleIcon } from "@hugeicons/core-free-icons";
 import { UnavailableActionDialog } from "@/components/dialogs/unavailable-action-dialog";
 import { LazyDialog } from "@/components/app-shell/lazy-dialog";
+import { loadPhotosDialog } from "@/components/photos/load-photos-dialog";
 import type { OperationalMode } from "@/lib/rbac";
 import { RECORD_KIND_META, recordLabel } from "@/lib/record-kind";
 import type { RecordBase } from "./types";
-import type { RecordTableDialogs as Dialogs } from "./use-record-table-dialogs";
+import type { useRecordTable } from "./use-record-table";
 
-const PhotosDialog = dynamic(() =>
-  import("@/components/photos/photos-dialog/photos-dialog").then((m) => m.PhotosDialog),
-);
+const PhotosDialog = dynamic(() => loadPhotosDialog().then((m) => m.PhotosDialog));
 const ChangesDialog = dynamic(() =>
   import("@/components/changes/changes-dialog").then((m) => m.ChangesDialog),
 );
@@ -27,7 +26,7 @@ export function RecordTableDialogs<TRecord extends RecordBase>({
   voidSuccessDescription,
   onChanged,
 }: {
-  dialogs: Dialogs<TRecord>;
+  dialogs: ReturnType<typeof useRecordTable<TRecord>>["dialogs"];
   mode: OperationalMode;
   /** What voiding this record does, shown in the void dialog. */
   voidDescription: (record: TRecord) => string;
@@ -58,7 +57,7 @@ export function RecordTableDialogs<TRecord extends RecordBase>({
       </LazyDialog>
 
       <LazyDialog dialog={changes}>
-        {(dialogProps, record) => <ChangesDialog {...dialogProps} record={record} />}
+        {(dialogProps, record) => <ChangesDialog {...dialogProps} kind={kind} record={record} />}
       </LazyDialog>
 
       {unavailable.value && (

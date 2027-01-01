@@ -19,7 +19,6 @@ import {
   createUsernameColumn,
   createVehicleNumberColumn,
 } from "@/components/records/columns/reference-columns";
-import type { RecordTableMeta } from "@/components/records/table/types";
 import { weighmentPhotos } from "@/components/photos/types";
 import { appIcons } from "@/lib/icons";
 import { isManualWeighment, type Weighment } from "@/lib/schemas/weighments";
@@ -31,8 +30,6 @@ import {
   createWeightColumn,
   helper,
 } from "./weighment-columns";
-
-export type WeighmentsTableMeta = RecordTableMeta<Weighment>;
 
 const DETAILS: RecordDetailsConfig<Weighment> = {
   kind: "weighment",

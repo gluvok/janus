@@ -12,8 +12,8 @@ import { ChangeWeighments } from "./change-weighments";
 
 /**
  * The voids, plate corrections and splits recorded for one entry or weighment, in the order
- * given. A split row is the partner of a corrected entry: it has no plates, only the weighment it
- * left.
+ * given. A split row is an entry whose weighment was split by a correction on its partner or on
+ * another reading of the same vehicle: it has no plates, only the weighment it left.
  */
 export function ChangeList({ changes }: { changes: RecordChange[] }) {
   return (
@@ -38,7 +38,7 @@ export function ChangeList({ changes }: { changes: RecordChange[] }) {
           </div>
           {change.action === "split" ? (
             <p className="text-2xs text-muted-foreground">
-              Split by a plate correction on this entry’s partner.
+              Split by a plate correction on its partner or on another reading of the same vehicle.
             </p>
           ) : null}
           <ChangePlate change={change} />

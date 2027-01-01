@@ -71,8 +71,7 @@ const allNavItems: NavItem[] = [
 
 const routeTitleMap = new Map<string, string>(allNavItems.map((item) => [item.url, item.title]));
 
-export function getRouteTitle(pathname: string | null | undefined): string {
-  if (!pathname) return "Home";
+export function getRouteTitle(pathname: string): string {
   return routeTitleMap.get(pathname) ?? "Not Found";
 }
 
@@ -94,6 +93,6 @@ const MODE_ROUTES: Record<string, ModeEntity> = {
 };
 
 /** Which saved mode the page at `pathname` follows, or null for pages without the switch. */
-export function modeEntityForPath(pathname: string | null | undefined): ModeEntity | null {
-  return pathname && Object.hasOwn(MODE_ROUTES, pathname) ? MODE_ROUTES[pathname] : null;
+export function modeEntityForPath(pathname: string): ModeEntity | null {
+  return Object.hasOwn(MODE_ROUTES, pathname) ? MODE_ROUTES[pathname] : null;
 }

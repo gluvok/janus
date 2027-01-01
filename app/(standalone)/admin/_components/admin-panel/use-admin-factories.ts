@@ -18,8 +18,13 @@ export function useAdminFactories(password: string) {
   });
 }
 
+/** An invalidated list is reloaded on the next visit; editing it would mark it fresh again. */
+const isDueForReload = (queryClient: QueryClient) =>
+  queryClient.getQueryState(queryKeys.adminFactories)?.isInvalidated === true;
+
 /** Adds a just-created factory to the list, if it was loaded, keeping it sorted by name. */
 export function addFactoryToCache(queryClient: QueryClient, factory: AdminFactory): void {
+  if (isDueForReload(queryClient)) return;
   queryClient.setQueryData<AdminFactory[]>(queryKeys.adminFactories, (factories) =>
     factories
       ? [...factories, factory].toSorted((a, b) => a.name.localeCompare(b.name))
@@ -28,6 +33,7 @@ export function addFactoryToCache(queryClient: QueryClient, factory: AdminFactor
 }
 
 export function addCentersToCache(queryClient: QueryClient, factoryId: number, added: number) {
+  if (isDueForReload(queryClient)) return;
   queryClient.setQueryData<AdminFactory[]>(queryKeys.adminFactories, (factories) =>
     factories?.map((factory) =>
       factory.id === factoryId

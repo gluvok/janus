@@ -25,6 +25,7 @@ export function DownloadPdfButton({
       onPointerEnter={unavailable ? undefined : preloadReceipts}
       onFocus={unavailable ? undefined : preloadReceipts}
       disabled={isDownloading}
+      aria-busy={isDownloading}
       aria-disabled={unavailable || isDownloading || undefined}
       aria-describedby={unavailableNoteId}
       className={cn("h-8 gap-1.5 text-xs", unavailable && "text-muted-foreground")}
@@ -35,7 +36,7 @@ export function DownloadPdfButton({
         className={cn(!unavailable && "text-primary")}
         data-icon="inline-start"
       />
-      <span>{isDownloading ? "Preparing…" : "Download PDF"}</span>
+      <span>Download PDF</span>
     </FocusKeepingButton>
   );
 }

@@ -10,6 +10,7 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
+  ComboboxTrigger,
   useComboboxAnchor,
 } from "@/components/ui/combobox";
 import { InputGroupAddon, InputGroupButton } from "@/components/ui/input-group";
@@ -93,9 +94,19 @@ export function SingleSelectCombobox<T extends { id: number; name: string }>({
             setIsFocused(false);
             onBlur?.();
           }}
-          triggerIcon={ChevronsDownIcon}
-          className="h-8 w-full text-xs"
+          // Its own arrow button can't be named, so one is added below and its empty slot is hidden.
+          showTrigger={false}
+          className="h-8 w-full text-xs [&>[data-slot=input-group-addon]:empty]:hidden"
         >
+          <InputGroupAddon align="inline-end">
+            <InputGroupButton
+              size="icon-xs"
+              render={<ComboboxTrigger icon={ChevronsDownIcon} />}
+              aria-label={`Show ${noun.many}`}
+              disabled={disabled || status === "loading"}
+              className="data-pressed:bg-transparent"
+            />
+          </InputGroupAddon>
           <InputGroupAddon align="inline-start">
             {status === "error" ? (
               <InputGroupButton

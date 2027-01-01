@@ -4,7 +4,6 @@ import argon2 from "argon2";
 import { supabase } from "@/lib/supabase";
 import { handleAdminApiRoute } from "@/lib/api/admin-route-handler";
 import { internalError, ServiceError } from "@/lib/api/errors";
-import { PRIVATE_NO_STORE } from "@/lib/api/key-route-handlers";
 import { parseJson } from "@/lib/api/request";
 import { factoryAdminSchema, type NewAdminPassword } from "@/lib/schemas/onboarding";
 import { ADMIN_ROLE } from "@/lib/schemas/users";
@@ -35,8 +34,8 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
   }
 
   const data: NewAdminPassword = { username: admin.username, password };
-  return NextResponse.json(
-    { data, message: `“${admin.username}” has a new password and is signed out everywhere.` },
-    { headers: { "Cache-Control": PRIVATE_NO_STORE } },
-  );
+  return NextResponse.json({
+    data,
+    message: `“${admin.username}” has a new password and is signed out everywhere.`,
+  });
 });

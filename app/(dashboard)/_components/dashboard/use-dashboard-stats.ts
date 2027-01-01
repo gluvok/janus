@@ -21,7 +21,10 @@ export function useDashboardStats(range: DayRange) {
       });
       return res.data.data;
     },
+    // Records may have changed on another page, so opening Home always asks again; switching back
+    // to a range seen in the last 30 seconds doesn’t.
     staleTime: 30_000,
+    refetchOnMount: "always",
     ...keepPreviousData,
   });
 }

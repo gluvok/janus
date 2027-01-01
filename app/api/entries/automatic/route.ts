@@ -70,7 +70,7 @@ export const POST = handleDeviceApiRoute(async (request: Request, center) => {
     );
   }
 
-  return withUploadedImages(center.factory_id, [images], async ([imageUrls]) => {
+  return withUploadedImages(center.factory.id, [images], async ([imageUrls]) => {
     const { data, error } = await supabase.rpc("create_automatic_entry", {
       p_center_id: center.id,
       p_vehicle_number: vehicle_number,
@@ -92,7 +92,7 @@ export const POST = handleDeviceApiRoute(async (request: Request, center) => {
       after(() => removeEntryImages(imageUrls)); // a replay keeps the photos stored with the first request
     } else {
       scheduleEntryCreatedEmail({
-        factoryId: center.factory_id,
+        factory: center.factory,
         mode: "automatic",
         entryId: entry.entry_id,
       });

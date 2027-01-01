@@ -36,7 +36,7 @@ vi.mock("@/lib/api/r2", () => ({
 }));
 vi.mock("@/lib/auth", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/auth/index.ts")>()),
-  authenticateCenter: async () => ({ id: 3, factory_id: 7 }),
+  authenticateCenter: async () => ({ id: 3, factory: sampleFactory }),
   getAuthSession: async () => ({ user: sampleUser, factory: sampleFactory }),
 }));
 
@@ -111,7 +111,6 @@ test.each([
   ],
 ])("every refusal handled when %s is one the database can raise", async (_, send) => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  vi.mocked(rpcError).mockClear();
   vi.mocked(supabase.rpc).mockResolvedValue({
     data: null,
     error: { message: "anything else", code: "P0001" },

@@ -14,7 +14,6 @@ import {
   formatPaginatedResponse,
   PAGE_PAST_END,
   pageRange,
-  toPagination,
 } from "../query/pagination";
 import { entryParams, ID_FILTERS, weighmentParams, type Params } from "./params";
 import { toPublicEntry, toPublicWeighment } from "./serialize";
@@ -96,7 +95,7 @@ export async function readRecords<TRow extends { id: number; updated_at: string 
 ): Promise<NextResponse> {
   const params = parseInput(list.params, singleValuedParams(new URL(request.url).searchParams));
   const now = new Date().toISOString();
-  const pagination = toPagination(params.page, params.page_size);
+  const pagination = { page: params.page, pageSize: params.page_size };
   const ascending = params.sort === "asc";
   const view = list.views[mode];
 

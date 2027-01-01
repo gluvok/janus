@@ -241,6 +241,50 @@ test("a lost reply to creating a factory says it may exist, and reloads the list
   await waitFor(() => expect(api.adminGet).toHaveBeenCalledTimes(2));
 });
 
+test("creating another factory after a lost reply still reloads the list", async () => {
+  await unlock();
+  open("Add Centers");
+  await waitFor(() => expect(api.adminGet).toHaveBeenCalledTimes(1));
+  open("New Factory");
+  api.adminPost.mockRejectedValueOnce(new AxiosError("Network Error"));
+  fireEvent.change(screen.getByLabelText(/^Factory Name/), { target: { value: "Lost Sugar" } });
+  fireEvent.click(button("Create Factory"));
+  await screen.findAllByText(/The factory may already have been created/);
+
+  await createFactory();
+  open("Factory Access");
+  await waitFor(() => expect(api.adminGet).toHaveBeenCalledTimes(2));
+});
+
+test("a factory created in the background leaves the focus where it is", async () => {
+  await unlock();
+  const submit = async () => {
+    const { promise, resolve } = Promise.withResolvers<unknown>();
+    api.adminPost.mockReturnValueOnce(promise);
+    fireEvent.change(screen.getByLabelText(/^Factory Name/), { target: { value: "Acme Sugar" } });
+    fireEvent.click(button("Create Factory"));
+    await waitFor(() => expect(button("Lock Panel").disabled).toBe(true));
+    return () => act(async () => resolve({ data: { data: created, message: "Created." } }));
+  };
+
+  let answer = await submit();
+  open("Quote");
+  const devices = screen.getByLabelText("Devices");
+  devices.focus();
+  await answer();
+  await waitFor(() => expect(button("Lock Panel").disabled).toBe(false));
+  expect(document.activeElement).toBe(devices);
+
+  open("New Factory");
+  fireEvent.click(button("Download API Keys"));
+  fireEvent.click(button("Create Another Factory"));
+  answer = await submit();
+  button("Create Factory").focus();
+  await answer();
+  await screen.findByText("Acme Sugar Is Ready");
+  expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
+});
+
 test("a lost reply to adding centers says they may exist, and reloads their count", async () => {
   await openFactoryAccess();
   open("Add Centers");
@@ -545,6 +589,30 @@ test("a demoted admin leaves the list, and the last one can't be demoted", async
   await waitFor(() => expect(screen.queryByText("Ravi")).toBeNull());
   expect(button("Demote Asha to operator").disabled).toBe(true);
   expect(button("Set a new password for Asha").disabled).toBe(false);
+});
+
+test.each([
+  ["a lost reply", new AxiosError("Network Error"), /Couldn’t reach the server/],
+  [
+    "a 404",
+    apiError({ error: "This user is no longer an admin." }, 404),
+    "This user is no longer an admin.",
+  ],
+])("%s to a demotion reloads the admins", async (_reply, error, message) => {
+  await openFactoryAccess();
+  const requests = api.adminGet.mock.calls.length;
+  api.adminGet.mockResolvedValueOnce({ data: { data: [ADMINS[0]] } });
+  api.adminPost.mockRejectedValueOnce(error);
+
+  fireEvent.click(button("Demote Ravi to operator"));
+  await confirmIn("Demote Admin?", "Demote to Operator");
+
+  const dialog = within(screen.getByRole("dialog", { name: "Demote Admin?" }));
+  expect(dialog.getByText(message)).toBeTruthy();
+  await waitFor(() => expect(screen.queryByText("Ravi")).toBeNull());
+  expect(api.adminGet).toHaveBeenCalledTimes(requests + 1);
+  fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(button("Demote Asha to operator").disabled).toBe(true));
 });
 
 test("a factory's new API key is shown once", async () => {

@@ -159,6 +159,21 @@ test("fixing HRA clears the error shown under basic pay", async () => {
   await waitFor(() => expect(screen.queryByText(/stays within 100% of CTC/)).toBeNull());
 });
 
+test("fixing the joining date clears the error shown under the last working day", async () => {
+  useLetterheadStore.setState({ letterhead });
+  render(<Letters kind="experience" />);
+  type(/^Joining Date/, "2026-03-01");
+  type(/^Last Working Day/, "2026-02-01");
+  expect(screen.queryByText(/on or after the joining date/)).toBeNull();
+  type(/^Name/, employee.employee_name);
+  type(/^Job Title/, employee.designation);
+  fireEvent.click(screen.getByRole("button", { name: "Download Experience Letter" }));
+  expect(await screen.findByText(/on or after the joining date/)).toBeTruthy();
+
+  type(/^Joining Date/, "2026-01-01");
+  await waitFor(() => expect(screen.queryByText(/on or after the joining date/)).toBeNull());
+});
+
 test("saved details that no longer fit are dropped", () => {
   expect(restoreLetterhead(undefined)).toBeNull();
   expect(restoreLetterhead({ letterhead: { company_name: "Only a name" } })).toBeNull();

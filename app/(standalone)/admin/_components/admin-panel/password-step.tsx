@@ -25,7 +25,7 @@ export function PasswordStep({ onUnlock }: { onUnlock: (password: string) => voi
       onUnlock(password);
     } catch (err: unknown) {
       reportFormServerError(setError, err, {
-        title: "Access Denied",
+        title: "Couldn’t Unlock Panel",
         fallback: "Couldn’t check the password. Try again in a moment.",
       });
     }
@@ -47,12 +47,7 @@ export function PasswordStep({ onUnlock }: { onUnlock: (password: string) => voi
           />
         )}
       </FormField>
-      <SubmitButton
-        isSubmitting={isSubmitting}
-        icon={SquareUnlock02Icon}
-        label="Unlock Panel"
-        busyLabel="Unlocking…"
-      />
+      <SubmitButton isSubmitting={isSubmitting} icon={SquareUnlock02Icon} label="Unlock Panel" />
     </form>
   );
 }

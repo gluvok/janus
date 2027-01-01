@@ -51,8 +51,13 @@ export function PhotosDialogHeader({
       {count > 0 ? (
         <Badge
           variant="outline"
+          aria-live="polite"
+          aria-atomic="true"
           className="text-2xs font-normal tabular-nums border-border/75 text-muted-foreground shrink-0"
         >
+          {direction ? (
+            <span className="sr-only">{DIRECTION_META[direction].label} photo, </span>
+          ) : null}
           {current} of {count}
         </Badge>
       ) : null}

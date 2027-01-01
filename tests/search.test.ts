@@ -9,92 +9,62 @@ import { supabase } from "../lib/supabase.ts";
 
 vi.mock("@/lib/supabase", () => ({ supabase: { from: vi.fn() } }));
 
-/** Records the one filter call applySearch makes. */
-function recordingQuery() {
-  const calls: [string, ...unknown[]][] = [];
-  const query = {
-    or: (filter: string) => (calls.push(["or", filter]), query),
-  };
-  return { query: query as unknown as TableQuery, calls };
+const WEIGHMENT_COLUMNS = {
+  searchColumns: ["vehicle_number"],
+  plateColumns: ["vehicle_number"],
+  integerColumns: ["id"],
+  numericColumns: ["net"],
+};
+
+/** The conditions a search for `text` makes, over a weighment's columns unless others are given. */
+function conditionsFor(
+  text: string,
+  columns: Parameters<typeof applySearch>[2] = WEIGHMENT_COLUMNS,
+): string {
+  const or = vi.fn();
+  applySearch({ or } as unknown as TableQuery, text, columns);
+  expect(or).toHaveBeenCalledOnce();
+  return or.mock.calls[0][0];
 }
 
 test("names are matched through the ids they resolve to, not the joined name columns", () => {
-  const { query, calls } = recordingQuery();
-
-  applySearch(query, "acme", {
-    searchColumns: ["vehicle_number"],
-    relationIds: { center_id: [3, 5], creator_id: [8] },
-  });
-
-  expect(calls).toEqual([
-    ["or", 'vehicle_number.ilike."%acme%",center_id.in.(3,5),creator_id.in.(8)'],
-  ]);
+  expect(
+    conditionsFor("acme", {
+      searchColumns: ["vehicle_number"],
+      relationIds: { center_id: [3, 5], creator_id: [8] },
+    }),
+  ).toBe('vehicle_number.ilike."%acme%",center_id.in.(3,5),creator_id.in.(8)');
 });
 
 test("a relation with no matching ids adds no condition", () => {
-  const { query, calls } = recordingQuery();
-
-  applySearch(query, "ka01", {
-    searchColumns: ["vehicle_number"],
-    relationIds: { center_id: [] },
-  });
-
-  expect(calls).toEqual([["or", 'vehicle_number.ilike."%ka01%"']]);
+  expect(
+    conditionsFor("ka01", { searchColumns: ["vehicle_number"], relationIds: { center_id: [] } }),
+  ).toBe('vehicle_number.ilike."%ka01%"');
 });
 
 test("numbers and enum values are still matched alongside the relations", () => {
-  const { query, calls } = recordingQuery();
-
-  applySearch(query, "12", {
-    searchColumns: ["vehicle_number"],
-    integerColumns: ["id"],
-    numericColumns: ["net"],
-    relationIds: { center_id: [12] },
-  });
-
-  expect(calls).toEqual([
-    ["or", 'vehicle_number.ilike."%12%",center_id.in.(12),id.eq.12,net.eq.12'],
-  ]);
+  expect(
+    conditionsFor("12", {
+      searchColumns: ["vehicle_number"],
+      integerColumns: ["id"],
+      numericColumns: ["net"],
+      relationIds: { center_id: [12] },
+    }),
+  ).toBe('vehicle_number.ilike."%12%",center_id.in.(12),id.eq.12,net.eq.12');
 });
 
 test("an unread plate is found with spaces typed for its underscores", () => {
-  const { query, calls } = recordingQuery();
   const columns = { searchColumns: ["vehicle_number"], plateColumns: ["vehicle_number"] };
 
-  applySearch(query, "No plate", columns);
-  applySearch(query, "ka01", columns);
-
-  expect(calls).toEqual([
-    [
-      "or",
-      'vehicle_number.ilike."%No plate%",vehicle_number.ilike."%NOPLATE%",vehicle_number.eq.NO_PLATE_DETECTED',
-    ],
-    ["or", 'vehicle_number.ilike."%ka01%"'],
-  ]);
+  expect(conditionsFor("No plate", columns)).toBe(
+    'vehicle_number.ilike."%No plate%",vehicle_number.ilike."%NOPLATE%",vehicle_number.eq.NO_PLATE_DETECTED',
+  );
+  expect(conditionsFor("ka01", columns)).toBe('vehicle_number.ilike."%ka01%"');
 });
 
 test("applySearch matches NO_PLATE_DETECTED across repeated spaces", () => {
-  const or = vi.fn().mockReturnThis();
-  applySearch({ or } as unknown as TableQuery, "no  plate", {
-    searchColumns: ["vehicle_number"],
-    plateColumns: ["vehicle_number"],
-  });
-  expect(or).toHaveBeenCalledWith(
-    expect.stringContaining(`vehicle_number.eq.${NO_PLATE_DETECTED}`),
-  );
+  expect(conditionsFor("no  plate")).toContain(`vehicle_number.eq.${NO_PLATE_DETECTED}`);
 });
-
-/** The conditions a search for `text` makes over a weighment's columns. */
-function conditionsFor(text: string): string {
-  const { query, calls } = recordingQuery();
-  applySearch(query, text, {
-    searchColumns: ["vehicle_number"],
-    plateColumns: ["vehicle_number"],
-    integerColumns: ["id"],
-    numericColumns: ["net"],
-  });
-  return calls[0][1] as string;
-}
 
 test("a plate typed with spaces or dashes finds the plate, which is stored without them", () => {
   expect(conditionsFor("OD 02 AB 1234")).toBe(

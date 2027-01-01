@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 import { useState } from "react";
+import { useTable } from "@tanstack/react-table";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AxiosError } from "axios";
 import { expect, test, vi } from "vitest";
+import { columns, type CentersTableMeta } from "@/app/(dashboard)/centers/_components/columns";
 import { RegenerateKeyDialog } from "@/app/(dashboard)/centers/_components/regenerate-key-dialog";
-import { FullRowActions } from "@/components/data-table/row-actions";
+import { features } from "@/components/data-table/features";
+import { DataTableGrid } from "@/components/data-table/table-grid";
 import { downloadFile } from "@/lib/download-file";
 import { http } from "@/lib/http";
 import { apiError } from "./helpers/api-error.ts";
@@ -12,7 +15,8 @@ import { apiError } from "./helpers/api-error.ts";
 vi.mock("@/lib/download-file", () => ({ downloadFile: vi.fn() }));
 
 const KEY = "b".repeat(64);
-const center = { id: 4, name: "North Gate", created_at: "", updated_at: "" };
+const DATE = "2026-07-16T08:00:00Z";
+const center = { id: 4, name: "North Gate", created_at: DATE, updated_at: DATE };
 
 function Harness({ onSuccess }: { onSuccess: () => void }) {
   const [open, setOpen] = useState(true);
@@ -71,22 +75,19 @@ test("a lost reply says the old key may be gone, not that nothing happened", asy
   expect(dialog.textContent).toContain("the key may already have been replaced");
 });
 
-test("the row menu offers it only when the row gives it an action", async () => {
+function Centers({ meta }: { meta: CentersTableMeta }) {
+  const table = useTable({ features, data: [center], columns, meta });
+  return <DataTableGrid table={table} label="Centers" isRefreshing={false} emptyMessage="" />;
+}
+
+test("the row menu offers it only when the table gives it an action", async () => {
   const onRegenerateKey = vi.fn();
-  const menu = (action?: () => void) => (
-    <FullRowActions
-      title="Center #4"
-      copyText="North Gate"
-      copyLabel="Center Name"
-      onRegenerateKey={action}
-    />
-  );
-  const { rerender } = render(menu());
+  const { rerender } = render(<Centers meta={{}} />);
   fireEvent.click(screen.getByRole("button", { name: "Actions for Center #4" }));
   await screen.findByRole("menuitem", { name: "Copy Center Name" });
   expect(screen.queryByRole("menuitem", { name: "Regenerate Key" })).toBeNull();
 
-  rerender(menu(onRegenerateKey));
-  fireEvent.click(screen.getByRole("menuitem", { name: "Regenerate Key" }));
-  expect(onRegenerateKey).toHaveBeenCalledOnce();
+  rerender(<Centers meta={{ onRegenerateKey }} />);
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Regenerate Key" }));
+  expect(onRegenerateKey).toHaveBeenCalledWith(center);
 });

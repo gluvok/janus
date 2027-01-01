@@ -2,12 +2,7 @@
 
 import { useId, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  AlertCircleIcon,
-  Key01Icon,
-  LockPasswordIcon,
-  UserMinus01Icon,
-} from "@hugeicons/core-free-icons";
+import { Key01Icon, LockPasswordIcon, UserMinus01Icon } from "@hugeicons/core-free-icons";
 import { RetryError } from "@/components/data-table/retry-error";
 import { Callout } from "@/components/dialogs/callout";
 import { ConfirmActionDialog } from "@/components/dialogs/confirm-action-dialog";
@@ -17,8 +12,9 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { useRetainedDialog } from "@/hooks/use-retained-dialog";
-import { getErrorMessage } from "@/lib/http";
+import { getErrorMessage, isConflict, isNotFound, isReplyLost } from "@/lib/http";
 import type { AppIcon } from "@/lib/icons";
+import { queryKeys } from "@/lib/query-keys";
 import {
   factorySlug,
   type AdminFactory,
@@ -40,7 +36,6 @@ interface AccessChange {
   description: string;
   warning: string;
   label: string;
-  busyLabel: string;
   icon: AppIcon;
   /** Shown when no reply comes back, for a change that can’t be seen afterwards. */
   noReply?: string;
@@ -148,18 +143,26 @@ export function FactoryAccessStep({ password }: { password: string }) {
   // Closing the tab would lose the secret too.
   useReportUnsaved(newSecret.open);
 
+  const reloadAdmins = () =>
+    void queryClient.invalidateQueries({ queryKey: queryKeys.factoryAdmins(factoryId) });
+
   const askToSetPassword = (admin: FactoryAdmin) =>
     change.show({
       title: "Set New Password?",
       description: `“${admin.name}” (@${admin.username}) gets a random password, which appears only once.`,
       warning: "The current password stops working, and they are signed out everywhere.",
       label: "Set New Password",
-      busyLabel: "Setting Password…",
       icon: LockPasswordIcon,
       noReply:
         "No reply came back, so the password may already have been changed. Set a new one again to be sure.",
       run: async () => {
-        const { data } = await setAdminPassword({ factory_id: factoryId, user_id: admin.id });
+        const { data } = await setAdminPassword({
+          factory_id: factoryId,
+          user_id: admin.id,
+        }).catch((err: unknown) => {
+          if (isNotFound(err)) reloadAdmins();
+          throw err;
+        });
         newSecret.show({
           title: "New Admin Password",
           description: (
@@ -186,10 +189,16 @@ export function FactoryAccessStep({ password }: { password: string }) {
       warning:
         "They are signed out everywhere, but can sign in again as an operator. To shut them out, have another admin delete the account or change its password.",
       label: "Demote to Operator",
-      busyLabel: "Demoting…",
       icon: UserMinus01Icon,
       run: async () => {
-        const { message } = await demoteAdmin({ factory_id: factoryId, user_id: admin.id });
+        const { message } = await demoteAdmin({
+          factory_id: factoryId,
+          user_id: admin.id,
+        }).catch((err: unknown) => {
+          // The demotion may have been made and only its reply lost, or the list was out of date.
+          if (isReplyLost(err) || isNotFound(err) || isConflict(err)) reloadAdmins();
+          throw err;
+        });
         removeAdminFromCache(queryClient, factoryId, admin.id);
         toast.add({ type: "success", title: "Admin Demoted", description: message });
       },
@@ -202,7 +211,6 @@ export function FactoryAccessStep({ password }: { password: string }) {
       warning:
         "The current key stops working right away. The factory’s systems can’t read its records until they have the new key.",
       label: "Issue New Key",
-      busyLabel: "Issuing Key…",
       icon: Key01Icon,
       noReply:
         "No reply came back, so the key may already have been replaced. Issue a new one again to be sure.",
@@ -231,9 +239,7 @@ export function FactoryAccessStep({ password }: { password: string }) {
           id={factoryFieldId}
           value={factoryId}
           onChange={setFactoryId}
-          factories={factories.data ?? []}
-          status={factories.isPending ? "loading" : factories.isError ? "error" : "ready"}
-          onRetry={() => void factories.refetch()}
+          password={password}
         />
       </Field>
 
@@ -303,18 +309,10 @@ export function FactoryAccessStep({ password }: { password: string }) {
           description={change.value.description}
           icon={change.value.icon}
           confirmLabel={change.value.label}
-          confirmBusyLabel={change.value.busyLabel}
           errorNoReply={change.value.noReply}
           onConfirm={change.value.run}
         >
-          <Callout
-            icon={AlertCircleIcon}
-            iconClassName="text-warning"
-            tone="warning"
-            className="text-xs/relaxed"
-          >
-            {change.value.warning}
-          </Callout>
+          <Callout tone="warning">{change.value.warning}</Callout>
         </ConfirmActionDialog>
       ) : null}
 

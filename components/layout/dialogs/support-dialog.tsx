@@ -126,7 +126,6 @@ function SupportForm({ onClose }: { onClose: () => void }) {
         onCancel={onClose}
         isSubmitting={isSubmitting}
         submitLabel="Send Request"
-        busyLabel="Sending…"
         submitIcon={SentIcon}
       />
     </form>

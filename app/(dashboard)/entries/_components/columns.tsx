@@ -109,10 +109,7 @@ const PHOTOS_COLUMN = createPhotosColumn(helper, (entry) => ({
 const TRAILING_COLUMNS = helper.columns([
   createTimestampColumn(helper, "created_at"),
   createTimestampColumn(helper, "updated_at"),
-  createRecordActionsColumn(helper, {
-    ...DETAILS,
-    isLinked: (entry) => entry.weighment_id !== null,
-  }),
+  createRecordActionsColumn(helper, DETAILS),
 ]);
 
 export function getEntryColumns(mode: OperationalMode) {

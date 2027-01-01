@@ -50,45 +50,6 @@ BEFORE INSERT OR UPDATE OF idempotency_key ON automatic_entries
 FOR EACH ROW
 EXECUTE FUNCTION set_created_at_from_uuidv7();
 
--- factory_id is always the center's factory, whatever the insert says. A weighment's is set by
--- trigger_weighments_auto_populate.
-CREATE OR REPLACE FUNCTION trigger_set_entry_factory()
-RETURNS TRIGGER
-LANGUAGE plpgsql
-SET search_path = public
-AS $$
-BEGIN
-  SELECT c.factory_id INTO NEW.factory_id FROM public.centers c WHERE c.id = NEW.center_id;
-  RETURN NEW;
-END;
-$$;
-
-CREATE TRIGGER trg_automatic_entries_factory
-  BEFORE INSERT ON automatic_entries FOR EACH ROW EXECUTE FUNCTION trigger_set_entry_factory();
-
-CREATE TRIGGER trg_manual_entries_factory
-  BEFORE INSERT ON manual_entries FOR EACH ROW EXECUTE FUNCTION trigger_set_entry_factory();
-
-CREATE OR REPLACE FUNCTION trigger_set_change_factory()
-RETURNS TRIGGER
-LANGUAGE plpgsql
-SET search_path = public
-AS $$
-BEGIN
-  EXECUTE format('SELECT e.factory_id FROM public.%I e WHERE e.id = $1', TG_ARGV[0])
-  INTO NEW.factory_id USING NEW.entry_id;
-  RETURN NEW;
-END;
-$$;
-
-CREATE TRIGGER trg_automatic_changes_factory
-  BEFORE INSERT ON automatic_changes
-  FOR EACH ROW EXECUTE FUNCTION trigger_set_change_factory('automatic_entries');
-
-CREATE TRIGGER trg_manual_changes_factory
-  BEFORE INSERT ON manual_changes
-  FOR EACH ROW EXECUTE FUNCTION trigger_set_change_factory('manual_entries');
-
 -- Automatically update updated_at timestamp
 CREATE OR REPLACE FUNCTION trigger_set_timestamp()
 RETURNS TRIGGER
@@ -163,7 +124,10 @@ BEGIN
   END IF;
 
   v_entry_sql := format(
-    'SELECT e.weight, e.vehicle_number, e.type, e.factory_id FROM public.%I e WHERE e.id = $1',
+    'SELECT e.weight, e.vehicle_number, e.type, c.factory_id
+       FROM public.%I e
+       JOIN public.centers c ON c.id = e.center_id
+      WHERE e.id = $1',
     entry_table
   );
   EXECUTE v_entry_sql INTO in_rec USING NEW.in_entry_id;
@@ -185,8 +149,6 @@ BEGIN
   IF in_rec.vehicle_number = 'NO_PLATE_DETECTED' OR out_rec.vehicle_number = 'NO_PLATE_DETECTED' THEN
     RAISE EXCEPTION 'Cannot pair NO_PLATE_DETECTED entries into a weighment';
   END IF;
-
-  NEW.factory_id := in_rec.factory_id;
 
   -- Auto-compute gross, tare, type
   NEW.gross := GREATEST(in_rec.weight, out_rec.weight);

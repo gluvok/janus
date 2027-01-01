@@ -5,7 +5,7 @@ export {
   createNameColumn,
 } from "./columns/base-columns";
 
-export { createRowActionsColumn, createMenuActionsColumn } from "./columns/actions-columns";
+export { createRowActionsColumn } from "./columns/actions-columns";
 
 export { DetailsCellButton, type RowDetailsButtonProps } from "./row-actions";
 

@@ -3,7 +3,6 @@
 import { useRef, type RefObject } from "react";
 import { useResizeObserver } from "usehooks-ts";
 import type { AppIcon } from "@/lib/icons";
-import type { ChartConfig } from "@/components/ui/chart";
 import { DecorativeSpinner } from "@/components/decorative-spinner";
 import { cn } from "@/lib/utils";
 import type { Series } from "../activity-series";
@@ -18,13 +17,12 @@ import { PieSeriesChart, RadialSeriesChart } from "./series-chart";
  * One card: a chart with its heading, total, and a legend that carries the exact counts and
  * shares. Passing `netTotal` adds net weight to the heading, the legend, and the tooltip.
  * The chart area and legend rows keep the same size with or without data, so nothing moves
- * when the numbers arrive. `series` is null until the first load finishes.
+ * when the numbers arrive.
  */
 export function ChartPanel({
   title,
   icon,
   variant,
-  config,
   series,
   total,
   netTotal,
@@ -33,8 +31,7 @@ export function ChartPanel({
   title: string;
   icon: AppIcon;
   variant: "radial" | "pie";
-  config: ChartConfig;
-  series: Series[] | null;
+  series: Series[];
   /** Sum of the series. Null until the first load finishes. */
   total: number | null;
   /** Net weight in kg across the series. Leave out for a chart without weights. */
@@ -44,7 +41,7 @@ export function ChartPanel({
 }) {
   const showNet = netTotal !== undefined;
   // The numbers on screen are the previous range’s.
-  const isStale = loading && Boolean(series);
+  const isStale = loading && total !== null;
   // The chart grows with the card: the radial rings get thicker with it.
   const boxRef = useRef<HTMLDivElement>(null);
   // 192 stands in until the box is first measured. The cast: usehooks-ts v3 types its ref
@@ -54,7 +51,7 @@ export function ChartPanel({
   });
   const chartSize = Math.min(width, height);
   const ringSize = Math.round(Math.max(18, chartSize * 0.058));
-  const drawn = series && total !== null && total > 0 ? toDrawnSeries(series, total) : null;
+  const drawn = total ? toDrawnSeries(series, total) : null;
 
   return (
     <div className="flex min-w-0 flex-col @container overflow-hidden rounded-xl border border-border bg-card shadow-xs">
@@ -73,12 +70,12 @@ export function ChartPanel({
               isStale && "opacity-40",
             )}
           >
-            {!series || total === null ? null : total === 0 || !drawn ? (
+            {total === null ? null : !drawn ? (
               <ChartEmptyState title={title} icon={icon} />
             ) : variant === "radial" ? (
-              <RadialSeriesChart config={config} drawn={drawn} ringSize={ringSize} />
+              <RadialSeriesChart drawn={drawn} ringSize={ringSize} />
             ) : (
-              <PieSeriesChart config={config} drawn={drawn} />
+              <PieSeriesChart drawn={drawn} />
             )}
           </div>
           {loading ? (
@@ -88,13 +85,7 @@ export function ChartPanel({
             </output>
           ) : null}
         </div>
-        <ChartLegend
-          config={config}
-          series={series}
-          total={total}
-          showNet={showNet}
-          dimmed={isStale}
-        />
+        <ChartLegend series={series} total={total} showNet={showNet} dimmed={isStale} />
       </div>
     </div>
   );

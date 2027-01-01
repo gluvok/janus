@@ -58,6 +58,13 @@ export function DataTableGrid<TData extends RowData>({
   // only once the last column is, or when every column fits.
   const { ref: rightEdgeRef, isIntersecting: isScrolledRight } = useIntersectionObserver({
     initialIsIntersecting: true,
+    onChange: (isIntersecting) => {
+      const scroller = scrollerRef.current;
+      // The hint is about to turn inert, which would drop the focus it has if it was just pressed.
+      if (isIntersecting && scroller?.querySelector("[data-scroll-hint]:focus")) {
+        scroller.focus({ preventScroll: true });
+      }
+    },
   });
 
   function scrollRight() {
@@ -71,7 +78,7 @@ export function DataTableGrid<TData extends RowData>({
       data-table-rows=""
       role="group"
       aria-label={label}
-      // Focused when the bulk actions bar closes itself.
+      // Takes the focus from controls that go away when used, e.g. the bulk actions bar.
       tabIndex={-1}
       onFocus={uncoverFocused}
       aria-busy={isRefreshing}

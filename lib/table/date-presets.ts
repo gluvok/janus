@@ -25,7 +25,7 @@ export function formatDayRange(from: Date, to?: Date): string {
 
 interface DatePreset {
   label: string;
-  getValue: (now?: Date) => { from: Date; to: Date };
+  getValue: (now: Date) => { from: Date; to: Date };
 }
 
 export function normalizeDateRange(range: DateRange | undefined): DateRange | undefined {
@@ -36,18 +36,16 @@ export function normalizeDateRange(range: DateRange | undefined): DateRange | un
   };
 }
 
-const lastDays =
-  (days: number) =>
-  (now = new Date()) => ({
-    from: subDays(now, days - 1),
-    to: now,
-  });
+const lastDays = (days: number) => (now: Date) => ({
+  from: subDays(now, days - 1),
+  to: now,
+});
 
 export const PRESETS: DatePreset[] = [
   { label: "Today", getValue: lastDays(1) },
   {
     label: "Yesterday",
-    getValue: (now = new Date()) => {
+    getValue: (now) => {
       const yesterday = subDays(now, 1);
       return { from: yesterday, to: yesterday };
     },
@@ -57,25 +55,25 @@ export const PRESETS: DatePreset[] = [
   { label: "Last 90 Days", getValue: lastDays(90) },
   {
     label: "This Month",
-    getValue: (now = new Date()) => ({ from: startOfMonth(now), to: endOfMonth(now) }),
+    getValue: (now) => ({ from: startOfMonth(now), to: endOfMonth(now) }),
   },
   {
     label: "Last Month",
-    getValue: (now = new Date()) => {
+    getValue: (now) => {
       const prevMonth = subMonths(now, 1);
       return { from: startOfMonth(prevMonth), to: endOfMonth(prevMonth) };
     },
   },
   {
     label: "Last 3 Months",
-    getValue: (now = new Date()) => ({ from: addDays(subMonths(now, 3), 1), to: now }),
+    getValue: (now) => ({ from: addDays(subMonths(now, 3), 1), to: now }),
   },
 ];
 
 export function isPresetSelected(
   preset: DatePreset,
   current: DateRange | undefined,
-  now = new Date(),
+  now: Date,
 ): boolean {
   if (!current?.from) return false;
   const p = preset.getValue(now);
@@ -88,9 +86,6 @@ export function presetRange(label: string | null | undefined, now: Date) {
 }
 
 /** The preset a range matches, if any, so the trigger can name it. */
-export function findPreset(
-  current: DateRange | undefined,
-  now = new Date(),
-): DatePreset | undefined {
+export function findPreset(current: DateRange | undefined, now: Date): DatePreset | undefined {
   return PRESETS.find((preset) => isPresetSelected(preset, current, now));
 }

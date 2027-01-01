@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { useState } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { ImageUploadField } from "@/components/forms/image-upload/image-upload-field";
 import { compressImage } from "@/lib/compress-image";
 
@@ -14,18 +14,11 @@ vi.mock("@/components/ui/carousel", () => {
   return { Carousel: Passthrough, CarouselContent: Passthrough, CarouselItem: Passthrough };
 });
 let objectUrls = 0;
-const originalCreateObjectURL = URL.createObjectURL;
-const originalRevokeObjectURL = URL.revokeObjectURL;
 
 beforeEach(() => {
   objectUrls = 0;
   URL.createObjectURL = vi.fn(() => `blob:photo-${objectUrls++}`);
   URL.revokeObjectURL = vi.fn();
-});
-
-afterEach(() => {
-  URL.createObjectURL = originalCreateObjectURL;
-  URL.revokeObjectURL = originalRevokeObjectURL;
 });
 
 function Harness() {
@@ -34,6 +27,8 @@ function Harness() {
 }
 
 const file = (name: string, type: string) => new File(["x"], name, { type });
+
+const dropArea = () => document.getElementById("photos-drop");
 
 async function drop(files: File[]) {
   await act(async () => {
@@ -54,7 +49,7 @@ async function selectFiles(files: File[]) {
   render(<Harness />);
   await drop(files);
   // The photos appear once compression has finished.
-  await screen.findByRole("button", { name: "Remove photos 1" });
+  await screen.findByRole("button", { name: "Remove photo 1" });
 }
 
 test("only JPEG, PNG and WebP files are kept, and the rest are named", async () => {
@@ -80,6 +75,19 @@ test("photos past the third are skipped and the field locks", async () => {
     "Up to 3 photos allowed; extra photos were skipped.",
   );
   expect(screen.getByText("Photo limit reached")).toBeTruthy();
+  expect(dropArea()?.getAttribute("tabindex")).toBe("0");
+});
+
+// Losing its tabindex would throw the focus out of the form.
+test("the drop area stays focusable while photos are being compressed", async () => {
+  render(<Harness />);
+  const finishCompression = holdNextCompression();
+
+  await drop([file("a.png", "image/png")]);
+  expect(dropArea()?.getAttribute("aria-disabled")).toBe("true");
+  expect(dropArea()?.getAttribute("tabindex")).toBe("0");
+
+  await act(async () => finishCompression());
 });
 
 test("the form is told while dropped photos are still being compressed", async () => {
@@ -105,7 +113,7 @@ test("the form is told while dropped photos are still being compressed", async (
 test("removing a photo clears the error and frees its slot", async () => {
   await selectFiles(["a", "b", "c", "d"].map((name) => file(`${name}.png`, "image/png")));
 
-  fireEvent.click(screen.getByRole("button", { name: "Remove photos 1" }));
+  fireEvent.click(screen.getByRole("button", { name: "Remove photo 1" }));
 
   expect(screen.queryByRole("alert")).toBeNull();
   expect(screen.getAllByRole("img")).toHaveLength(2);
@@ -114,14 +122,14 @@ test("removing a photo clears the error and frees its slot", async () => {
 
 test("removing a photo moves focus to the next one, then to the drop area", async () => {
   await selectFiles(["a", "b"].map((name) => file(`${name}.png`, "image/png")));
-  const remove = (n: number) => screen.getByRole("button", { name: `Remove photos ${n}` });
+  const remove = (n: number) => screen.getByRole("button", { name: `Remove photo ${n}` });
 
   remove(2).focus();
   fireEvent.click(remove(2));
   expect(document.activeElement).toBe(remove(1));
 
   fireEvent.click(remove(1));
-  expect(document.activeElement).toBe(document.getElementById("photos-drop"));
+  expect(document.activeElement).toBe(dropArea());
 });
 
 // The drop adds to the photos it started with, so a photo removed mid-compression would come back.
@@ -130,7 +138,7 @@ test("photos can't be removed while new ones are being compressed", async () => 
   const finishCompression = holdNextCompression();
 
   await drop([file("b.png", "image/png")]);
-  const remove = screen.getByRole<HTMLButtonElement>("button", { name: "Remove photos 1" });
+  const remove = screen.getByRole<HTMLButtonElement>("button", { name: "Remove photo 1" });
   expect(remove.disabled).toBe(true);
 
   await act(async () => finishCompression());

@@ -38,7 +38,7 @@ test("a form's failed request shows in a banner, and only its toast announces it
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
   expect(screen.getByText("Name is taken.")).toBeTruthy();
-  // A long form may have it scrolled away, and a dialog covers the toast.
+  // A long form may have it scrolled away, and the toast goes away on its own.
   expect(scroll).toHaveBeenCalledOnce();
   expect((scroll.mock.contexts[0] as Element).textContent).toBe("Name is taken.");
   // It takes the notice's place, so no field below it moves.

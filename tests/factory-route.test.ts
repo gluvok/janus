@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { getAuthSession } from "../lib/auth/index.ts";
-import { freshIp } from "./helpers/requests.ts";
+import { sameOriginRequest } from "./helpers/requests.ts";
 import { sampleFactory, sampleUser } from "./validation/fixtures.ts";
 
 const single = vi.hoisted(() => vi.fn());
@@ -16,29 +16,14 @@ vi.mock("@/lib/auth", async (importOriginal) => ({
 
 const { PATCH } = await import("../app/api/factories/route.ts");
 
-function patchFactory(body: unknown) {
-  return PATCH(
-    new Request("http://mesto.example/api/factories", {
-      method: "PATCH",
-      headers: {
-        host: "mesto.example",
-        origin: "http://mesto.example",
-        "content-type": "application/json",
-        "x-forwarded-for": freshIp(),
-      },
-      body: JSON.stringify(body),
-    }),
-  );
-}
+const patchFactory = (body: unknown) =>
+  PATCH(sameOriginRequest("/api/factories", { method: "PATCH", body }));
 
 beforeEach(() => {
   vi.mocked(getAuthSession).mockResolvedValue({
     user: { ...sampleUser, role: "admin" },
     factory: sampleFactory,
   });
-  update.mockClear();
-  eq.mockClear();
-  select.mockClear();
   single.mockReset();
 });
 

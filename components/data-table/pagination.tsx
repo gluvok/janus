@@ -23,11 +23,13 @@ function PageInput({
   currentPage,
   totalPages,
   loading,
+  disabled,
   onPageChange,
 }: {
   currentPage: number;
   totalPages: number;
   loading: boolean;
+  disabled: boolean;
   onPageChange: (page: number) => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -51,7 +53,7 @@ function PageInput({
       spellCheck={false}
       aria-label="Page"
       value={draft ?? String(currentPage)}
-      disabled={totalPages <= 1}
+      disabled={disabled}
       onChange={(event) => setDraft(event.target.value.replace(/\D/g, ""))}
       onFocus={(event) => {
         skipBlurCommitRef.current = false;
@@ -86,11 +88,14 @@ function PageInput({
 interface DataTablePaginationProps<TData extends RowData> {
   table: ReactTable<DataTableFeatures, TData>;
   loading: boolean;
+  /** False until the first page arrives and after a failed one: there are no counts to show. */
+  hasCount: boolean;
 }
 
 export function DataTablePagination<TData extends RowData>({
   table,
   loading,
+  hasCount,
 }: DataTablePaginationProps<TData>) {
   const pageSizeId = useId();
   const selectedCount = table.getSelectedRowModel().rows.length;
@@ -99,11 +104,12 @@ export function DataTablePagination<TData extends RowData>({
   const totalPages = Math.max(1, table.getPageCount());
   const canGoBack = table.getCanPreviousPage();
   const canGoOn = table.getCanNextPage();
+  const isBlocked = loading || !hasCount;
   // Dimmed but never inert or disabled, which would take the focus from the control just used. The
   // keyboard still reaches the controls, so each one ignores it until the page arrives.
   const fade = cn(
     "transition-opacity duration-150 ease-out",
-    loading && "opacity-40 pointer-events-none select-none",
+    isBlocked && "opacity-40 pointer-events-none select-none",
   );
 
   return (
@@ -121,8 +127,10 @@ export function DataTablePagination<TData extends RowData>({
             selected of{" "}
           </>
         ) : null}
-        <span className="font-medium text-foreground">{formatNumber(totalCount)}</span>{" "}
-        {totalCount === 1 ? "result" : "results"}
+        <span className="font-medium text-foreground">
+          {hasCount ? formatNumber(totalCount) : "–"}
+        </span>{" "}
+        {hasCount && totalCount === 1 ? "result" : "results"}
       </div>
       <nav
         aria-label="Pagination"
@@ -141,7 +149,7 @@ export function DataTablePagination<TData extends RowData>({
             items={PAGE_SIZE_OPTIONS}
             value={table.state.pagination.pageSize}
             onValueChange={(val) => {
-              if (val != null && !loading) table.setPageSize(Number(val));
+              if (val != null && !isBlocked) table.setPageSize(Number(val));
             }}
           >
             <SelectTrigger id={pageSizeId} className="h-7 text-xs tabular-nums">
@@ -163,10 +171,12 @@ export function DataTablePagination<TData extends RowData>({
           <PageInput
             currentPage={currentPage}
             totalPages={totalPages}
-            loading={loading}
+            loading={isBlocked}
+            // Not when a later page failed: disabling the field would take the focus from it.
+            disabled={totalPages <= 1 && (hasCount || loading)}
             onPageChange={(page) => table.setPageIndex(page - 1)}
           />
-          <span>of {formatNumber(totalPages)}</span>
+          <span>of {hasCount ? formatNumber(totalPages) : "–"}</span>
         </div>
         <ButtonGroup aria-label="Pagination navigation">
           <FocusKeepingButton
@@ -176,7 +186,7 @@ export function DataTablePagination<TData extends RowData>({
             className={cn("h-7 gap-1 px-2.5 text-xs", canGoBack && "data-disabled:opacity-100")}
             aria-label="Previous page"
             onClick={() => table.previousPage()}
-            disabled={loading || !canGoBack}
+            disabled={isBlocked || !canGoBack}
           >
             <HugeiconsIcon icon={ArrowLeft01Icon} data-icon="inline-start" aria-hidden="true" />
             <span className="hidden lg:inline">Previous</span>
@@ -188,7 +198,7 @@ export function DataTablePagination<TData extends RowData>({
             className={cn("h-7 gap-1 px-2.5 text-xs", canGoOn && "data-disabled:opacity-100")}
             aria-label="Next page"
             onClick={() => table.nextPage()}
-            disabled={loading || !canGoOn}
+            disabled={isBlocked || !canGoOn}
           >
             <span className="hidden lg:inline">Next</span>
             <HugeiconsIcon icon={ArrowRight01Icon} data-icon="inline-end" aria-hidden="true" />

@@ -20,7 +20,7 @@ A centralized operational platform and automation management system for weighbri
 
 - `gross` and `tare`: stored when the two entries are paired; `gross` is never below `tare`.
 - `net`: the only generated weight, `gross - tare`.
-- `type` (`weighment_type`): stored as `inbound`, `outbound`, `void` or `split`. `split` marks an automatic weighment broken up by a plate correction on one of its entries; manual weighments are never split.
+- `type` (`weighment_type`): stored as `inbound`, `outbound`, `void` or `split`. `split` marks an automatic weighment broken up by a plate correction; manual weighments are never split.
 
 ### Modes
 
@@ -127,7 +127,7 @@ pnpm run test-seed --clean --confirm=<project>.supabase.co --confirm-r2=<bucket>
 ### Database changes
 
 - **New, empty database**: apply `schema.sql` in the Supabase SQL editor. It drops every table first, so never run it on a database whose records you want to keep.
-- **Database with records**: before deploying the matching app version, run the files in `docs/migrations/` that it has not had yet, in date order, in the Supabase SQL editor. They keep every record. `2027-01-01-pairing-and-factory-id.sql` includes the three older files, so start from it.
+- **Database with records**: before deploying the matching app version, run `docs/migrations/2027-01-01-pairing-wait.sql` in the Supabase SQL editor. It keeps every record.
 - **Changing the schema**: edit `schema/*.sql`, run `pnpm schema:build` to rebuild `schema.sql`, and add a migration file to `docs/migrations/` that makes the same change and is safe to run twice.
 
 ### Total Reset (Data, Sequences & Images)

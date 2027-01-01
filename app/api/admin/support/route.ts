@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
 import { handleAdminApiRoute } from "@/lib/api/admin-route-handler";
 import { internalError } from "@/lib/api/errors";
-import { PRIVATE_NO_STORE } from "@/lib/api/key-route-handlers";
 import { parseInput } from "@/lib/api/request";
 import { supportListQuerySchema, type SupportRequest } from "@/lib/schemas/support";
 
@@ -26,8 +25,8 @@ export const GET = handleAdminApiRoute(async (request: Request) => {
     internalError("[GET /api/admin/support] list failed", error);
   }
 
-  return NextResponse.json(
-    { data: data.slice(0, PAGE_SIZE), has_more: data.length > PAGE_SIZE },
-    { headers: { "Cache-Control": PRIVATE_NO_STORE } },
-  );
+  return NextResponse.json({
+    data: data.slice(0, PAGE_SIZE),
+    has_more: data.length > PAGE_SIZE,
+  });
 });

@@ -39,6 +39,14 @@ test.each([
   expect(() => parseCliArgs(argv)).toThrow(/Unexpected word "(Agro|Apex|-factory)"/);
 });
 
+test.each([
+  [["--centers"]],
+  [["--receipt-images-per-row", "--centers", "2"]],
+  [["--factory", "--centers", "2"]],
+])("a flag without a value is refused: %j", (argv) => {
+  expect(() => parseCliArgs(argv)).toThrow(/Missing value for/);
+});
+
 test("the factory name fits the database, also as the admin's name", () => {
   const accepts = (factory: string) => cliOptionsSchema.safeParse({ factory }).success;
   expect(accepts("AB")).toBe(false);

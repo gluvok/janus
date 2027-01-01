@@ -1,21 +1,27 @@
 import { useRetainedDialog } from "@/hooks/use-retained-dialog";
-import type { VoidBlock } from "@/components/records/void/void-unavailable-copy";
+import type { PhotosPayload } from "@/components/photos/types";
+import { plateUnavailableCopy } from "@/components/records/plate/plate-unavailable-copy";
+import {
+  voidUnavailableCopy,
+  type VoidBlock,
+} from "@/components/records/void/void-unavailable-copy";
 import {
   canCorrectPlate,
   hasRoleAccess,
   RBAC_MATRIX,
+  type AllowedPlateEditPolicy,
   type OperationalMode,
   type PlateEditEvaluation,
 } from "@/lib/rbac";
-import { RECORD_KIND_META, type RecordKind } from "@/lib/record-kind";
+import { RECORD_KIND_META, recordLabel, type RecordKind } from "@/lib/record-kind";
 import type { UserRole } from "@/lib/schemas/users";
 import { useUserStore } from "@/stores/use-user-store";
 import type { RecordBase, RecordTableMeta } from "./types";
-import { useRecordTableDialogs } from "./use-record-table-dialogs";
 
 /**
  * What the entries and weighments tables share: the current role's permissions, the add-manual
- * dialog's state, the row dialogs and the table meta their columns read.
+ * dialog's state, the table meta their columns read, and the row dialogs: photos, void, plate
+ * correction, changes, and why a void or plate correction is unavailable.
  */
 export function useRecordTable<TRecord extends RecordBase>({
   kind,
@@ -43,31 +49,44 @@ export function useRecordTable<TRecord extends RecordBase>({
   const canEditPlate = canCorrectPlate(role, target, mode);
   const addManual = useRetainedDialog<true>();
 
+  const photos = useRetainedDialog<PhotosPayload>();
+  const voidRecord = useRetainedDialog<TRecord>();
+  const changes = useRetainedDialog<TRecord>();
+  const correctPlate = useRetainedDialog<{ record: TRecord; policy: AllowedPlateEditPolicy }>();
+  const unavailable = useRetainedDialog<{ title: string; description: string }>();
+
+  const labelOf = (record: TRecord) => recordLabel(kind, record.id);
+  const voidBlockOf = (record: TRecord) => getVoidBlock(record, canVoid);
   const evaluate = (record: TRecord) => evaluatePlateEdit(role, mode, record);
-  const dialogs = useRecordTableDialogs<TRecord>({
-    kind,
-    getVoidBlock: (record) => getVoidBlock(record, canVoid),
-    evaluatePlateEdit: evaluate,
-  });
 
   const meta: RecordTableMeta<TRecord> = {
-    onViewPhotos: dialogs.onViewPhotos,
+    onViewPhotos: photos.show,
     onDownloadPdf,
     isDownloadingPdf: isDownloading,
     correctPlate: canEditPlate
-      ? { isAllowed: (record) => evaluate(record).allowed, open: dialogs.onCorrectPlate }
+      ? {
+          isAllowed: (record) => evaluate(record).allowed,
+          open: (record) => {
+            const evaluation = evaluate(record);
+            if (evaluation.allowed) correctPlate.show({ record, policy: evaluation.policy });
+            else unavailable.show(plateUnavailableCopy(evaluation.reason, labelOf(record)));
+          },
+        }
       : undefined,
-    canVoid,
-    onVoid: dialogs.onVoid,
-    onViewChanges: dialogs.onViewChanges,
+    canVoid: (record) => voidBlockOf(record) === null,
+    onVoid: (record) => {
+      const block = voidBlockOf(record);
+      if (block) unavailable.show(voidUnavailableCopy(block, labelOf(record)));
+      else voidRecord.show(record);
+    },
+    onViewChanges: changes.show,
   };
 
   return {
-    role,
     canAddManual,
     canEditPlate,
     addManual,
-    dialogs,
+    dialogs: { kind, photos, voidRecord, changes, correctPlate, unavailable },
     meta,
   };
 }

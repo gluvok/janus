@@ -20,7 +20,6 @@ const answerLookups = (result: Parameters<typeof sessionLookupClient>[0]) =>
 
 beforeEach(() => {
   vi.stubEnv("SUPABASE_SECRET_KEY", "test-secret");
-  lookedUp.mockClear();
   // No session exists unless a test says otherwise.
   answerLookups({ data: null, error: null });
 });

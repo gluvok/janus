@@ -1,33 +1,29 @@
 import { LabelList, Pie, PieChart, RadialBar, RadialBarChart } from "recharts";
 import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart";
 import { CHART_BOX, ON_CHART_LABEL } from "./constants";
-import type { toDrawnSeries } from "./drawn-series";
+import type { DrawnSeries } from "./drawn-series";
 import { renderSliceLabel } from "./slice-label";
 import { SliceTooltipContent } from "./slice-tooltip";
 
-type DrawnSeries = ReturnType<typeof toDrawnSeries>;
+// Each series carries its own name and color.
+const NO_CONFIG: ChartConfig = {};
 
-function SeriesTooltip({ config }: { config: ChartConfig }) {
+function SeriesTooltip() {
   return (
     <ChartTooltip
       cursor={false}
       content={(props) => (
-        <SliceTooltipContent
-          config={config}
-          active={props.active}
-          payload={props.payload}
-          label={props.label}
-        />
+        <SliceTooltipContent active={props.active} payload={props.payload} label={props.label} />
       )}
     />
   );
 }
 
-function ChartFrame({ config, children }: { config: ChartConfig; children: React.ReactElement }) {
+function ChartFrame({ children }: { children: React.ReactElement }) {
   // The legend beside it lists every figure as text, so the drawing is left out of the page’s
   // reading and tab order.
   return (
-    <ChartContainer config={config} className={CHART_BOX} aria-hidden="true">
+    <ChartContainer config={NO_CONFIG} className={CHART_BOX} aria-hidden="true">
       {children}
     </ChartContainer>
   );
@@ -35,17 +31,15 @@ function ChartFrame({ config, children }: { config: ChartConfig; children: React
 
 /** Concentric rings of the series. */
 export function RadialSeriesChart({
-  config,
   drawn,
   ringSize,
 }: {
-  config: ChartConfig;
-  drawn: DrawnSeries;
+  drawn: DrawnSeries[];
   /** Ring thickness in px. */
   ringSize: number;
 }) {
   return (
-    <ChartFrame config={config}>
+    <ChartFrame>
       <RadialBarChart
         accessibilityLayer={false}
         data={drawn}
@@ -55,7 +49,7 @@ export function RadialSeriesChart({
         outerRadius="100%"
         barSize={ringSize}
       >
-        <SeriesTooltip config={config} />
+        <SeriesTooltip />
         <RadialBar
           dataKey="value"
           background={{ fill: "var(--muted)" }}
@@ -76,11 +70,11 @@ export function RadialSeriesChart({
 }
 
 /** Pie chart of the series. */
-export function PieSeriesChart({ config, drawn }: { config: ChartConfig; drawn: DrawnSeries }) {
+export function PieSeriesChart({ drawn }: { drawn: DrawnSeries[] }) {
   return (
-    <ChartFrame config={config}>
+    <ChartFrame>
       <PieChart accessibilityLayer={false}>
-        <SeriesTooltip config={config} />
+        <SeriesTooltip />
         <Pie
           data={drawn}
           dataKey="value"

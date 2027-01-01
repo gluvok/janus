@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vit
 import { sha256Hex } from "../lib/auth/hash.ts";
 import { supabase } from "../lib/supabase.ts";
 import { createDatabase, createFactory, type TestFactory } from "./helpers/database.ts";
+import { pgliteSupabase } from "./helpers/pglite-supabase.ts";
 import { ADMIN_PASSWORD, adminPanelRequest } from "./helpers/requests.ts";
 
 vi.mock("@/lib/supabase", () => ({ supabase: { from: vi.fn(), rpc: vi.fn() } }));
@@ -201,21 +202,7 @@ describe("in the real schema", () => {
       post(demote, { factory_id: factoryId, user_id: userId });
 
     beforeEach(() => {
-      vi.mocked(supabase.rpc).mockImplementation((async (
-        name: string,
-        args: Record<string, unknown>,
-      ) => {
-        const params = Object.keys(args).map((arg, i) => `${arg} => $${i + 1}`);
-        try {
-          const { rows } = await db.query<{ result: unknown }>(
-            `SELECT ${name}(${params.join(", ")}) AS result`,
-            Object.values(args),
-          );
-          return { data: rows[0].result, error: null };
-        } catch (error) {
-          return { data: null, error };
-        }
-      }) as never);
+      vi.mocked(supabase.rpc).mockImplementation(pgliteSupabase(db).rpc as never);
     });
 
     test("makes one of several admins an operator", async () => {

@@ -60,8 +60,8 @@ export function WeighmentSplitNote() {
   return (
     <p className="flex items-center gap-1.5 rounded-md border border-border bg-muted px-2.5 py-1.5 text-2xs text-muted-foreground">
       <HugeiconsIcon icon={Unlink02Icon} className="size-3 shrink-0" aria-hidden="true" />
-      A plate correction on one of its entries split this weighment. Its entries are no longer
-      paired by it; it shows the plate it had.
+      A plate correction split this weighment. Its entries are no longer paired by it; it shows the
+      plate it had.
     </p>
   );
 }
@@ -72,20 +72,18 @@ export function DetailsSection({
   title,
   children,
 }: {
-  icon?: AppIcon;
+  icon: AppIcon;
   title: string;
   children: React.ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-2">
       <h3 className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-        {icon && (
-          <HugeiconsIcon
-            icon={icon}
-            className="size-3.5 shrink-0 text-muted-foreground"
-            aria-hidden="true"
-          />
-        )}
+        <HugeiconsIcon
+          icon={icon}
+          className="size-3.5 shrink-0 text-muted-foreground"
+          aria-hidden="true"
+        />
         {title}
       </h3>
       {children}

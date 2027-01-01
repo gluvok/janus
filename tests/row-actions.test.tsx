@@ -2,26 +2,25 @@
 import { useTable, type TableMeta } from "@tanstack/react-table";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import {
-  getWeighmentColumns,
-  type WeighmentsTableMeta,
-} from "@/app/(dashboard)/weighments/_components/columns";
+import { getWeighmentColumns } from "@/app/(dashboard)/weighments/_components/columns";
+import { getColumns, type UsersTableMeta } from "@/app/(dashboard)/users/_components/columns";
 import { features, type DataTableFeatures } from "@/components/data-table/features";
-import { FullRowActions } from "@/components/data-table/row-actions";
 import { DataTableGrid } from "@/components/data-table/table-grid";
+import type { RecordTableMeta } from "@/components/records/table/types";
 import { toast } from "@/components/ui/toast";
+import type { UserRow } from "@/lib/schemas/users";
 import type { Weighment } from "@/lib/schemas/weighments";
-import { sampleAutomaticWeighment } from "./validation/fixtures.ts";
+import { sampleAutomaticWeighment, sampleUser } from "./validation/fixtures.ts";
 
 vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
 
 const COLUMNS = getWeighmentColumns("automatic");
-const meta = (): WeighmentsTableMeta => ({
+const meta = (): RecordTableMeta<Weighment> => ({
   onViewPhotos: vi.fn(),
   onDownloadPdf: vi.fn(),
   isDownloadingPdf: () => false,
   correctPlate: { isAllowed: () => true, open: vi.fn() },
-  canVoid: true,
+  canVoid: () => true,
   onVoid: vi.fn(),
   onViewChanges: vi.fn(),
 });
@@ -96,16 +95,21 @@ test("columns that need a table's meta say so when it is missing", () => {
   expect(() => render(<Weighments rows={[weighment]} />)).toThrow(/columns read `meta`/);
 });
 
+const USER_COLUMNS = getColumns({ canManage: true });
+const user: UserRow = { ...sampleUser, role: "admin", is_linked: false };
+
+function Users({ meta }: { meta: UsersTableMeta }) {
+  const table = useTable({ features, data: [user], columns: USER_COLUMNS, meta });
+  return <DataTableGrid table={table} label="Users" isRefreshing={false} emptyMessage="" />;
+}
+
 test("an unavailable delete says why", async () => {
-  render(
-    <FullRowActions
-      title="User #1"
-      copyText="asha"
-      copyLabel="Username"
-      deleteUnavailableReason="You can’t delete yourself."
-    />,
+  const onDeleteUser = vi.fn();
+  render(<Users meta={{ currentUser: user, onEditUser: vi.fn(), onDeleteUser }} />);
+  openMenu(`User #${user.id}`);
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Delete User" }));
+  expect(screen.getByRole("dialog", { name: "Deletion Unavailable" }).textContent).toContain(
+    "You can't delete your own account.",
   );
-  openMenu("User #1");
-  fireEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
-  expect(screen.getByRole("dialog").textContent).toContain("You can’t delete yourself.");
+  expect(onDeleteUser).not.toHaveBeenCalled();
 });

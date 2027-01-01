@@ -118,13 +118,7 @@ export function QuoteStep() {
             </FieldLegend>
             <div className="flex min-w-0 flex-col gap-2.5">
               <div className="grid grid-cols-2 gap-2.5">
-                <NumberField
-                  control={control}
-                  name="gst_rate"
-                  label="GST Rate (%)"
-                  inputMode="decimal"
-                  step="any"
-                />
+                <NumberField control={control} name="gst_rate" label="GST Rate (%)" step="any" />
                 <NumberField control={control} name="valid_days" label="Valid For (Days)" />
               </div>
               <MultilineField
@@ -158,7 +152,6 @@ export function QuoteStep() {
           isSubmitting={isSubmitting}
           icon={Download01Icon}
           label="Download Quote"
-          busyLabel="Preparing Quote…"
           className="sm:w-auto sm:px-3.5 lg:w-full"
         />
       </FormSummaryRail>

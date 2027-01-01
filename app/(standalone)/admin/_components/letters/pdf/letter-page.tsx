@@ -1,4 +1,5 @@
 import type * as React from "react";
+import { parseISO } from "date-fns";
 import { ReceiptBranding } from "@/components/weighment-receipt/sections/branding";
 import { ReceiptPage } from "@/components/weighment-receipt/views/receipt-page";
 import type { Letterhead } from "@/lib/schemas/letters";
@@ -10,24 +11,17 @@ export interface LetterIssue {
   issuedAt: Date;
 }
 
-const ISSUED_DATE_FORMAT = new Intl.DateTimeFormat("en-IN", {
+const DAY_FORMAT = new Intl.DateTimeFormat("en-IN", {
   day: "numeric",
   month: "long",
   year: "numeric",
 });
 
-const CALENDAR_DAY_FORMAT = new Intl.DateTimeFormat("en-IN", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-/** A "yyyy-MM-dd" day formatted in en-IN without local timezone drift, e.g. 1 April 2026. */
-export function formatDay(day: string): string {
-  const [year, month, date] = day.split("-").map(Number);
-  return CALENDAR_DAY_FORMAT.format(new Date(Date.UTC(year, month - 1, date)));
-}
+/**
+ * A "yyyy-MM-dd" day in en-IN, e.g. 1 April 2026. parseISO reads it as local midnight, so the
+ * day can't drift.
+ */
+export const formatDay = (day: string) => DAY_FORMAT.format(parseISO(day));
 
 /** The details company law asks for on a business letter. */
 function LetterFooter({
@@ -81,7 +75,7 @@ export function LetterPage({
           <ReceiptBranding size={page > 1 ? "compact" : "default"} />
           <div className="flex shrink-0 flex-col items-end font-mono text-2xs leading-4 text-paper-muted">
             <span className="font-semibold text-paper-ink">
-              {ISSUED_DATE_FORMAT.format(issue.issuedAt)}
+              {DAY_FORMAT.format(issue.issuedAt)}
             </span>
             <span translate="no">
               Ref.{"\u00A0"}

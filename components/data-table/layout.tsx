@@ -1,13 +1,12 @@
 "use client";
 
 import type { ReactNode } from "react";
-import type { RowData } from "@tanstack/react-table";
-import type { UseDataTableReturn } from "@/hooks/data-table/use-data-table";
+import type { TableRow, UseDataTableReturn } from "@/hooks/data-table/use-data-table";
 import { DataTableContent } from "./content";
 import { DataTablePagination } from "./pagination";
 import { DataTableToolbar, type DataTableFilterConfig } from "./toolbar/toolbar";
 
-interface DataTableLayoutProps<TData extends RowData> {
+interface DataTableLayoutProps<TData extends TableRow> {
   instance: UseDataTableReturn<TData>;
   /** Names the table for screen readers, e.g. "Weighments". */
   label: string;
@@ -26,7 +25,7 @@ interface DataTableLayoutProps<TData extends RowData> {
 }
 
 /** The page every table shares: toolbar, rows and pagination filling the space available. */
-export function DataTableLayout<TData extends RowData>({
+export function DataTableLayout<TData extends TableRow>({
   instance,
   label,
   actions,
@@ -63,9 +62,11 @@ export function DataTableLayout<TData extends RowData>({
         getRowClassName={getRowClassName}
       />
       {bulkActions}
-      {!instance.error && (
-        <DataTablePagination table={instance.table} loading={loading || instance.isRefreshing} />
-      )}
+      <DataTablePagination
+        table={instance.table}
+        loading={loading || instance.isRefreshing}
+        hasCount={!loading && !instance.error}
+      />
       {children}
     </div>
   );

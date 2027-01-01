@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { RBAC_MATRIX, type PlateEditPolicy } from "@/lib/rbac";
+import { ROLE_META } from "@/lib/roles";
 import { USER_ROLES, type UserRole } from "@/lib/schemas/users";
 
 const PLATE_POLICY_LABELS: Record<PlateEditPolicy, string> = {
@@ -46,9 +47,11 @@ export function RoleTable() {
         <TableHeader>
           <TableRow>
             <TableHead className="h-8 text-xs">Action</TableHead>
-            <TableHead className="h-8 text-xs">Admin</TableHead>
-            <TableHead className="h-8 text-xs">Manager</TableHead>
-            <TableHead className="h-8 text-xs">Operator</TableHead>
+            {USER_ROLES.map((role) => (
+              <TableHead key={role} className="h-8 text-xs">
+                {ROLE_META[role].label}
+              </TableHead>
+            ))}
           </TableRow>
         </TableHeader>
         <TableBody>

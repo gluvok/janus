@@ -66,8 +66,8 @@ export function reportFormServerError<T extends FieldValues>(
 /**
  * The required-field notice, which the error set by `reportFormServerError` takes the place of.
  * Both get the same two lines, so a failed save moves nothing; a longer message scrolls.
- * A new message is scrolled into view: the save button can be far below it, and a dialog covers
- * the toast.
+ * A new message is scrolled into view: the save button can be far below it, and the toast goes
+ * away on its own.
  * Omit `control` inside a FormProvider.
  */
 export function FormNotice<T extends FieldValues>({ control }: { control?: Control<T> }) {

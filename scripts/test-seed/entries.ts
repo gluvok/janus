@@ -5,7 +5,7 @@
 
 import { supabase } from "../supabase.ts";
 import { requireId } from "./ensure-rows.ts";
-import { buildStoragePath, uploadPhotos, type PhotoTarget } from "./photos.ts";
+import { uploadPhotos, type PhotoTarget } from "./photos.ts";
 import type { SeedContext } from "./types.ts";
 import { uuidv7At } from "../crypto.ts";
 
@@ -27,7 +27,7 @@ interface EntrySpec {
   center_id: number;
   vehicle_number: string;
   weight: number;
-  photoPaths: string[];
+  photoIndexes: number[];
   created_at: string;
 }
 
@@ -80,14 +80,12 @@ export async function seedEntries(
   const operatorApexId = requireId(userMap, "operator3");
 
   const photoTargets: PhotoTarget[] = [];
-  const nextPhotos = (factoryId: number, role: Role): string[] => {
+  const nextPhotos = (factoryId: number, role: Role): number[] => {
     const entryIndex = photoTargets.length / 2;
     const direction = role === "pairedOut" ? "out" : "in";
-    return [0, 1].map((photoIndex) => {
-      const target = { factoryId, entryIndex, direction, photoIndex } as const;
-      photoTargets.push(target);
-      return buildStoragePath(target);
-    });
+    return [0, 1].map(
+      (photoIndex) => photoTargets.push({ factoryId, entryIndex, direction, photoIndex }) - 1,
+    );
   };
 
   function pairedAndStandalone<Extra extends object>(
@@ -108,7 +106,7 @@ export async function seedEntries(
         center_id,
         vehicle_number: plate,
         weight,
-        photoPaths: nextPhotos(opts.factoryId, role),
+        photoIndexes: nextPhotos(opts.factoryId, role),
         created_at: time,
         ...extraFor(role),
       });
@@ -194,8 +192,8 @@ export async function seedEntries(
     ),
   ];
 
-  const resolvedPhotoUrls = await uploadPhotos(photoTargets);
-  const images = (spec: EntrySpec) => spec.photoPaths.map((p) => resolvedPhotoUrls.get(p)!);
+  const photoUrls = await uploadPhotos(photoTargets);
+  const images = (spec: EntrySpec) => spec.photoIndexes.map((i) => photoUrls[i]);
 
   const { data: createdAuto, error: autoErr } = await supabase
     .from("automatic_entries")

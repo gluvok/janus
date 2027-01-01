@@ -1,5 +1,6 @@
 import "server-only";
 import { internalError } from "@/lib/api/errors";
+import type { Factory } from "@/lib/schemas/factory";
 import { supabase } from "@/lib/supabase";
 import { apiKeySchema } from "@/lib/validation/helpers";
 import { AuthError } from "./errors";
@@ -7,7 +8,7 @@ import { sha256Hex } from "./hash";
 
 export interface AuthenticatedCenter {
   id: number;
-  factory_id: number;
+  factory: Pick<Factory, "id" | "name" | "email">;
 }
 
 export interface AuthenticatedFactory {
@@ -43,7 +44,7 @@ async function findByApiKey<T>(
 
 /** Authenticates a center's weighing hardware. */
 export function authenticateCenter(req: Request): Promise<AuthenticatedCenter> {
-  return findByApiKey(req, "centers", "id, factory_id", {
+  return findByApiKey(req, "centers", "id, factory:factories!factory_id(id, name, email)", {
     missing: "Unauthorized",
     invalid: "Unauthorized",
   });

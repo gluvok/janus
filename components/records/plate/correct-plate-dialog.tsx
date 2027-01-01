@@ -5,21 +5,18 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { FormField, FormNotice, reportFormServerError } from "@/components/forms";
+import { FormField, FormNotice, ReasonField, reportFormServerError } from "@/components/forms";
 import { Callout } from "@/components/dialogs/callout";
+import { DialogSubmitFooter } from "@/components/dialogs/dialog-submit-footer";
 import { FormDialogRoot, useReportDirty } from "@/components/dialogs/form-dialog-root";
 import { IconDialogHeader } from "@/components/dialogs/icon-dialog-title";
-import { ReasonSubmitSection } from "@/components/records/reason-submit-section";
+import { isConflict } from "@/lib/http";
 import type { AllowedPlateEditPolicy } from "@/lib/rbac";
 import { ROLE_META } from "@/lib/roles";
 import { correctPlateSchema, plateCorrectionSchema } from "@/lib/validation/helpers";
 import { NO_PLATE_DETECTED } from "@/lib/schemas/entries";
-import type { UserRole } from "@/lib/schemas/users";
-import {
-  CheckmarkCircle02Icon,
-  Edit01Icon,
-  InformationCircleIcon,
-} from "@hugeicons/core-free-icons";
+import { useUserStore } from "@/stores/use-user-store";
+import { CheckmarkCircle02Icon, Edit01Icon } from "@hugeicons/core-free-icons";
 
 function createCorrectPlateFormSchema(currentPlate: string) {
   return plateCorrectionSchema.extend({
@@ -36,9 +33,9 @@ interface CorrectPlateDialogShellProps {
   description: string;
   /** From the plate-edit evaluation that let the dialog open. */
   policy: AllowedPlateEditPolicy;
-  /** Names the role in the “once only” notice. */
-  userRole: UserRole;
   onSubmitPlate: (newPlate: string, reason: string) => Promise<void>;
+  /** The record has changed since it was listed: the table should fetch again. */
+  onConflict: () => void;
   children?: React.ReactNode;
 }
 
@@ -62,8 +59,8 @@ function CorrectPlateForm({
   currentPlate,
   description,
   policy,
-  userRole,
   onSubmitPlate,
+  onConflict,
   onClose,
   children,
 }: Omit<CorrectPlateDialogShellProps, "open" | "onOpenChange"> & { onClose: () => void }) {
@@ -82,7 +79,8 @@ function CorrectPlateForm({
 
   useReportDirty(isDirty);
 
-  const onceOnlyRole = policy === "once" ? ROLE_META[userRole].label : null;
+  const role = useUserStore((s) => s.user?.role);
+  const onceOnlyRole = policy === "once" && role ? ROLE_META[role].label : null;
 
   const onSubmit = async (values: { vehicle_number: string; reason: string }) => {
     try {
@@ -93,6 +91,7 @@ function CorrectPlateForm({
         title: "Plate Correction Failed",
         fallback: "Couldn’t update the vehicle plate. Try again in a moment.",
       });
+      if (isConflict(err)) onConflict();
     }
   };
 
@@ -103,11 +102,7 @@ function CorrectPlateForm({
       {children}
 
       {onceOnlyRole ? (
-        <Callout
-          icon={InformationCircleIcon}
-          iconClassName="text-primary"
-          className="text-xs/relaxed"
-        >
+        <Callout>
           As {/^[AEIOU]/.test(onceOnlyRole) ? "an" : "a"} {onceOnlyRole}, you can only edit this
           plate once. Further edits require an Administrator.
         </Callout>
@@ -128,14 +123,17 @@ function CorrectPlateForm({
         )}
       </FormField>
 
-      <ReasonSubmitSection
+      <ReasonField
         control={control}
         name="reason"
         placeholder="e.g. Camera misread the last digit…"
-        isSubmitting={isSubmitting}
+        disabled={isSubmitting}
+      />
+
+      <DialogSubmitFooter
         onCancel={onClose}
+        isSubmitting={isSubmitting}
         submitLabel="Update Plate"
-        busyLabel="Updating Plate…"
         submitIcon={CheckmarkCircle02Icon}
       />
     </form>

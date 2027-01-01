@@ -16,10 +16,9 @@ vi.mock("../scripts/supabase.ts", () => ({
     return target.client;
   },
 }));
-vi.mock("../scripts/test-seed/photos.ts", async () => ({
-  buildStoragePath: ({ factoryId, entryIndex, photoIndex }: Record<string, number>) =>
-    `${factoryId}/${entryIndex}_${photoIndex}.jpg`,
-  uploadPhotos: async () => ({ get: (path: string) => `https://photos.invalid/${path}` }),
+vi.mock("../scripts/test-seed/photos.ts", () => ({
+  uploadPhotos: async (targets: unknown[]) =>
+    targets.map((_, i) => `https://photos.invalid/${i}.jpg`),
 }));
 
 let db: PGlite;

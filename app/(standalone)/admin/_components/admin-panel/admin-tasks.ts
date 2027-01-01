@@ -24,13 +24,23 @@ interface AdminTask {
   title: string;
   icon: AppIcon;
   description: string;
+  width: "max-w-lg" | "max-w-2xl" | "max-w-5xl";
+  letterKind?: LetterKind;
 }
 
-const letter = (id: LetterKind, title: string, icon: AppIcon, purpose: string): AdminTask => ({
+const letter = (
+  id: LetterKind,
+  title: string,
+  icon: AppIcon,
+  width: AdminTask["width"],
+  purpose: string,
+): AdminTask => ({
   id,
   title,
   icon,
   description: `${purpose} It isn’t saved, so keep the downloaded PDF.`,
+  width,
+  letterKind: id,
 });
 
 export const FIRST_TASK: AdminTask = {
@@ -38,6 +48,7 @@ export const FIRST_TASK: AdminTask = {
   title: "New Factory",
   icon: Factory01Icon,
   description: "Creates the factory, its admin user, and its centers.",
+  width: "max-w-lg",
 };
 
 export const ADMIN_TASK_GROUPS: Array<{ label: string; tasks: AdminTask[] }> = [
@@ -50,12 +61,14 @@ export const ADMIN_TASK_GROUPS: Array<{ label: string; tasks: AdminTask[] }> = [
         title: "Add Centers",
         icon: PlusSignIcon,
         description: "Adds centers to an existing factory, numbered after its current ones.",
+        width: "max-w-lg",
       },
       {
         id: "factory-access",
         title: "Factory Access",
         icon: Key01Icon,
         description: "Sets a new admin password, demotes an admin, or issues a new API key.",
+        width: "max-w-lg",
       },
     ],
   },
@@ -67,6 +80,7 @@ export const ADMIN_TASK_GROUPS: Array<{ label: string; tasks: AdminTask[] }> = [
         title: "Support",
         icon: appIcons.support,
         description: "Messages that staff sent from the Support dialog, newest first.",
+        width: "max-w-2xl",
       },
     ],
   },
@@ -78,16 +92,41 @@ export const ADMIN_TASK_GROUPS: Array<{ label: string; tasks: AdminTask[] }> = [
         title: "Quote",
         icon: Invoice01Icon,
         description: "Makes a quotation. It isn’t saved, so keep the downloaded PDF.",
+        width: "max-w-5xl",
       },
     ],
   },
   {
     label: "Letters",
     tasks: [
-      letter("offer", "Offer", Agreement01Icon, "Offers a job, with the terms and salary breakup."),
-      letter("hike", "Hike", ChartIncreaseIcon, "Tells someone their new salary and its breakup."),
-      letter("relieving", "Relieving", Logout03Icon, "Confirms a resignation and the last day."),
-      letter("experience", "Experience", Certificate01Icon, "Certifies how long someone worked."),
+      letter(
+        "offer",
+        "Offer",
+        Agreement01Icon,
+        "max-w-5xl",
+        "Offers a job, with the terms and salary breakup.",
+      ),
+      letter(
+        "hike",
+        "Hike",
+        ChartIncreaseIcon,
+        "max-w-5xl",
+        "Tells someone their new salary and its breakup.",
+      ),
+      letter(
+        "relieving",
+        "Relieving",
+        Logout03Icon,
+        "max-w-2xl",
+        "Confirms a resignation and the last day.",
+      ),
+      letter(
+        "experience",
+        "Experience",
+        Certificate01Icon,
+        "max-w-2xl",
+        "Certifies how long someone worked.",
+      ),
     ],
   },
 ];

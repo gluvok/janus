@@ -3,7 +3,7 @@ import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import { parseCookie } from "cookie";
-import { AuthError, SESSION_COOKIE_NAME, getAuthSession } from "@/lib/auth";
+import { SESSION_COOKIE_NAME, getAuthSession, type SessionData } from "@/lib/auth";
 import { hasRoleAccess } from "@/lib/rbac";
 import {
   type RateLimiter,
@@ -11,15 +11,11 @@ import {
   enforceRateLimit,
   getClientIp,
 } from "@/lib/rate-limit";
-import type { User, UserRole } from "@/lib/schemas/users";
-import type { Factory } from "@/lib/schemas/factory";
+import type { UserRole } from "@/lib/schemas/users";
 import { ServiceError, toErrorResponse } from "./errors";
 import { assertSameOrigin } from "./request";
 
-export interface ApiContext {
-  user: User;
-  factory: Factory;
-}
+export type ApiContext = SessionData;
 
 export function requireRoles(context: ApiContext, allowedRoles: readonly UserRole[]): void {
   if (!hasRoleAccess(context.user.role, allowedRoles)) {
@@ -39,14 +35,22 @@ export function handleApiRoute(
   return async (request: Request) => {
     try {
       assertSameOrigin(request);
-      let session;
+      let session: SessionData | null;
       try {
         session = await getAuthSession(request);
       } catch (err: unknown) {
-        return await sessionFailureResponse(request, err);
+        // Let Next's own control-flow errors (e.g. the build-time prerender bailout) through.
+        unstable_rethrow(err);
+        // The session store could not be read. Keep the cookie: the session may be fine.
+        console.error("[handleApiRoute] Session lookup failed:", err);
+        return NextResponse.json(
+          { error: "Service temporarily unavailable. Please try again." },
+          { status: StatusCodes.SERVICE_UNAVAILABLE, headers: { "Retry-After": "5" } },
+        );
       }
+      if (!session) return await signedOutResponse(request);
       await enforceRateLimit(limiter, session.user.id);
-      return await handler(request, { user: session.user, factory: session.factory });
+      return await handler(request, session);
     } catch (err: unknown) {
       return toErrorResponse(err);
     }
@@ -58,19 +62,12 @@ export function handleApiRoute(
  * per API call. A made-up cookie fails its signature check without a query. The signed-out limit
  * counts every call without a valid session, including one whose session was revoked.
  */
-async function sessionFailureResponse(request: Request, err: unknown): Promise<NextResponse> {
-  // Let Next's own control-flow errors (e.g. the build-time prerender bailout) through.
-  unstable_rethrow(err);
-  if (!(err instanceof AuthError)) {
-    // The session store could not be read. Keep the cookie: the session may be fine.
-    console.error("[handleApiRoute] Session lookup failed:", err);
-    return NextResponse.json(
-      { error: "Service temporarily unavailable. Please try again." },
-      { status: StatusCodes.SERVICE_UNAVAILABLE, headers: { "Retry-After": "5" } },
-    );
-  }
+async function signedOutResponse(request: Request): Promise<NextResponse> {
   await enforceRateLimit(anonymousLimiter, getClientIp(request));
-  const response = NextResponse.json({ error: err.message }, { status: err.statusCode });
+  const response = NextResponse.json(
+    { error: "Unauthorized" },
+    { status: StatusCodes.UNAUTHORIZED },
+  );
   // Clear the stale cookie so the next request is turned away by the proxy without a lookup.
   if (parseCookie(request.headers.get("cookie") ?? "")[SESSION_COOKIE_NAME]) {
     response.cookies.delete(SESSION_COOKIE_NAME);

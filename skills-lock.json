@@ -29,8 +29,8 @@
       "sourceType": "github"
     },
     "impeccable": {
-      "commit": "6e7765487e0753ba4ac7fd9cd8af6b6086e7d78a",
-      "computedHash": "15cf2d33fb76c6778f85707788206038de0a85d522e0469fd215100c5390c454",
+      "commit": "9675a0585dc029209807bc9cf8ae61a3a0999ca2",
+      "computedHash": "d62a3e1c2444b2a21e23bb47384fe38b615616cecafe6026aea2fb78f0b8ed1a",
       "skillPath": ".agents/skills/impeccable/SKILL.md",
       "source": "pbakaus/impeccable",
       "sourceType": "github"
@@ -200,6 +200,20 @@
       "computedHash": "b27696896a18acff7cb9099d753effb74bdf4b4339881f941fea4cca56abb1fa",
       "skillPath": "plugins/tanstack-query/skills/tanstack-query/SKILL.md",
       "source": "tanstack-skills/tanstack-skills",
+      "sourceType": "github"
+    },
+    "thermo-nuclear-code-quality-review": {
+      "commit": "6806285baa693aa11896f68bdb1b9d12d54ff779",
+      "computedHash": "705eb32106f0fec9c9e9b4afccb6156f17f6e8829368e54cd5b53f10e4374340",
+      "skillPath": "cursor-team-kit/skills/thermo-nuclear-code-quality-review/SKILL.md",
+      "source": "cursor/plugins",
+      "sourceType": "github"
+    },
+    "typescript-best-practices": {
+      "commit": "6806285baa693aa11896f68bdb1b9d12d54ff779",
+      "computedHash": "fb35e49d1b6a48fa42d81fff0e4e9834b8f98e0ebcf188203680f1f4265df690",
+      "skillPath": "harness/pstack/claude-code/skills/typescript-best-practices/SKILL.md",
+      "source": "cursor/plugins",
       "sourceType": "github"
     },
     "ui-ux-pro-max": {

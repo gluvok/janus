@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import dynamic from "next/dynamic";
+import { parseISO } from "date-fns";
 import { ErrorBoundary } from "react-error-boundary";
 import { DatePickerWithRange } from "@/components/data-table/date-range-picker/date-range-picker";
 import { RefreshButton } from "@/components/data-table/toolbar/refresh-button";
@@ -10,12 +11,14 @@ import { useHeldError } from "@/hooks/use-held-error";
 import { useToday } from "@/hooks/use-today";
 import { getErrorMessage, isUnauthorized } from "@/lib/http";
 import { formatLocalDay } from "@/lib/local-day";
+import type { OperationalMode } from "@/lib/rbac";
+import type { DashboardStats } from "@/lib/schemas/dashboard";
 import { presetRange } from "@/lib/table/date-presets";
 import { useModeStore } from "@/stores/use-mode-store";
 import { useDashboardRangeStore } from "@/stores/use-dashboard-range-store";
 import { ACTIVITY_CHARTS, buildChart } from "./activity-series";
 import { ActivityError } from "./activity-error";
-import { describeRange, parseLocalDay, rangeFromDays } from "./day-range";
+import { describeRange, type DayRange } from "./day-range";
 import { useDashboardStats } from "./use-dashboard-stats";
 
 const FALLBACK_ERROR = "Couldn’t load activity for these dates. Try again or pick other dates.";
@@ -47,9 +50,12 @@ export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
   const to = useDashboardRangeStore((state) => state.to);
   const preset = useDashboardRangeStore((state) => state.preset);
   const setDays = useDashboardRangeStore((state) => state.setDays);
-  const range =
-    presetRange(preset, useToday()) ??
-    rangeFromDays({ from: parseLocalDay(from), to: parseLocalDay(to) });
+  const today = useToday();
+  const range: DayRange =
+    presetRange(preset, today) ??
+    (from
+      ? { from: parseISO(from), to: to ? parseISO(to) : undefined }
+      : { from: today, to: today });
 
   const mode = useModeStore((state) => state.modes.dashboard);
   const query = useDashboardStats(range);
@@ -127,18 +133,35 @@ export function ActivitySummary({ heading }: { heading: React.ReactNode }) {
           <div aria-busy={isLoading} className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
             {ACTIVITY_CHARTS.map((chart) => (
               <ErrorBoundary key={chart.title} resetKeys={chartResetKeys} fallback={chartError}>
-                <ChartPanel
-                  title={chart.title}
-                  icon={chart.icon}
-                  variant={chart.variant}
-                  {...buildChart(stats, mode, chart)}
-                  loading={isLoading}
-                />
+                <ActivityCard chart={chart} stats={stats} mode={mode} loading={isLoading} />
               </ErrorBoundary>
             ))}
           </div>
         )}
       </section>
     </div>
+  );
+}
+
+/** Compiled, unlike the summary: new chart data on every render would restart both animations. */
+function ActivityCard({
+  chart,
+  stats,
+  mode,
+  loading,
+}: {
+  chart: (typeof ACTIVITY_CHARTS)[number];
+  stats: DashboardStats | null;
+  mode: OperationalMode;
+  loading: boolean;
+}) {
+  return (
+    <ChartPanel
+      title={chart.title}
+      icon={chart.icon}
+      variant={chart.variant}
+      {...buildChart(stats, mode, chart)}
+      loading={loading}
+    />
   );
 }

@@ -3,7 +3,7 @@ import { userRoleEnum } from "../users.ts";
 import { recordChangeSchema } from "../changes/record-change.ts";
 import { MAX_WEIGHT } from "../../validation/weights.ts";
 
-/** A split weighment was broken up by a plate correction on one of its entries; it is kept, not deleted. */
+/** A split weighment was broken up by a plate correction; it is kept, not deleted. */
 export const WEIGHMENT_TYPES = ["inbound", "outbound", "void", "split"] as const;
 export type WeighmentType = (typeof WEIGHMENT_TYPES)[number];
 export const weighmentTypeSchema = z.enum(WEIGHMENT_TYPES);

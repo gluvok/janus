@@ -6,11 +6,6 @@ import { DatePickerWithRange } from "@/components/data-table/date-range-picker/d
 afterEach(() => void vi.useRealTimers());
 
 test("the date button stops calling a day Today once it is over, with nothing pressed", () => {
-  window.matchMedia = vi.fn(() => ({
-    matches: false,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  })) as unknown as typeof window.matchMedia;
   vi.useFakeTimers({ now: new Date(2026, 8, 7, 23, 59, 30) });
   const day = new Date(2026, 8, 7);
   render(<DatePickerWithRange date={{ from: day, to: day }} onDateChange={() => {}} />);

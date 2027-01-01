@@ -7,7 +7,6 @@ import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/http";
 import type { AppIcon } from "@/lib/icons";
 import { cn } from "@/lib/utils";
-import { AlertCircleIcon } from "@hugeicons/core-free-icons";
 import { Callout } from "./callout";
 import { DialogSubmitFooter } from "./dialog-submit-footer";
 import { IconDialogHeader } from "./icon-dialog-title";
@@ -19,7 +18,6 @@ interface ConfirmActionDialogProps {
   description: string;
   icon: AppIcon;
   confirmLabel: string;
-  confirmBusyLabel?: string;
   /** Heads the failure notice shown in the dialog. */
   errorTitle?: string;
   errorToastTitle?: string;
@@ -39,7 +37,6 @@ export function ConfirmActionDialog({
   description,
   icon,
   confirmLabel,
-  confirmBusyLabel,
   errorTitle = "Action Failed",
   errorToastTitle = "Action Failed",
   errorFallback = "Something went wrong. Try again.",
@@ -93,12 +90,7 @@ export function ConfirmActionDialog({
             {/* Not an alert: the toast already announces the failure. */}
             {actionError ? (
               <div className="absolute inset-0 grid overflow-y-auto overscroll-contain">
-                <Callout
-                  tone="destructive"
-                  icon={AlertCircleIcon}
-                  iconClassName="text-destructive"
-                  className="text-xs/relaxed"
-                >
+                <Callout tone="destructive">
                   <span className="font-medium">{errorTitle}.</span> <span>{actionError}</span>
                 </Callout>
               </div>
@@ -111,7 +103,6 @@ export function ConfirmActionDialog({
           onSubmit={handleConfirm}
           isSubmitting={isSubmitting}
           submitLabel={confirmLabel}
-          busyLabel={confirmBusyLabel}
           submitIcon={icon}
           variant="destructive"
           className="pt-2"

@@ -34,10 +34,11 @@ export function RangePickerPanel({
           selected={date}
           onSelect={onSelect}
           numberOfMonths={isChips ? 1 : 2}
+          fixedWeeks
           className={isChips ? "mx-auto [--cell-size:--spacing(9)]" : undefined}
         />
 
-        {date?.from ? <RangeFooter from={date.from} to={date.to} onClear={onClear} /> : null}
+        <RangeFooter from={date?.from} to={date?.to} onClear={onClear} />
       </div>
     </div>
   );

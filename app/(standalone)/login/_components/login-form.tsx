@@ -106,12 +106,7 @@ export function LoginForm() {
           </FormField>
         </FieldGroup>
 
-        <SubmitButton
-          isSubmitting={isBusy}
-          icon={Login01Icon}
-          label="Log In"
-          busyLabel="Logging In…"
-        />
+        <SubmitButton isSubmitting={isBusy} icon={Login01Icon} label="Log In" />
       </form>
     </StandaloneCard>
   );

@@ -1,44 +1,32 @@
 // @vitest-environment jsdom
 import { useState } from "react";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, expect, test, vi } from "vitest";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
 import { AddManualEntryDialog } from "@/app/(dashboard)/entries/_components/add-manual-entry-dialog";
 import { AddManualWeighmentDialog } from "@/app/(dashboard)/weighments/_components/add-manual-weighment-dialog";
 import { FactoryCombobox } from "@/app/(standalone)/admin/_components/admin-panel/factory-combobox";
 import { http } from "@/lib/http";
+import { queryKeys } from "@/lib/query-keys";
 import type { AdminFactory } from "@/lib/schemas/onboarding";
-import { renderWithClient } from "./helpers/query-client.tsx";
-
-Element.prototype.scrollIntoView ??= () => {};
+import { newQueryClient, renderWithClient } from "./helpers/query-client.tsx";
 
 vi.mock("@/lib/http", () => ({ http: { get: vi.fn(), post: vi.fn() } }));
 
-function DialogHarness({
-  renderDialog,
-}: {
-  renderDialog: (props: {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-  }) => React.ReactNode;
-}) {
+type ManualDialog = typeof AddManualEntryDialog | typeof AddManualWeighmentDialog;
+
+function DialogHarness({ Dialog }: { Dialog: ManualDialog }) {
   const [open, setOpen] = useState(true);
-  return renderDialog({ open, onOpenChange: setOpen });
+  return <Dialog open={open} onOpenChange={setOpen} onSuccess={() => {}} />;
 }
 
-beforeEach(() => {
-  vi.mocked(http.get).mockReset();
-});
+/** Opens the dialog in a factory with these centers. */
+function openDialog(Dialog: ManualDialog, centers = [{ id: 7, name: "North gate" }]) {
+  vi.mocked(http.get).mockResolvedValue({ data: { data: centers } });
+  renderWithClient(<DialogHarness Dialog={Dialog} />);
+}
 
 test("AddManualEntryDialog silently auto-selects the sole center and stays enabled and clean", async () => {
-  vi.mocked(http.get).mockResolvedValue({
-    data: { data: [{ id: 7, name: "North gate" }] },
-  });
-
-  renderWithClient(
-    <DialogHarness
-      renderDialog={(props) => <AddManualEntryDialog {...props} onSuccess={() => {}} />}
-    />,
-  );
+  openDialog(AddManualEntryDialog);
 
   const combobox = await screen.findByRole<HTMLInputElement>("combobox", { name: /^Center/ });
   await waitFor(() => expect(combobox.value).toBe("#7 North gate"));
@@ -53,20 +41,10 @@ test("AddManualEntryDialog silently auto-selects the sole center and stays enabl
 });
 
 test("AddManualEntryDialog leaves center empty when there are multiple centers", async () => {
-  vi.mocked(http.get).mockResolvedValue({
-    data: {
-      data: [
-        { id: 1, name: "East gate" },
-        { id: 2, name: "West gate" },
-      ],
-    },
-  });
-
-  renderWithClient(
-    <DialogHarness
-      renderDialog={(props) => <AddManualEntryDialog {...props} onSuccess={() => {}} />}
-    />,
-  );
+  openDialog(AddManualEntryDialog, [
+    { id: 1, name: "East gate" },
+    { id: 2, name: "West gate" },
+  ]);
 
   const combobox = await screen.findByRole<HTMLInputElement>("combobox", { name: /^Center/ });
   await waitFor(() => expect(combobox.disabled).toBe(false));
@@ -74,15 +52,7 @@ test("AddManualEntryDialog leaves center empty when there are multiple centers",
 });
 
 test("clearing an auto-selected center keeps it cleared", async () => {
-  vi.mocked(http.get).mockResolvedValue({
-    data: { data: [{ id: 7, name: "North gate" }] },
-  });
-
-  renderWithClient(
-    <DialogHarness
-      renderDialog={(props) => <AddManualEntryDialog {...props} onSuccess={() => {}} />}
-    />,
-  );
+  openDialog(AddManualEntryDialog);
 
   const combobox = await screen.findByRole<HTMLInputElement>("combobox", { name: /^Center/ });
   await waitFor(() => expect(combobox.value).toBe("#7 North gate"));
@@ -97,15 +67,7 @@ test("clearing an auto-selected center keeps it cleared", async () => {
 });
 
 test("AddManualWeighmentDialog silently auto-selects the sole center for both In and Out", async () => {
-  vi.mocked(http.get).mockResolvedValue({
-    data: { data: [{ id: 7, name: "North gate" }] },
-  });
-
-  renderWithClient(
-    <DialogHarness
-      renderDialog={(props) => <AddManualWeighmentDialog {...props} onSuccess={() => {}} />}
-    />,
-  );
+  openDialog(AddManualWeighmentDialog);
 
   const comboboxes = await screen.findAllByRole<HTMLInputElement>("combobox", { name: /^Center/ });
   expect(comboboxes).toHaveLength(2);
@@ -126,15 +88,12 @@ test("FactoryCombobox does not auto-select when there is only one factory", () =
   const onChange = vi.fn();
   const factories: AdminFactory[] = [{ id: 1, name: "Deccan Mills", center_count: 1 }];
 
-  render(
-    <FactoryCombobox
-      id="factory"
-      value={0}
-      onChange={onChange}
-      factories={factories}
-      status="ready"
-      onRetry={() => {}}
-    />,
+  const client = newQueryClient();
+  client.setQueryData(queryKeys.adminFactories, factories);
+
+  renderWithClient(
+    <FactoryCombobox id="factory" value={0} onChange={onChange} password="test" />,
+    client,
   );
 
   const combobox = screen.getByRole<HTMLInputElement>("combobox");

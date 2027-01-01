@@ -9,7 +9,6 @@ import {
 } from "@/components/records/plate/plate-correction-result";
 import { formatDateTime, formatNumber } from "@/lib/utils";
 import type { AllowedPlateEditPolicy } from "@/lib/rbac";
-import type { UserRole } from "@/lib/schemas/users";
 import type { AutomaticWeighment } from "@/lib/schemas/weighments";
 import { weighmentSide, type WeighmentSide } from "@/lib/schemas/weighments/sides";
 import { DIRECTION_META } from "@/lib/record-types";
@@ -54,7 +53,6 @@ interface CorrectWeighmentPlateDialogProps {
   onOpenChange: (open: boolean) => void;
   weighment: AutomaticWeighment;
   policy: AllowedPlateEditPolicy;
-  userRole: UserRole;
   onSuccess: () => void;
 }
 
@@ -63,7 +61,6 @@ export function CorrectWeighmentPlateDialog({
   onOpenChange,
   weighment,
   policy,
-  userRole,
   onSuccess,
 }: CorrectWeighmentPlateDialogProps) {
   const handleSubmitPlate = async (newPlate: string, reason: string) => {
@@ -86,8 +83,8 @@ export function CorrectWeighmentPlateDialog({
       currentPlate={weighment.vehicle_number}
       description={`Saving changes the vehicle registration number on Weighment #${weighment.id} and on both of its linked entries below. The readings of both plates are then paired again in the order they were taken, which can split this weighment and others.`}
       policy={policy}
-      userRole={userRole}
       onSubmitPlate={handleSubmitPlate}
+      onConflict={onSuccess}
     >
       <div className="flex flex-col gap-1.5">
         <span className="text-xs font-medium text-foreground">Linked Entries</span>

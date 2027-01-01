@@ -7,6 +7,7 @@ import {
 } from "@/components/record-details/reference-details";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Edit01Icon, Image01Icon } from "@hugeicons/core-free-icons";
+import { loadPhotosDialog } from "@/components/photos/load-photos-dialog";
 import { PlateText } from "@/components/records/plate/plate-text";
 import { countOf } from "@/lib/count-of";
 import { appIcons } from "@/lib/icons";
@@ -123,6 +124,8 @@ export function PhotoCountCell({ count, onOpen }: { count: number; onOpen: () =>
       type="button"
       variant="outline"
       size="xs"
+      onPointerEnter={() => void loadPhotosDialog()}
+      onFocus={() => void loadPhotosDialog()}
       onClick={onOpen}
       className={cn(
         PHOTO_PILL,

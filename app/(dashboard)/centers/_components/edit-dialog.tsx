@@ -83,12 +83,7 @@ function CenterEditForm({
         )}
       </FormField>
 
-      <DialogActionFooter
-        control={control}
-        onCancel={onClose}
-        submitLabel="Save Changes"
-        busyLabel="Saving…"
-      />
+      <DialogActionFooter control={control} onCancel={onClose} submitLabel="Save Changes" />
     </form>
   );
 }

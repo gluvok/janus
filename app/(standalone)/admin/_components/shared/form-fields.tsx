@@ -2,6 +2,7 @@ import * as React from "react";
 import {
   useController,
   type Control,
+  type FieldPath,
   type FieldPathByValue,
   type FieldValues,
 } from "react-hook-form";
@@ -19,46 +20,33 @@ interface FieldProps<T extends FieldValues, V> {
   label: string;
   required?: boolean;
   description?: string;
+  deps?: FieldPath<T>[];
   className?: string;
 }
-
-const INPUT_MODE_BY_TYPE: Partial<
-  Record<"email" | "tel" | "date" | "url", React.HTMLAttributes<HTMLInputElement>["inputMode"]>
-> = {
-  email: "email",
-  tel: "tel",
-  url: "url",
-};
 
 export function TextField<T extends FieldValues>({
   type,
   placeholder,
   spellCheck,
-  autoCapitalize,
-  autoCorrect,
   className,
   ...props
 }: FieldProps<T, string> & {
   type?: "email" | "tel" | "date" | "url";
   placeholder?: string;
   spellCheck?: boolean;
-  autoCapitalize?: string;
-  autoCorrect?: string;
 }) {
+  const isAddress = type === "email" || type === "url";
   return (
     <FormField {...props} className={cn("gap-1.5", className)}>
       {(field) => (
         <Input
           {...field}
           type={type}
-          inputMode={type ? INPUT_MODE_BY_TYPE[type] : undefined}
           placeholder={placeholder}
           autoComplete="off"
-          spellCheck={spellCheck ?? (type === "email" || type === "url" ? false : undefined)}
-          autoCapitalize={
-            autoCapitalize ?? (type === "email" || type === "url" ? "none" : undefined)
-          }
-          autoCorrect={autoCorrect ?? (type === "email" || type === "url" ? "off" : undefined)}
+          spellCheck={spellCheck ?? (isAddress ? false : undefined)}
+          autoCapitalize={isAddress ? "none" : undefined}
+          autoCorrect={isAddress ? "off" : undefined}
           className="h-8 text-xs"
         />
       )}
@@ -89,18 +77,17 @@ export function MultilineField<T extends FieldValues>({
 
 export function NumberField<T extends FieldValues>({
   step = 1,
-  inputMode,
   placeholder,
   className,
   ...props
-}: FieldProps<T, number> & Pick<NumberInputProps, "step" | "inputMode" | "placeholder">) {
+}: FieldProps<T, number> & Pick<NumberInputProps, "step" | "placeholder">) {
   return (
     <FormField {...props} className={cn("gap-1.5", className)}>
       {(field) => (
         <NumberInput
           {...field}
           step={step}
-          inputMode={inputMode ?? (step === 1 ? "numeric" : "decimal")}
+          inputMode={step === 1 ? "numeric" : "decimal"}
           autoComplete="off"
           placeholder={placeholder}
           className="h-8 text-xs tabular-nums"

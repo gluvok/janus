@@ -30,13 +30,8 @@ vi.mock("jspdf", () => ({
 const NAME = "weighment-412-OD02AB1234-2026-12-15T10-48.pdf";
 const page = <div className="receipt-page">slip</div>;
 
-const originalFonts = Object.getOwnPropertyDescriptor(document, "fonts");
-const originalCreateObjectURL = URL.createObjectURL;
-const originalRevokeObjectURL = URL.revokeObjectURL;
-
 beforeEach(() => {
   captures.length = 0;
-  addPage.mockClear();
   vi.useFakeTimers({ toFake: ["setTimeout"] });
   Object.defineProperty(document, "fonts", {
     value: { ready: Promise.resolve() },
@@ -48,10 +43,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
-  if (originalFonts) Object.defineProperty(document, "fonts", originalFonts);
-  else Reflect.deleteProperty(document, "fonts");
-  URL.createObjectURL = originalCreateObjectURL;
-  URL.revokeObjectURL = originalRevokeObjectURL;
   Reflect.deleteProperty(HTMLImageElement.prototype, "decode");
 });
 

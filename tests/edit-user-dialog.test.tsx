@@ -23,7 +23,6 @@ const user = {
 };
 
 beforeEach(() => {
-  window.matchMedia ??= () => ({ matches: false }) as MediaQueryList;
   toastAdd.mockReset();
   // Since then another admin has renamed and demoted the account.
   vi.mocked(http.patch)

@@ -22,7 +22,10 @@ vi.mock("@/lib/api/r2", () => ({
 }));
 vi.mock("@/lib/auth", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/auth/index.ts")>()),
-  authenticateCenter: async () => ({ id: 3, factory_id: 7 }),
+  authenticateCenter: async () => ({
+    id: 3,
+    factory: { id: 7, name: "Acme", email: "ops@acme.com" },
+  }),
 }));
 
 const { POST } = await import("../app/api/entries/automatic/route.ts");
@@ -85,7 +88,7 @@ test("a new reading is saved for the device's own center and keeps its photo", a
   );
   expect(deletes()).toHaveLength(0);
   expect(scheduleEntryCreatedEmail).toHaveBeenCalledWith({
-    factoryId: 7,
+    factory: { id: 7, name: "Acme", email: "ops@acme.com" },
     mode: "automatic",
     entryId: 901,
   });
@@ -151,16 +154,13 @@ test("the replay check is already on its way while the upload is being read", as
         },
       }) as never,
   );
-  const formData = vi.spyOn(Request.prototype, "formData").mockImplementationOnce(function (
-    this: Request,
-  ) {
+  vi.spyOn(Request.prototype, "formData").mockImplementationOnce(function (this: Request) {
     order.push("read upload");
     return new Response(this.body, { headers: this.headers }).formData();
   });
 
   expect((await postEntry({ "idempotency-key": KEY })).status).toBe(201);
 
-  formData.mockRestore();
   expect(order).toEqual(["automatic_entry_replay", "read upload", "create_automatic_entry"]);
 });
 
@@ -187,7 +187,6 @@ test("a misread plate is saved as no plate, with what the camera read in the log
 test("a blank plate is saved as no plate without a log line", async () => {
   answer(true);
   const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
-  warned.mockClear();
 
   expect((await postEntry({ "idempotency-key": KEY }, "  ")).status).toBe(201);
   expect(supabase.rpc).toHaveBeenCalledWith(

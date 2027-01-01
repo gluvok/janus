@@ -30,6 +30,8 @@ export function ImageDropzone({
     <div
       {...getRootProps({
         role: "button",
+        // react-dropzone drops it while locked, which would throw the focus out of the form.
+        tabIndex: 0,
         // Named by the field’s label and its own text, and described by the field’s hint or error.
         id: `${id}-drop`,
         "aria-disabled": isLocked || undefined,

@@ -27,7 +27,7 @@ const VOID_UNAVAILABLE_COPY: Record<
   split: {
     title: "Weighment Was Split",
     getDescription: (recordLabel) =>
-      `${recordLabel} was split by a plate correction on one of its entries, so its entries are no longer paired by it. Void an entry, or the weighment it is in now, instead.`,
+      `${recordLabel} was split by a plate correction, so its entries are no longer paired by it. Void an entry, or the weighment it is in now, instead.`,
   },
 };
 

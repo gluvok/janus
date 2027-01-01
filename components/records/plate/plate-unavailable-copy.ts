@@ -12,7 +12,7 @@ const PLATE_UNAVAILABLE_COPY: Record<
   split: {
     title: "Cannot Edit Split Weighment",
     getDescription: (recordLabel) =>
-      `${recordLabel} was split by a plate correction on one of its entries and is kept only as a record. Correct the plate on an entry, or on the weighment it is in now, instead.`,
+      `${recordLabel} was split by a plate correction and is kept only as a record. Correct the plate on an entry, or on the weighment it is in now, instead.`,
   },
   "already-edited": {
     title: "Plate Already Edited",

@@ -11,6 +11,7 @@ import { SupportDialog } from "@/components/layout/dialogs/support-dialog";
 import { CorrectPlateDialogShell } from "@/components/records/plate/correct-plate-dialog";
 import { VoidRecordDialog } from "@/components/records/void/void-record-dialog";
 import { http } from "@/lib/http";
+import { useUserStore } from "@/stores/use-user-store";
 import { apiError } from "./helpers/api-error.ts";
 import { renderWithClient } from "./helpers/query-client.tsx";
 import { sampleFactory, sampleUser } from "./validation/fixtures.ts";
@@ -23,14 +24,17 @@ interface OpenProps {
 /** Stands in for every dialog's request. It stays pending until the test settles it. */
 const save = vi.fn();
 let succeed = () => {};
-let fail = () => {};
+let fail = (_status?: number) => {};
+/** Fetches the void and plate dialogs' table again. */
+const refresh = vi.fn();
 
 beforeEach(() => {
+  refresh.mockReset();
   save.mockReset().mockImplementation(
     () =>
       new Promise((resolve, reject) => {
         succeed = () => resolve({ data: { data: sampleUser } });
-        fail = () => reject(apiError({ error: "Server is down." }));
+        fail = (status) => reject(apiError({ error: "Server is down." }, status));
       }),
   );
   vi.spyOn(http, "post").mockImplementation(save);
@@ -68,7 +72,7 @@ const DIALOGS: {
         endpoint="/api/entries/manual/void"
         recordId={12}
         successDescription="Entry #12 is void."
-        onSuccess={() => {}}
+        onSuccess={refresh}
       />
     ),
     values: [[/^Reason/, "Duplicate reading of the same truck."]],
@@ -82,8 +86,8 @@ const DIALOGS: {
         currentPlate="MH12AB1234"
         description="Update the plate of Entry #12."
         policy="multiple"
-        userRole="admin"
         onSubmitPlate={save}
+        onConflict={refresh}
       />
     ),
     values: [
@@ -105,17 +109,20 @@ const pressEscape = () =>
 const clickClose = () =>
   act(async () => fireEvent.click(screen.getByRole("button", { name: "Close" })));
 
-describe.each(DIALOGS)("$name", ({ dialog, values, submitLabel }) => {
-  async function submit() {
-    renderWithClient(<Harness>{dialog}</Harness>);
-    for (const [label, value] of values) {
-      fireEvent.change(await screen.findByLabelText(label), { target: { value } });
-    }
-    const button = within(screen.getByRole("dialog")).getByRole("button", { name: submitLabel });
-    await waitFor(() => expect(button).toHaveProperty("disabled", false));
-    await act(async () => fireEvent.click(button));
-    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+async function submitDialog({ dialog, values, submitLabel }: (typeof DIALOGS)[number]) {
+  renderWithClient(<Harness>{dialog}</Harness>);
+  for (const [label, value] of values) {
+    fireEvent.change(await screen.findByLabelText(label), { target: { value } });
   }
+  const button = within(screen.getByRole("dialog")).getByRole("button", { name: submitLabel });
+  await waitFor(() => expect(button).toHaveProperty("disabled", false));
+  await act(async () => fireEvent.click(button));
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+}
+
+describe.each(DIALOGS)("$name", (config) => {
+  const { dialog, values } = config;
+  const submit = () => submitDialog(config);
 
   test.each([
     ["Escape", pressEscape],
@@ -157,6 +164,40 @@ describe.each(DIALOGS)("$name", ({ dialog, values, submitLabel }) => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.queryByRole("dialog", { name: "Discard Unsaved Changes?" })).toBeNull();
   });
+});
+
+test.each(DIALOGS.filter(({ name }) => /void|plate/.test(name)))(
+  "$name refreshes the table when the record has changed since, and stays open",
+  async (config) => {
+    await submitDialog(config);
+    await act(async () => fail(409));
+    expect(screen.getByRole("dialog").textContent).toContain("Server is down.");
+    expect(refresh).toHaveBeenCalledTimes(1);
+
+    save.mockClear();
+    const button = screen.getByRole("button", { name: config.submitLabel });
+    await act(async () => fireEvent.click(button));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    await act(async () => fail(500));
+    expect(refresh).toHaveBeenCalledTimes(1);
+  },
+);
+
+test("a role that may correct a plate once is told so", () => {
+  useUserStore.setState({ user: { ...sampleUser, role: "manager" } });
+  render(
+    <CorrectPlateDialogShell
+      open
+      onOpenChange={() => {}}
+      currentPlate="MH12AB1234"
+      description="D"
+      policy="once"
+      onSubmitPlate={save}
+      onConflict={refresh}
+    />,
+  );
+  expect(screen.getByText(/^As a Manager, you can only edit this plate once\./)).not.toBeNull();
+  useUserStore.setState({ user: null });
 });
 
 // The Settings form holds the confirm dialog for a new API key, which has its own submit.

@@ -4,7 +4,7 @@ import { sha256Hex } from "../lib/auth/hash.ts";
 import { supabase } from "../lib/supabase.ts";
 import type { UserRole } from "../lib/schemas/users.ts";
 import { sameOriginRequest } from "./helpers/requests.ts";
-import { sampleFactory } from "./validation/fixtures.ts";
+import { sampleFactory, sampleUser } from "./validation/fixtures.ts";
 
 vi.mock("@/lib/supabase", () => ({ supabase: { from: vi.fn() } }));
 vi.mock("@/lib/auth", async (importOriginal) => ({
@@ -18,7 +18,7 @@ let userId = 0;
 function signInAs(role: UserRole) {
   // A user of its own per test, so the limiter never trips across tests.
   vi.mocked(getAuthSession).mockResolvedValue({
-    user: { id: ++userId, role } as never,
+    user: { ...sampleUser, id: ++userId, role },
     factory: sampleFactory,
   });
 }

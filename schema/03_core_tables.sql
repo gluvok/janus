@@ -8,8 +8,8 @@ CREATE TABLE factories (
   name TEXT NOT NULL,
   email TEXT,
   receipt_images_per_row INT NOT NULL DEFAULT 2 CHECK (receipt_images_per_row BETWEEN 1 AND 2),
-  -- How long an unpaired reading waits for its partner; up to a week
-  pairing_wait_hours INT NOT NULL DEFAULT 24 CHECK (pairing_wait_hours BETWEEN 1 AND 168),
+  -- How long an unpaired reading waits for its partner, up to a week; NULL is no limit
+  pairing_wait_hours INT CHECK (pairing_wait_hours BETWEEN 1 AND 168),
   api_key_hash TEXT NOT NULL UNIQUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),

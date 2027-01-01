@@ -1,15 +1,15 @@
 "use client";
 
-import { http } from "@/lib/http";
+import { http, isConflict } from "@/lib/http";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { DialogContent } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
-import { FormNotice, reportFormServerError } from "@/components/forms";
+import { FormNotice, ReasonField, reportFormServerError } from "@/components/forms";
 import { Callout } from "@/components/dialogs/callout";
+import { DialogSubmitFooter } from "@/components/dialogs/dialog-submit-footer";
 import { FormDialogRoot, useReportDirty } from "@/components/dialogs/form-dialog-root";
 import { IconDialogHeader } from "@/components/dialogs/icon-dialog-title";
-import { ReasonSubmitSection } from "@/components/records/reason-submit-section";
 import { voidRecordSchema } from "@/lib/validation/void";
 import { AlertCircleIcon, CircleMinusIcon } from "@hugeicons/core-free-icons";
 
@@ -76,6 +76,8 @@ function VoidRecordForm({
         title: "Couldn’t Mark as Void",
         fallback: "Couldn’t mark this record as void. Try again in a moment.",
       });
+      // The row is out of date: an earlier attempt, or someone else, changed the record.
+      if (isConflict(err)) onSuccess();
     }
   };
 
@@ -88,22 +90,25 @@ function VoidRecordForm({
         description={description}
       />
 
-      <Callout icon={AlertCircleIcon} iconClassName="text-warning">
+      <Callout icon={AlertCircleIcon} iconClassName="text-warning" className="text-xs">
         Voiding is permanent and can’t be undone.
       </Callout>
 
       <FormNotice control={control} />
-      <ReasonSubmitSection
+      <ReasonField
         control={control}
         name="reason"
         placeholder="e.g. Duplicate reading of the same truck…"
-        isSubmitting={isSubmitting}
+        disabled={isSubmitting}
+      />
+
+      <DialogSubmitFooter
         onCancel={onClose}
+        isSubmitting={isSubmitting}
         submitLabel="Mark as Void"
-        busyLabel="Marking as Void…"
         submitIcon={CircleMinusIcon}
         variant="destructive"
-        footerClassName="pt-2"
+        className="pt-2"
       />
     </form>
   );

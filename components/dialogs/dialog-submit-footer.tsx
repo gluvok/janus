@@ -13,9 +13,7 @@ interface DialogSubmitButtonsProps {
   onCancel: () => void;
   isSubmitting: boolean;
   submitLabel: string;
-  busyLabel?: string;
   submitIcon: AppIcon;
-  submitIconClassName?: string;
   variant?: "default" | "destructive";
   /** Runs on click for a dialog that is not a form; without it the button submits the form. */
   onSubmit?: () => void;
@@ -23,14 +21,12 @@ interface DialogSubmitButtonsProps {
   submitDisabled?: boolean;
 }
 
-/** Cancel and submit buttons; the submit button shows a spinner while it runs. */
+/** Cancel and submit buttons; the submit button swaps its icon for a spinner while it runs. */
 export function DialogSubmitButtons({
   onCancel,
   isSubmitting,
   submitLabel,
-  busyLabel,
   submitIcon,
-  submitIconClassName,
   variant = "default",
   onSubmit,
   submitDisabled = false,
@@ -61,6 +57,7 @@ export function DialogSubmitButtons({
         size="sm"
         onClick={onSubmit}
         disabled={isSubmitting || submitDisabled}
+        aria-busy={isSubmitting}
         className="h-8 gap-1.5 text-xs"
       >
         {isSubmitting ? (
@@ -68,21 +65,18 @@ export function DialogSubmitButtons({
         ) : (
           <HugeiconsIcon
             icon={submitIcon}
-            className={cn("size-3.5", submitIconClassName)}
+            className="size-3.5"
             data-icon="inline-start"
             aria-hidden="true"
           />
         )}
-        <span>{isSubmitting ? (busyLabel ?? submitLabel) : submitLabel}</span>
+        <span>{submitLabel}</span>
       </FocusKeepingButton>
     </>
   );
 }
 
-interface DialogSubmitFooterProps extends Omit<
-  DialogSubmitButtonsProps,
-  "submitIconClassName" | "submitDisabled"
-> {
+interface DialogSubmitFooterProps extends DialogSubmitButtonsProps {
   className?: string;
 }
 

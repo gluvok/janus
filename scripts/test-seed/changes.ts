@@ -169,20 +169,5 @@ export async function seedChanges({
     }
   }
 
-  const [
-    { count: autoCount, error: autoCountError },
-    { count: manualCount, error: manualCountError },
-  ] = await Promise.all([
-    supabase.from("automatic_changes").select("id", { count: "exact", head: true }),
-    supabase.from("manual_changes").select("id", { count: "exact", head: true }),
-  ]);
-  if (autoCountError) {
-    throw new Error(`Failed to count automatic_changes: ${autoCountError.message}`);
-  }
-  if (manualCountError) {
-    throw new Error(`Failed to count manual_changes: ${manualCountError.message}`);
-  }
-  console.log(
-    `  ✓ Seeded ${autoCount ?? 0} automatic_changes and ${manualCount ?? 0} manual_changes.`,
-  );
+  console.log(`  ✓ Made ${steps.length} changes (voids and plate corrections).`);
 }

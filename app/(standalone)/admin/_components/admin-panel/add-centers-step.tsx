@@ -20,7 +20,7 @@ import { FormActions } from "../shared/form-actions";
 import { useReportUnsaved } from "../shared/unsaved-forms";
 import { CentersInput } from "./centers-input";
 import { FactoryCombobox } from "./factory-combobox";
-import { addCentersToCache, useAdminFactories } from "./use-admin-factories";
+import { addCentersToCache } from "./use-admin-factories";
 import { useAdminCreate } from "./use-admin-create";
 
 const REPLY_LOST_MESSAGE =
@@ -40,7 +40,6 @@ export function AddCentersStep({
     password,
   );
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
-  const factories = useAdminFactories(password);
   const {
     control,
     handleSubmit,
@@ -94,14 +93,7 @@ export function AddCentersStep({
         <FormNotice control={control} />
         <FieldGroup className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_6.5rem]">
           <FormField control={control} name="factory_id" label="Factory" className="gap-1.5">
-            {(field) => (
-              <FactoryCombobox
-                {...field}
-                factories={factories.data ?? []}
-                status={factories.isPending ? "loading" : factories.isError ? "error" : "ready"}
-                onRetry={() => void factories.refetch()}
-              />
-            )}
+            {(field) => <FactoryCombobox {...field} password={password} />}
           </FormField>
 
           <FormField control={control} name="centers" label="Centers" className="gap-1.5">
@@ -115,7 +107,6 @@ export function AddCentersStep({
           isSubmitting={isSubmitting}
           icon={PlusSignIcon}
           label="Add Centers"
-          busyLabel="Adding Centers…"
           className="sm:w-auto sm:px-3.5"
         />
       </FormActions>

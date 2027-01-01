@@ -14,7 +14,7 @@ export function ScrollHint({ visible, onScroll }: { visible: boolean; onScroll: 
       type="button"
       inert={!visible}
       onClick={onScroll}
-      aria-label="Show more columns"
+      data-scroll-hint=""
       className={cn(
         "flex h-6 w-full items-center gap-1 rounded-md pl-2 text-2xs font-medium text-muted-foreground outline-none transition-[opacity,color] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
         visible
@@ -24,6 +24,7 @@ export function ScrollHint({ visible, onScroll }: { visible: boolean; onScroll: 
     >
       <span className="pointer-coarse:hidden">Scroll</span>
       <span className="hidden pointer-coarse:inline">Swipe</span>
+      <span className="sr-only"> to show more columns</span>
       <HugeiconsIcon icon={ArrowRight02Icon} className="size-3.5" aria-hidden="true" />
     </button>
   );

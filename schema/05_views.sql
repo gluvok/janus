@@ -7,9 +7,6 @@
 -- CREATE OR REPLACE VIEW can add them in place.
 -- The manual view's in_entry_updated_at and out_entry_updated_at were added later, so they come
 -- after the weights.
--- The join to the out entry repeats the factory, which both rows always share, so that a list
--- sorted by out_time can walk the factory's entries by time. The in entry's join doesn't: Postgres
--- takes each repeat for a filter, expects too few rows and then sorts the whole factory.
 
 -- Security invoker view joining paired automatic weighments with in/out entries & centers.
 -- A split weighment's vehicle_number is the plate it had when it was split, not its entries' current
@@ -17,7 +14,7 @@
 CREATE OR REPLACE VIEW automatic_weighments_view WITH (security_invoker = true) AS
 SELECT
   w.id,
-  w.factory_id,
+  ic.factory_id,
   w.in_entry_id,
   w.out_entry_id,
   CASE
@@ -58,7 +55,7 @@ SELECT
   oe.updated_at AS out_entry_updated_at,
   COALESCE((
     SELECT jsonb_agg(
-      to_jsonb(l) - 'factory_id'
+      to_jsonb(l)
         || jsonb_build_object('actor_name', lu.name, 'actor_username', lu.username, 'actor_role', lu.role)
       ORDER BY l.created_at DESC, l.id DESC
     )
@@ -94,14 +91,14 @@ SELECT
 FROM public.automatic_weighments w
 JOIN public.automatic_entries ie ON ie.id = w.in_entry_id
 JOIN public.centers ic ON ic.id = ie.center_id
-JOIN public.automatic_entries oe ON oe.id = w.out_entry_id AND oe.factory_id = w.factory_id
+JOIN public.automatic_entries oe ON oe.id = w.out_entry_id
 JOIN public.centers oc ON oc.id = oe.center_id;
 
 -- Security invoker view joining paired manual weighments with in/out entries, centers & creators
 CREATE OR REPLACE VIEW manual_weighments_view WITH (security_invoker = true) AS
 SELECT
   w.id,
-  w.factory_id,
+  ic.factory_id,
   w.in_entry_id,
   w.out_entry_id,
   ie.vehicle_number,
@@ -127,7 +124,7 @@ SELECT
   ou.role AS out_creator_role,
   COALESCE((
     SELECT jsonb_agg(
-      to_jsonb(l) - 'factory_id'
+      to_jsonb(l)
         || jsonb_build_object('actor_name', lu.name, 'actor_username', lu.username, 'actor_role', lu.role)
       ORDER BY l.created_at DESC, l.id DESC
     )
@@ -147,21 +144,20 @@ FROM public.manual_weighments w
 JOIN public.manual_entries ie ON ie.id = w.in_entry_id
 JOIN public.centers ic ON ic.id = ie.center_id
 JOIN public.users iu ON iu.id = ie.creator_id
-JOIN public.manual_entries oe ON oe.id = w.out_entry_id AND oe.factory_id = w.factory_id
+JOIN public.manual_entries oe ON oe.id = w.out_entry_id
 JOIN public.centers oc ON oc.id = oe.center_id
 JOIN public.users ou ON ou.id = oe.creator_id;
 
 -- Entry views: an entry is either the in entry (wi) or the out entry (wo) of its weighment.
 -- Every LEFT JOIN is a plain equality on a unique key, so the planner drops the ones a query
 -- doesn't read (notably the row count behind each page).
--- changes is the record's own history, newest first, so the tables know which rows have one
--- without a second request. Each item is the *_changes row (without the factory, which is the
--- record's) plus its actor, so a column added to those tables also reaches recordChangeSchema,
--- which must accept it. On automatic_weighments_view, a weighment's history is every change
--- whose weighment_id or new_weighment_id is the weighment (so a split weighment keeps the
--- correction that split it, and a weighment formed by a re-match shows the correction that formed
--- it), plus changes made while unpaired that precede the entry's next weighment-naming change row,
--- or belong to its current unsplit weighment.
+-- changes is the record's own history, newest first, so the tables know which rows have one without
+-- a second request. Each item is the whole *_changes row plus its actor, so a column added to those
+-- tables also reaches recordChangeSchema, which must accept it. On automatic_weighments_view, a
+-- weighment's history is every change whose weighment_id or new_weighment_id is the weighment (so a
+-- split weighment keeps the correction that split it, and a weighment formed by a re-match shows
+-- the correction that formed it), plus changes made while unpaired that precede the entry's next
+-- weighment-naming change row, or belong to its current unsplit weighment.
 -- The automatic view joins on active_in_entry_id / active_out_entry_id, which are NULL on a split
 -- weighment, so an entry still has one row, for the weighment it is in now, and the joins stay
 -- on unique keys. Manual weighments are never split, so the manual view joins the entry ids.
@@ -174,7 +170,7 @@ JOIN public.users ou ON ou.id = oe.creator_id;
 CREATE OR REPLACE VIEW automatic_entries_view WITH (security_invoker = true) AS
 SELECT
   e.id,
-  e.factory_id,
+  c.factory_id,
   e.center_id,
   c.name AS center_name,
   e.vehicle_number,
@@ -184,7 +180,7 @@ SELECT
   e.images,
   COALESCE((
     SELECT jsonb_agg(
-      to_jsonb(l) - 'factory_id'
+      to_jsonb(l)
         || jsonb_build_object('actor_name', lu.name, 'actor_username', lu.username, 'actor_role', lu.role)
       ORDER BY l.created_at DESC, l.id DESC
     )
@@ -208,7 +204,7 @@ LEFT JOIN public.automatic_weighments wo ON wo.active_out_entry_id = e.id;
 CREATE OR REPLACE VIEW manual_entries_view WITH (security_invoker = true) AS
 SELECT
   e.id,
-  e.factory_id,
+  c.factory_id,
   e.center_id,
   c.name AS center_name,
   e.creator_id,
@@ -222,7 +218,7 @@ SELECT
   e.images,
   COALESCE((
     SELECT jsonb_agg(
-      to_jsonb(l) - 'factory_id'
+      to_jsonb(l)
         || jsonb_build_object('actor_name', lu.name, 'actor_username', lu.username, 'actor_role', lu.role)
       ORDER BY l.created_at DESC, l.id DESC
     )
@@ -255,7 +251,7 @@ LEFT JOIN public.manual_weighments wo ON wo.out_entry_id = e.id;
 CREATE OR REPLACE VIEW automatic_changes_view WITH (security_invoker = true) AS
 SELECT
   l.id,
-  l.factory_id,
+  c.factory_id,
   l.entry_id,
   l.weighment_id,
   l.action,
@@ -284,7 +280,7 @@ JOIN public.users u ON u.id = l.actor_id;
 CREATE OR REPLACE VIEW manual_changes_view WITH (security_invoker = true) AS
 SELECT
   l.id,
-  l.factory_id,
+  c.factory_id,
   l.entry_id,
   l.weighment_id,
   l.action,

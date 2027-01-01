@@ -18,23 +18,9 @@ export const TONE_CLASSES: Record<Tone, string> = {
 };
 
 /** An outlined badge with an icon and a label, coloured by its tone. */
-export function ToneBadge({
-  tone,
-  icon,
-  label,
-  className,
-}: {
-  tone: Tone;
-  icon: AppIcon;
-  label: string;
-  /** Size or shape overrides for tight spots. */
-  className?: string;
-}) {
+export function ToneBadge({ tone, icon, label }: { tone: Tone; icon: AppIcon; label: string }) {
   return (
-    <Badge
-      variant="outline"
-      className={cn("gap-1 text-2xs font-normal", TONE_CLASSES[tone], className)}
-    >
+    <Badge variant="outline" className={cn("gap-1 text-2xs font-normal", TONE_CLASSES[tone])}>
       <HugeiconsIcon icon={icon} className="size-3" aria-hidden="true" />
       {label}
     </Badge>

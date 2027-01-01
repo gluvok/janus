@@ -20,7 +20,6 @@ interface UserFormProps<TInput extends FieldValues, TOutput> {
   onSubmit: SubmitHandler<TOutput>;
   onCancel: () => void;
   submitLabel: string;
-  busyLabel?: string;
   requireDirty?: boolean;
   children: React.ReactNode;
 }
@@ -31,7 +30,6 @@ export function UserForm<TInput extends FieldValues, TOutput>({
   onSubmit,
   onCancel,
   submitLabel,
-  busyLabel,
   requireDirty = true,
   children,
 }: UserFormProps<TInput, TOutput>) {
@@ -49,7 +47,6 @@ export function UserForm<TInput extends FieldValues, TOutput>({
         <DialogActionFooter
           onCancel={onCancel}
           submitLabel={submitLabel}
-          busyLabel={busyLabel}
           requireDirty={requireDirty}
         />
       </form>

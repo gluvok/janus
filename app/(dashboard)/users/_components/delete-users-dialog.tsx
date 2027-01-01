@@ -88,7 +88,6 @@ export function DeleteUsersDialog({
       }
       icon={Delete02Icon}
       confirmLabel={label}
-      confirmBusyLabel="Deleting…"
       errorTitle="Couldn’t Delete"
       errorToastTitle={count === 1 ? "Couldn’t Delete User" : "Couldn’t Delete Users"}
       errorFallback={`Couldn’t delete ${count === 1 ? "this account" : "these accounts"}. Try again in a moment.`}

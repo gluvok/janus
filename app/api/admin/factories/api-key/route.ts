@@ -4,7 +4,6 @@ import { supabase } from "@/lib/supabase";
 import { newApiKey, sha256Hex } from "@/lib/auth";
 import { handleAdminApiRoute } from "@/lib/api/admin-route-handler";
 import { internalError, ServiceError } from "@/lib/api/errors";
-import { PRIVATE_NO_STORE } from "@/lib/api/key-route-handlers";
 import { parseJson } from "@/lib/api/request";
 import { issueFactoryKeySchema, type IssuedFactoryKey } from "@/lib/schemas/onboarding";
 
@@ -31,8 +30,5 @@ export const POST = handleAdminApiRoute(async (request: Request) => {
   }
 
   const data: IssuedFactoryKey = { api_key: apiKey };
-  return NextResponse.json(
-    { data, message: `“${factory.name}” has a new API key.` },
-    { headers: { "Cache-Control": PRIVATE_NO_STORE } },
-  );
+  return NextResponse.json({ data, message: `“${factory.name}” has a new API key.` });
 });

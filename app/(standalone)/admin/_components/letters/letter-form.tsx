@@ -1,10 +1,9 @@
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
   FormProvider,
   useForm,
   type DefaultValues,
   type FieldValues,
-  type Path,
   type Resolver,
 } from "react-hook-form";
 import type * as z from "zod";
@@ -16,15 +15,12 @@ import { FormActions, FormSummaryRail } from "../shared/form-actions";
 import { runDownload } from "../shared/run-download";
 import { useReportUnsaved } from "../shared/unsaved-forms";
 
-const DEFAULT_BUSY_LABEL = "Preparing Letter…";
-
 /** The frame every letter’s form shares: FormProvider context, required notice, and download action. */
 export function LetterForm<Values extends FieldValues, Letter>({
   schema,
   defaultValues,
   onDownload,
   submitLabel,
-  revalidateTargets,
   header,
   summary,
   children,
@@ -33,8 +29,6 @@ export function LetterForm<Values extends FieldValues, Letter>({
   defaultValues: DefaultValues<Values>;
   onDownload: (letter: Letter) => Promise<void>;
   submitLabel: string;
-  /** Maps a changed field name to dependent field paths that share a cross-field rule. */
-  revalidateTargets: Readonly<Record<string, readonly Path<Values>[]>>;
   /** Optional metadata strip rendered inside the top of the form sheet. */
   header?: ReactNode;
   /** What the letter comes to, shown in a sticky summary rail on desktop. */
@@ -50,27 +44,10 @@ export function LetterForm<Values extends FieldValues, Letter>({
 
   const {
     handleSubmit,
-    subscribe,
-    trigger,
     formState: { isSubmitting, isDirty },
   } = form;
 
   useReportUnsaved(isDirty);
-
-  // Some checks compare two fields but show under one. After a failed submit only the edited
-  // field is checked again, so re-validate its dependent targets when a linked field changes.
-  useEffect(
-    () =>
-      subscribe({
-        formState: { values: true },
-        callback: ({ name, isSubmitted }) => {
-          if (!isSubmitted || !name) return;
-          const targets = revalidateTargets[name];
-          if (targets?.length) void trigger([...targets]);
-        },
-      }),
-    [revalidateTargets, subscribe, trigger],
-  );
 
   const hasSummary = summary !== undefined;
 
@@ -96,7 +73,6 @@ export function LetterForm<Values extends FieldValues, Letter>({
                 isSubmitting={isSubmitting}
                 icon={Download01Icon}
                 label={submitLabel}
-                busyLabel={DEFAULT_BUSY_LABEL}
                 className="sm:w-auto sm:px-3.5"
               />
             </FormActions>
@@ -108,7 +84,6 @@ export function LetterForm<Values extends FieldValues, Letter>({
               isSubmitting={isSubmitting}
               icon={Download01Icon}
               label={submitLabel}
-              busyLabel={DEFAULT_BUSY_LABEL}
               className="sm:w-auto sm:px-3.5 lg:w-full"
             />
           </FormSummaryRail>

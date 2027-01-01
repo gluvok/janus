@@ -8,19 +8,16 @@ import {
   type PlateCorrectionResult,
 } from "@/components/records/plate/plate-correction-result";
 import type { AllowedPlateEditPolicy } from "@/lib/rbac";
-import type { UserRole } from "@/lib/schemas/users";
 import { EntryPairing } from "@/components/records/details/entry-pairing";
 import type { AutomaticEntry } from "@/lib/schemas/entries";
 import { partnerDirection, weighmentSide } from "@/lib/schemas/weighments/sides";
 import { Callout } from "@/components/dialogs/callout";
-import { AlertCircleIcon } from "@hugeicons/core-free-icons";
 
 interface CorrectEntryPlateDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   entry: AutomaticEntry;
   policy: AllowedPlateEditPolicy;
-  userRole: UserRole;
   onSuccess: () => void;
 }
 
@@ -29,7 +26,6 @@ export function CorrectEntryPlateDialog({
   onOpenChange,
   entry,
   policy,
-  userRole,
   onSuccess,
 }: CorrectEntryPlateDialogProps) {
   const { weighment } = entry;
@@ -62,19 +58,14 @@ export function CorrectEntryPlateDialog({
       currentPlate={entry.vehicle_number}
       description={description}
       policy={policy}
-      userRole={userRole}
       onSubmitPlate={handleSubmitPlate}
+      onConflict={onSuccess}
     >
       <div className="flex flex-col gap-2">
         <EntryPairing entry={entry} />
 
         {isLinked ? (
-          <Callout
-            icon={AlertCircleIcon}
-            iconClassName="text-warning"
-            tone="warning"
-            className="text-xs/relaxed"
-          >
+          <Callout tone="warning">
             Only Entry{" "}
             <span className="font-mono font-semibold tabular-nums" translate="no">
               #{entry.id}

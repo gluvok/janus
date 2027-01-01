@@ -2,15 +2,14 @@
 -- 4. Weighment Tables: Automatic & Manual Entries, Weighments
 -- ----------------------------------------------------------------------------
 
--- factory_id repeats the factory of the entry's center on every table below, set by the insert
--- triggers. Every read is for one factory, so each index that serves a list starts with it. Their
--- order is Postgres's default (NULLS FIRST when descending), which one index scan can read both
--- ways: a query that asks for NULLS LAST on a column that is never null can't use them.
+-- None of these tables stores the factory: it is the factory of the entry's center, and the views
+-- read it from there. The indexes' order is Postgres's default (NULLS FIRST when descending), which
+-- one index scan can read both ways: a query that asks for NULLS LAST on a column that is never
+-- null can't use them.
 
 -- Automatic Entries table (raw automated scale readings at centers)
 CREATE TABLE automatic_entries (
   id SERIAL PRIMARY KEY,
-  factory_id INT NOT NULL REFERENCES factories(id) ON DELETE RESTRICT,
   center_id INT NOT NULL REFERENCES centers(id) ON DELETE RESTRICT,
   vehicle_number TEXT NOT NULL DEFAULT 'NO_PLATE_DETECTED',
   weight DECIMAL(10, 2) NOT NULL CHECK (weight > 0),
@@ -23,15 +22,14 @@ CREATE TABLE automatic_entries (
     vehicle_number = 'NO_PLATE_DETECTED' OR length(trim(vehicle_number)) BETWEEN 8 AND 11
   )
 );
-CREATE INDEX idx_automatic_entries_factory_created ON automatic_entries (factory_id, created_at DESC, id DESC) INCLUDE (type);
-CREATE INDEX idx_automatic_entries_center_created ON automatic_entries (center_id, created_at DESC, id DESC);
-CREATE INDEX idx_automatic_entries_factory_vehicle ON automatic_entries (factory_id, vehicle_number, created_at DESC, id DESC);
+CREATE INDEX idx_automatic_entries_created_at ON automatic_entries (created_at DESC, id DESC);
+CREATE INDEX idx_automatic_entries_center_created ON automatic_entries (center_id, created_at DESC, id DESC) INCLUDE (type);
+CREATE INDEX idx_automatic_entries_vehicle_time ON automatic_entries (vehicle_number, created_at DESC, id DESC);
 CREATE INDEX idx_automatic_entries_vehicle_trgm ON automatic_entries USING gin (vehicle_number gin_trgm_ops);
 
 -- Manual Entries table (raw operator-entered scale readings at centers)
 CREATE TABLE manual_entries (
   id SERIAL PRIMARY KEY,
-  factory_id INT NOT NULL REFERENCES factories(id) ON DELETE RESTRICT,
   center_id INT NOT NULL REFERENCES centers(id) ON DELETE RESTRICT,
   creator_id INT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
   vehicle_number TEXT NOT NULL,
@@ -44,16 +42,15 @@ CREATE TABLE manual_entries (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT chk_manual_entries_vehicle CHECK (length(trim(vehicle_number)) BETWEEN 8 AND 11)
 );
-CREATE INDEX idx_manual_entries_factory_created ON manual_entries (factory_id, created_at DESC, id DESC) INCLUDE (type);
-CREATE INDEX idx_manual_entries_center_created ON manual_entries (center_id, created_at DESC, id DESC);
+CREATE INDEX idx_manual_entries_created_at ON manual_entries (created_at DESC, id DESC);
+CREATE INDEX idx_manual_entries_center_created ON manual_entries (center_id, created_at DESC, id DESC) INCLUDE (type);
 CREATE INDEX idx_manual_entries_creator_id ON manual_entries (creator_id);
-CREATE INDEX idx_manual_entries_factory_vehicle ON manual_entries (factory_id, vehicle_number, id DESC);
+CREATE INDEX idx_manual_entries_vehicle_latest ON manual_entries (vehicle_number, id DESC);
 CREATE INDEX idx_manual_entries_vehicle_trgm ON manual_entries USING gin (vehicle_number gin_trgm_ops);
 
 -- Automatic Weighments table (pairs automatic in-entry and out-entry)
 CREATE TABLE automatic_weighments (
   id SERIAL PRIMARY KEY,
-  factory_id INT NOT NULL REFERENCES factories(id) ON DELETE RESTRICT,
   in_entry_id INT NOT NULL REFERENCES automatic_entries(id) ON DELETE RESTRICT,
   out_entry_id INT NOT NULL REFERENCES automatic_entries(id) ON DELETE RESTRICT,
   gross DECIMAL(10, 2) NOT NULL CHECK (gross > 0),
@@ -81,16 +78,15 @@ CREATE TABLE automatic_weighments (
 -- The UNIQUEs are on the active_* columns, so the FK columns need indexes of their own
 CREATE INDEX idx_automatic_weighments_in_entry_id ON automatic_weighments (in_entry_id);
 CREATE INDEX idx_automatic_weighments_out_entry_id ON automatic_weighments (out_entry_id);
-CREATE INDEX idx_automatic_weighments_factory_created ON automatic_weighments (factory_id, created_at DESC, id DESC);
-CREATE INDEX idx_automatic_weighments_factory_updated ON automatic_weighments (factory_id, updated_at, id);
-CREATE INDEX idx_automatic_weighments_factory_gross ON automatic_weighments (factory_id, gross);
-CREATE INDEX idx_automatic_weighments_factory_tare ON automatic_weighments (factory_id, tare);
-CREATE INDEX idx_automatic_weighments_factory_net ON automatic_weighments (factory_id, net);
+CREATE INDEX idx_automatic_weighments_created_at ON automatic_weighments (created_at DESC, id DESC);
+CREATE INDEX idx_automatic_weighments_updated_at ON automatic_weighments (updated_at, id);
+CREATE INDEX idx_automatic_weighments_gross ON automatic_weighments (gross);
+CREATE INDEX idx_automatic_weighments_tare ON automatic_weighments (tare);
+CREATE INDEX idx_automatic_weighments_net ON automatic_weighments (net);
 
 -- Manual Weighments table (pairs manual in-entry and out-entry)
 CREATE TABLE manual_weighments (
   id SERIAL PRIMARY KEY,
-  factory_id INT NOT NULL REFERENCES factories(id) ON DELETE RESTRICT,
   in_entry_id INT NOT NULL REFERENCES manual_entries(id) ON DELETE RESTRICT,
   out_entry_id INT NOT NULL REFERENCES manual_entries(id) ON DELETE RESTRICT,
   gross DECIMAL(10, 2) NOT NULL CHECK (gross > 0),
@@ -107,11 +103,11 @@ CREATE TABLE manual_weighments (
   -- Manual weighments are never split (there is no manual entry plate correction)
   CONSTRAINT chk_manual_weighments_not_split CHECK (type <> 'split'::weighment_type)
 );
-CREATE INDEX idx_manual_weighments_factory_created ON manual_weighments (factory_id, created_at DESC, id DESC) INCLUDE (type, net);
-CREATE INDEX idx_manual_weighments_factory_updated ON manual_weighments (factory_id, updated_at, id);
-CREATE INDEX idx_manual_weighments_factory_gross ON manual_weighments (factory_id, gross);
-CREATE INDEX idx_manual_weighments_factory_tare ON manual_weighments (factory_id, tare);
-CREATE INDEX idx_manual_weighments_factory_net ON manual_weighments (factory_id, net);
+CREATE INDEX idx_manual_weighments_created_at ON manual_weighments (created_at DESC, id DESC) INCLUDE (type, net, in_entry_id);
+CREATE INDEX idx_manual_weighments_updated_at ON manual_weighments (updated_at, id);
+CREATE INDEX idx_manual_weighments_gross ON manual_weighments (gross);
+CREATE INDEX idx_manual_weighments_tare ON manual_weighments (tare);
+CREATE INDEX idx_manual_weighments_net ON manual_weighments (net);
 
 -- Automatic changes: one row per entry affected by a void, a plate correction or a split.
 -- Insert-only by convention: no function or route updates or deletes them, but the database
@@ -129,7 +125,6 @@ CREATE INDEX idx_manual_weighments_factory_net ON manual_weighments (factory_id,
 -- history shows how it was formed through new_weighment_id.
 CREATE TABLE automatic_changes (
   id SERIAL PRIMARY KEY,
-  factory_id INT NOT NULL REFERENCES factories(id) ON DELETE RESTRICT,
   entry_id INT NOT NULL REFERENCES automatic_entries(id) ON DELETE RESTRICT,
   weighment_id INT REFERENCES automatic_weighments(id) ON DELETE RESTRICT,
   new_weighment_id INT REFERENCES automatic_weighments(id) ON DELETE RESTRICT,
@@ -153,15 +148,13 @@ CREATE INDEX idx_automatic_changes_weighment_id ON automatic_changes (weighment_
 CREATE INDEX idx_automatic_changes_new_weighment_id ON automatic_changes (new_weighment_id)
   WHERE new_weighment_id IS NOT NULL;
 CREATE INDEX idx_automatic_changes_actor_id ON automatic_changes (actor_id);
-CREATE INDEX idx_automatic_changes_factory_created ON automatic_changes (factory_id, created_at DESC, id DESC);
-CREATE INDEX idx_automatic_changes_factory_id_id ON automatic_changes (factory_id, id);
+CREATE INDEX idx_automatic_changes_created_at ON automatic_changes (created_at DESC, id DESC);
 
--- Manual changes: one row per entry affected by a void or plate correction. Insert-only by the
--- same convention, with the same weighment_id / new_weighment_id meaning as automatic_changes.
--- Manual weighments are never split, so there are no 'split' rows.
+-- Manual changes: one row per entry affected by a void; manual records have no plate correction.
+-- Insert-only by the same convention, with the same weighment_id / new_weighment_id meaning as
+-- automatic_changes. Manual weighments are never split, so there are no 'split' rows.
 CREATE TABLE manual_changes (
   id SERIAL PRIMARY KEY,
-  factory_id INT NOT NULL REFERENCES factories(id) ON DELETE RESTRICT,
   entry_id INT NOT NULL REFERENCES manual_entries(id) ON DELETE RESTRICT,
   weighment_id INT REFERENCES manual_weighments(id) ON DELETE RESTRICT,
   new_weighment_id INT REFERENCES manual_weighments(id) ON DELETE RESTRICT,
@@ -185,5 +178,4 @@ CREATE INDEX idx_manual_changes_weighment_id ON manual_changes (weighment_id)
 CREATE INDEX idx_manual_changes_new_weighment_id ON manual_changes (new_weighment_id)
   WHERE new_weighment_id IS NOT NULL;
 CREATE INDEX idx_manual_changes_actor_id ON manual_changes (actor_id);
-CREATE INDEX idx_manual_changes_factory_created ON manual_changes (factory_id, created_at DESC, id DESC);
-CREATE INDEX idx_manual_changes_factory_id_id ON manual_changes (factory_id, id);
+CREATE INDEX idx_manual_changes_created_at ON manual_changes (created_at DESC, id DESC);

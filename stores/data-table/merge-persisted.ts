@@ -26,20 +26,15 @@ type PersistedTableState = Partial<
 >;
 export type PersistedTablesPayload = { tables: Record<string, PersistedTableState> };
 
-function sanitizeBoolRecord(raw: unknown): Record<string, boolean> {
-  if (!isPlainObject(raw)) return {};
-  const out: Record<string, boolean> = {};
-  for (const [k, v] of Object.entries(raw)) {
-    if (!UNSAFE_KEYS.has(k) && typeof v === "boolean") out[k] = v;
-  }
-  return out;
-}
+const isBoolean = (value: unknown) => typeof value === "boolean";
+const isNonEmptyString = (value: unknown): value is string =>
+  typeof value === "string" && value.length > 0;
 
-function sanitizeStringRecord(raw: unknown): Record<string, string> {
-  if (!isPlainObject(raw)) return {};
-  const out: Record<string, string> = {};
+function validEntries<V>(raw: unknown, isValid: (value: unknown) => value is V): Record<string, V> {
+  const out: Record<string, V> = {};
+  if (!isPlainObject(raw)) return out;
   for (const [k, v] of Object.entries(raw)) {
-    if (!UNSAFE_KEYS.has(k) && typeof v === "string" && v.length > 0) out[k] = v;
+    if (!UNSAFE_KEYS.has(k) && isValid(v)) out[k] = v;
   }
   return out;
 }
@@ -61,8 +56,8 @@ export function sanitizePersistedTables(raw: unknown): PersistedTablesPayload {
       ...(rangeRes.success ? { dateRange: rangeRes.data } : {}),
       ...(sortingRes.success ? { sorting: sortingRes.data } : {}),
       ...(pageSize !== undefined ? { pagination: { pageSize } } : {}),
-      columnVisibility: sanitizeBoolRecord(entry.columnVisibility),
-      filters: sanitizeStringRecord(entry.filters),
+      columnVisibility: validEntries(entry.columnVisibility, isBoolean),
+      filters: validEntries(entry.filters, isNonEmptyString),
     };
   }
   return { tables };
@@ -96,18 +91,9 @@ export function mergePersistedTables<S extends { tables: Record<string, TableIte
     const defaultState = getDefaultTableState(tableId);
     mergedTables[tableId] = {
       ...defaultState,
-      search: "",
-      dateRange: saved.dateRange ?? defaultState.dateRange,
-      sorting: saved.sorting ?? defaultState.sorting,
-      pagination: {
-        pageIndex: 0,
-        pageSize: saved.pagination?.pageSize ?? defaultState.pagination.pageSize,
-      },
-      columnVisibility: {
-        ...defaultState.columnVisibility,
-        ...saved.columnVisibility,
-      },
-      filters: saved.filters ?? defaultState.filters,
+      ...saved,
+      pagination: { ...defaultState.pagination, ...saved.pagination },
+      columnVisibility: { ...defaultState.columnVisibility, ...saved.columnVisibility },
     };
   }
   return {

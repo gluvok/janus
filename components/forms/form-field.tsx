@@ -31,12 +31,15 @@ interface FormFieldProps<T extends FieldValues, N extends FieldPath<T>> {
   icon?: AppIcon;
   required?: boolean;
   description?: React.ReactNode;
+  /** Fields to check again when this one changes, once the form was submitted. */
+  deps?: FieldPath<T>[];
   className?: string;
   children: (field: FormFieldControlProps<T, N>) => React.ReactNode;
 }
 
 /**
- * One labelled form field wired to react-hook-form: label, control, error and description.
+ * One labelled form field wired to react-hook-form: label, control, and description. An error
+ * takes the description's place, so a field with one keeps its height.
  * The control receives the field's ref, so a failed submit focuses the first invalid one.
  */
 export function FormField<T extends FieldValues, N extends FieldPath<T>>({
@@ -46,10 +49,11 @@ export function FormField<T extends FieldValues, N extends FieldPath<T>>({
   icon,
   required = true,
   description,
+  deps,
   className,
   children,
 }: FormFieldProps<T, N>) {
-  const { field, fieldState } = useController({ control, name });
+  const { field, fieldState } = useController({ control, name, rules: { deps } });
   const id = React.useId();
   const errorId = `${id}-error`;
   const descriptionId = `${id}-description`;
@@ -64,12 +68,18 @@ export function FormField<T extends FieldValues, N extends FieldPath<T>>({
         id,
         "aria-invalid": fieldState.invalid,
         "aria-required": required || undefined,
-        "aria-describedby":
-          [fieldState.error && errorId, description && descriptionId].filter(Boolean).join(" ") ||
-          undefined,
+        "aria-describedby": fieldState.error ? errorId : description ? descriptionId : undefined,
       })}
-      {fieldState.error ? <FieldError id={errorId} errors={[fieldState.error]} /> : null}
-      {description ? <FieldDescription id={descriptionId}>{description}</FieldDescription> : null}
+      {fieldState.error ? (
+        <FieldError
+          id={errorId}
+          // The description's line height.
+          className={description ? "leading-normal" : undefined}
+          errors={[fieldState.error]}
+        />
+      ) : description ? (
+        <FieldDescription id={descriptionId}>{description}</FieldDescription>
+      ) : null}
     </Field>
   );
 }

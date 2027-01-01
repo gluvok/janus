@@ -9,6 +9,7 @@ import { NumberInput } from "@/components/forms/number-input";
 import { FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { standardQuantity } from "@/lib/quote";
 import type { Quote } from "@/lib/schemas/quote";
+import { cn } from "@/lib/utils";
 
 const isWholeCount = (value: number) => Number.isInteger(value) && value > 0;
 
@@ -60,18 +61,20 @@ export function DevicesField({
         min={1}
         step={1}
         aria-invalid={!isValid}
-        aria-describedby={`${id}-help`}
+        aria-describedby={`${id}-${isValid ? "help" : "error"}`}
         className="h-8 w-16 shrink-0 text-xs tabular-nums"
       />
-      {isValid ? (
-        <FieldDescription id={`${id}-help`} className="text-xs">
+      {/* The help keeps its space under the error, so clearing the box moves nothing. */}
+      <div className="grid *:col-start-1 *:row-start-1">
+        {isValid ? null : (
+          <FieldError id={`${id}-error`} className="text-xs">
+            Enter a whole number of 1 or more.
+          </FieldError>
+        )}
+        <FieldDescription id={`${id}-help`} className={cn("text-xs", !isValid && "invisible")}>
           Sets 1 maintenance and 3 cameras per device.
         </FieldDescription>
-      ) : (
-        <FieldError id={`${id}-help`} className="text-xs">
-          Enter a whole number of 1 or more. The quantities below stay unchanged.
-        </FieldError>
-      )}
+      </div>
     </div>
   );
 }

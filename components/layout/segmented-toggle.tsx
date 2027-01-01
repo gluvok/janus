@@ -13,7 +13,7 @@ interface SegmentedOption<T extends string> {
 }
 
 /** A row of buttons with exactly one pressed, which shows in the primary color. */
-export function SegmentedToggle<T extends string, O extends SegmentedOption<T>>({
+export function SegmentedToggle<T extends string>({
   value,
   onValueChange,
   options,
@@ -23,7 +23,7 @@ export function SegmentedToggle<T extends string, O extends SegmentedOption<T>>(
 }: {
   value: T;
   onValueChange: (value: T) => void;
-  options: readonly O[];
+  options: readonly SegmentedOption<T>[];
   ariaLabel: string;
   className?: string;
   itemClassName?: string;

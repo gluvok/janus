@@ -38,6 +38,8 @@ test.each(["0000-01-01", "2026-12-14T05:30:00+16:00", "2026-12-14T05:30:00-23:00
 
 /** The weighments updated_from finds: those that changed after `change` started. */
 async function changedBy(change: () => Promise<unknown>): Promise<number[]> {
+  // PGlite's clock has whole milliseconds, so the change before this one could share its time.
+  await db.query("SELECT pg_sleep(0.005)");
   const { rows } = await db.query<{ start: string }>("SELECT clock_timestamp()::text AS start");
   await change();
   const changed = await db.query<{ id: number }>(

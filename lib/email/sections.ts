@@ -1,6 +1,7 @@
 import type { OperationalMode } from "@/lib/rbac";
 import type { RecordChange } from "@/lib/schemas/changes/record-change";
 import { entryCreator, type Entry } from "@/lib/schemas/entries";
+import { userReference } from "@/lib/schemas/users";
 import type { Weighment } from "@/lib/schemas/weighments";
 import { partnerDirection, weighmentCreator, weighmentSide } from "@/lib/schemas/weighments/sides";
 import { formatNumber } from "@/lib/utils";
@@ -8,11 +9,13 @@ import { renderHeroStrip, renderPhotos, renderPill, renderTypePill } from "./com
 import {
   COLOR,
   FONT,
+  TONE,
   capitalize,
   escapeHtml,
   formatActor,
   formatIstDateTime,
   type PhotoItem,
+  type Tone,
 } from "./format";
 
 function renderEntryPairing(entry: Entry): string {
@@ -46,35 +49,11 @@ function renderEntryPairing(entry: Entry): string {
   </table>`;
 }
 
-function formatChangeAction(action: RecordChange["action"]): {
-  label: string;
-  color: string;
-  bg: string;
-  border: string;
-} {
-  if (action === "void") {
-    return {
-      label: "Void",
-      color: COLOR.terracotta,
-      bg: COLOR.terracottaBg,
-      border: COLOR.terracottaBorder,
-    };
-  }
-  if (action === "split") {
-    return {
-      label: "Split",
-      color: COLOR.muted,
-      bg: COLOR.chipBg,
-      border: COLOR.border,
-    };
-  }
-  return {
-    label: "Plate correction",
-    color: COLOR.amber,
-    bg: COLOR.amberBg,
-    border: COLOR.amberBorder,
-  };
-}
+const CHANGE_BADGES: Record<RecordChange["action"], { label: string; tone: Tone }> = {
+  void: { label: "Void", tone: TONE.terracotta },
+  split: { label: "Split", tone: TONE.neutral },
+  plate_correction: { label: "Plate correction", tone: TONE.amber },
+};
 
 function changeDetailText(change: RecordChange): string[] {
   const details: string[] = [];
@@ -96,7 +75,7 @@ export function renderChangeHistory(changes: RecordChange[]): string {
 
   const rows = changes
     .map((change, index) => {
-      const badge = formatChangeAction(change.action);
+      const badge = CHANGE_BADGES[change.action];
       const borderTop = index > 0 ? `border-top:1px solid ${COLOR.line};` : "";
       const details = changeDetailText(change)
         .map(
@@ -109,13 +88,13 @@ export function renderChangeHistory(changes: RecordChange[]): string {
         <td style="padding:10px 14px;${borderTop}background:${COLOR.card};">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
             <tr>
-              <td valign="middle">${renderPill(badge.label, badge.color, badge.bg, badge.border, false)} <span style="font-family:${FONT.mono};font-size:11px;color:${COLOR.muted};margin-left:6px;font-variant-numeric:tabular-nums;">Entry #${change.entry_id}</span></td>
+              <td valign="middle">${renderPill(badge.label, badge.tone, false)} <span style="font-family:${FONT.mono};font-size:11px;color:${COLOR.muted};margin-left:6px;font-variant-numeric:tabular-nums;">Entry #${change.entry_id}</span></td>
               <td align="right" valign="middle" style="font-family:${FONT.mono};font-size:11px;color:${COLOR.muted};white-space:nowrap;font-variant-numeric:tabular-nums;">${escapeHtml(formatIstDateTime(change.created_at))}</td>
             </tr>
           </table>
           ${details}
           <div style="margin-top:4px;font-family:${FONT.sans};font-size:12px;line-height:1.45;color:${COLOR.ink};">${escapeHtml(change.reason)}</div>
-          <div style="margin-top:3px;font-family:${FONT.sans};font-size:11px;color:${COLOR.muted};">By ${escapeHtml(change.actor_name)} (@${escapeHtml(change.actor_username)}, ${escapeHtml(capitalize(change.actor_role))})</div>
+          <div style="margin-top:3px;font-family:${FONT.sans};font-size:11px;color:${COLOR.muted};">By ${escapeHtml(formatActor(userReference(change, "actor")))}</div>
         </td>
       </tr>`;
     })
@@ -129,9 +108,7 @@ export function renderChangeHistory(changes: RecordChange[]): string {
 
 export function renderEntrySlipBody(entry: Entry, mode: OperationalMode): string {
   const creator = entryCreator(entry);
-  const weightColor = entry.type === "out" ? COLOR.terracotta : COLOR.matcha;
-  const weightBg = entry.type === "out" ? COLOR.terracottaBg : COLOR.matchaBg;
-  const weightBorder = entry.type === "out" ? COLOR.terracottaBorder : COLOR.matchaBorder;
+  const tone = entry.type === "out" ? TONE.terracotta : TONE.matcha;
   const creatorRow = creator
     ? `<tr>
         <td colspan="2" style="padding:10px 14px;border-top:1px solid ${COLOR.line};font-family:${FONT.sans};font-size:12px;color:${COLOR.muted};background:${COLOR.surface};">
@@ -159,13 +136,13 @@ export function renderEntrySlipBody(entry: Entry, mode: OperationalMode): string
     </tr>
     ${creatorRow}
   </table>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${weightBg};border:1px solid ${weightBorder};border-radius:8px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${tone.bg};border:1px solid ${tone.border};border-radius:8px;">
     <tr>
       <td style="padding:14px 16px;">
-        <div style="font-family:${FONT.heading};font-size:12px;font-weight:700;color:${weightColor};">Recorded scale weight</div>
-        <div style="margin-top:2px;font-family:${FONT.mono};font-size:28px;font-weight:800;line-height:1.15;color:${weightColor};font-variant-numeric:tabular-nums;">${formatNumber(entry.weight)} <span style="font-size:13px;font-weight:700;">kg</span></div>
+        <div style="font-family:${FONT.heading};font-size:12px;font-weight:700;color:${tone.color};">Recorded scale weight</div>
+        <div style="margin-top:2px;font-family:${FONT.mono};font-size:28px;font-weight:800;line-height:1.15;color:${tone.color};font-variant-numeric:tabular-nums;">${formatNumber(entry.weight)} <span style="font-size:13px;font-weight:700;">kg</span></div>
       </td>
-      <td align="right" valign="middle" style="padding:14px 16px;font-family:${FONT.sans};font-size:12px;font-weight:600;color:${weightColor};white-space:nowrap;">
+      <td align="right" valign="middle" style="padding:14px 16px;font-family:${FONT.sans};font-size:12px;font-weight:600;color:${tone.color};white-space:nowrap;">
         ${escapeHtml(capitalize(entry.type))} entry
       </td>
     </tr>
@@ -273,13 +250,13 @@ export function entryTextSummary(entry: Entry, mode: OperationalMode): string {
 export function changeHistoryTextSummary(changes: RecordChange[]): string {
   if (changes.length === 0) return "";
   const lines = changes.map((change) => {
-    const badge = formatChangeAction(change.action);
+    const badge = CHANGE_BADGES[change.action];
     const details = changeDetailText(change);
     return [
       `- ${badge.label} (Entry #${change.entry_id}, ${formatIstDateTime(change.created_at)})`,
       ...details.map((line) => `  ${line}`),
       `  Reason: ${change.reason}`,
-      `  By: ${change.actor_name} (@${change.actor_username}, ${capitalize(change.actor_role)})`,
+      `  By: ${formatActor(userReference(change, "actor"))}`,
     ].join("\n");
   });
   return `\n\nChange history (${changes.length}):\n${lines.join("\n")}`;

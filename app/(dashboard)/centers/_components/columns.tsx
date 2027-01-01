@@ -1,12 +1,13 @@
 "use client";
 
+import { Edit01Icon, Key01Icon } from "@hugeicons/core-free-icons";
 import { appIcons } from "@/lib/icons";
 import { createColumnHelper } from "@tanstack/react-table";
 import {
   createTimestampColumn,
   createIdColumn,
   createNameColumn,
-  createMenuActionsColumn,
+  createRowActionsColumn,
   tableMetaOf,
   type DataTableFeatures,
   type RowDetailsButtonProps,
@@ -36,7 +37,7 @@ export const columns = columnHelper.columns([
   createNameColumn(columnHelper),
   createTimestampColumn(columnHelper, "created_at"),
   createTimestampColumn(columnHelper, "updated_at"),
-  createMenuActionsColumn(columnHelper, ({ row, table }) => {
+  createRowActionsColumn(columnHelper, ({ row, table }) => {
     const center = row.original;
     const { onEditCenter, onRegenerateKey } = tableMetaOf<CentersTableMeta>(table);
 
@@ -44,9 +45,20 @@ export const columns = columnHelper.columns([
       details: centerDetailsProps(center),
       copyText: center.name,
       copyLabel: "Center Name",
-      onEdit: onEditCenter ? () => onEditCenter(center) : undefined,
-      editLabel: "Edit Center",
-      onRegenerateKey: onRegenerateKey ? () => onRegenerateKey(center) : undefined,
+      actions: [
+        onEditCenter && {
+          key: "edit",
+          icon: Edit01Icon,
+          label: "Edit Center",
+          onClick: () => onEditCenter(center),
+        },
+        onRegenerateKey && {
+          key: "regenerate-key",
+          icon: Key01Icon,
+          label: "Regenerate Key",
+          onClick: () => onRegenerateKey(center),
+        },
+      ],
     };
   }),
 ]);

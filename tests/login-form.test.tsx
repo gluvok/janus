@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { Activity } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { LoginForm } from "@/app/(standalone)/login/_components/login-form";
 import { toast } from "@/components/ui/toast";
 import { http } from "@/lib/http";
@@ -19,10 +19,6 @@ beforeEach(() => {
   resetSessionTabUsers();
   vi.stubGlobal("location", { assign: loadPage });
 });
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.clearAllMocks();
-});
 
 const page = (mode: "visible" | "hidden") => (
   <Activity mode={mode}>
@@ -38,7 +34,7 @@ async function logInAs(user: User) {
   fireEvent.change(input("password"), { target: { value: "right-password" } });
   fireEvent.click(screen.getByRole("button", { name: "Log In" }));
   await waitFor(() => expect(http.post).toHaveBeenCalled());
-  await screen.findByRole("button", { name: /Logging In/ });
+  await screen.findByRole("button", { name: "Log In", busy: true });
   return { input, rerender };
 }
 

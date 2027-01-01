@@ -10,8 +10,8 @@ export const manualSection: GuidebookSection = {
     <Steps>
       <li>
         <Term>Add Manual Entry</Term> records one reading. If that vehicle’s latest manual entry is
-        still unpaired and within the factory’s pairing wait, the new reading becomes its Out entry
-        and creates the weighment automatically. Otherwise it saves as an In entry.
+        still unpaired, and within the factory’s pairing wait if it has one, the new reading becomes
+        its Out entry and creates the weighment automatically. Otherwise it saves as an In entry.
       </li>
       <li>
         <Term>Add Manual Weighment</Term> records both readings together. Both In and Out are

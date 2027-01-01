@@ -13,20 +13,16 @@ const centerNumber = ({ name }: { name: string }) => /\d+/.exec(name)?.[0] ?? "c
  * when a factory was just created. Files for added centers name their numbers, which are never
  * used twice, so they don’t overwrite earlier ones.
  */
-export function downloadApiKeys({
-  factory,
-  centers,
-  admin,
-  api_key,
-}: AddedCenters & Partial<Pick<CreatedFactory, "admin" | "api_key">>): void {
+export function downloadApiKeys(result: AddedCenters | CreatedFactory): void {
+  const { factory, centers } = result;
   const rows = [
     ["name", "value"],
     ["Factory", factory.name],
-    ...(api_key ? [["Factory API key", api_key]] : []),
-    ...(admin
+    ...("admin" in result
       ? [
-          ["Admin username", admin.username],
-          ["Admin password", admin.password],
+          ["Factory API key", result.api_key],
+          ["Admin username", result.admin.username],
+          ["Admin password", result.admin.password],
         ]
       : []),
     ...centers.map((center) => [center.name, center.api_key]),
@@ -37,7 +33,7 @@ export function downloadApiKeys({
   const last = centers[centers.length - 1];
   downloadFile(
     csv,
-    admin || !first || !last
+    "admin" in result
       ? `${slug}_api_keys.csv`
       : `${slug}_centers_${centerNumber(first)}_to_${centerNumber(last)}_api_keys.csv`,
     "text/csv",

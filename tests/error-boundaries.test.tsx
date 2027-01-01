@@ -18,7 +18,6 @@ vi.mock("@/components/data-table/date-range-picker/range-picker-panel", () => ({
 }));
 
 beforeEach(() => {
-  toastAdd.mockClear();
   // React reports each caught error on the console; these tests throw on purpose.
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -91,16 +90,12 @@ test("rows that fail to draw show an error in the table, and new rows try again"
 });
 
 test("a calendar that fails says so inside the picker and leaves the trigger", async () => {
-  window.matchMedia = vi.fn(() => ({
-    matches: false,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  })) as unknown as typeof window.matchMedia;
   render(<DatePickerWithRange date={undefined} onDateChange={() => {}} />);
 
   const trigger = screen.getByRole("button");
   fireEvent.click(trigger);
-  expect(await screen.findByText(/Couldn’t load the calendar/)).toBeTruthy();
+  const picker = await screen.findByRole("dialog", { name: "Date range" });
+  expect(picker.textContent).toMatch(/Couldn’t load the calendar/);
   expect(trigger.isConnected).toBe(true);
 });
 
@@ -108,10 +103,12 @@ test("sort chips that fail leave the rest of the filter row", async () => {
   criteriaBar.mockImplementation(Broken);
   const instance = {
     table: { getAllFlatColumnsById: () => ({}) },
-    tableState: { filters: {} },
+    filters: {},
     hasActiveFilters: true,
-    hasMultipleSorts: true,
-    sorting: [],
+    sorting: [
+      { id: "gross", desc: true },
+      { id: "net", desc: false },
+    ],
   } as never;
   render(<DataTableFilterRow instance={instance} filterConfigs={[]} filtersLoading={false} />);
 

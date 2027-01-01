@@ -1,25 +1,9 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
-import { beforeEach, expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import { AccountPasswordFields } from "@/components/layout/dialogs/account/account-password-fields";
 import { CreateUserFields, EditUserFields } from "@/app/(dashboard)/users/_components/user-form";
-
-beforeEach(() => {
-  vi.stubGlobal(
-    "matchMedia",
-    vi.fn((query: string) => ({
-      matches: query === "(pointer: fine)",
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  );
-});
 
 function AccountHarness() {
   const form = useForm({
@@ -104,6 +88,28 @@ test("a changed username asks for the current password, and reverting it hides i
   expect(newPassword()).toBeNull();
 
   await act(async () => fireEvent.change(username, { target: { value: "admin1" } }));
+  expect(currentPassword()).toBeNull();
+});
+
+test("reverting the username clears the current password typed for it", async () => {
+  render(<AccountHarness />);
+  const username = screen.getByLabelText("Username");
+  await act(async () => fireEvent.change(username, { target: { value: "admin2" } }));
+  fireEvent.change(currentPassword()!, { target: { value: "old-secret" } });
+
+  await act(async () => fireEvent.change(username, { target: { value: "admin1" } }));
+
+  const values = JSON.parse(screen.getByLabelText("Form values").textContent ?? "{}");
+  expect(values.currentPassword).toBe("");
+});
+
+// Saving trims the username, so this isn't a change and needs no password.
+test("a space after the username doesn't ask for the current password", async () => {
+  render(<AccountHarness />);
+  const username = screen.getByLabelText("Username");
+
+  await act(async () => fireEvent.change(username, { target: { value: "admin1 " } }));
+
   expect(currentPassword()).toBeNull();
 });
 

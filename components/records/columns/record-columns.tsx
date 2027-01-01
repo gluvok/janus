@@ -18,7 +18,6 @@ import { columnLabel } from "@/components/data-table/columns/column-metadata";
 import { slipUnavailableReason } from "@/components/records/void/slip-unavailable-reason";
 import type { AppIcon } from "@/lib/icons";
 import { recordLabel, type RecordKind } from "@/lib/record-kind";
-import { isRetiredRecordType } from "@/lib/schemas/weighments";
 import type { RecordBase, RecordTableMeta } from "../table/types";
 import { PhotoCountCell } from "./cells";
 
@@ -80,10 +79,7 @@ export function createPhotosColumn<TRecord extends RowData>(
 /** Details, copy, download, changes, plate correction and void for an entry or weighment. */
 export function createRecordActionsColumn<TRecord extends RecordBase>(
   helper: Helper<TRecord>,
-  config: RecordDetailsConfig<TRecord> & {
-    /** A record voided only through another one, e.g. an entry paired into a weighment. */
-    isLinked?: (record: TRecord) => boolean;
-  },
+  config: RecordDetailsConfig<TRecord>,
 ) {
   return createRowActionsColumn<TRecord>(helper, ({ row, table }) => {
     const meta = tableMetaOf<RecordTableMeta<TRecord>>(table);
@@ -91,27 +87,22 @@ export function createRecordActionsColumn<TRecord extends RecordBase>(
     const { correctPlate } = meta;
     const details = recordDetailsProps(record, meta, config);
     const { downloadUnavailableReason } = details;
-    const canVoid = meta.canVoid && !isRetiredRecordType(record.type) && !config.isLinked?.(record);
 
     return {
       details,
       copyText: record.vehicle_number,
       copyLabel: "Vehicle No.",
       contentClassName: "w-48",
-      unavailableDialog: downloadUnavailableReason
-        ? {
-            icon: Download01Icon,
-            title: "Download Unavailable",
-            description: downloadUnavailableReason,
-          }
-        : undefined,
       actions: [
         {
           key: "download",
           icon: Download01Icon,
           label: "Download PDF",
-          onClick: downloadUnavailableReason ? undefined : details.onDownload,
+          onClick: details.onDownload,
           tone: downloadUnavailableReason ? "unavailable" : "primary",
+          explanation: downloadUnavailableReason
+            ? { title: "Download Unavailable", description: downloadUnavailableReason }
+            : undefined,
           busy: details.isDownloading,
         },
         record.changes.length > 0 && {
@@ -132,7 +123,7 @@ export function createRecordActionsColumn<TRecord extends RecordBase>(
           icon: CircleMinusIcon,
           label: "Mark as Void",
           onClick: () => meta.onVoid(record),
-          tone: canVoid ? "destructive" : "unavailable",
+          tone: meta.canVoid(record) ? "destructive" : "unavailable",
         },
       ],
     };

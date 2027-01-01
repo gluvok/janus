@@ -2,12 +2,11 @@
 
 import type { AppIcon } from "@/lib/icons";
 import * as React from "react";
-import type { RowData } from "@tanstack/react-table";
 import { RefreshButton } from "./refresh-button";
 import { DataTableViewOptions } from "./view-options";
 import type { FacetedFilterOption } from "@/lib/table/filter-helpers";
 import { DataTableFilterRow } from "./filter-row";
-import type { UseDataTableReturn } from "@/hooks/data-table/use-data-table";
+import type { TableRow, UseDataTableReturn } from "@/hooks/data-table/use-data-table";
 
 export interface DataTableFilterConfig {
   key: string;
@@ -18,7 +17,7 @@ export interface DataTableFilterConfig {
 
 const NO_FILTERS: DataTableFilterConfig[] = [];
 
-interface DataTableToolbarProps<TData extends RowData> {
+interface DataTableToolbarProps<TData extends TableRow> {
   instance: UseDataTableReturn<TData>;
   actions?: React.ReactNode;
   filterConfigs?: DataTableFilterConfig[];
@@ -26,7 +25,7 @@ interface DataTableToolbarProps<TData extends RowData> {
   filtersLoading?: boolean;
 }
 
-export function DataTableToolbar<TData extends RowData>({
+export function DataTableToolbar<TData extends TableRow>({
   instance,
   actions,
   filterConfigs = NO_FILTERS,

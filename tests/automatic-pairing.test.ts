@@ -32,7 +32,7 @@ const correct = (entryId: number, plate: string, role?: string) =>
 const correctWeighment = (weighmentId: number | null, plate: string, role?: string) =>
   correctWeighmentPlate(db, factory, weighmentId as number, plate, role);
 const pairs = () => currentPairs(db, factory);
-const setWait = (hours: number) =>
+const setWait = (hours: number | null) =>
   db.query("UPDATE factories SET pairing_wait_hours = $1 WHERE id = $2", [hours, factory.id]);
 
 async function rows<T>(sql: string, params: unknown[] = []): Promise<T[]> {
@@ -43,6 +43,14 @@ const entryTypes = async () =>
     (row) => row.type,
   );
 
+/** The same numbers on every run, so a failure can be repeated. */
+function seededRandom(seed: number) {
+  return (max: number) => {
+    seed = (seed * 48_271) % 2_147_483_647;
+    return seed % max;
+  };
+}
+
 describe("a new automatic reading", () => {
   test("pairs with the vehicle's open reading", async () => {
     await upload(TRUCK, 30_000, 3);
@@ -51,7 +59,15 @@ describe("a new automatic reading", () => {
     expect(await pairs()).toEqual([`${TRUCK} 30000>10000 inbound`]);
   });
 
+  test("pairs however long the open reading waited when the factory has no limit", async () => {
+    await upload(TRUCK, 30_000, 29 * 24);
+    await upload(TRUCK, 10_000, 1);
+
+    expect(await pairs()).toEqual([`${TRUCK} 30000>10000 inbound`]);
+  });
+
   test("starts a new visit once the open reading has waited past the factory's limit", async () => {
+    await setWait(24);
     await upload(TRUCK, 30_000, 30);
     const next = await upload(TRUCK, 31_000, 2);
 
@@ -166,6 +182,7 @@ describe("correcting an entry's plate", () => {
   });
 
   test("leaves later pairs alone once the visits are back in step", async () => {
+    await setWait(24);
     await upload(TRUCK, 30_000, 60);
     const missed = await upload(UNREAD, 10_000, 59);
     await upload(TRUCK, 31_000, 5);
@@ -193,6 +210,7 @@ describe("correcting an entry's plate", () => {
   });
 
   test("doesn't pair with a reading older than the factory's wait", async () => {
+    await setWait(24);
     await upload(TRUCK, 30_000, 40);
     const misread = await upload(OTHER_TRUCK, 10_000, 4);
 
@@ -278,11 +296,7 @@ describe("correcting an entry's plate", () => {
   // The rule behind all of the above, on random visits: a corrected plate leaves the same pairs
   // as if the camera had read it right.
   test("gives the pairs a correct reading would have given", async () => {
-    let seed = 7;
-    const random = (max: number) => {
-      seed = (seed * 48_271) % 2_147_483_647;
-      return seed % max;
-    };
+    const random = seededRandom(7);
     const twin = await createFactory(db, "Twin Factory");
 
     for (let round = 0; round < 40; round += 1) {
@@ -409,59 +423,65 @@ describe("correcting a weighment's plate", () => {
 
 // The rule behind both kinds of correction, on random readings of few plates and weights: after
 // every step the pairs are the ones the current plates would have given from the start.
-test("the pairs always follow from the plates, however they were corrected", async () => {
-  let seed = 11;
-  const random = (max: number) => {
-    seed = (seed * 48_271) % 2_147_483_647;
-    return seed % max;
-  };
-  const plates = [TRUCK, OTHER_TRUCK, UNREAD];
-  const readings: { id: number; plate: string; weight: number; hoursAgo: number }[] = [];
-  const expectedPairs = () => {
-    const expected: number[][] = [];
-    for (const plate of [TRUCK, OTHER_TRUCK]) {
-      let open: (typeof readings)[number] | undefined;
-      for (const reading of readings.filter((r) => r.plate === plate)) {
-        const isPartner =
-          open && open.hoursAgo - reading.hoursAgo <= 24 && open.weight !== reading.weight;
-        if (isPartner) expected.push([open!.id, reading.id]);
-        open = isPartner ? undefined : reading;
+test.each([
+  ["a 24-hour limit", 24],
+  ["no limit", null],
+])(
+  "with %s, the pairs always follow from the plates",
+  async (_, limit) => {
+    await setWait(limit);
+    const random = seededRandom(11);
+    const plates = [TRUCK, OTHER_TRUCK, UNREAD];
+    const readings: { id: number; plate: string; weight: number; hoursAgo: number }[] = [];
+    const expectedPairs = () => {
+      const expected: number[][] = [];
+      for (const plate of [TRUCK, OTHER_TRUCK]) {
+        let open: (typeof readings)[number] | undefined;
+        for (const reading of readings.filter((r) => r.plate === plate)) {
+          const isPartner =
+            open &&
+            open.hoursAgo - reading.hoursAgo <= (limit ?? Infinity) &&
+            open.weight !== reading.weight;
+          if (isPartner) expected.push([open!.id, reading.id]);
+          open = isPartner ? undefined : reading;
+        }
       }
-    }
-    return expected.sort(([a], [b]) => a - b);
-  };
+      return expected.sort(([a], [b]) => a - b);
+    };
 
-  for (let round = 0, hoursAgo = 710; round < 120; round += 1) {
-    // Steps of 2.5 hours, so no gap is exactly the 24-hour wait.
-    hoursAgo -= random(8) === 0 ? 25 : 2.5;
-    const reading = { plate: plates[random(3)], weight: 1_000 * (1 + random(4)), hoursAgo };
-    const { entry_id } = await upload(reading.plate, reading.weight, hoursAgo);
-    readings.push({ id: entry_id, ...reading });
+    for (let round = 0, hoursAgo = 710; round < 120; round += 1) {
+      // Steps of 2.5 hours, so no gap is exactly the 24-hour wait.
+      hoursAgo -= random(8) === 0 ? 25 : 2.5;
+      const reading = { plate: plates[random(3)], weight: 1_000 * (1 + random(4)), hoursAgo };
+      const { entry_id } = await upload(reading.plate, reading.weight, hoursAgo);
+      readings.push({ id: entry_id, ...reading });
 
-    const wrong = readings[random(readings.length)];
-    const plate = wrong.plate === TRUCK ? OTHER_TRUCK : TRUCK;
-    const [weighment] = await rows<{ id: number; entries: number[] }>(
-      `SELECT id, ARRAY[in_entry_id, out_entry_id] AS entries FROM automatic_weighments
+      const wrong = readings[random(readings.length)];
+      const plate = wrong.plate === TRUCK ? OTHER_TRUCK : TRUCK;
+      const [weighment] = await rows<{ id: number; entries: number[] }>(
+        `SELECT id, ARRAY[in_entry_id, out_entry_id] AS entries FROM automatic_weighments
        WHERE $1 IN (active_in_entry_id, active_out_entry_id)`,
-      [wrong.id],
-    );
-    const both = weighment !== undefined && random(2) === 0;
-    if (both) await correctWeighment(weighment.id, plate);
-    else await correct(wrong.id, plate);
-    for (const r of readings) {
-      if (both ? weighment.entries.includes(r.id) : r === wrong) r.plate = plate;
-    }
+        [wrong.id],
+      );
+      const both = weighment !== undefined && random(2) === 0;
+      if (both) await correctWeighment(weighment.id, plate);
+      else await correct(wrong.id, plate);
+      for (const r of readings) {
+        if (both ? weighment.entries.includes(r.id) : r === wrong) r.plate = plate;
+      }
 
-    const current = await rows<{ pair: number[] }>(
-      `SELECT ARRAY[in_entry_id, out_entry_id] AS pair FROM automatic_weighments
+      const current = await rows<{ pair: number[] }>(
+        `SELECT ARRAY[in_entry_id, out_entry_id] AS pair FROM automatic_weighments
        WHERE type <> 'split' ORDER BY in_entry_id`,
-    );
-    expect(
-      current.map((row) => row.pair),
-      `round ${round}`,
-    ).toEqual(expectedPairs());
-  }
-}, 60_000);
+      );
+      expect(
+        current.map((row) => row.pair),
+        `round ${round}`,
+      ).toEqual(expectedPairs());
+    }
+  },
+  60_000,
+);
 
 describe("the day a weighment counts on", () => {
   const netBetween = async (fromHoursAgo: number, toHoursAgo: number) => {
@@ -501,7 +521,15 @@ describe("a manual reading", () => {
     expect(await enter(10_000)).toMatchObject({ type: "out" });
   });
 
+  test("pairs with one of any age when the factory has no limit", async () => {
+    await enter(30_000);
+    await ageEntries(400 * 24);
+
+    expect(await enter(10_000)).toMatchObject({ type: "out" });
+  });
+
   test("starts a new visit after the factory's wait", async () => {
+    await setWait(24);
     await enter(30_000);
     await ageEntries(25);
 
@@ -509,12 +537,12 @@ describe("a manual reading", () => {
   });
 });
 
-test("a factory's wait starts at 24 hours and stays within 1 to 168", async () => {
-  const [row] = await rows<{ pairing_wait_hours: number }>(
+test("a factory's wait starts without a limit, and a limit stays within 1 to 168", async () => {
+  const [row] = await rows<{ pairing_wait_hours: number | null }>(
     "SELECT pairing_wait_hours FROM factories WHERE id = $1",
     [factory.id],
   );
-  expect(row.pairing_wait_hours).toBe(24);
+  expect(row.pairing_wait_hours).toBeNull();
   await db.exec("SAVEPOINT before_invalid");
   await expect(setWait(0)).rejects.toThrow(/check constraint/);
   await db.exec("ROLLBACK TO before_invalid");

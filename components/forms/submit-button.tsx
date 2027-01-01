@@ -6,43 +6,37 @@ import { cn } from "@/lib/utils";
 
 /**
  * The full-width submit button of a standalone form. While it runs, a spinner replaces the
- * icon, and `busyLabel` the label when one is given.
+ * icon and the label stays, so the button keeps its size.
  */
 export function SubmitButton({
   isSubmitting,
   icon,
   label,
-  busyLabel,
   className,
 }: {
   isSubmitting: boolean;
   icon: AppIcon;
   label: string;
-  busyLabel?: string;
   className?: string;
 }) {
   return (
     <FocusKeepingButton
       type="submit"
       disabled={isSubmitting}
+      aria-busy={isSubmitting}
       className={cn("w-full h-8 text-xs font-medium cursor-pointer", className)}
     >
       {isSubmitting ? (
-        <>
-          <DecorativeSpinner className="size-3.5" />
-          <span>{busyLabel ?? label}</span>
-        </>
+        <DecorativeSpinner className="size-3.5" data-icon="inline-start" />
       ) : (
-        <>
-          <HugeiconsIcon
-            icon={icon}
-            className="size-3.5"
-            data-icon="inline-start"
-            aria-hidden="true"
-          />
-          <span>{label}</span>
-        </>
+        <HugeiconsIcon
+          icon={icon}
+          className="size-3.5"
+          data-icon="inline-start"
+          aria-hidden="true"
+        />
       )}
+      <span>{label}</span>
     </FocusKeepingButton>
   );
 }

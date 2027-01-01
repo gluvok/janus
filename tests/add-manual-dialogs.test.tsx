@@ -2,7 +2,7 @@
 import { Activity } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AxiosError } from "axios";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { AddManualEntryDialog } from "@/app/(dashboard)/entries/_components/add-manual-entry-dialog";
 import { AddManualWeighmentDialog } from "@/app/(dashboard)/weighments/_components/add-manual-weighment-dialog";
 import { toast } from "@/components/ui/toast";
@@ -21,19 +21,11 @@ vi.mock("@/components/ui/carousel", () => {
   return { Carousel: Passthrough, CarouselContent: Passthrough, CarouselItem: Passthrough };
 });
 
-const originalCreateObjectURL = URL.createObjectURL;
-const originalRevokeObjectURL = URL.revokeObjectURL;
-
 beforeEach(() => {
   URL.createObjectURL = vi.fn(() => "blob:photo");
   URL.revokeObjectURL = vi.fn();
   // One center, so the forms pick it on their own.
   vi.spyOn(http, "get").mockResolvedValue({ data: { data: [{ id: 3, name: "North gate" }] } });
-});
-
-afterEach(() => {
-  URL.createObjectURL = originalCreateObjectURL;
-  URL.revokeObjectURL = originalRevokeObjectURL;
 });
 
 const type = (label: RegExp, values: string[]) =>

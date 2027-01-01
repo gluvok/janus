@@ -165,7 +165,6 @@ function AddManualWeighmentForm({
         control={control}
         onCancel={onClose}
         submitLabel="Add Weighment"
-        busyLabel="Adding Weighment…"
         submitDisabled={isCompressing}
         requireDirty={false}
       />

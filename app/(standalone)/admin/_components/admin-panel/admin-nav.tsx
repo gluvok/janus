@@ -50,8 +50,8 @@ export function AdminNav({
   onLock: () => void;
 }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-border/80 bg-background/90 backdrop-blur-xs chrome-translucent">
-      <div className="mx-auto grid w-full max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-center lg:flex lg:h-12 lg:gap-4 lg:px-6">
+    <header className="sticky top-0 z-30 border-b border-border/80 bg-background/90 backdrop-blur-xs chrome-translucent [@media(max-height:30rem)]:static">
+      <div className="mx-auto grid w-full max-w-5xl xl:max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center lg:flex lg:h-12 lg:gap-4 lg:px-6">
         <div className="flex h-11 shrink-0 items-center gap-2 px-4 sm:px-6 lg:h-auto lg:px-0">
           <BrandLogo size={24} alt="" priority className="size-6 rounded-md" />
           <span

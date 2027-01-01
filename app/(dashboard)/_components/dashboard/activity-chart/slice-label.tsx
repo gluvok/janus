@@ -1,6 +1,5 @@
 import type { PieLabelRenderProps } from "recharts";
 import { formatNumber } from "@/lib/utils";
-import type { Series } from "../activity-series";
 import {
   LINE_HEIGHT,
   MIN_LABELLED_SHARE,
@@ -8,6 +7,7 @@ import {
   ON_CHART_LABEL,
   RADIAN,
 } from "./constants";
+import type { DrawnSeries } from "./drawn-series";
 
 const roundCoord = (n: number) => Math.round(n * 10) / 10;
 
@@ -26,7 +26,7 @@ export function renderSliceLabel({
   if (percent === undefined || percent < MIN_LABELLED_SHARE) return null;
   const radius = Number(outerRadius) * 0.62;
   const angle = -(midAngle ?? 0) * RADIAN;
-  const { name, value, share, net } = payload as Series;
+  const { name, value, share, net } = payload as DrawnSeries;
   const x = roundCoord(Number(cx) + radius * Math.cos(angle));
   const y = Number(cy) + radius * Math.sin(angle);
   const lines = [

@@ -21,6 +21,10 @@ export class UserFacingError extends Error {}
 export const isConflict = (error: unknown): boolean =>
   axios.isAxiosError(error) && error.response?.status === 409;
 
+/** Whether what a request was about is no longer there. */
+export const isNotFound = (error: unknown): boolean =>
+  axios.isAxiosError(error) && error.response?.status === 404;
+
 /** Whether a request got no answer at all. The server may still have done what it asked. */
 export const isReplyLost = (error: unknown): boolean =>
   axios.isAxiosError(error) && !error.response;

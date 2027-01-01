@@ -2,7 +2,7 @@ import type { PGlite } from "@electric-sql/pglite";
 
 type Row = Record<string, unknown>;
 
-/** The parts of supabase-js that scripts/ uses, run against the PGlite database. */
+/** The parts of supabase-js that scripts/ and the route tests use, run against the PGlite database. */
 export function pgliteSupabase(db: PGlite) {
   const run = async (sql: string, params: unknown[]) => {
     try {

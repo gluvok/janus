@@ -72,7 +72,6 @@ export function ImageUploadField({
       {previews.length > 0 ? (
         <ImagePreviewCarousel
           previews={previews}
-          label={label}
           // The drop appends to the photos it started with, so a removal now would be undone.
           disabled={disabled || isCompressing}
           focusFallbackId={`${id}-drop`}

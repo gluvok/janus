@@ -8,14 +8,14 @@ import { AMBER_HEX, DIRECTION_HEX, ReceiptPill } from "./section";
 interface BadgeConfig {
   label: string;
   hex: string;
-  variant?: "tinted" | "neutral";
 }
 
 const TYPE_CONFIG: Record<WeighmentType, BadgeConfig> = {
   inbound: { label: "Material In", hex: DIRECTION_HEX.in },
   outbound: { label: "Material Out", hex: DIRECTION_HEX.out },
-  void: { label: "Void", hex: "#5f6558", variant: "neutral" },
-  split: { label: "Split", hex: "#5f6558", variant: "neutral" },
+  // Void and split weighments have no slip; these only complete the Record.
+  void: { label: "Void", hex: "#5f6558" },
+  split: { label: "Split", hex: "#5f6558" },
 };
 
 // The same icons as the app’s mode switcher.

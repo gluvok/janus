@@ -42,8 +42,8 @@ function useOptions(kind: OptionKind, enabled: boolean) {
 /**
  * Center (and optionally user) lists for table filters. `loading` stays true until every
  * requested list has been fetched once, so a table can hold its filter row back instead of
- * flashing "All centers" over a saved choice. Only a list whose first fetch failed can still
- * flash that way, while it is retried.
+ * flashing a saved choice's ids. A list whose first fetch failed shows the ids, until a retry
+ * brings the names.
  */
 export function useFilterOptions({ includeUsers }: { includeUsers: boolean }): {
   centers: FilterOption[];

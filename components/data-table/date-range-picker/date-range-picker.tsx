@@ -73,7 +73,11 @@ export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeP
             </Button>
           }
         />
-        <PopoverContent className="w-auto max-w-[calc(100vw-1rem)] p-0 md:max-w-none" align="start">
+        <PopoverContent
+          aria-label="Date range"
+          className="w-auto max-w-[calc(100vw-1rem)] p-0 md:max-w-none"
+          align="start"
+        >
           <PanelBoundary>
             <RangePickerPanel
               date={date}

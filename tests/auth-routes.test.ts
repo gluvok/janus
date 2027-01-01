@@ -49,8 +49,6 @@ const updateUser = vi.fn();
 /** Answers every users lookup with one account, whose password is "right-password". */
 beforeEach(() => {
   vi.stubEnv("SUPABASE_SECRET_KEY", "test-secret");
-  insertSession.mockClear();
-  updateUser.mockClear();
   const lookup = {
     eq: () => lookup,
     maybeSingle: async () => ({

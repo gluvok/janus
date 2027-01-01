@@ -1,7 +1,6 @@
 import { useController, useWatch } from "react-hook-form";
 import { Invoice01Icon, SparklesIcon } from "@hugeicons/core-free-icons";
 import { SegmentedToggle } from "@/components/layout/segmented-toggle";
-import type { TaxRegime } from "@/lib/salary/income-tax";
 import { formatRupees } from "@/lib/salary/rupees";
 import { salaryStructure } from "@/lib/salary/salary-structure";
 import { salarySchema, type SalaryFormValues } from "@/lib/schemas/letters";
@@ -31,16 +30,13 @@ interface SalaryForm {
   salary: SalaryFormValues;
 }
 
-export const SALARY_REVALIDATE_TARGETS = {
-  "salary.regime": ["salary.basic_percent"],
-  "salary.hra_percent": ["salary.basic_percent"],
-  "salary.leave_travel_percent": ["salary.basic_percent"],
-} as const;
-
 function RegimeToggle() {
-  const { field } = useController<SalaryForm, "salary.regime">({ name: "salary.regime" });
+  const { field } = useController<SalaryForm, "salary.regime">({
+    name: "salary.regime",
+    rules: { deps: ["salary.basic_percent"] },
+  });
   return (
-    <SegmentedToggle<TaxRegime, (typeof REGIME_OPTIONS)[number]>
+    <SegmentedToggle
       value={field.value}
       onValueChange={field.onChange}
       options={REGIME_OPTIONS}
@@ -148,7 +144,6 @@ export function SalaryFields({ title, ctcLabel }: { title: string; ctcLabel: str
             name="salary.basic_percent"
             label="Basic Pay (% of CTC)"
             step="any"
-            inputMode="decimal"
             description="Labor codes count at least 50% of pay as wages."
           />
           {isOldRegime ? (
@@ -157,13 +152,13 @@ export function SalaryFields({ title, ctcLabel }: { title: string; ctcLabel: str
                 name="salary.hra_percent"
                 label="HRA (% of Basic)"
                 step="any"
-                inputMode="decimal"
+                deps={["salary.basic_percent"]}
               />
               <NumberField<SalaryForm>
                 name="salary.leave_travel_percent"
                 label="Leave Travel (% of Basic)"
                 step="any"
-                inputMode="decimal"
+                deps={["salary.basic_percent"]}
               />
             </>
           ) : null}

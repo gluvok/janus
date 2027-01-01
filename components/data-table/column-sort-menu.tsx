@@ -1,3 +1,4 @@
+import type { RefObject } from "react";
 import type { Column, RowData } from "@tanstack/react-table";
 import {
   DropdownMenuContent,
@@ -13,14 +14,17 @@ import {
   ViewOffIcon,
 } from "@hugeicons/core-free-icons";
 import type { DataTableFeatures } from "./features";
+import { focusInTable } from "./focus";
 
 /** A column header's menu: sort by it alone, add it to the sort, remove it, or hide it. */
 export function ColumnSortMenu<TData extends RowData, TValue>({
   column,
   sortCount,
+  triggerRef,
 }: {
   column: Column<DataTableFeatures, TData, TValue>;
   sortCount: number;
+  triggerRef: RefObject<HTMLButtonElement | null>;
 }) {
   // `column` never changes identity, so compiler memoization would freeze the sort state below.
   "use no memo";
@@ -66,7 +70,14 @@ export function ColumnSortMenu<TData extends RowData, TValue>({
         {column.getCanHide() ? (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => column.toggleVisibility(false)}>
+            <DropdownMenuItem
+              onClick={() => {
+                // The header goes away with its column. Looked up from there: the menu itself is
+                // in a portal, outside the table.
+                if (triggerRef.current) focusInTable(triggerRef.current, "rows");
+                column.toggleVisibility(false);
+              }}
+            >
               <HugeiconsIcon icon={ViewOffIcon} aria-hidden="true" />
               <span>Hide</span>
             </DropdownMenuItem>

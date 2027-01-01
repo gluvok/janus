@@ -26,25 +26,15 @@ export function CommandMenu() {
   const open = useShellDialogStore((state) => state.commandOpen);
   const setOpen = useShellDialogStore((state) => state.setCommandOpen);
   const [hasOpened, setHasOpened] = React.useState(false);
-  const [query, setQuery] = React.useState("");
 
   const isVisible = isHome && open;
   if (isVisible && !hasOpened) {
     setHasOpened(true);
   }
 
-  // Every way of closing (including the keyboard shortcut) clears the query.
-  const changeOpen = (next: boolean) => {
-    setOpen(next);
-    if (!next) setQuery("");
-  };
-
   // Clear store state if browser history navigates away from Home while open.
   React.useEffect(() => {
-    if (!isHome && open) {
-      setOpen(false);
-      setQuery("");
-    }
+    if (!isHome && open) setOpen(false);
   }, [isHome, open, setOpen]);
 
   // On window: a document ref can’t be made during the server render.
@@ -66,20 +56,15 @@ export function CommandMenu() {
       return;
     }
     event.preventDefault();
-    changeOpen(!commandOpen);
+    setOpen(!commandOpen);
   });
 
-  if (!isHome || (!hasOpened && !isVisible)) return null;
+  if (!isHome || !hasOpened) return null;
 
   // Closing it after a failure brings the menu, and its shortcut, back.
   return (
-    <DialogBoundary open={isVisible} onOpenChange={changeOpen}>
-      <CommandMenuDialog
-        open={isVisible}
-        query={query}
-        onQueryChange={setQuery}
-        onOpenChange={changeOpen}
-      />
+    <DialogBoundary open={isVisible} onOpenChange={setOpen}>
+      <CommandMenuDialog open={isVisible} onOpenChange={setOpen} />
     </DialogBoundary>
   );
 }

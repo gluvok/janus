@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircleIcon, RefreshIcon } from "@hugeicons/core-free-icons";
+import { RefreshIcon } from "@hugeicons/core-free-icons";
 import { Callout } from "@/components/dialogs/callout";
 import { ConfirmActionDialog } from "@/components/dialogs/confirm-action-dialog";
 // Not loaded on demand: a failed download would lose a key that has already replaced the old one.
@@ -44,19 +44,13 @@ export function RegenerateKeyDialog({
         description={`A new key for “${center.name}” replaces the current one, and appears only once.`}
         icon={RefreshIcon}
         confirmLabel="Regenerate Device Key"
-        confirmBusyLabel="Regenerating…"
         errorTitle="Couldn’t Regenerate Key"
         errorToastTitle="Regeneration Failed"
         errorFallback="Couldn’t regenerate the device key. Try again in a moment."
         errorNoReply="No reply came back, so the key may already have been replaced. Regenerate it again to be sure."
         onConfirm={regenerate}
       >
-        <Callout
-          icon={AlertCircleIcon}
-          iconClassName="text-warning"
-          tone="warning"
-          className="text-xs/relaxed"
-        >
+        <Callout tone="warning">
           The current key stops working right away. This center’s scale stops uploading until it has
           the new key.
         </Callout>

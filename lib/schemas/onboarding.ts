@@ -79,12 +79,15 @@ export interface IssuedFactoryKey {
   api_key: string;
 }
 
-export interface CreatedFactory {
+export interface AddedCenters {
   factory: { id: number; name: string };
+  centers: { name: string; api_key: string }[];
+}
+
+export interface CreatedFactory extends AddedCenters {
   /** The factory's own key for /api/v1, shown once. */
   api_key: string;
   admin: NewAdminPassword;
-  centers: { name: string; api_key: string }[];
 }
 
 /** A factory as the onboarding panel lists it, to pick one. */
@@ -92,11 +95,6 @@ export interface AdminFactory {
   id: number;
   name: string;
   center_count: number;
-}
-
-export interface AddedCenters {
-  factory: { id: number; name: string };
-  centers: { name: string; api_key: string }[];
 }
 
 /** "Acme Sugar" → acme_sugar. */

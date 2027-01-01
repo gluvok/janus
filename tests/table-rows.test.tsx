@@ -41,14 +41,16 @@ test("the scroll hint fades in only while columns are out of view, and can't be 
   }
   render(<Grid />);
   // It stays in the page while hidden, so that it can fade out.
-  const hint = screen.getByRole("button", { name: "Show more columns" });
+  const hint = screen.getByRole("button", { name: /to show more columns$/ });
   const isHidden = () => hint.hasAttribute("inert") && hint.classList.contains("opacity-0");
 
   expect(isHidden()).toBe(true);
   act(() => report(false));
   expect(hint.hasAttribute("inert")).toBe(false);
   expect(hint.classList.contains("opacity-0")).toBe(false);
+  hint.focus();
   act(() => report(true));
   expect(isHidden()).toBe(true);
-  vi.unstubAllGlobals();
+  // An inert button can't hold the focus, so the rows it brought into view take it.
+  expect(document.activeElement).toBe(screen.getByRole("group", { name: "Rows" }));
 });

@@ -16,10 +16,6 @@ const EMPTY_RELIEVING: RelievingLetter = {
   is_handover_complete: false,
 };
 
-const RELIEVING_REVALIDATE_TARGETS = {
-  resignation_date: ["last_working_day"],
-} as const;
-
 export function RelievingForm({
   letterhead,
   header,
@@ -32,7 +28,6 @@ export function RelievingForm({
       schema={relievingLetterSchema}
       defaultValues={EMPTY_RELIEVING}
       submitLabel="Download Relieving Letter"
-      revalidateTargets={RELIEVING_REVALIDATE_TARGETS}
       header={header}
       onDownload={async (letter) => {
         const { downloadRelievingLetter } = await import("./pdf/download-letters");
@@ -51,6 +46,7 @@ export function RelievingForm({
             name="resignation_date"
             label="Resignation Date"
             type="date"
+            deps={["last_working_day"]}
           />
           <TextField<RelievingLetter>
             name="last_working_day"

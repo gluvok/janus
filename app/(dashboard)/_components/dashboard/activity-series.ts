@@ -1,10 +1,9 @@
-import type { ChartConfig } from "@/components/ui/chart";
 import { appIcons, type AppIcon } from "@/lib/icons";
 import type { DashboardStats, ModeStats } from "@/lib/schemas/dashboard";
 import type { OperationalMode } from "@/lib/rbac";
 import type { Direction } from "@/lib/schemas/weighments/sides";
 
-export type SeriesKey = "inAutomatic" | "inManual" | "outAutomatic" | "outManual";
+type SeriesKey = "inAutomatic" | "inManual" | "outAutomatic" | "outManual";
 
 export interface Series {
   key: SeriesKey;
@@ -14,14 +13,10 @@ export interface Series {
   /** Net weight in kg, for weighments only. */
   net?: number;
   fill: string;
-  /** Rounded percent of the total, set for the slices that are drawn. */
-  share?: number;
-  /** Text along a radial bar: name, count and share. */
-  barLabel?: string;
 }
 
 // Green for what came in and warm tones for what went out; the lighter shade of each is manual.
-export const SERIES_COLORS: Record<SeriesKey, string> = {
+const SERIES_COLORS: Record<SeriesKey, string> = {
   inAutomatic: "var(--primary)",
   inManual: "var(--chart-2)",
   outAutomatic: "var(--terracotta)",
@@ -63,56 +58,34 @@ export const ACTIVITY_CHARTS: ActivityChart[] = [
   },
 ];
 
-/** The two series (in and out) of one chart for one capture mode. */
-export function buildSeries(
-  stats: DashboardStats,
+/**
+ * Everything one card draws: its in and out series for one capture mode, and their totals. The
+ * totals are summed from the series, so a heading never disagrees with its chart. `netTotal`
+ * stays undefined for a chart without weights. Until the first load finishes both totals are
+ * null and the series hold zeros.
+ */
+export function buildChart(
+  stats: DashboardStats | null,
   mode: OperationalMode,
   { words, keys, netKeys }: ActivityChart,
-): Series[] {
-  const modeStats = stats[mode];
-  return (["in", "out"] as const).map((direction, index) => {
+) {
+  const modeStats = stats?.[mode];
+  const series = (["in", "out"] as const).map((direction, index): Series => {
     const key = seriesKey(direction, mode);
     const netKey = netKeys?.[index];
     return {
       key,
       name: words[index],
-      value: modeStats[keys[index]],
-      net: netKey && modeStats[netKey],
-      fill: `var(--color-${key})`,
+      value: modeStats?.[keys[index]] ?? 0,
+      net: netKey && (modeStats?.[netKey] ?? 0),
+      fill: SERIES_COLORS[key],
     };
   });
-}
-
-/** Chart config for one capture mode's two series. */
-export function buildConfig(
-  [inLabel, outLabel]: [string, string],
-  mode: OperationalMode,
-): ChartConfig {
-  const inSeries = seriesKey("in", mode);
-  const outSeries = seriesKey("out", mode);
-  return {
-    [inSeries]: { label: inLabel, color: SERIES_COLORS[inSeries] },
-    [outSeries]: { label: outLabel, color: SERIES_COLORS[outSeries] },
-  };
-}
-
-/**
- * Everything one card draws. The totals are summed from the series, so a heading never
- * disagrees with its chart. `netTotal` stays undefined for a chart without weights, and every
- * number is null until the first load finishes.
- */
-export function buildChart(
-  stats: DashboardStats | null,
-  mode: OperationalMode,
-  chart: ActivityChart,
-) {
-  const series = stats && buildSeries(stats, mode, chart);
   const sum = (pick: (item: Series) => number) =>
-    series && series.reduce((total, item) => total + pick(item), 0);
+    stats && series.reduce((total, item) => total + pick(item), 0);
   return {
-    config: buildConfig(chart.words, mode),
     series,
     total: sum((item) => item.value),
-    netTotal: chart.netKeys ? sum((item) => item.net ?? 0) : undefined,
+    netTotal: netKeys ? sum((item) => item.net ?? 0) : undefined,
   };
 }

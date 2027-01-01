@@ -8,12 +8,7 @@ import {
 import { MultilineField, NumberField, TextField } from "../shared/form-fields";
 import { FormSection } from "../shared/form-section";
 import { LetterForm } from "./letter-form";
-import {
-  DEFAULT_SALARY,
-  SALARY_REVALIDATE_TARGETS,
-  SalaryFields,
-  SalarySummary,
-} from "./salary-fields";
+import { DEFAULT_SALARY, SalaryFields, SalarySummary } from "./salary-fields";
 
 type OfferValues = Omit<OfferLetter, "salary"> & { salary: SalaryFormValues };
 
@@ -31,18 +26,12 @@ const EMPTY_OFFER: OfferValues = {
   salary: DEFAULT_SALARY,
 };
 
-const OFFER_REVALIDATE_TARGETS = {
-  ...SALARY_REVALIDATE_TARGETS,
-  joining_date: ["accept_by"],
-} as const;
-
 export function OfferForm({ letterhead, header }: { letterhead: Letterhead; header?: ReactNode }) {
   return (
     <LetterForm<OfferValues, OfferLetter>
       schema={offerLetterSchema}
       defaultValues={EMPTY_OFFER}
       submitLabel="Download Offer Letter"
-      revalidateTargets={OFFER_REVALIDATE_TARGETS}
       header={header}
       summary={<SalarySummary />}
       onDownload={async (letter) => {
@@ -84,7 +73,12 @@ export function OfferForm({ letterhead, header }: { letterhead: Letterhead; head
             label="Work Location"
             placeholder="e.g. Pune Plant…"
           />
-          <TextField<OfferValues> name="joining_date" label="Joining Date" type="date" />
+          <TextField<OfferValues>
+            name="joining_date"
+            label="Joining Date"
+            type="date"
+            deps={["accept_by"]}
+          />
           <NumberField<OfferValues>
             name="probation_months"
             label="Probation (Months)"

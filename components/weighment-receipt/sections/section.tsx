@@ -40,13 +40,13 @@ export function ReceiptSection({
   children,
 }: {
   title: string;
-  icon?: AppIcon;
+  icon: AppIcon;
   children: React.ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-paper-edge bg-paper p-4">
       <span className="flex items-center gap-1.5 font-heading text-xs font-bold text-paper-ink">
-        {icon ? <ReceiptIcon icon={icon} color={DIRECTION_HEX.in} className="size-3.5" /> : null}
+        <ReceiptIcon icon={icon} color={DIRECTION_HEX.in} className="size-3.5" />
         {title}
       </span>
       {children}
@@ -107,35 +107,25 @@ export function ReceiptColumn({
   );
 }
 
-/**
- * A small labeled pill tinted from one hex (inline styles, as html2canvas needs literal colors).
- * `variant="neutral"` gives the gray pill used for void and split records instead of a tint.
- */
+/** A small labeled pill tinted from one hex (inline styles, as html2canvas needs literal colors). */
 export function ReceiptPill({
   icon,
   label,
   hex,
-  variant = "tinted",
   className,
 }: {
   icon: AppIcon;
   label: string;
   hex: string;
-  variant?: "tinted" | "neutral";
   className?: string;
 }) {
-  const isNeutral = variant === "neutral";
   return (
     <span
       className={cn(
         "inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 font-heading text-2xs font-semibold leading-none",
-        isNeutral && "border-paper-line bg-paper-chip",
         className,
       )}
-      style={{
-        color: hex,
-        ...(isNeutral ? {} : { backgroundColor: `${hex}1f`, borderColor: `${hex}40` }),
-      }}
+      style={{ color: hex, backgroundColor: `${hex}1f`, borderColor: `${hex}40` }}
     >
       <ReceiptIcon icon={icon} color={hex} />
       {label}

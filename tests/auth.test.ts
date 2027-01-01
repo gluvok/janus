@@ -1,11 +1,12 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import {
-  AuthError,
   SESSION_COOKIE_NAME,
+  authenticateCenter,
   getAuthSession,
   getSessionUser,
   sha256Hex,
 } from "../lib/auth/index.ts";
+import { supabase } from "../lib/supabase.ts";
 import { issueSessionToken } from "./helpers/session-token.ts";
 import { sampleFactory, sampleUser } from "./validation/fixtures.ts";
 
@@ -40,15 +41,13 @@ test("the session token is read out of the Cookie header and URL-decoded", async
   const encoded = token.replaceAll("-", "%2D");
   const header = `sidebar_state=true; ${SESSION_COOKIE_NAME}=${encoded}; theme=dark`;
 
-  await expect(getAuthSession(requestWithCookie(header))).rejects.toBeInstanceOf(AuthError);
+  expect(await getAuthSession(requestWithCookie(header))).toBeNull();
   expect(lookedUpHashes).toEqual([sha256Hex(token)]);
 });
 
-test("a request without the session cookie is unauthorized without a lookup", async () => {
+test("a request without the session cookie is signed out without a lookup", async () => {
   for (const header of [undefined, "", "sidebar_state=true", `x${SESSION_COOKIE_NAME}=abc`]) {
-    await expect(getAuthSession(requestWithCookie(header))).rejects.toMatchObject({
-      statusCode: 401,
-    });
+    expect(await getAuthSession(requestWithCookie(header))).toBeNull();
   }
   expect(lookedUpHashes).toEqual([]);
 });
@@ -108,4 +107,18 @@ test("a token signed with another key is refused without a lookup", async () => 
 
   expect(await getSessionUser(token)).toBeNull();
   expect(lookedUpHashes).toEqual([]);
+});
+
+test("a center's key brings its factory along, with the address its emails go to", async () => {
+  const center = { id: 3, factory: { id: 7, name: "Acme", email: "ops@acme.com" } };
+  const eq = vi.fn(() => ({ maybeSingle: async () => ({ data: center, error: null }) }));
+  const select = vi.fn(() => ({ eq }));
+  const from = vi.spyOn(supabase, "from").mockReturnValue({ select } as never);
+  const key = "a".repeat(64);
+
+  const request = new Request("http://localhost/api", { headers: { "x-api-key": key } });
+  expect(await authenticateCenter(request)).toEqual(center);
+  expect(from).toHaveBeenCalledWith("centers");
+  expect(select).toHaveBeenCalledWith("id, factory:factories!factory_id(id, name, email)");
+  expect(eq).toHaveBeenCalledWith("api_key_hash", sha256Hex(key));
 });

@@ -11,7 +11,7 @@ import { LettersStep } from "../letters/letters-step";
 import { QuoteStep } from "../quote/quote-step";
 import { AddCentersStep } from "./add-centers-step";
 import { AdminNav } from "./admin-nav";
-import { ADMIN_TASK_IDS, ADMIN_TASKS, FIRST_TASK, type AdminTaskId } from "./admin-tasks";
+import { ADMIN_TASK_IDS, ADMIN_TASKS, FIRST_TASK } from "./admin-tasks";
 import { CreateFactoryStep } from "./create-factory-step";
 import { CreatedStep } from "./created-step";
 import { FactoryAccessStep } from "./factory-access-step";
@@ -21,24 +21,6 @@ import { useIsAdminCreating } from "./use-admin-create";
 import { useOneTimeResult } from "./use-one-time-result";
 import { useUnsavedFormsGuard } from "./use-unsaved-forms-guard";
 
-const FACTORY_TASKS: AdminTaskId[] = ["new-factory", "add-centers", "factory-access"];
-
-function getContainerWidth(
-  taskId: AdminTaskId,
-  letterKind: string | null,
-  isEditingOrMissingLetterhead: boolean,
-): string {
-  if (FACTORY_TASKS.includes(taskId)) return "max-w-lg";
-  if (
-    taskId === "support" ||
-    taskId === "relieving" ||
-    taskId === "experience" ||
-    (letterKind !== null && isEditingOrMissingLetterhead)
-  ) {
-    return "max-w-2xl";
-  }
-  return "max-w-5xl";
-}
 export function AdminShell({ password, onLock }: { password: string; onLock: () => void }) {
   const [taskId, setTaskId] = useQueryState(
     "task",
@@ -52,26 +34,19 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const task = ADMIN_TASKS.find(({ id }) => id === taskId) ?? FIRST_TASK;
-  const letterKind =
-    taskId === "new-factory" ||
-    taskId === "add-centers" ||
-    taskId === "factory-access" ||
-    taskId === "support" ||
-    taskId === "quote"
-      ? null
-      : taskId;
-  const containerWidth = getContainerWidth(
-    taskId,
-    letterKind,
-    isLetterheadMissing || isEditingLetterhead,
-  );
+  const letterKind = task.letterKind ?? null;
+  const containerWidth =
+    letterKind && (isLetterheadMissing || isEditingLetterhead) ? "max-w-2xl" : task.width;
 
   // A new view starts at its heading, for the eye and for screen readers.
   const startAtHeading = useCallback(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
     headingRef.current?.focus({ preventScroll: true });
   }, []);
+  // A request can finish after another task was opened, which then keeps its focus.
+  const taskIdRef = useRef(taskId);
   useEffect(() => {
+    taskIdRef.current = taskId;
     startAtHeading();
   }, [startAtHeading, taskId]);
 
@@ -110,7 +85,7 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
       <main
         id="admin-main"
         tabIndex={-1}
-        className="min-w-0 flex-1 px-4 pt-4 pb-8 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-6 lg:px-6 lg:pt-5 **:scroll-mt-24 **:scroll-mb-20 lg:**:scroll-mt-16"
+        className="min-w-0 flex-1 px-4 pt-4 pb-8 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-6 lg:px-6 lg:pt-5 **:scroll-mt-24 **:scroll-mb-32 sm:**:scroll-mb-20 lg:**:scroll-mt-16"
       >
         <div className={cn("mx-auto flex w-full flex-col gap-4", containerWidth)}>
           <div className="flex flex-col gap-0.5">
@@ -142,7 +117,7 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
                   password={password}
                   onCreated={(result) => {
                     created.show(result);
-                    startAtHeading();
+                    if (taskIdRef.current === "new-factory") startAtHeading();
                   }}
                 />
               )}
@@ -162,7 +137,7 @@ export function AdminShell({ password, onLock }: { password: string; onLock: () 
                   password={password}
                   onAdded={(result) => {
                     added.show(result);
-                    startAtHeading();
+                    if (taskIdRef.current === "add-centers") startAtHeading();
                   }}
                 />
               )}

@@ -8,7 +8,7 @@ import type { User } from "@/lib/schemas/users";
 import { formatEntityOptions, formatTypeOptions } from "@/lib/table/filter-helpers";
 
 const ACTION_OPTIONS = {
-  // Only automatic weighments are split, by a plate correction on one of their entries.
+  // Only automatic weighments are split, by a plate correction.
   automatic: formatTypeOptions(CHANGE_ACTION_META, ["void", "plate_correction", "split"]),
   manual: formatTypeOptions(CHANGE_ACTION_META, ["void", "plate_correction"]),
 };

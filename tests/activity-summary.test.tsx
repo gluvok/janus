@@ -26,13 +26,7 @@ vi.mock("@/app/(dashboard)/_components/dashboard/activity-series", () => ({
 
 let get: MockInstance<typeof http.get>;
 beforeEach(() => {
-  window.matchMedia = vi.fn(() => ({
-    matches: false,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  })) as unknown as typeof window.matchMedia;
   get = vi.spyOn(http, "get");
-  vi.mocked(toast.add).mockClear();
   sessionStorage.clear();
   useDashboardRangeStore.setState(useDashboardRangeStore.getInitialState());
 });
@@ -42,7 +36,7 @@ const refresh = () => fireEvent.click(screen.getByRole("button", { name: "Refres
 test("a failed refresh keeps the charts and says so in a toast", async () => {
   get.mockResolvedValueOnce({ data: { data: {} } });
   renderWithClient(<ActivitySummary heading={null} />);
-  await screen.findByRole("button", { name: "Refresh dashboard" });
+  await screen.findByRole("button", { name: "Refresh dashboard", busy: false });
 
   get.mockRejectedValueOnce(apiError({ error: "Too many requests." }));
   refresh();

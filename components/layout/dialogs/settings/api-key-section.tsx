@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { AlertCircleIcon, Key01Icon, RefreshIcon } from "@hugeicons/core-free-icons";
+import { Key01Icon, RefreshIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/dialogs/callout";
 import { ConfirmActionDialog } from "@/components/dialogs/confirm-action-dialog";
@@ -81,19 +81,13 @@ export function ApiKeySection({
         description="A new key replaces the current one, and appears only once."
         icon={RefreshIcon}
         confirmLabel="Regenerate API Key"
-        confirmBusyLabel="Regenerating…"
         errorTitle="Couldn’t Regenerate Key"
         errorToastTitle="Regeneration Failed"
         errorFallback="Couldn’t regenerate the API key. Try again in a moment."
         errorNoReply="No reply came back, so the key may already have been replaced. Regenerate it again to be sure."
         onConfirm={regenerate}
       >
-        <Callout
-          icon={AlertCircleIcon}
-          iconClassName="text-warning"
-          tone="warning"
-          className="text-xs/relaxed"
-        >
+        <Callout tone="warning">
           The current key stops working right away. Systems still sending it receive{" "}
           <span translate="no">401</span> errors until you update them.
         </Callout>

@@ -23,7 +23,7 @@ export function EntryReceiptPairing({ entry }: { entry: Entry }) {
       <div className="py-1.5 text-2xs text-paper-muted">
         {entry.vehicle_number === NO_PLATE_DETECTED
           ? "Not paired. A valid vehicle plate is needed before this entry can join a weighment."
-          : "Not paired. An entry pairs only with the vehicle’s reading just before or after it, within the factory’s pairing wait."}
+          : "Not paired. An entry pairs only with the vehicle’s reading just before or after it, if the two weights differ, and within the factory’s pairing wait if it has one."}
       </div>
     );
   }

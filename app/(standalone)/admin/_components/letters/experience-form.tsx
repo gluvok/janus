@@ -17,10 +17,6 @@ const EMPTY_EXPERIENCE: ExperienceLetter = {
   includes_conduct: false,
 };
 
-const EXPERIENCE_REVALIDATE_TARGETS = {
-  joining_date: ["last_working_day"],
-} as const;
-
 export function ExperienceForm({
   letterhead,
   header,
@@ -33,7 +29,6 @@ export function ExperienceForm({
       schema={experienceLetterSchema}
       defaultValues={EMPTY_EXPERIENCE}
       submitLabel="Download Experience Letter"
-      revalidateTargets={EXPERIENCE_REVALIDATE_TARGETS}
       header={header}
       onDownload={async (letter) => {
         const { downloadExperienceLetter } = await import("./pdf/download-letters");
@@ -45,7 +40,12 @@ export function ExperienceForm({
       </FormSection>
       <FormSection title="Service">
         <div className="grid gap-2.5 sm:grid-cols-2">
-          <TextField<ExperienceLetter> name="joining_date" label="Joining Date" type="date" />
+          <TextField<ExperienceLetter>
+            name="joining_date"
+            label="Joining Date"
+            type="date"
+            deps={["last_working_day"]}
+          />
           <TextField<ExperienceLetter>
             name="last_working_day"
             label="Last Working Day"

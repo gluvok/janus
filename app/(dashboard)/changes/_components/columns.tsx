@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  createMenuActionsColumn,
+  createRowActionsColumn,
   createIdColumn,
   createTimestampColumn,
   type RowDetailsButtonProps,
@@ -69,7 +69,7 @@ export const changesColumns = helper.columns([
   createUserIdColumn(helper, "actor_id", actorOf),
   createRoleColumn(helper, "actor_role", actorOf),
   createTimestampColumn(helper, "created_at", "Changed At"),
-  createMenuActionsColumn(helper, ({ row }) => ({
+  createRowActionsColumn(helper, ({ row }) => ({
     details: changeDetailsProps(row.original),
     copyText: row.original.reason,
     copyLabel: "Reason",

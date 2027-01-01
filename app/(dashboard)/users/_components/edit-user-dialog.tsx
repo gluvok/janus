@@ -80,13 +80,7 @@ function EditUserForm({
   };
 
   return (
-    <UserForm
-      form={form}
-      onSubmit={onSubmit}
-      onCancel={onClose}
-      submitLabel="Save Changes"
-      busyLabel="Saving…"
-    >
+    <UserForm form={form} onSubmit={onSubmit} onCancel={onClose} submitLabel="Save Changes">
       <EditUserFields />
     </UserForm>
   );

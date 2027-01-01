@@ -13,7 +13,7 @@ export function StatTile({
   emphasis = false,
 }: {
   label: string;
-  icon?: AppIcon;
+  icon: AppIcon;
   value: React.ReactNode;
   unit?: string;
   emphasis?: boolean;
@@ -26,13 +26,11 @@ export function StatTile({
       )}
     >
       <span className="flex min-w-0 items-center gap-1 text-2xs text-muted-foreground">
-        {icon ? (
-          <HugeiconsIcon
-            icon={icon}
-            className={cn("size-3 shrink-0", emphasis && "text-primary")}
-            aria-hidden="true"
-          />
-        ) : null}
+        <HugeiconsIcon
+          icon={icon}
+          className={cn("size-3 shrink-0", emphasis && "text-primary")}
+          aria-hidden="true"
+        />
         <span className="truncate">{label}</span>
       </span>
       <span className="flex flex-wrap items-baseline gap-x-1">

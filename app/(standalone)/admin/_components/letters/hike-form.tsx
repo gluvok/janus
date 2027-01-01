@@ -9,12 +9,7 @@ import { MultilineField, NumberField, TextField } from "../shared/form-fields";
 import { FormSection } from "../shared/form-section";
 import { EMPTY_EMPLOYEE, EmployeeFields } from "./employee-fields";
 import { LetterForm } from "./letter-form";
-import {
-  DEFAULT_SALARY,
-  SALARY_REVALIDATE_TARGETS,
-  SalaryFields,
-  SalarySummary,
-} from "./salary-fields";
+import { DEFAULT_SALARY, SalaryFields, SalarySummary } from "./salary-fields";
 
 type HikeValues = Omit<HikeLetter, "salary"> & { salary: SalaryFormValues };
 
@@ -27,18 +22,12 @@ const EMPTY_HIKE: HikeValues = {
   salary: DEFAULT_SALARY,
 };
 
-const HIKE_REVALIDATE_TARGETS = {
-  ...SALARY_REVALIDATE_TARGETS,
-  current_ctc: ["salary.ctc"],
-} as const;
-
 export function HikeForm({ letterhead, header }: { letterhead: Letterhead; header?: ReactNode }) {
   return (
     <LetterForm<HikeValues, HikeLetter>
       schema={hikeLetterSchema}
       defaultValues={EMPTY_HIKE}
       submitLabel="Download Hike Letter"
-      revalidateTargets={HIKE_REVALIDATE_TARGETS}
       header={header}
       summary={<SalarySummary />}
       onDownload={async (letter) => {
@@ -55,6 +44,7 @@ export function HikeForm({ letterhead, header }: { letterhead: Letterhead; heade
           <NumberField<HikeValues>
             name="current_ctc"
             label="Current Yearly CTC (₹)"
+            deps={["salary.ctc"]}
             placeholder="e.g. 500000…"
           />
           <TextField<HikeValues>

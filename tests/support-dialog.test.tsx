@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, expect, test, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 import { SupportDialog } from "@/components/layout/dialogs/support-dialog";
 import { http } from "@/lib/http";
 
 vi.mock("@/lib/http", () => ({ http: { post: vi.fn(async () => ({})) } }));
-
-beforeEach(() => vi.mocked(http.post).mockClear());
 
 function pressEnterOn(pointer: "fine" | "coarse") {
   window.matchMedia = vi.fn((query: string) => ({

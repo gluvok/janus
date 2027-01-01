@@ -110,35 +110,22 @@ const RECORD_TABLES = ["entries", "weighments", "changes"].flatMap((record) => [
   `manual_${record}`,
 ]);
 
-describe("the stored factory", () => {
-  test("every record carries the factory it was recorded at", async () => {
-    await recordEverything(factory);
-    await recordEverything(other);
+test("a record's factory is its center's, and only centers store it", async () => {
+  await recordEverything(factory);
+  await recordEverything(other);
 
-    for (const table of RECORD_TABLES) {
-      const stored = await rows<{ factory_id: number }>(
-        `SELECT DISTINCT factory_id FROM ${table} ORDER BY 1`,
-      );
-      expect(stored, table).toEqual([{ factory_id: factory.id }, { factory_id: other.id }]);
-    }
-    const mismatched = await rows(`
-      SELECT e.id FROM automatic_entries e JOIN centers c ON c.id = e.center_id
-      WHERE e.factory_id <> c.factory_id
-      UNION ALL
-      SELECT l.id FROM automatic_changes l JOIN automatic_entries e ON e.id = l.entry_id
-      WHERE l.factory_id <> e.factory_id
-    `);
-    expect(mismatched).toEqual([]);
-  });
-
-  test("an insert can't name another factory", async () => {
-    const [entry] = await rows<{ factory_id: number }>(
-      `INSERT INTO manual_entries (factory_id, center_id, creator_id, vehicle_number, weight)
-       VALUES ($1, $2, $3, $4, 100) RETURNING factory_id`,
-      [other.id, factory.centerIds[0], factory.adminId, TRUCK],
+  for (const table of RECORD_TABLES) {
+    const shown = await rows<{ factory_id: number }>(
+      `SELECT DISTINCT factory_id FROM ${table}_view ORDER BY 1`,
     );
-    expect(entry.factory_id).toBe(factory.id);
-  });
+    expect(shown, table).toEqual([{ factory_id: factory.id }, { factory_id: other.id }]);
+  }
+  const stored = await rows(
+    `SELECT table_name FROM information_schema.columns
+     WHERE table_schema = 'public' AND column_name = 'factory_id' AND table_name = ANY ($1)`,
+    [RECORD_TABLES],
+  );
+  expect(stored).toEqual([]);
 });
 
 test("the views return exactly the rows the app's schemas describe", async () => {
@@ -326,20 +313,53 @@ test("the centers one request adds share its key, and onboarded ones have none",
   expect(keys[3]).toBe(keys[2]);
 });
 
-// Each list reads one factory in one order. Without an index that starts with the factory, a
-// quiet factory's page reads every other factory's rows.
+test("only service_role can run the schema's functions", async () => {
+  const functions = await rows<Record<"name" | "anon" | "authenticated" | "service_role", unknown>>(
+    `SELECT p.proname AS name,
+       has_function_privilege('anon', p.oid, 'EXECUTE') AS anon,
+       has_function_privilege('authenticated', p.oid, 'EXECUTE') AS authenticated,
+       has_function_privilege('service_role', p.oid, 'EXECUTE') AS service_role
+     FROM pg_proc p
+     WHERE p.pronamespace = 'public'::regnamespace
+       AND NOT EXISTS (
+         SELECT 1 FROM pg_depend d
+         WHERE d.classid = 'pg_proc'::regclass AND d.objid = p.oid AND d.deptype = 'e'
+       )`,
+  );
+  expect(functions.length).toBeGreaterThan(0);
+  for (const row of functions) {
+    expect(row).toEqual({ name: row.name, anon: false, authenticated: false, service_role: true });
+  }
+});
+
+test("reset_all_sequences continues after the last id, or from 1 in an empty table", async () => {
+  await db.exec(
+    "SELECT setval('factories_id_seq', 500); SELECT setval('support_requests_id_seq', 500)",
+  );
+  await db.exec("SELECT reset_all_sequences()");
+
+  const [next] = await rows(
+    `SELECT nextval('factories_id_seq')::int AS factory,
+       nextval('support_requests_id_seq')::int AS support_request`,
+  );
+  expect(next).toEqual({ factory: Math.max(factory.id, other.id) + 1, support_request: 1 });
+});
+
+// Each list is read in one order, so its page can stop early instead of sorting every record.
 describe("a factory's list in its default order", () => {
   test.each([
-    ["automatic_entries_view", "created_at", "idx_automatic_entries_factory_created"],
-    ["manual_entries_view", "created_at", "idx_manual_entries_factory_created"],
-    ["automatic_weighments_view", "out_time", "idx_automatic_entries_factory_created"],
-    ["manual_weighments_view", "out_time", "idx_manual_entries_factory_created"],
-    ["automatic_weighments_view", "created_at", "idx_automatic_weighments_factory_created"],
-    ["manual_weighments_view", "created_at", "idx_manual_weighments_factory_created"],
-    ["automatic_changes_view", "created_at", "idx_automatic_changes_factory_created"],
-    ["manual_changes_view", "created_at", "idx_manual_changes_factory_created"],
-    ["automatic_changes_view", "id", "idx_automatic_changes_factory_id_id"],
-    ["manual_changes_view", "id", "idx_manual_changes_factory_id_id"],
+    ["automatic_entries_view", "created_at", "idx_automatic_entries_created_at"],
+    ["manual_entries_view", "created_at", "idx_manual_entries_created_at"],
+    ["automatic_weighments_view", "out_time", "idx_automatic_entries_created_at"],
+    ["manual_weighments_view", "out_time", "idx_manual_entries_created_at"],
+    ["automatic_weighments_view", "created_at", "idx_automatic_weighments_created_at"],
+    ["manual_weighments_view", "created_at", "idx_manual_weighments_created_at"],
+    ["automatic_weighments_view", "updated_at", "idx_automatic_weighments_updated_at"],
+    ["manual_weighments_view", "updated_at", "idx_manual_weighments_updated_at"],
+    ["automatic_changes_view", "created_at", "idx_automatic_changes_created_at"],
+    ["manual_changes_view", "created_at", "idx_manual_changes_created_at"],
+    ["automatic_changes_view", "id", "automatic_changes_pkey"],
+    ["manual_changes_view", "id", "manual_changes_pkey"],
   ])("%s by %s walks %s both ways", async (view, column, index) => {
     // The tables are nearly empty here, so only the plans that need a whole-table step are ruled out.
     await db.exec("SET LOCAL enable_seqscan = off; SET LOCAL enable_sort = off");

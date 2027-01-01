@@ -11,34 +11,21 @@ import type { UpdateMeInput } from "@/lib/schemas/users";
  * needed: with a new password, or when the username has changed.
  */
 export function AccountPasswordFields({ currentUsername }: { currentUsername: string }) {
-  const { control, resetField, subscribe } = useFormContext<UpdateMeInput>();
+  const { control, resetField } = useFormContext<UpdateMeInput>();
   const [open, setOpen] = useState(false);
-  const usernameChanged = useWatch({ control, name: "username" }) !== currentUsername;
+  const username = useWatch({ control, name: "username" });
+  // Compared the way it is saved.
+  const usernameChanged = username.trim().toLowerCase() !== currentUsername;
   const showCurrentPassword = open || usernameChanged;
 
-  const handleOpenChange = (next: boolean) => {
-    setOpen(next);
-    if (!next && !usernameChanged) resetField("currentPassword");
-  };
-
-  useEffect(
-    () =>
-      subscribe({
-        formState: { values: true },
-        callback: ({ name, values }) => {
-          if (name !== "username" || open) return;
-          if (values.username === currentUsername && values.currentPassword) {
-            resetField("currentPassword");
-          }
-        },
-      }),
-    [currentUsername, open, resetField, subscribe],
-  );
+  useEffect(() => {
+    if (!showCurrentPassword) resetField("currentPassword");
+  }, [showCurrentPassword, resetField]);
 
   return (
     <PasswordChangeSection
       open={open}
-      onOpenChange={handleOpenChange}
+      onOpenChange={setOpen}
       description="Set a new password for your account."
     >
       {open ? <PasswordField label="New Password" /> : null}

@@ -18,7 +18,6 @@ import {
   operationsNavItems,
   systemNavItems,
 } from "@/lib/navigation";
-import { cn } from "@/lib/utils";
 import { openSystemDialog } from "@/stores/use-shell-dialog-store";
 
 const PAGE_COLUMNS = [
@@ -29,20 +28,12 @@ const PAGE_COLUMNS = [
 
 export function CommandMenuDialog({
   open,
-  query,
-  onQueryChange,
   onOpenChange,
 }: {
   open: boolean;
-  query: string;
-  onQueryChange: (query: string) => void;
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
-  const normalizedQuery = query.trim().toLowerCase();
-  const hasVisiblePage = PAGE_COLUMNS.some((col) =>
-    col.items.some((item) => item.title.toLowerCase().includes(normalizedQuery)),
-  );
 
   const run = (action: () => void) => {
     onOpenChange(false);
@@ -58,7 +49,7 @@ export function CommandMenuDialog({
       className="sm:max-w-xl"
     >
       <Command>
-        <CommandInput placeholder="Search pages…" value={query} onValueChange={onQueryChange} />
+        <CommandInput placeholder="Search pages…" />
         <CommandList className="max-h-96">
           <CommandEmpty>Nothing matches.</CommandEmpty>
           <div className="flex flex-col sm:flex-row">
@@ -83,10 +74,8 @@ export function CommandMenuDialog({
           </div>
           <CommandGroup
             heading="System"
-            className={cn(
-              "**:[[cmdk-group-items]]:grid **:[[cmdk-group-items]]:grid-cols-1 **:[[cmdk-group-items]]:gap-0.5 sm:**:[[cmdk-group-items]]:grid-cols-3",
-              hasVisiblePage && "border-t border-border/50",
-            )}
+            // The line shows only while a page is listed above it.
+            className="border-border/50 **:[[cmdk-group-items]]:grid **:[[cmdk-group-items]]:grid-cols-1 **:[[cmdk-group-items]]:gap-0.5 sm:**:[[cmdk-group-items]]:grid-cols-3 [:has(>[cmdk-group]:not([hidden]))+&]:border-t"
           >
             {systemNavItems.map((item) => (
               <CommandItem

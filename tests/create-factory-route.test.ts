@@ -23,6 +23,7 @@ test("the factory, its admin and its centers are created in one database call", 
   const res = await create({ name: "Acme", centers: 2 });
 
   expect(res.status).toBe(201);
+  expect(res.headers.get("Cache-Control")).toBe("private, no-store");
   const { data } = await res.json();
   expect(data.factory).toEqual({ id: 9, name: "Acme" });
   expect(data.admin.username).toBe("acme_admin");

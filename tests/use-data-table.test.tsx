@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { QueryClient } from "@tanstack/react-query";
 import { act, waitFor } from "@testing-library/react";
 import { AxiosError, type AxiosResponse } from "axios";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -16,6 +17,15 @@ interface Row {
   id: number;
 }
 type Page = { data: Row[]; totalCount: number };
+
+const renderTable = (
+  fetchData: (params: Record<string, unknown>, signal: AbortSignal) => Promise<Page>,
+  client?: QueryClient,
+) =>
+  renderHookWithClient(
+    () => useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
+    client,
+  );
 
 const goToPage = (pageIndex: number) =>
   act(() => tableActions(TABLE_ID).setPagination((prev) => ({ ...prev, pageIndex })));
@@ -47,9 +57,7 @@ test("a request for a page the user has left is aborted and never shown", async 
   const fetchData = (_params: Record<string, unknown>, signal: AbortSignal) =>
     new Promise<Page>((resolve) => requests.push({ signal, resolve }));
 
-  const { result } = renderHookWithClient(() =>
-    useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
-  );
+  const { result } = renderTable(fetchData);
   await waitFor(() => expect(requests).toHaveLength(1));
 
   goToPage(1);
@@ -75,7 +83,7 @@ test("a page past the last one steps back to the last page", async () => {
     totalCount: 3,
   }));
 
-  renderHookWithClient(() => useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }));
+  renderTable(fetchData);
 
   await waitFor(() => expect(fetchData).toHaveBeenCalledTimes(2));
   expect(fetchData.mock.calls.map(([params]) => params.page)).toEqual([6, 1]);
@@ -89,9 +97,7 @@ test("a page that exists again is not refused over an out-of-date cached count",
     totalCount,
   }));
   goToPage(2);
-  const { result } = renderHookWithClient(() =>
-    useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
-  );
+  const { result } = renderTable(fetchData);
   // Page 3 of 30 rows is past the end, so the table steps back and caches that count.
   await waitFor(() => expect(pageIndex()).toBe(1));
   await waitFor(() => expect(result.current.loading).toBe(false));
@@ -109,9 +115,7 @@ test("a failed request is reported and refresh asks again", async () => {
     .mockRejectedValueOnce(apiError({ error: "Too many requests." }))
     .mockResolvedValue({ data: [{ id: 1 }], totalCount: 1 });
 
-  const { result } = renderHookWithClient(() =>
-    useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
-  );
+  const { result } = renderTable(fetchData);
   await waitFor(() => expect(result.current.error).toBe("Too many requests."));
   expect(result.current.loading).toBe(false);
 
@@ -128,9 +132,7 @@ test("the error stays on screen while a retry is running", async () => {
     .mockRejectedValueOnce(apiError({ error: "Too many requests." }))
     .mockImplementationOnce(() => new Promise((resolve) => (resolveRetry = resolve)));
 
-  const { result } = renderHookWithClient(() =>
-    useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
-  );
+  const { result } = renderTable(fetchData);
   await waitFor(() => expect(result.current.error).toBe("Too many requests."));
 
   act(() => result.current.refresh());
@@ -143,15 +145,12 @@ test("the error stays on screen while a retry is running", async () => {
 });
 
 test("a failed refresh keeps the rows on screen and says why in a toast", async () => {
-  vi.mocked(toast.add).mockClear();
   const fetchData = vi
     .fn<() => Promise<Page>>()
     .mockResolvedValueOnce({ data: [{ id: 1 }], totalCount: 1 })
     .mockRejectedValueOnce(apiError({ error: "Too many requests." }));
 
-  const { result } = renderHookWithClient(() =>
-    useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
-  );
+  const { result } = renderTable(fetchData);
   await waitFor(() => expect(result.current.data).toEqual([{ id: 1 }]));
 
   act(() => result.current.refresh());
@@ -166,19 +165,17 @@ test("a failed refresh keeps the rows on screen and says why in a toast", async 
 });
 
 test("a table opened again whose re-check fails keeps its rows and says why once", async () => {
-  vi.mocked(toast.add).mockClear();
   const client = newQueryClient();
   const fetchData = vi
     .fn<() => Promise<Page>>()
     .mockResolvedValueOnce({ data: [{ id: 1 }], totalCount: 1 })
     .mockRejectedValueOnce(apiError({ error: "Too many requests." }))
     .mockResolvedValue({ data: [{ id: 2 }], totalCount: 1 });
-  const options = { tableId: TABLE_ID, columns: [], fetchData };
-  const first = renderHookWithClient(() => useDataTable<Row>(options), client);
+  const first = renderTable(fetchData, client);
   await waitFor(() => expect(first.result.current.data).toEqual([{ id: 1 }]));
   first.unmount();
 
-  const second = renderHookWithClient(() => useDataTable<Row>(options), client);
+  const second = renderTable(fetchData, client);
 
   await waitFor(() => expect(toast.add).toHaveBeenCalledTimes(1));
   expect(vi.mocked(toast.add).mock.calls[0][0]).toMatchObject({
@@ -194,21 +191,18 @@ test("a table opened again whose re-check fails keeps its rows and says why once
   second.unmount();
 
   // That failure is still cached, but it was already reported.
-  const third = renderHookWithClient(() => useDataTable<Row>(options), client);
+  const third = renderTable(fetchData, client);
   await waitFor(() => expect(third.result.current.data).toEqual([{ id: 2 }]));
   expect(toast.add).toHaveBeenCalledTimes(1);
 });
 
 test("going back to a page whose last re-check failed doesn't report it again", async () => {
-  vi.mocked(toast.add).mockClear();
   let isFailing = false;
   const fetchData = vi.fn(async (params: Record<string, unknown>): Promise<Page> => {
     if (isFailing) throw apiError({ error: "Too many requests." });
     return { data: [{ id: Number(params.page) }], totalCount: 100 };
   });
-  const { result } = renderHookWithClient(() =>
-    useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
-  );
+  const { result } = renderTable(fetchData);
   await waitFor(() => expect(result.current.data).toEqual([{ id: 1 }]));
   isFailing = true;
   act(() => result.current.refresh());
@@ -226,15 +220,12 @@ test("going back to a page whose last re-check failed doesn't report it again", 
 });
 
 test("every failed refresh is reported, and an error shown in the table is not", async () => {
-  vi.mocked(toast.add).mockClear();
   const fetchData = vi
     .fn<() => Promise<Page>>()
     .mockRejectedValueOnce(apiError({ error: "Too many requests." }))
     .mockResolvedValueOnce({ data: [{ id: 1 }], totalCount: 1 })
     .mockRejectedValue(apiError({ error: "Too many requests." }));
-  const { result } = renderHookWithClient(() =>
-    useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
-  );
+  const { result } = renderTable(fetchData);
   await waitFor(() => expect(result.current.error).toBe("Too many requests."));
   act(() => result.current.refresh());
   await waitFor(() => expect(result.current.data).toEqual([{ id: 1 }]));
@@ -257,9 +248,7 @@ test("a refresh refused because the session expired is left to the app's own not
     .fn()
     .mockResolvedValueOnce({ data: [{ id: 1 }], totalCount: 1 })
     .mockRejectedValueOnce(expired);
-  const { result } = renderHookWithClient(() =>
-    useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
-  );
+  const { result } = renderTable(fetchData);
   await waitFor(() => expect(result.current.data).toEqual([{ id: 1 }]));
 
   act(() => result.current.refresh());
@@ -282,14 +271,13 @@ function controlledFetch() {
 test("a table opened again dims its last rows while it re-checks them", async () => {
   const client = newQueryClient();
   const { fetchData, answer, pending } = controlledFetch();
-  const options = { tableId: TABLE_ID, columns: [], fetchData };
-  const first = renderHookWithClient(() => useDataTable<Row>(options), client);
+  const first = renderTable(fetchData, client);
   await waitFor(() => expect(pending).toHaveLength(1));
   answer({ data: [{ id: 1 }], totalCount: 1 });
   await waitFor(() => expect(first.result.current.data).toEqual([{ id: 1 }]));
   first.unmount();
 
-  const second = renderHookWithClient(() => useDataTable<Row>(options), client);
+  const second = renderTable(fetchData, client);
 
   await waitFor(() => expect(fetchData).toHaveBeenCalledTimes(2));
   expect(second.result.current).toMatchObject({
@@ -304,9 +292,7 @@ test("a table opened again dims its last rows while it re-checks them", async ()
 
 test("the last page's rows are dimmed while the next page loads", async () => {
   const { fetchData, answer, pending } = controlledFetch();
-  const { result } = renderHookWithClient(() =>
-    useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
-  );
+  const { result } = renderTable(fetchData);
   await waitFor(() => expect(pending).toHaveLength(1));
   answer({ data: [{ id: 1 }], totalCount: 100 });
   await waitFor(() => expect(result.current.data).toEqual([{ id: 1 }]));
@@ -322,9 +308,7 @@ test("the last page's rows are dimmed while the next page loads", async () => {
 
 test("Refresh dims the rows until the new ones arrive", async () => {
   const { fetchData, answer, pending } = controlledFetch();
-  const { result } = renderHookWithClient(() =>
-    useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
-  );
+  const { result } = renderTable(fetchData);
   await waitFor(() => expect(pending).toHaveLength(1));
   answer({ data: [{ id: 1 }], totalCount: 1 });
   await waitFor(() => expect(result.current.data).toEqual([{ id: 1 }]));
@@ -346,9 +330,7 @@ test("a cleared filter doesn't call the table empty before the full list arrives
     .mockResolvedValueOnce({ data: [], totalCount: 0 })
     .mockReturnValueOnce(new Promise<Page>((resolve) => (answer = resolve)));
   setCenter("3");
-  const { result } = renderHookWithClient(() =>
-    useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
-  );
+  const { result } = renderTable(fetchData);
   await waitFor(() => expect(result.current.loading).toBe(false));
   expect(result.current.hasNoRecords).toBe(false);
 
@@ -371,9 +353,7 @@ test("a quick range follows the calendar on a page left open, and picked dates s
   }));
   const requestedDay = () =>
     new Date(String(fetchData.mock.lastCall?.[0].from)).toLocaleDateString("en-CA");
-  const { result } = renderHookWithClient(() =>
-    useDataTable<Row>({ tableId: TABLE_ID, columns: [], fetchData }),
-  );
+  const { result } = renderTable(fetchData);
   await waitFor(() => expect(result.current.data).toEqual([{ id: 1 }]));
   expect(requestedDay()).toBe("2026-09-07");
 

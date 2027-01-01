@@ -29,7 +29,7 @@ export function SettingsForm({
     control,
     handleSubmit,
     setError,
-    formState: { isSubmitting },
+    formState: { isSubmitting, dirtyFields },
   } = useForm({
     resolver: zodResolver(factoryFormSchema),
     defaultValues: {
@@ -43,8 +43,17 @@ export function SettingsForm({
   const onSubmit = async (values: FactoryFormInput) => {
     // Pressing Enter in the read-only name field still submits the form.
     if (!isAdmin) return;
+    // Sending an unedited field would undo another admin's change to it.
+    const changes: Partial<FactoryFormInput> = {
+      name: dirtyFields.name ? values.name : undefined,
+      email: dirtyFields.email ? values.email : undefined,
+      receipt_images_per_row: dirtyFields.receipt_images_per_row
+        ? values.receipt_images_per_row
+        : undefined,
+      pairing_wait_hours: dirtyFields.pairing_wait_hours ? values.pairing_wait_hours : undefined,
+    };
     try {
-      const response = await http.patch<{ data: Factory }>("/api/factories", values);
+      const response = await http.patch<{ data: Factory }>("/api/factories", changes);
       useFactoryStore.getState().setFactory(response.data.data);
 
       toast.add({
@@ -87,7 +96,6 @@ export function SettingsForm({
           control={control}
           onCancel={onClose}
           submitLabel="Save Changes"
-          busyLabel="Saving…"
           className="mt-auto"
         />
       ) : null}

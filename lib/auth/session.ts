@@ -10,7 +10,6 @@ import { supabase } from "@/lib/supabase";
 import { USER_SELECT_PROJECTION, type User } from "@/lib/schemas/users";
 import { FACTORY_SELECT_PROJECTION, type Factory } from "@/lib/schemas/factory";
 import { SESSION_COOKIE_NAME, SESSION_TTL_SECONDS, getSessionCookieOptions } from "./cookies";
-import { AuthError } from "./errors";
 import { sha256Hex } from "./hash";
 
 export interface SessionData {
@@ -105,15 +104,11 @@ export async function getSessionUser(token: string): Promise<SessionData | null>
 
 /**
  * Verifies the caller's session cookie directly against the server-side session store.
- * Never trusts client-provided identity headers.
+ * Never trusts client-provided identity headers. Null means the caller is signed out.
  */
-export async function getAuthSession(req: Request): Promise<SessionData> {
+export async function getAuthSession(req: Request): Promise<SessionData | null> {
   const token = parseCookie(req.headers.get("cookie") ?? "")[SESSION_COOKIE_NAME];
-  const session = token ? await getSessionUser(token) : null;
-  if (!session) {
-    throw new AuthError("Unauthorized");
-  }
-  return session;
+  return token ? getSessionUser(token) : null;
 }
 
 /**

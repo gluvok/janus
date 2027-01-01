@@ -80,12 +80,7 @@ export function AccountForm({
 
           <AccountPasswordFields currentUsername={user.username} />
 
-          <DialogActionFooter
-            onCancel={onClose}
-            submitLabel="Save Changes"
-            busyLabel="Saving…"
-            className="mt-auto"
-          />
+          <DialogActionFooter onCancel={onClose} submitLabel="Save Changes" className="mt-auto" />
         </form>
       </FormProvider>
     </div>

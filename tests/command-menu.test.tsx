@@ -4,8 +4,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { CommandMenu } from "@/components/layout/command-menu";
 import { HeaderSearch } from "@/components/layout/header-search";
-
-Element.prototype.scrollIntoView ??= () => {};
+import { useShellDialogStore } from "@/stores/use-shell-dialog-store";
 
 let pathname = "/";
 vi.mock("next/navigation", () => ({
@@ -23,6 +22,7 @@ function pressShortcut() {
 
 beforeEach(() => {
   pathname = "/";
+  useShellDialogStore.setState({ commandOpen: false });
 });
 
 test("on Home, the menu splits pages into 3 sidebar groups above System without vehicle lookup, and shortcut close clears the query", async () => {
@@ -53,6 +53,24 @@ test("on Home, the menu splits pages into 3 sidebar groups above System without 
   pressShortcut();
   pressShortcut();
   expect(await screen.findByPlaceholderText(PLACEHOLDER)).toHaveProperty("value", "");
+});
+
+test("a line sets System apart only while a page is listed above it", async () => {
+  render(<CommandMenu />);
+  pressShortcut();
+  const input = await screen.findByPlaceholderText(PLACEHOLDER);
+  const system = screen.getByText("System").closest("[cmdk-group]");
+  const hasPageAbove = () => system?.matches(":has(> [cmdk-group]:not([hidden])) + *");
+  expect(hasPageAbove()).toBe(true);
+
+  // Matches letters that are apart, in Settings and in page names.
+  fireEvent.change(input, { target: { value: "est" } });
+  expect(system?.hasAttribute("hidden")).toBe(false);
+  expect(hasPageAbove()).toBe(true);
+
+  fireEvent.change(input, { target: { value: "Settings" } });
+  expect(system?.hasAttribute("hidden")).toBe(false);
+  expect(hasPageAbove()).toBe(false);
 });
 
 test("outside Home, the shortcut focuses header search instead of opening a dialog", () => {

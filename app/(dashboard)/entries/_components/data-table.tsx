@@ -46,7 +46,7 @@ export function EntriesDataTable({ mode }: { mode: OperationalMode }) {
 
   const { downloadEntryReceipt, downloadReceipt, isDownloading } = useWeighmentPdfDownload();
 
-  const { role, canAddManual, canEditPlate, addManual, dialogs, meta } = useRecordTable<Entry>({
+  const { canAddManual, canEditPlate, addManual, dialogs, meta } = useRecordTable<Entry>({
     kind: "entry",
     mode,
     getVoidBlock: entryVoidBlock,
@@ -105,7 +105,7 @@ export function EntriesDataTable({ mode }: { mode: OperationalMode }) {
         onChanged={dataTable.refresh}
       />
 
-      {canEditPlate && role ? (
+      {canEditPlate ? (
         <LazyDialog dialog={dialogs.correctPlate}>
           {(dialogProps, { record, policy }) =>
             isManualEntry(record) ? null : (
@@ -113,7 +113,6 @@ export function EntriesDataTable({ mode }: { mode: OperationalMode }) {
                 {...dialogProps}
                 entry={record}
                 policy={policy}
-                userRole={role}
                 onSuccess={dataTable.refresh}
               />
             )

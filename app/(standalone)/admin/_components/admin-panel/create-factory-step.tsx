@@ -116,7 +116,6 @@ export function CreateFactoryStep({
           isSubmitting={isSubmitting}
           icon={Factory01Icon}
           label="Create Factory"
-          busyLabel="Creating Factory…"
           className="sm:w-auto sm:px-3.5"
         />
       </FormActions>

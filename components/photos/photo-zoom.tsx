@@ -18,16 +18,7 @@ export function usePhotoZoom(photos: readonly PhotoItem[]) {
   // Stays mounted after the first opening, so closing can animate.
   const [hasOpened, setHasOpened] = React.useState(false);
 
-  // Callers often pass a fresh `photos` array each render; key slides on serialized content so
-  // the lightbox keeps the current index instead of resetting.
-  const photosKey = JSON.stringify(photos.map((p) => [p.url, p.direction ?? null]));
-  const slides = React.useMemo(() => {
-    const entries = JSON.parse(photosKey) as Array<[string, PhotoItem["direction"] | null]>;
-    return entries.map(([url, direction], i) => ({
-      src: url,
-      alt: photoLabel({ url, direction: direction ?? undefined }, i),
-    }));
-  }, [photosKey]);
+  const slides = photos.map((photo, i) => ({ src: photo.url, alt: photoLabel(photo, i) }));
 
   const open = (photoIndex: number) => {
     setIndex(photoIndex);

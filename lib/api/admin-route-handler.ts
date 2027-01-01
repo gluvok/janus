@@ -10,13 +10,15 @@ import {
   getClientIp,
 } from "@/lib/rate-limit";
 import { ServiceError, toErrorResponse } from "./errors";
+import { PRIVATE_NO_STORE } from "./key-route-handlers";
 import { assertSameOrigin } from "./request";
 
 /**
  * Wrapper for the onboarding panel's routes: there is no session, so each request carries
  * the panel password in its `x-admin-password` header. Each address gets 5 requests a minute,
  * and is blocked after repeated wrong passwords. A wrong password is a 403, because the browser
- * treats a 401 as an expired session and goes to the login page.
+ * treats a 401 as an expired session and goes to the login page. Answers carry new keys and
+ * passwords, so none may be cached.
  */
 export function handleAdminApiRoute(
   handler: (request: Request) => Promise<NextResponse>,
@@ -34,7 +36,9 @@ export function handleAdminApiRoute(
       if (!passwordMatches) {
         throw new ServiceError("Wrong password. Check it and try again.", StatusCodes.FORBIDDEN);
       }
-      return await handler(request);
+      const response = await handler(request);
+      response.headers.set("Cache-Control", PRIVATE_NO_STORE);
+      return response;
     } catch (err: unknown) {
       return toErrorResponse(err);
     }

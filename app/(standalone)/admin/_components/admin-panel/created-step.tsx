@@ -42,12 +42,13 @@ export function CreatedStep({
 }: {
   title: string;
   description: string;
-  result: AddedCenters & Partial<Pick<CreatedFactory, "admin" | "api_key">>;
+  result: AddedCenters | CreatedFactory;
   resetLabel: string;
   onDownload: () => void;
   onReset: () => void;
 }) {
-  const { admin, centers } = result;
+  const { centers } = result;
+  const admin = "admin" in result ? result.admin : null;
   return (
     <div className="w-full rounded-xl border border-border/80 bg-card text-sm">
       <div className="flex flex-col gap-4 p-4">

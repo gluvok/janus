@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
 import { handleAdminApiRoute } from "@/lib/api/admin-route-handler";
 import { internalError } from "@/lib/api/errors";
-import { PRIVATE_NO_STORE } from "@/lib/api/key-route-handlers";
 import { parseInput } from "@/lib/api/request";
 import { factoryQuerySchema, type FactoryAdmin } from "@/lib/schemas/onboarding";
 import { ADMIN_ROLE } from "@/lib/schemas/users";
@@ -27,5 +26,5 @@ export const GET = handleAdminApiRoute(async (request: Request) => {
   }
 
   const admins: FactoryAdmin[] = data;
-  return NextResponse.json({ data: admins }, { headers: { "Cache-Control": PRIVATE_NO_STORE } });
+  return NextResponse.json({ data: admins });
 });

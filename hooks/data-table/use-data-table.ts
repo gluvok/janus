@@ -8,13 +8,14 @@ import { fromStoredRange, refreshStoredRange } from "@/lib/table/date-range";
 import { getDefaultTableState, type TableId } from "@/lib/table/defaults";
 import { useDataTableStore } from "@/stores/data-table";
 import { buildQueryParams } from "./build-query-params";
-import { getRowId } from "./get-row-id";
 import { tableActions } from "./table-actions";
 import { useClampPage } from "./use-clamp-page";
 import { useSelectionReset } from "./use-selection-reset";
 import { useTableQuery, type TableFetcher } from "./use-table-query";
 
-interface UseDataTableOptions<TData extends RowData> {
+export type TableRow = RowData & { id: number };
+
+interface UseDataTableOptions<TData extends TableRow> {
   tableId: TableId;
   columns: TableOptions<DataTableFeatures, TData>["columns"];
   fetchData: TableFetcher<TData>;
@@ -23,7 +24,10 @@ interface UseDataTableOptions<TData extends RowData> {
 
 const NO_ROWS: never[] = [];
 
-export function useDataTable<TData extends RowData>({
+/** So selection follows the record across pages and refetches. */
+const getRowId = (row: TableRow) => String(row.id);
+
+export function useDataTable<TData extends TableRow>({
   tableId,
   columns,
   fetchData,
@@ -35,16 +39,11 @@ export function useDataTable<TData extends RowData>({
   const storedRange = refreshStoredRange(tableState.dateRange, useToday());
   const fromIso = storedRange?.from;
   const toIso = storedRange?.to;
-  const dateRange = fromStoredRange(fromIso || toIso ? { from: fromIso, to: toIso } : undefined);
+  const dateRange = fromStoredRange(storedRange);
 
-  // Serialize filters, sorting, and pageSize so selection resets whenever visible rows change.
-  const sortKey = sorting.map((s) => `${s.id}:${s.desc ? 1 : 0}`).join(",");
-  const filterKey = Object.entries(filters)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([k, v]) => `${k}=${v}`)
-    .join("&");
+  // Everything that decides which rows are shown, so the selection resets when any of it changes.
   const [rowSelection, setRowSelection] = useSelectionReset(
-    `${pagination.pageIndex}\0${pagination.pageSize}\0${sortKey}\0${search}\0${filterKey}\0${fromIso ?? ""}\0${toIso ?? ""}`,
+    JSON.stringify([pagination, sorting, search, filters, fromIso, toIso]),
   );
 
   const debouncedSearch = useDebounce(search);
@@ -126,16 +125,15 @@ export function useDataTable<TData extends RowData>({
     setSorting,
     setRowSelection,
     selectedRows,
-    hasMultipleSorts: sorting.length > 1,
     hasActiveFilters,
     /** Nothing was recorded at all, as opposed to a search or filter that matched nothing. */
     hasNoRecords:
       totalCount === 0 && !isPrevious && !search && !debouncedSearch && !hasActiveFilters,
     resetAllFilters,
+    filters,
     setFilter,
     refresh,
-    tableState,
   };
 }
 
-export type UseDataTableReturn<TData extends RowData> = ReturnType<typeof useDataTable<TData>>;
+export type UseDataTableReturn<TData extends TableRow> = ReturnType<typeof useDataTable<TData>>;

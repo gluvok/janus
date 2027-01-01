@@ -1,5 +1,5 @@
-import { format } from "date-fns";
 import * as z from "zod";
+import { formatLocalDay } from "../local-day.ts";
 import { emailSchema } from "../validation/helpers.ts";
 import { multilineSchema } from "./multiline.ts";
 
@@ -22,7 +22,7 @@ const daySchema = z.iso
   // Typing "26" into a date input gives the year 0026.
   .refine((day) => day >= "1950-01-01", { error: "Enter the year in full." });
 
-const today = () => format(new Date(), "yyyy-MM-dd");
+const today = () => formatLocalDay(new Date());
 
 /** Whole rupees; `limit` is how the maximum reads in the error. */
 const rupees = (

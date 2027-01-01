@@ -5,42 +5,26 @@
 -- automatic_* and manual_* functions are deliberate twins: a table name can't be a parameter
 -- without dynamic SQL, and their bodies differ in small real ways. Edit both.
 
--- Sequence reset procedures for database testing and seed isolation
-CREATE OR REPLACE FUNCTION reset_table_sequence(p_table text)
-RETURNS void
-LANGUAGE plpgsql
-SET search_path = public
-AS $$
-DECLARE
-  seq_name text;
-  max_id bigint;
-BEGIN
-  SELECT pg_get_serial_sequence(p_table, 'id') INTO seq_name;
-  IF seq_name IS NULL THEN RETURN; END IF;
-  EXECUTE format('SELECT COALESCE(MAX(id), 0) FROM %I', p_table) INTO max_id;
-  -- setval, unlike ALTER SEQUENCE, needs no ownership, so service_role can run this.
-  -- is_called = false on an empty table makes the next id 1.
-  PERFORM setval(seq_name, GREATEST(max_id, 1), max_id > 0);
-END;
-$$;
-
+-- Sequence reset for database testing and seed isolation
 CREATE OR REPLACE FUNCTION reset_all_sequences()
 RETURNS void
 LANGUAGE plpgsql
 SET search_path = public
 AS $$
+DECLARE
+  v_table text;
+  v_max_id bigint;
 BEGIN
-  PERFORM reset_table_sequence('factories');
-  PERFORM reset_table_sequence('centers');
-  PERFORM reset_table_sequence('users');
-  PERFORM reset_table_sequence('sessions');
-  PERFORM reset_table_sequence('support_requests');
-  PERFORM reset_table_sequence('automatic_entries');
-  PERFORM reset_table_sequence('manual_entries');
-  PERFORM reset_table_sequence('automatic_weighments');
-  PERFORM reset_table_sequence('manual_weighments');
-  PERFORM reset_table_sequence('automatic_changes');
-  PERFORM reset_table_sequence('manual_changes');
+  FOREACH v_table IN ARRAY ARRAY[
+    'factories', 'centers', 'users', 'sessions', 'support_requests', 'automatic_entries',
+    'manual_entries', 'automatic_weighments', 'manual_weighments', 'automatic_changes',
+    'manual_changes'
+  ] LOOP
+    EXECUTE format('SELECT COALESCE(MAX(id), 0) FROM %I', v_table) INTO v_max_id;
+    -- setval, unlike ALTER SEQUENCE, needs no ownership, so service_role can run this.
+    -- is_called = false on an empty table makes the next id 1.
+    PERFORM setval(pg_get_serial_sequence(v_table, 'id'), GREATEST(v_max_id, 1), v_max_id > 0);
+  END LOOP;
 END;
 $$;
 
@@ -220,8 +204,9 @@ BEGIN
 END;
 $$;
 
--- How long an unpaired reading waits for its partner: the factory's own setting. A reading older
--- than this is never paired, so a missed exit can't flip the vehicle's next visit.
+-- How long an unpaired reading waits for its partner: the factory's own setting, or longer than any
+-- record is old when it has none. A reading older than this is never paired, so with a limit a
+-- missed exit can't flip the vehicle's next visit.
 CREATE OR REPLACE FUNCTION pairing_wait(p_factory_id int)
 RETURNS interval
 LANGUAGE sql
@@ -229,7 +214,9 @@ STABLE
 SECURITY INVOKER
 SET search_path = public
 AS $$
-  SELECT make_interval(hours => f.pairing_wait_hours) FROM public.factories f WHERE f.id = p_factory_id;
+  SELECT COALESCE(make_interval(hours => f.pairing_wait_hours), interval '1000 years')
+  FROM public.factories f
+  WHERE f.id = p_factory_id;
 $$;
 
 -- The manual entry that the plate's next manual reading would pair with: its latest non-void one,
@@ -245,7 +232,8 @@ AS $$
   FROM (
     SELECT e.id, e.created_at
     FROM public.manual_entries e
-    WHERE e.factory_id = p_factory_id
+    JOIN public.centers c ON c.id = e.center_id
+    WHERE c.factory_id = p_factory_id
       AND e.vehicle_number = p_vehicle_number
       AND e.type <> 'void'::entry_type
     ORDER BY e.id DESC
@@ -327,7 +315,8 @@ BEGIN
   FROM public.automatic_entries ie
   JOIN public.automatic_weighments w ON w.active_in_entry_id = ie.id
   JOIN public.automatic_entries oe ON oe.id = w.out_entry_id
-  WHERE ie.factory_id = p_factory_id
+  JOIN public.centers c ON c.id = ie.center_id
+  WHERE c.factory_id = p_factory_id
     AND ie.vehicle_number = p_plate
     AND ie.type <> 'void'::entry_type
     AND (ie.created_at, ie.id) < (p_at, p_id)
@@ -350,7 +339,8 @@ BEGIN
       ) AS is_paired
     INTO v_previous
     FROM public.automatic_entries e
-    WHERE e.factory_id = p_factory_id
+    JOIN public.centers c ON c.id = e.center_id
+    WHERE c.factory_id = p_factory_id
       AND e.vehicle_number = p_plate
       AND e.type <> 'void'::entry_type
       AND (e.created_at, e.id) < (v_start_at, v_start_id)
@@ -370,9 +360,10 @@ BEGIN
       COALESCE(wi.id, wo.id) AS weighment_id,
       wi.id IS NOT NULL AS starts_pair
     FROM public.automatic_entries e
+    JOIN public.centers c ON c.id = e.center_id
     LEFT JOIN public.automatic_weighments wi ON wi.active_in_entry_id = e.id
     LEFT JOIN public.automatic_weighments wo ON wo.active_out_entry_id = e.id
-    WHERE e.factory_id = p_factory_id
+    WHERE c.factory_id = p_factory_id
       AND e.vehicle_number = p_plate
       AND e.type <> 'void'::entry_type
       AND (e.created_at, e.id) >= (v_start_at, v_start_id)
@@ -1073,7 +1064,8 @@ BEGIN
       (
         SELECT e.id, e.created_at, e.weight, 1 AS preference
         FROM public.automatic_entries e
-        WHERE e.factory_id = v_factory_id
+        JOIN public.centers c ON c.id = e.center_id
+        WHERE c.factory_id = v_factory_id
           AND e.vehicle_number = v_vehicle_number
           AND e.type <> 'void'::entry_type
           AND e.created_at <= v_created_at
@@ -1084,7 +1076,8 @@ BEGIN
       (
         SELECT e.id, e.created_at, e.weight, 2
         FROM public.automatic_entries e
-        WHERE e.factory_id = v_factory_id
+        JOIN public.centers c ON c.id = e.center_id
+        WHERE c.factory_id = v_factory_id
           AND e.vehicle_number = v_vehicle_number
           AND e.type <> 'void'::entry_type
           AND e.created_at > v_created_at
@@ -1105,7 +1098,8 @@ BEGIN
         FROM public.automatic_entries oe
         JOIN public.automatic_weighments w ON w.active_out_entry_id = oe.id
         JOIN public.automatic_entries ie ON ie.id = w.in_entry_id
-        WHERE oe.factory_id = v_factory_id
+        JOIN public.centers c ON c.id = oe.center_id
+        WHERE c.factory_id = v_factory_id
           AND oe.vehicle_number = v_vehicle_number
           AND oe.type <> 'void'::entry_type
           AND oe.created_at > v_created_at
@@ -1200,8 +1194,8 @@ BEGIN
     w.id,
     w.in_entry_id,
     w.out_entry_id,
-    (w.factory_id, ie.creator_id, ie.vehicle_number, ie.center_id, oe.center_id, ie.weight, oe.weight)
-      = (p_factory_id, p_creator_id, p_vehicle_number, p_in_center_id, p_out_center_id, p_in_weight, p_out_weight)
+    (ie.creator_id, ie.vehicle_number, ie.center_id, oe.center_id, ie.weight, oe.weight)
+      = (p_creator_id, p_vehicle_number, p_in_center_id, p_out_center_id, p_in_weight, p_out_weight)
       AS is_repeat
   INTO v_existing
   FROM public.manual_weighments w
@@ -1307,8 +1301,8 @@ BEGIN
     e.id,
     e.type,
     w.id AS weighment_id,
-    (e.factory_id, e.creator_id, e.center_id, e.vehicle_number, e.weight)
-      = (p_factory_id, p_creator_id, p_center_id, p_vehicle_number, p_weight) AS is_repeat
+    (e.creator_id, e.center_id, e.vehicle_number, e.weight)
+      = (p_creator_id, p_center_id, p_vehicle_number, p_weight) AS is_repeat
   INTO v_existing
   FROM public.manual_entries e
   LEFT JOIN public.manual_weighments w ON w.in_entry_id = e.id OR w.out_entry_id = e.id
@@ -1415,7 +1409,8 @@ AS $$
       COUNT(*) FILTER (WHERE e.type = 'in'::entry_type) AS in_entries,
       COUNT(*) FILTER (WHERE e.type = 'out'::entry_type) AS out_entries
     FROM public.automatic_entries e
-    WHERE e.factory_id = p_factory_id
+    JOIN public.centers c ON c.id = e.center_id
+    WHERE c.factory_id = p_factory_id
       AND e.created_at >= p_from
       AND e.created_at <= p_to
       AND e.type IN ('in'::entry_type, 'out'::entry_type)
@@ -1428,7 +1423,8 @@ AS $$
       COALESCE(SUM(w.net) FILTER (WHERE w.type = 'outbound'::weighment_type), 0) AS outbound_net
     FROM public.automatic_weighments w
     JOIN public.automatic_entries oe ON oe.id = w.out_entry_id
-    WHERE oe.factory_id = p_factory_id
+    JOIN public.centers c ON c.id = oe.center_id
+    WHERE c.factory_id = p_factory_id
       AND oe.created_at >= p_from
       AND oe.created_at <= p_to
       AND w.type IN ('inbound'::weighment_type, 'outbound'::weighment_type)
@@ -1438,7 +1434,8 @@ AS $$
       COUNT(*) FILTER (WHERE e.type = 'in'::entry_type) AS in_entries,
       COUNT(*) FILTER (WHERE e.type = 'out'::entry_type) AS out_entries
     FROM public.manual_entries e
-    WHERE e.factory_id = p_factory_id
+    JOIN public.centers c ON c.id = e.center_id
+    WHERE c.factory_id = p_factory_id
       AND e.created_at >= p_from
       AND e.created_at <= p_to
       AND e.type IN ('in'::entry_type, 'out'::entry_type)
@@ -1450,84 +1447,11 @@ AS $$
       COALESCE(SUM(w.net) FILTER (WHERE w.type = 'inbound'::weighment_type), 0) AS inbound_net,
       COALESCE(SUM(w.net) FILTER (WHERE w.type = 'outbound'::weighment_type), 0) AS outbound_net
     FROM public.manual_weighments w
-    WHERE w.factory_id = p_factory_id
+    JOIN public.manual_entries ie ON ie.id = w.in_entry_id
+    JOIN public.centers c ON c.id = ie.center_id
+    WHERE c.factory_id = p_factory_id
       AND w.created_at >= p_from
       AND w.created_at <= p_to
       AND w.type IN ('inbound'::weighment_type, 'outbound'::weighment_type)
   ) mw;
 $$;
-
-REVOKE ALL ON FUNCTION public.get_dashboard_stats(int, timestamptz, timestamptz) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.get_dashboard_stats(int, timestamptz, timestamptz) TO service_role;
-
-REVOKE ALL ON FUNCTION public.reset_table_sequence(text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.reset_table_sequence(text) TO service_role;
-
-REVOKE ALL ON FUNCTION public.reset_all_sequences() FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.reset_all_sequences() TO service_role;
-
-REVOKE ALL ON FUNCTION public.uuidv7_timestamp(uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.uuidv7_timestamp(uuid) TO service_role;
-
-REVOKE ALL ON FUNCTION public.set_created_at_from_uuidv7() FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.trigger_set_entry_factory() FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.trigger_set_change_factory() FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.trigger_set_timestamp() FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.trigger_invalidate_sessions() FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.trigger_weighments_auto_populate() FROM PUBLIC, anon, authenticated;
-
-REVOKE ALL ON FUNCTION public.create_manual_entry(int, int, int, text, numeric, text[], uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.create_manual_entry(int, int, int, text, numeric, text[], uuid) TO service_role;
-
-REVOKE ALL ON FUNCTION public.create_automatic_entry(int, text, numeric, text[], uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.create_automatic_entry(int, text, numeric, text[], uuid) TO service_role;
-REVOKE ALL ON FUNCTION public.automatic_entry_replay(uuid, int) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.automatic_entry_replay(uuid, int) TO service_role;
-
-REVOKE ALL ON FUNCTION public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[], uuid, int) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.create_manual_weighment(int, int, text, int, int, numeric, numeric, text[], text[], uuid, int) TO service_role;
-
-REVOKE ALL ON FUNCTION public.lock_plates(text, int, text[]) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.lock_plates(text, int, text[]) TO service_role;
-
-REVOKE ALL ON FUNCTION public.pairing_wait(int) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.pairing_wait(int) TO service_role;
-
-REVOKE ALL ON FUNCTION public.open_manual_entry(int, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.open_manual_entry(int, text) TO service_role;
-
-REVOKE ALL ON FUNCTION public.split_automatic_weighments(int[]) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.split_automatic_weighments(int[]) TO service_role;
-
-REVOKE ALL ON FUNCTION public.repair_automatic_pairs(int, text, timestamptz, int, int[], int[]) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.repair_automatic_pairs(int, text, timestamptz, int, int[], int[]) TO service_role;
-
-REVOKE ALL ON FUNCTION public.log_automatic_splits(int[], int[], text, int) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.log_automatic_splits(int[], int[], text, int) TO service_role;
-
-REVOKE ALL ON FUNCTION public.correct_automatic_weighment_plate(int, int, text, role_enum, int, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.correct_automatic_weighment_plate(int, int, text, role_enum, int, text) TO service_role;
-
-REVOKE ALL ON FUNCTION public.correct_automatic_entry_plate(int, int, text, role_enum, int, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.correct_automatic_entry_plate(int, int, text, role_enum, int, text) TO service_role;
-
-REVOKE ALL ON FUNCTION public.void_automatic_entry(int, int, int, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.void_automatic_entry(int, int, int, text) TO service_role;
-
-REVOKE ALL ON FUNCTION public.void_manual_entry(int, int, int, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.void_manual_entry(int, int, int, text) TO service_role;
-
-REVOKE ALL ON FUNCTION public.void_automatic_weighment(int, int, int, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.void_automatic_weighment(int, int, int, text) TO service_role;
-
-REVOKE ALL ON FUNCTION public.void_manual_weighment(int, int, int, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.void_manual_weighment(int, int, int, text) TO service_role;
-
-REVOKE ALL ON FUNCTION public.create_factory(text, text, text, text, text, jsonb, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.create_factory(text, text, text, text, text, jsonb, text) TO service_role;
-
-REVOKE ALL ON FUNCTION public.demote_factory_admin(int, int) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.demote_factory_admin(int, int) TO service_role;
-
-REVOKE ALL ON FUNCTION public.delete_expired_sessions() FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.delete_expired_sessions() TO service_role;

@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import type { Column, RowData } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -31,6 +32,7 @@ export function DataTableColumnHeader<TData extends RowData, TValue = unknown>({
 }) {
   // `column` never changes identity, so compiler memoization would freeze the sort state below.
   "use no memo";
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const { title, icon } = columnDisplay(column.id, column.columnDef.meta);
 
   if (!column.getCanSort()) {
@@ -49,6 +51,7 @@ export function DataTableColumnHeader<TData extends RowData, TValue = unknown>({
     <div className="flex items-center gap-1">
       <DropdownMenu>
         <DropdownMenuTrigger
+          ref={triggerRef}
           // The menu opens on mousedown, so a shift-click (add to sort) stops it there.
           onMouseDown={(e) => {
             if (e.shiftKey) e.preventBaseUIHandler();
@@ -84,7 +87,7 @@ export function DataTableColumnHeader<TData extends RowData, TValue = unknown>({
             </Button>
           }
         />
-        <ColumnSortMenu column={column} sortCount={sortCount} />
+        <ColumnSortMenu column={column} sortCount={sortCount} triggerRef={triggerRef} />
       </DropdownMenu>
     </div>
   );

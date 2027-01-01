@@ -67,7 +67,7 @@ export async function handleAutomaticPlateCorrection(
         CONCURRENT_CHANGE_RULE,
         [
           "Weighment was split by a plate correction",
-          "This weighment was split by a plate correction on one of its entries. Refresh and correct the entry or its current weighment instead.",
+          "This weighment was split by a plate correction. Refresh and correct the entry or its current weighment instead.",
           StatusCodes.CONFLICT,
         ],
       ],

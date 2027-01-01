@@ -69,6 +69,7 @@ describe("POST /api/admin/factories/centers", () => {
     const res = await add({ factory_id: 9, centers: 2 });
 
     expect(res.status).toBe(201);
+    expect(res.headers.get("Cache-Control")).toBe("private, no-store");
     const { data } = await res.json();
     expect(data.factory).toEqual({ id: 9, name: "Acme" });
     expect(data.centers.map((c: { name: string }) => c.name)).toEqual([

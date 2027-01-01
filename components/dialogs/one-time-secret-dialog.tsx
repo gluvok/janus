@@ -97,12 +97,7 @@ export function OneTimeSecretDialog({
             </CodeBlockContent>
           </CodeBlock>
 
-          <Callout
-            icon={AlertCircleIcon}
-            iconClassName="text-warning"
-            tone="warning"
-            className="text-xs/relaxed"
-          >
+          <Callout tone="warning">
             This is the only time you’ll see this {noun}. Copy or download it before closing.
           </Callout>
 

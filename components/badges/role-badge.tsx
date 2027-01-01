@@ -9,13 +9,6 @@ const ROLE_TONES: Record<UserRole, Tone> = {
   operator: "primary",
 };
 
-export function RoleBadge({
-  role,
-  className,
-}: {
-  role: UserRole;
-  /** Size or shape overrides for tight spots. */
-  className?: string;
-}) {
-  return <ToneBadge tone={ROLE_TONES[role]} {...ROLE_META[role]} className={className} />;
+export function RoleBadge({ role }: { role: UserRole }) {
+  return <ToneBadge tone={ROLE_TONES[role]} {...ROLE_META[role]} />;
 }

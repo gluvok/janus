@@ -8,13 +8,11 @@ import { formatNumber } from "@/lib/utils";
 /** The picked photos, three to a row, each with its size and a remove button. */
 export function ImagePreviewCarousel({
   previews,
-  label,
   disabled,
   onRemove,
   focusFallbackId,
 }: {
   previews: { file: File; url: string }[];
-  label: string;
   disabled: boolean;
   onRemove: (file: File) => void;
   /** Takes the focus once the last photo, and its button, is gone. */
@@ -39,7 +37,7 @@ export function ImagePreviewCarousel({
               {/* oxlint-disable-next-line nextjs/no-img-element -- blob: object URLs of local files; the image optimizer cannot fetch them */}
               <img
                 src={preview.url}
-                alt={`${label} ${idx + 1}`}
+                alt={`Photo ${idx + 1}`}
                 width={1600}
                 height={900}
                 className="size-full object-cover"
@@ -54,7 +52,7 @@ export function ImagePreviewCarousel({
                 disabled={disabled}
                 onClick={() => remove(idx)}
                 className="absolute top-1 right-1 size-5 rounded-full after:absolute after:-inset-2 after:content-['']"
-                aria-label={`Remove ${label.toLowerCase()} ${idx + 1}`}
+                aria-label={`Remove photo ${idx + 1}`}
               >
                 <HugeiconsIcon icon={Cancel01Icon} className="size-3" aria-hidden="true" />
               </Button>

@@ -13,7 +13,6 @@ interface DialogActionFooterProps<T extends FieldValues> {
   control?: Control<T>;
   onCancel: () => void;
   submitLabel: string;
-  busyLabel?: string;
   /** Edit forms keep save off until something changes; create forms leave it on to show errors. */
   requireDirty?: boolean;
   /** Holds save back while the form's values are still being prepared. */
@@ -26,7 +25,6 @@ export function DialogActionFooter<T extends FieldValues>({
   control,
   onCancel,
   submitLabel,
-  busyLabel,
   requireDirty = true,
   submitDisabled = false,
   className,
@@ -47,9 +45,7 @@ export function DialogActionFooter<T extends FieldValues>({
           onCancel={onCancel}
           isSubmitting={isSubmitting}
           submitLabel={submitLabel}
-          busyLabel={busyLabel}
           submitIcon={FloppyDiskIcon}
-          submitIconClassName="text-primary-foreground"
           submitDisabled={(requireDirty && !isDirty) || submitDisabled}
         />
       </div>

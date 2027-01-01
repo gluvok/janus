@@ -18,12 +18,6 @@ import type { AppIcon } from "@/lib/icons";
 import { RowMenuItem, type RowMenuAction } from "./menu-items";
 import { ROW_ICON_BUTTON_CLASS } from "./row-details";
 
-interface UnavailableDialogConfig {
-  icon: AppIcon;
-  title: string;
-  description: string;
-}
-
 export interface RowActionsMenuProps {
   /** Short record name, e.g. "Weighment #26", so each row’s menu has its own name. */
   title: string;
@@ -32,9 +26,7 @@ export interface RowActionsMenuProps {
   copyLabel: string;
   contentClassName?: string;
   /** After Copy; unavailable ones move to a “Not Available” group below. */
-  actions: Array<RowMenuAction | false | null | undefined>;
-  /** Optional explanation dialog opened by unavailable actions that request it. */
-  unavailableDialog?: UnavailableDialogConfig;
+  actions?: Array<RowMenuAction | false | null | undefined>;
 }
 
 export function RowActionsMenu({
@@ -42,10 +34,9 @@ export function RowActionsMenu({
   copyText,
   copyLabel,
   contentClassName = "w-44",
-  actions,
-  unavailableDialog,
+  actions = [],
 }: RowActionsMenuProps) {
-  const info = useRetainedDialog<UnavailableDialogConfig>();
+  const info = useRetainedDialog<{ icon: AppIcon; title: string; description: string }>();
 
   const available: RowMenuAction[] = [];
   const unavailable: RowMenuAction[] = [];
@@ -85,12 +76,12 @@ export function RowActionsMenu({
                 <DropdownMenuLabel className="text-2xs font-normal text-muted-foreground">
                   Not Available
                 </DropdownMenuLabel>
-                {unavailable.map(({ key, onClick, ...action }) => (
+                {unavailable.map(({ key, explanation, onClick, ...action }) => (
                   <RowMenuItem
                     key={key}
                     {...action}
                     onClick={
-                      unavailableDialog && !onClick ? () => info.show(unavailableDialog) : onClick
+                      explanation ? () => info.show({ icon: action.icon, ...explanation }) : onClick
                     }
                   />
                 ))}

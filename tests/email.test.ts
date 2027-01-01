@@ -47,9 +47,6 @@ const { scheduleEntryCreatedEmail, schedulePlateCorrectionEmail, scheduleVoidEma
 beforeEach(() => {
   resendSend.mockReset();
   pendingAfter.length = 0;
-  from.mockClear();
-  select.mockClear();
-  eq.mockClear();
   maybeSingle.mockReset();
   inIds.mockReset();
 });
@@ -316,7 +313,6 @@ test("an entry slip that can't be sent is logged, and the weighment slip still g
     expect.stringContaining("Weighment #77"),
   ]);
   expect(logged).toHaveBeenCalledTimes(1);
-  logged.mockRestore();
 });
 
 const correctionChange = {

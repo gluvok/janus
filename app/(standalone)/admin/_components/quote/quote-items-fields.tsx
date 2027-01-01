@@ -69,7 +69,6 @@ export function QuoteItemsFields({ control }: { control: Control<Quote> }) {
                 control={control}
                 name={`items.${index}.quantity`}
                 label="Qty"
-                inputMode="decimal"
                 step="any"
                 className={HIDE_LABEL}
               />
@@ -77,7 +76,6 @@ export function QuoteItemsFields({ control }: { control: Control<Quote> }) {
                 control={control}
                 name={`items.${index}.unit_price`}
                 label="Unit Price (₹)"
-                inputMode="decimal"
                 step="any"
                 className={HIDE_LABEL}
               />

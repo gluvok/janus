@@ -130,7 +130,7 @@ export function NavUser({
               ) : (
                 <HugeiconsIcon icon={Logout01Icon} aria-hidden="true" />
               )}
-              <span>{isLoggingOut ? "Logging Out…" : "Log Out"}</span>
+              <span>Log Out</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
