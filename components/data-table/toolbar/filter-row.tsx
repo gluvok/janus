@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import dynamic from "next/dynamic";
-import { ErrorBoundary } from "react-error-boundary";
+import { catchError } from "next/error";
 import type { RowData } from "@tanstack/react-table";
 import type { UseDataTableReturn } from "@/hooks/data-table/use-data-table";
 import { ALL_FILTER, prunedFilterValue } from "@/lib/table/filter-helpers";
@@ -21,6 +21,7 @@ const DataTableCriteriaBar = dynamic(
   // Without its own loading state, the whole page would show its one while this downloads.
   { loading: () => null },
 );
+const CriteriaBarBoundary = catchError(() => null);
 
 /** Date range, faceted filters, Clear filters and, with several sorts, the sort chips. */
 export function DataTableFilterRow<TData extends RowData>({
@@ -96,7 +97,7 @@ export function DataTableFilterRow<TData extends RowData>({
         ) : null}
 
         {hasMultipleSorts ? (
-          <ErrorBoundary fallback={null}>
+          <CriteriaBarBoundary>
             <DataTableCriteriaBar
               sorting={sorting}
               getColumnMeta={(columnId) =>
@@ -104,7 +105,7 @@ export function DataTableFilterRow<TData extends RowData>({
               }
               onSortingChange={setSorting}
             />
-          </ErrorBoundary>
+          </CriteriaBarBoundary>
         ) : null}
       </div>
     </div>

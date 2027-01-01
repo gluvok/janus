@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import dynamic from "next/dynamic";
+import { catchError } from "next/error";
 import type { DateRange } from "react-day-picker";
-import { ErrorBoundary } from "react-error-boundary";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Calendar01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,9 @@ import { RangeLabel } from "./range-label";
 // first load. Hovering or focusing the trigger starts the download early.
 const loadPanel = () => import("./range-picker-panel");
 const RangePickerPanel = dynamic(() => loadPanel().then((m) => m.RangePickerPanel));
+const PanelBoundary = catchError(() => (
+  <p className="p-3 text-xs">Couldn’t load the calendar. Reload the page and try again.</p>
+));
 
 interface DatePickerWithRangeProps {
   date: DateRange | undefined;
@@ -71,13 +74,7 @@ export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeP
           }
         />
         <PopoverContent className="w-auto max-w-[calc(100vw-1rem)] p-0 md:max-w-none" align="start">
-          <ErrorBoundary
-            fallback={
-              <p className="p-3 text-xs">
-                Couldn’t load the calendar. Reload the page and try again.
-              </p>
-            }
-          >
+          <PanelBoundary>
             <RangePickerPanel
               date={date}
               now={today}
@@ -89,7 +86,7 @@ export function DatePickerWithRange({ date, onDateChange }: DatePickerWithRangeP
                 setOpen(false);
               }}
             />
-          </ErrorBoundary>
+          </PanelBoundary>
         </PopoverContent>
       </Popover>
     </Field>
